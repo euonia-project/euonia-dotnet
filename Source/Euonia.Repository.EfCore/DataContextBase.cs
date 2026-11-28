@@ -214,8 +214,8 @@ public abstract class DataContextBase<TContext> : DbContext, IRepositoryContext
 					// IsDeleted 可能未映射（如 [NotMapped]），entry.Property 对未映射属性会抛异常，
 					// 先检查元数据判空，与 TrySetProperty 的防御风格一致。
 					if (entry.Entity is ITombstone { IsDeleted: true }
-					    && entry.Metadata.FindProperty(nameof(ITombstone.IsDeleted)) is not null
-					    && entry.Property(nameof(ITombstone.IsDeleted)).OriginalValue is false)
+						&& entry.Metadata.FindProperty(nameof(ITombstone.IsDeleted)) is not null
+						&& entry.Property(nameof(ITombstone.IsDeleted)).OriginalValue is false)
 					{
 						if (entry.Entity is IHasDeleteTime deleted)
 						{

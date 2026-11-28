@@ -22,7 +22,6 @@ public class RateLimitingMiddlewareTests
 	{
 		var options = new EuoniaFunctionsOptions
 		{
-			EnableRateLimiting = true,
 			RateLimiting = new DualWindowRateLimiterOptions { MinutePermitLimit = 1, HourPermitLimit = 1000 }
 		};
 		using var middleware = new RateLimitingMiddleware(options, NullLogger<RateLimitingMiddleware>.Instance);
@@ -57,7 +56,9 @@ public class RateLimitingMiddlewareTests
 	[Fact]
 	public async Task Eviction_DisposesLimiter()
 	{
-		using var middleware = new RateLimitingMiddleware(new EuoniaFunctionsOptions(), NullLogger<RateLimitingMiddleware>.Instance);
+		using var middleware = new RateLimitingMiddleware(
+			new EuoniaFunctionsOptions { RateLimiting = new DualWindowRateLimiterOptions() },
+			NullLogger<RateLimitingMiddleware>.Instance);
 		var httpContext = CreateHttpContext("10.1.0.2");
 		var context = TestFunctionContext.Create(httpContext, new ServiceCollection().BuildServiceProvider(), TestFunctionContext.CreateDefinition("EvictFunction", "Ns.EvictFunction.Run"));
 
@@ -79,7 +80,9 @@ public class RateLimitingMiddlewareTests
 	[Fact]
 	public async Task Dispose_DisposesLimiters()
 	{
-		var middleware = new RateLimitingMiddleware(new EuoniaFunctionsOptions(), NullLogger<RateLimitingMiddleware>.Instance);
+		var middleware = new RateLimitingMiddleware(
+			new EuoniaFunctionsOptions { RateLimiting = new DualWindowRateLimiterOptions() },
+			NullLogger<RateLimitingMiddleware>.Instance);
 		var httpContext = CreateHttpContext("10.1.0.3");
 		var context = TestFunctionContext.Create(httpContext, new ServiceCollection().BuildServiceProvider(), TestFunctionContext.CreateDefinition("DisposeFunction", "Ns.DisposeFunction.Run"));
 

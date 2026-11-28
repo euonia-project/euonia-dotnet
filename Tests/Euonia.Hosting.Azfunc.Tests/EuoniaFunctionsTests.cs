@@ -8,6 +8,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using Nerosoft.Euonia.Hosting.Azfunc;
+using Nerosoft.Euonia.Hosting.RateLimiting;
 using Nerosoft.Euonia.Security;
 
 namespace Nerosoft.Euonia.Hosting.Azfunc.Tests;
@@ -18,18 +19,16 @@ namespace Nerosoft.Euonia.Hosting.Azfunc.Tests;
 public class EuoniaFunctionsTests
 {
 	/// <summary>
-	/// 默认选项应启用异常处理与 HTTP 上下文中转。
+	/// 默认选项不应启用可选的 JWT 认证与函数级限流。
 	/// </summary>
 	[Fact]
-	public void Options_Defaults_AreEnabled()
+	public void Options_Defaults_DoNotEnableOptionalFeatures()
 	{
 		var options = new EuoniaFunctionsOptions();
 
-		Assert.True(options.EnableExceptionHandling);
-		Assert.True(options.EnableHttpContext);
-		Assert.True(options.EnableRequestTrace);
-		Assert.False(options.EnableRateLimiting);
-		Assert.NotNull(options.RateLimiting);
+		Assert.Null(options.JwtAuthentication);
+		Assert.Null(options.RateLimiting);
+		Assert.Null(options.RateLimitPartitionKeySelector);
 	}
 
 	/// <summary>
@@ -41,7 +40,10 @@ public class EuoniaFunctionsTests
 		var services = new ServiceCollection();
 
 		Assert.Throws<ArgumentOutOfRangeException>(() =>
-			services.AddEuoniaFunctions(options => options.RateLimiting.MinutePermitLimit = 0));
+			services.AddEuoniaFunctions(options => options.RateLimiting = new DualWindowRateLimiterOptions
+			{
+				MinutePermitLimit = 0
+			}));
 	}
 
 	/// <summary>
@@ -52,11 +54,11 @@ public class EuoniaFunctionsTests
 	{
 		var services = new ServiceCollection();
 
-		services.AddEuoniaFunctions(options => options.EnableExceptionHandling = false);
+		services.AddEuoniaFunctions();
 
 		using var provider = services.BuildServiceProvider();
 
-		Assert.False(provider.GetRequiredService<EuoniaFunctionsOptions>().EnableExceptionHandling);
+		Assert.NotNull(provider.GetRequiredService<EuoniaFunctionsOptions>());
 		Assert.NotNull(provider.GetRequiredService<IHttpContextAccessor>());
 	}
 
@@ -130,7 +132,7 @@ public class EuoniaFunctionsTests
 		var services = new ServiceCollection();
 
 		Assert.ThrowsAny<ArgumentException>(() =>
-			services.AddEuoniaFunctions(options => options.EnableJwtAuthentication = true));
+			services.AddEuoniaFunctions(options => options.JwtAuthentication = new JwtAuthenticationOptions()));
 	}
 
 	/// <summary>
@@ -142,11 +144,10 @@ public class EuoniaFunctionsTests
 		var services = new ServiceCollection();
 
 		Assert.Throws<ArgumentException>(() =>
-			services.AddEuoniaFunctions(options =>
+			services.AddEuoniaFunctions(options => options.JwtAuthentication = new JwtAuthenticationOptions
 			{
-				options.EnableJwtAuthentication = true;
-				options.JwtAuthentication.SigningKey = "0123456789abcdef0123456789abcdef";
-				options.JwtAuthentication.Issuer = ["issuer"];
+				SigningKey = "0123456789abcdef0123456789abcdef",
+				Issuer = ["issuer"]
 			}));
 	}
 
