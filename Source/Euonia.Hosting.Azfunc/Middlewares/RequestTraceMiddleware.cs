@@ -8,7 +8,7 @@ namespace Nerosoft.Euonia.Hosting.Azfunc;
 /// <summary>
 /// 为函数请求写入 <c>x-request-trace-id</c> 响应头，并同步到 <see cref="HttpContext.TraceIdentifier"/>。
 /// </summary>
-internal sealed class RequestTraceMiddleware : IFunctionsWorkerMiddleware
+public sealed class RequestTraceMiddleware : IFunctionsWorkerMiddleware
 {
 	/// <inheritdoc />
 	public Task Invoke(FunctionContext context, FunctionExecutionDelegate next)

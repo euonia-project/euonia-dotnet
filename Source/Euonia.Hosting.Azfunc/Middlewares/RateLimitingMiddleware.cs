@@ -12,7 +12,7 @@ namespace Nerosoft.Euonia.Hosting.Azfunc;
 /// <summary>
 /// 按分区键对函数执行双窗口（分钟 + 小时）限流。
 /// </summary>
-internal sealed class RateLimitingMiddleware : IFunctionsWorkerMiddleware, IDisposable
+public sealed class RateLimitingMiddleware : IFunctionsWorkerMiddleware, IDisposable
 {
 	private readonly EuoniaFunctionsOptions _options;
 	private readonly ILogger<RateLimitingMiddleware> _logger;
@@ -54,7 +54,7 @@ internal sealed class RateLimitingMiddleware : IFunctionsWorkerMiddleware, IDisp
 		var limiter = GetOrCreateLimiter(key);
 
 		// 手动补充模式下没有框架心跳，请求到达时惰性补充，避免窗口过期后永久 429。
-		if (!_options.RateLimiting.AutoReplenishment)
+		if (!_options.RateLimiting!.AutoReplenishment)
 		{
 			limiter.TryReplenish();
 		}
@@ -100,7 +100,7 @@ internal sealed class RateLimitingMiddleware : IFunctionsWorkerMiddleware, IDisp
 				lazy = _limiters.GetOrCreate(key, entry =>
 				{
 					// 过期时间不小于最长窗口，避免活跃分区被提前驱逐导致计数重置。
-					entry.SlidingExpiration = TimeSpan.FromTicks(Math.Max(_options.RateLimiting.MinuteWindow.Ticks, _options.RateLimiting.HourWindow.Ticks));
+					entry.SlidingExpiration = TimeSpan.FromTicks(Math.Max(_options.RateLimiting!.MinuteWindow.Ticks, _options.RateLimiting.HourWindow.Ticks));
 					entry.RegisterPostEvictionCallback(static (_, value, _, _) =>
 					{
 						if (value is Lazy<DualWindowRateLimiter> { IsValueCreated: true } created)

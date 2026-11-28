@@ -11,7 +11,7 @@ namespace Nerosoft.Euonia.Hosting.Azfunc;
 /// <summary>
 /// 捕获函数执行异常并写出统一的 JSON 错误响应。
 /// </summary>
-internal sealed class ExceptionHandlingMiddleware(ILogger<ExceptionHandlingMiddleware> logger) : IFunctionsWorkerMiddleware
+public sealed class ExceptionHandlingMiddleware(ILogger<ExceptionHandlingMiddleware> logger) : IFunctionsWorkerMiddleware
 {
 	/// <inheritdoc />
 	public async Task Invoke(FunctionContext context, FunctionExecutionDelegate next)

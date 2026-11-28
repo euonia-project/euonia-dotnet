@@ -42,57 +42,20 @@ public static class ApplicationBuilderExtensions
 
 	private static void UseEuoniaFunctions(IFunctionsWorkerApplicationBuilder builder, EuoniaFunctionsOptions options)
 	{
-		if (options.EnableRequestTrace)
-		{
-			builder.UseMiddleware<RequestTraceMiddleware>();
-		}
+		builder.UseMiddleware<RequestTraceMiddleware>();
+		builder.UseMiddleware<ExceptionHandlingMiddleware>();
+		builder.UseMiddleware<JwtAuthenticationMiddleware>();
+		builder.UseMiddleware<HttpContextAccessorMiddleware>();
+		builder.UseMiddleware<RateLimitingMiddleware>();
 
-		if (options.EnableExceptionHandling)
-		{
-			builder.UseMiddleware<ExceptionHandlingMiddleware>();
-		}
-
-		if (options.EnableJwtAuthentication)
-		{
-			builder.UseMiddleware<JwtAuthenticationMiddleware>();
-		}
-
-		if (options.EnableHttpContext)
-		{
-			builder.UseMiddleware<HttpContextAccessorMiddleware>();
-		}
-
-		if (options.EnableRateLimiting)
-		{
-			builder.UseMiddleware<RateLimitingMiddleware>();
-		}
 	}
 
 	private static void UseEuoniaFunctions(FunctionsApplicationBuilder builder, EuoniaFunctionsOptions options)
 	{
-		if (options.EnableRequestTrace)
-		{
-			builder.UseMiddleware<RequestTraceMiddleware>();
-		}
-
-		if (options.EnableExceptionHandling)
-		{
-			builder.UseMiddleware<ExceptionHandlingMiddleware>();
-		}
-
-		if (options.EnableJwtAuthentication)
-		{
-			builder.UseMiddleware<JwtAuthenticationMiddleware>();
-		}
-
-		if (options.EnableHttpContext)
-		{
-			builder.UseMiddleware<HttpContextAccessorMiddleware>();
-		}
-
-		if (options.EnableRateLimiting)
-		{
-			builder.UseMiddleware<RateLimitingMiddleware>();
-		}
+		builder.UseMiddleware<RequestTraceMiddleware>();
+		builder.UseMiddleware<ExceptionHandlingMiddleware>();
+		builder.UseMiddleware<JwtAuthenticationMiddleware>();
+		builder.UseMiddleware<HttpContextAccessorMiddleware>();
+		builder.UseMiddleware<RateLimitingMiddleware>();
 	}
 }
