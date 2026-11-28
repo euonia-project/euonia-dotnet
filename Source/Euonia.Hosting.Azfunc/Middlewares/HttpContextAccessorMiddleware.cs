@@ -11,7 +11,7 @@ namespace Nerosoft.Euonia.Hosting.Azfunc;
 /// <summary>
 /// 将函数上下文中的 HTTP 上下文注入 <see cref="IHttpContextAccessor"/>，并同步到请求上下文访问器。
 /// </summary>
-internal sealed class HttpContextAccessorMiddleware : IFunctionsWorkerMiddleware
+public sealed class HttpContextAccessorMiddleware : IFunctionsWorkerMiddleware
 {
 	/// <inheritdoc />
 	public async Task Invoke(FunctionContext context, FunctionExecutionDelegate next)

@@ -24,8 +24,7 @@ public static class ServiceCollectionExtensions
 		{
 			var options = new EuoniaFunctionsOptions();
 			configure?.Invoke(options);
-			ArgumentNullException.ThrowIfNull(options.RateLimiting);
-			options.RateLimiting.Validate();
+			options.RateLimiting?.Validate();
 			ValidateJwt(options);
 
 			services.TryAddSingleton(options);
@@ -62,7 +61,7 @@ public static class ServiceCollectionExtensions
 
 		private static void ValidateJwt(EuoniaFunctionsOptions options)
 		{
-			if (!options.EnableJwtAuthentication)
+			if (options.JwtAuthentication == null)
 			{
 				return;
 			}

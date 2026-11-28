@@ -114,7 +114,6 @@ public class JwtAuthenticationMiddlewareTests
 	{
 		var options = new EuoniaFunctionsOptions
 		{
-			EnableJwtAuthentication = true,
 			JwtAuthentication = CreateJwtOptions()
 		};
 		var services = new ServiceCollection().AddSingleton(options).BuildServiceProvider();

@@ -13,7 +13,7 @@ namespace Nerosoft.Euonia.Hosting.Azfunc;
 /// <summary>
 /// 校验 Bearer JWT，并按函数或类型上的 <see cref="AuthorizeAttribute"/> / <see cref="AllowAnonymousAttribute"/> 执行认证与角色检查。
 /// </summary>
-internal sealed class JwtAuthenticationMiddleware(ILogger<JwtAuthenticationMiddleware> logger) : IFunctionsWorkerMiddleware
+public sealed class JwtAuthenticationMiddleware(ILogger<JwtAuthenticationMiddleware> logger) : IFunctionsWorkerMiddleware
 {
 	/// <inheritdoc />
 	public async Task Invoke(FunctionContext context, FunctionExecutionDelegate next)
@@ -28,7 +28,7 @@ internal sealed class JwtAuthenticationMiddleware(ILogger<JwtAuthenticationMiddl
 
 		var options = context.InstanceServices.GetService<EuoniaFunctionsOptions>();
 
-		if (options?.EnableJwtAuthentication != true)
+		if (options?.JwtAuthentication == null)
 		{
 			await next(context);
 			return;
@@ -117,8 +117,8 @@ internal sealed class JwtAuthenticationMiddleware(ILogger<JwtAuthenticationMiddl
 		}
 
 		if (!AuthenticationHeaderValue.TryParse(authorization, out var header)
-		    || !string.Equals(header.Scheme, "Bearer", StringComparison.OrdinalIgnoreCase)
-		    || string.IsNullOrWhiteSpace(header.Parameter))
+			|| !string.Equals(header.Scheme, "Bearer", StringComparison.OrdinalIgnoreCase)
+			|| string.IsNullOrWhiteSpace(header.Parameter))
 		{
 			throw new AuthenticationException("Authorization 头不是有效的 Bearer 令牌。");
 		}
@@ -129,6 +129,6 @@ internal sealed class JwtAuthenticationMiddleware(ILogger<JwtAuthenticationMiddl
 	private static bool IsAllowAnonymous(MethodInfo method)
 	{
 		return method.GetCustomAttribute<AllowAnonymousAttribute>(inherit: true) is not null
-		       || method.DeclaringType?.GetCustomAttribute<AllowAnonymousAttribute>(inherit: true) is not null;
+			   || method.DeclaringType?.GetCustomAttribute<AllowAnonymousAttribute>(inherit: true) is not null;
 	}
 }
