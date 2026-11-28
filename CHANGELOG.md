@@ -86,6 +86,13 @@
 - **升级提示**：`IAuditable<TUser>` 新增成员，现有实现需补齐；`DataContextBase` 在 `AutoSetEntryValues` 为 `true` 时写入这些字段。
 - **变更**：`IHasUpdateTime.UpdatedAt` 改为 `DateTime?`，实现类与 EF 映射需允许 `null`。
 
+## [2026.5.2] - 2026-11-28
+
+### 宿主（Euonia.Hosting.Azfunc）
+
+- **重构**：简化中间件与选项配置，移除不必要的启用标志。
+- **调整**：删除中间件注册扩展，减少重复注册逻辑。
+
 ## [未发布]
 
 <!-- 在此累积下一个版本的变更，发布时改写为正式版本号与日期 -->
@@ -890,7 +897,8 @@ Actuator 支持任意业务对象类型，小幅重构。
 - 新增 `ScopePolicy` 单元测试、缓存分组失效测试、缓存类型无关性测试、Redis 缓存服务测试、
   重试组合测试、熔断半开探测测试、UoW 作用域回归测试等。
 
-[未发布]: https://github.com/Nerosoft/Euonia/compare/v2026.5.1...HEAD
+[未发布]: https://github.com/Nerosoft/Euonia/compare/v2026.5.2...HEAD
+[2026.5.2]: https://github.com/Nerosoft/Euonia/compare/v2026.5.1...v2026.5.2
 [2026.5.1]: https://github.com/Nerosoft/Euonia/compare/v2026.5.0...v2026.5.1
 [2026.5.0]: https://github.com/Nerosoft/Euonia/compare/v2026.4.4...v2026.5.0
 [2026.4.0]: https://github.com/Nerosoft/Euonia/compare/v2026.3.16...v2026.4.0
