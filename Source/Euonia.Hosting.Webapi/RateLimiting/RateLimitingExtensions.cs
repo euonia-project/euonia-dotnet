@@ -13,7 +13,7 @@ namespace Nerosoft.Euonia.Hosting;
 public static class RateLimitingApplicationBuilderExtensions
 {
 	/// <summary>
-	/// 启用 ASP.NET Core 限流中间件；需先调用 <c>AddEuoniaRateLimiting</c> 或 <c>AddRateLimiter</c>。
+	/// 启用 ASP.NET Core 限流中间件；需先调用 <c>AddRateLimiting</c> 或 <c>AddRateLimiter</c>。
 	/// </summary>
 	/// <param name="app">应用构建器。</param>
 	/// <returns>传入的应用构建器，以便链式调用。</returns>
@@ -29,7 +29,7 @@ public static class RateLimitingApplicationBuilderExtensions
 	/// <param name="services">服务集合。</param>
 	/// <param name="configure">可选的流控配置回调。</param>
 	/// <returns>传入的服务集合，以便链式调用。</returns>
-	public static IServiceCollection AddEuoniaRateLimiting(this IServiceCollection services, Action<RateLimitingOptions>? configure = null)
+	public static IServiceCollection AddRateLimiting(this IServiceCollection services, Action<RateLimitingOptions>? configure = null)
 	{
 		ArgumentNullException.ThrowIfNull(services);
 

@@ -32,7 +32,7 @@ builder.Services.AddCors(options => options.AddDefaultPolicy(policy =>
           .AllowAnyMethod()));
 
 builder.Services.AddPermissionGuard(options => options.NoModels());
-builder.Services.AddEuoniaRateLimiting();
+builder.Services.AddRateLimiting();
 
 var app = builder.Build();
 
@@ -113,7 +113,7 @@ public sealed class OrdersController : ControllerBase
 注册双窗口限流：
 
 ```csharp
-builder.Services.AddEuoniaRateLimiting(options =>
+builder.Services.AddRateLimiting(options =>
 {
     options.PolicyName = "euonia";
     options.DefaultLimiter.MinutePermitLimit = 5;
@@ -142,7 +142,7 @@ public IActionResult Get() => Ok();
 
 ### 选项
 
-`AddEuoniaRateLimiting` 的回调类型为 `Nerosoft.Euonia.Hosting.RateLimiting.RateLimitingOptions`。
+`AddRateLimiting` 的回调类型为 `Nerosoft.Euonia.Hosting.RateLimiting.RateLimitingOptions`。
 
 | 属性 | 默认值 | 说明 |
 |---|---|---|
@@ -189,7 +189,7 @@ options.PartitionKeySelector = context => context.GetRemoteIpAddress() ?? "unkno
 - `AddEuoniaWebApi`、`UseEuoniaWebApi` 与 `EuoniaWebApiOptions` 已移除；宿主装配改由应用显式完成。
 - `EuoniaRateLimitingOptions` 已更名为 `RateLimitingOptions`，显式引用旧类型的代码需要同步修改。
 - 原统一异常处理与请求追踪不再自动启用；需要时由应用提供实现。
-- `AddPermissionGuard` 与 `AddEuoniaRateLimiting` 仍需显式调用。
+- `AddPermissionGuard` 与 `AddRateLimiting` 仍需显式调用。
 
 ## 边界
 

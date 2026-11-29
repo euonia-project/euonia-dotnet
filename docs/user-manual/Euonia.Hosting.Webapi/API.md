@@ -17,5 +17,5 @@
 | `AddPermissionGuard(Action<PermissionOptions>?)` | 注册权限策略提供程序与授权处理器 | 无参重载使用 `NoModels()` |
 | `[RequiresPermission(params string[] permissions)]` | 声明操作所需权限码 | 多码为“任一满足” |
 | `PermissionPolicyProvider` / `PermissionAuthorizationHandler` | 权限策略还原与 `IScopeGuard` 判定 | 由 `AddPermissionGuard` 注册 |
-| `AddEuoniaRateLimiting(Action<EuoniaRateLimitingOptions>?)` | 注册双窗口限流默认策略 | 默认策略名 `euonia`，按 IP 分区 |
+| `AddRateLimiting(Action<RateLimitingOptions>?)` | 注册双窗口限流默认策略 | 默认策略名 `euonia`，按 IP 分区 |
 | `UseEuoniaRateLimiting()` | 启用 ASP.NET Core 限流中间件 | 需先注册限流服务 |

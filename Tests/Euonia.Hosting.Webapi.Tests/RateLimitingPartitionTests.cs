@@ -24,14 +24,14 @@ public class RateLimitingPartitionTests
 	public void DefaultPolicy_RecreatedPartition_SharesLimiter()
 	{
 		var services = new ServiceCollection();
-		services.AddEuoniaRateLimiting(options =>
+		services.AddRateLimiting(options =>
 		{
 			options.DefaultLimiter.MinutePermitLimit = 1;
 			options.DefaultLimiter.HourPermitLimit = 10;
 		});
 
 		using var provider = services.BuildServiceProvider();
-		var factory = GetPolicyPartitionFactory(provider, EuoniaRateLimitingOptions.DefaultPolicyName);
+		var factory = GetPolicyPartitionFactory(provider, RateLimitingOptions.DefaultPolicyName);
 
 		// 模拟框架两次创建分区（空闲驱逐后重建）。
 		var first = factory(CreateHttpContext("10.0.0.1"));
@@ -55,7 +55,7 @@ public class RateLimitingPartitionTests
 	public async Task LimiterStore_Eviction_DisposesLimiter()
 	{
 		var services = new ServiceCollection();
-		services.AddEuoniaRateLimiting();
+		services.AddRateLimiting();
 
 		using var provider = services.BuildServiceProvider();
 		var store = provider.GetRequiredService<DualWindowRateLimiterStore>();
@@ -79,7 +79,7 @@ public class RateLimitingPartitionTests
 	public async Task DefaultPolicy_ManualMode_WrapperTryReplenish_RestoresPermit()
 	{
 		var services = new ServiceCollection();
-		services.AddEuoniaRateLimiting(options =>
+		services.AddRateLimiting(options =>
 		{
 			options.DefaultLimiter.MinutePermitLimit = 1;
 			options.DefaultLimiter.MinuteWindow = TimeSpan.FromSeconds(1);
@@ -89,7 +89,7 @@ public class RateLimitingPartitionTests
 		});
 
 		using var provider = services.BuildServiceProvider();
-		var factory = GetPolicyPartitionFactory(provider, EuoniaRateLimitingOptions.DefaultPolicyName);
+		var factory = GetPolicyPartitionFactory(provider, RateLimitingOptions.DefaultPolicyName);
 		var wrapper = factory(CreateHttpContext("10.0.0.5"));
 		var replenishing = Assert.IsAssignableFrom<ReplenishingRateLimiter>(wrapper);
 
@@ -132,7 +132,7 @@ public class RateLimitingPartitionTests
 	public async Task LimiterStore_ContainerDispose_DisposesStore()
 	{
 		var services = new ServiceCollection();
-		services.AddEuoniaRateLimiting();
+		services.AddRateLimiting();
 
 		var provider = services.BuildServiceProvider();
 		var store = provider.GetRequiredService<DualWindowRateLimiterStore>();
@@ -149,7 +149,7 @@ public class RateLimitingPartitionTests
 	public void LimiterStore_ConcurrentGetOrCreate_SingleInstance()
 	{
 		var services = new ServiceCollection();
-		services.AddEuoniaRateLimiting();
+		services.AddRateLimiting();
 
 		using var provider = services.BuildServiceProvider();
 		var store = provider.GetRequiredService<DualWindowRateLimiterStore>();
@@ -167,7 +167,7 @@ public class RateLimitingPartitionTests
 	public void LimiterStore_DifferentPartitions_Independent()
 	{
 		var services = new ServiceCollection();
-		services.AddEuoniaRateLimiting(options => options.DefaultLimiter.MinutePermitLimit = 1);
+		services.AddRateLimiting(options => options.DefaultLimiter.MinutePermitLimit = 1);
 
 		using var provider = services.BuildServiceProvider();
 		var store = provider.GetRequiredService<DualWindowRateLimiterStore>();

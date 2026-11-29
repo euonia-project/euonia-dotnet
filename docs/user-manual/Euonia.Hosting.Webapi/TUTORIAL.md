@@ -60,7 +60,7 @@ builder.Services.AddPermissionGuard(options => options.NoModels());
 ```csharp
 using Nerosoft.Euonia.Hosting;
 
-builder.Services.AddEuoniaRateLimiting(options =>
+builder.Services.AddRateLimiting(options =>
 {
     options.DefaultLimiter.MinutePermitLimit = 5;
     options.DefaultLimiter.HourPermitLimit = 10;

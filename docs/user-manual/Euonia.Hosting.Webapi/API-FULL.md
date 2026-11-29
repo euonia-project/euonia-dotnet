@@ -71,11 +71,11 @@
 **类型**：static class
 
 - static Microsoft.AspNetCore.Builder.IApplicationBuilder UseEuoniaRateLimiting(Microsoft.AspNetCore.Builder.IApplicationBuilder app)
-- static Microsoft.Extensions.DependencyInjection.IServiceCollection AddEuoniaRateLimiting(Microsoft.Extensions.DependencyInjection.IServiceCollection services, System.Action<Nerosoft.Euonia.Hosting.RateLimiting.EuoniaRateLimitingOptions> configure = null)
+- static Microsoft.Extensions.DependencyInjection.IServiceCollection AddRateLimiting(Microsoft.Extensions.DependencyInjection.IServiceCollection services, System.Action<Nerosoft.Euonia.Hosting.RateLimiting.RateLimitingOptions> configure = null)
 
 ## 命名空间 Nerosoft.Euonia.Hosting.RateLimiting
 
-### Nerosoft.Euonia.Hosting.RateLimiting.EuoniaRateLimitingOptions
+### Nerosoft.Euonia.Hosting.RateLimiting.RateLimitingOptions
 
 **类型**：class
 
