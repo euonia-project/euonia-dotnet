@@ -3,14 +3,13 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
-using Nerosoft.Euonia.Hosting;
 
 namespace Nerosoft.Euonia.Hosting.Webapi;
 
 /// <summary>
 /// 将未处理异常转换为统一的 JSON 错误响应。
 /// </summary>
-internal sealed class EuoniaExceptionHandler(ILogger<EuoniaExceptionHandler> logger) : IExceptionHandler
+internal sealed class ExceptionHandler(ILogger<ExceptionHandler> logger) : IExceptionHandler
 {
 	/// <inheritdoc />
 	public async ValueTask<bool> TryHandleAsync(HttpContext httpContext, Exception exception, CancellationToken cancellationToken)

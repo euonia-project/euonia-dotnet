@@ -29,11 +29,11 @@ public static class RateLimitingApplicationBuilderExtensions
 	/// <param name="services">服务集合。</param>
 	/// <param name="configure">可选的流控配置回调。</param>
 	/// <returns>传入的服务集合，以便链式调用。</returns>
-	public static IServiceCollection AddEuoniaRateLimiting(this IServiceCollection services, Action<EuoniaRateLimitingOptions>? configure = null)
+	public static IServiceCollection AddEuoniaRateLimiting(this IServiceCollection services, Action<RateLimitingOptions>? configure = null)
 	{
 		ArgumentNullException.ThrowIfNull(services);
 
-		var options = new EuoniaRateLimitingOptions();
+		var options = new RateLimitingOptions();
 		configure?.Invoke(options);
 		ArgumentNullException.ThrowIfNull(options.DefaultLimiter);
 		ArgumentOutOfRangeException.ThrowIfNullOrWhiteSpace(options.PolicyName);
