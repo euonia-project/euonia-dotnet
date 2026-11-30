@@ -3,6 +3,40 @@
 本文件记录 Euonia 各版本的更新内容，格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，
 版本号遵循 `年份.主版本.修订号`（如 `2026.4.3`）。
 
+## [未发布]
+
+<!-- 在此累积下一个版本的变更，发布时改写为正式版本号与日期 -->
+
+## [2026.5.3] - 2026-11-30
+
+### 宿主（Euonia.Hosting / Euonia.Hosting.Webapi）
+
+- **新增**：`HttpContext.GetRemoteIpAddress(...)` 按优先级读取代理请求头和连接远程地址。
+- **调整**：Web API 移除旧自动装配选项，权限、异常处理、请求追踪与限流改为应用显式配置。
+- **调整**：限流注册方法统一为 `AddRateLimiting`。
+
+### 遥测（Euonia.Telemetry.Otel）
+
+- **新增**：OpenTelemetry 扩展接入 Euonia 遥测。
+- **调整**：装配方法统一为 `AddOtel` / `AddOtelSources`。
+
+### 破坏性变更
+
+- 移除 `AddEuoniaWebApi`、`UseEuoniaWebApi` 与 `EuoniaWebApiOptions`。
+- `AddEuoniaRateLimiting` 更名为 `AddRateLimiting`，`EuoniaRateLimitingOptions` 更名为 `RateLimitingOptions`。
+- `AddEuoniaOpenTelemetry` 更名为 `AddOtel`，`AddEuoniaSources` 更名为 `AddOtelSources`。
+
+### 文档
+
+- **调整**：移除迁移章节，更新宿主显式装配、快速开始与遥测示例。
+
+## [2026.5.2] - 2026-11-28
+
+### 宿主（Euonia.Hosting.Azfunc）
+
+- **重构**：简化中间件与选项配置，移除不必要的启用标志。
+- **调整**：删除中间件注册扩展，减少重复注册逻辑。
+
 ## [2026.5.1] - 2026-11-25
 
 ### 修复（本次审查修复）
@@ -85,17 +119,6 @@
 - **新增**：`Euonia.Repository` 的 `IRepository` 增加 `GetAsync` / `FindAsync` / `CountAsync` 查询委托重载与 `DeleteAsync(TKey)`；`IAuditable<TUser>` 增加 `DeletedBy`、`DeletedAt`、`IsDeleted`，`UpdatedBy` 改为可空。
 - **升级提示**：`IAuditable<TUser>` 新增成员，现有实现需补齐；`DataContextBase` 在 `AutoSetEntryValues` 为 `true` 时写入这些字段。
 - **变更**：`IHasUpdateTime.UpdatedAt` 改为 `DateTime?`，实现类与 EF 映射需允许 `null`。
-
-## [2026.5.2] - 2026-11-28
-
-### 宿主（Euonia.Hosting.Azfunc）
-
-- **重构**：简化中间件与选项配置，移除不必要的启用标志。
-- **调整**：删除中间件注册扩展，减少重复注册逻辑。
-
-## [未发布]
-
-<!-- 在此累积下一个版本的变更，发布时改写为正式版本号与日期 -->
 
 ## [2026.5.0] - 2026-11-13
 
@@ -897,7 +920,8 @@ Actuator 支持任意业务对象类型，小幅重构。
 - 新增 `ScopePolicy` 单元测试、缓存分组失效测试、缓存类型无关性测试、Redis 缓存服务测试、
   重试组合测试、熔断半开探测测试、UoW 作用域回归测试等。
 
-[未发布]: https://github.com/Nerosoft/Euonia/compare/v2026.5.2...HEAD
+[未发布]: https://github.com/Nerosoft/Euonia/compare/v2026.5.3...HEAD
+[2026.5.3]: https://github.com/Nerosoft/Euonia/compare/v2026.5.2...v2026.5.3
 [2026.5.2]: https://github.com/Nerosoft/Euonia/compare/v2026.5.1...v2026.5.2
 [2026.5.1]: https://github.com/Nerosoft/Euonia/compare/v2026.5.0...v2026.5.1
 [2026.5.0]: https://github.com/Nerosoft/Euonia/compare/v2026.4.4...v2026.5.0
