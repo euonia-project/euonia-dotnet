@@ -1,20 +1,18 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
-using Microsoft.Extensions.Options;
 using OpenTelemetry;
 using OpenTelemetry.Context.Propagation;
 using OpenTelemetry.Logs;
 using OpenTelemetry.Metrics;
 using OpenTelemetry.Resources;
 using OpenTelemetry.Trace;
-using Nerosoft.Euonia.Telemetry;
 
 namespace Nerosoft.Euonia.Telemetry.Otel;
 
 /// <summary>
 /// Euonia 遥测的 OpenTelemetry 接入扩展。
 /// </summary>
-public static class EuoniaOpenTelemetryExtensions
+public static class OpenTelemetryExtensions
 {
 	/// <summary>
 	/// 注册 Euonia 遥测并接入 OpenTelemetry；重复调用幂等。
@@ -29,8 +27,7 @@ public static class EuoniaOpenTelemetryExtensions
 	/// 本方法不替宿主引入 instrumentation 包；<c>AddAspNetCoreInstrumentation</c> 等由宿主自行引用。
 	/// Resource 在注册期读取配置与委托；运行期热更新只影响埋点开关，不影响 Resource。
 	/// </remarks>
-	public static IServiceCollection AddOtel(
-		this IServiceCollection services,
+	public static IServiceCollection AddOtel(this IServiceCollection services,
 		Action<TelemetryOptions>? configureTelemetry = null,
 		Action<OpenTelemetryBuilder>? configure = null,
 		Microsoft.Extensions.Configuration.IConfiguration? configuration = null,
