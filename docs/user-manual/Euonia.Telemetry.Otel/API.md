@@ -17,9 +17,9 @@
 
 | 类型 / 成员 | 说明 | 关键参数 / 默认值 |
 |---|---|---|
-| `AddEuoniaOpenTelemetry(IServiceCollection, Action<TelemetryOptions>?, Action<OpenTelemetryBuilder>?, IConfiguration?, bool)` | 一次注册内核 + OTel 管道 | `configurePropagator=false`；重复调用幂等 |
-| `AddEuoniaSources(TracerProviderBuilder, TelemetrySourceRegistry? = null, Func<string,bool>? = null)` | 订阅默认源目录 + 注册表 | `filter` 默认全通过 |
-| `AddEuoniaSources(MeterProviderBuilder, TelemetrySourceRegistry? = null, Func<string,bool>? = null)` | 订阅指标的源 | 用 `MeterName`，可与源名不同 |
+| `AddOtel(IServiceCollection, Action<TelemetryOptions>?, Action<OpenTelemetryBuilder>?, IConfiguration?, bool)` | 一次注册内核 + OTel 管道 | `configurePropagator=false`；重复调用幂等 |
+| `AddOtelSources(TracerProviderBuilder, TelemetrySourceRegistry? = null, Func<string,bool>? = null)` | 订阅默认源目录 + 注册表 | `filter` 默认全通过 |
+| `AddOtelSources(MeterProviderBuilder, TelemetrySourceRegistry? = null, Func<string,bool>? = null)` | 订阅指标的源 | 用 `MeterName`，可与源名不同 |
 | `AddEuoniaOtlpExporter(TracerProviderBuilder)` | `AddOtlpExporter()` 的包装 | 仅 tracer 侧 |
 | `UseEuoniaPropagator()` | 设置 TraceContext + Baggage | 进程级全局，最后一次调用生效 |
 | `EuoniaSources.Default` | 16 个默认源名快照 | 含 `Nerosoft.Euonia.Bus`、`Euonia.Osba` 等 |

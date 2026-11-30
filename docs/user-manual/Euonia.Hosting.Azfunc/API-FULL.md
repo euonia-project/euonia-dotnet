@@ -35,8 +35,8 @@
 
 **类型**：static class
 
-- static Microsoft.Extensions.DependencyInjection.IServiceCollection AddEuoniaFunctions(Microsoft.Extensions.DependencyInjection.IServiceCollection services, System.Action<Nerosoft.Euonia.Hosting.Azfunc.EuoniaFunctionsOptions> configure = null)
-- static Microsoft.Extensions.DependencyInjection.IServiceCollection AddEuoniaFunctionsSecurity(Microsoft.Extensions.DependencyInjection.IServiceCollection services, System.Action<Nerosoft.Euonia.Security.PermissionOptions> configurePermissions = null)
+- static Microsoft.Extensions.DependencyInjection.IServiceCollection AddFunctions(Microsoft.Extensions.DependencyInjection.IServiceCollection services, System.Action<Nerosoft.Euonia.Hosting.Azfunc.EuoniaFunctionsOptions> configure = null)
+- static Microsoft.Extensions.DependencyInjection.IServiceCollection AddFunctionsSecurity(Microsoft.Extensions.DependencyInjection.IServiceCollection services, System.Action<Nerosoft.Euonia.Security.PermissionOptions> configurePermissions = null)
 
 ## 命名空间 Microsoft.Extensions.Hosting
 

@@ -3,9 +3,9 @@ using Microsoft.AspNetCore.Http;
 namespace Nerosoft.Euonia.Hosting.RateLimiting;
 
 /// <summary>
-/// <c>AddEuoniaRateLimiting</c> 的配置选项。
+/// <c>AddRateLimiting</c> 的配置选项。
 /// </summary>
-public sealed class EuoniaRateLimitingOptions
+public sealed class RateLimitingOptions
 {
 	/// <summary>
 	/// 默认策略名。

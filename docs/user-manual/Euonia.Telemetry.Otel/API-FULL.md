@@ -15,9 +15,9 @@
 
 **类型**：static class
 
-- static Microsoft.Extensions.DependencyInjection.IServiceCollection AddEuoniaOpenTelemetry(Microsoft.Extensions.DependencyInjection.IServiceCollection services, Action<Nerosoft.Euonia.Telemetry.TelemetryOptions> configureTelemetry = null, Action<OpenTelemetry.OpenTelemetryBuilder> configure = null, Microsoft.Extensions.Configuration.IConfiguration configuration = null, System.Boolean configurePropagator = false)
-- static OpenTelemetry.Trace.TracerProviderBuilder AddEuoniaSources(OpenTelemetry.Trace.TracerProviderBuilder builder, Nerosoft.Euonia.Telemetry.TelemetrySourceRegistry registry = null, Func<System.String, System.Boolean> filter = null)
-- static OpenTelemetry.Metrics.MeterProviderBuilder AddEuoniaSources(OpenTelemetry.Metrics.MeterProviderBuilder builder, Nerosoft.Euonia.Telemetry.TelemetrySourceRegistry registry = null, Func<System.String, System.Boolean> filter = null)
+- static Microsoft.Extensions.DependencyInjection.IServiceCollection AddOtel(Microsoft.Extensions.DependencyInjection.IServiceCollection services, Action<Nerosoft.Euonia.Telemetry.TelemetryOptions> configureTelemetry = null, Action<OpenTelemetry.OpenTelemetryBuilder> configure = null, Microsoft.Extensions.Configuration.IConfiguration configuration = null, System.Boolean configurePropagator = false)
+- static OpenTelemetry.Trace.TracerProviderBuilder AddOtelSources(OpenTelemetry.Trace.TracerProviderBuilder builder, Nerosoft.Euonia.Telemetry.TelemetrySourceRegistry registry = null, Func<System.String, System.Boolean> filter = null)
+- static OpenTelemetry.Metrics.MeterProviderBuilder AddOtelSources(OpenTelemetry.Metrics.MeterProviderBuilder builder, Nerosoft.Euonia.Telemetry.TelemetrySourceRegistry registry = null, Func<System.String, System.Boolean> filter = null)
 - static void UseEuoniaPropagator()
 
 ### Nerosoft.Euonia.Telemetry.Otel.EuoniaSources

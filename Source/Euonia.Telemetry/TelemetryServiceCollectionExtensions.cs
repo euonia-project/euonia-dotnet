@@ -18,7 +18,7 @@ public static class TelemetryServiceCollectionExtensions
 	/// <remarks>
 	/// 本方法不引入 OTel SDK；导出由 <c>Euonia.Telemetry.Otel</c> 或宿主自行配置。
 	/// </remarks>
-	public static IServiceCollection AddEuoniaTelemetry(this IServiceCollection services, Action<TelemetryOptions>? configure = null)
+	public static IServiceCollection AddTelemetry(this IServiceCollection services, Action<TelemetryOptions>? configure = null)
 	{
 		ArgumentNullException.ThrowIfNull(services);
 

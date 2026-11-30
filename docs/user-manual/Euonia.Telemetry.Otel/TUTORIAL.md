@@ -41,7 +41,7 @@ using Nerosoft.Euonia.Telemetry.Otel;
 
 var builder = WebApplication.CreateBuilder(args);
 
-builder.Services.AddEuoniaOpenTelemetry(
+builder.Services.AddOtel(
     configureTelemetry: options =>
     {
         options.Enabled = true;
@@ -108,14 +108,14 @@ curl -s http://localhost:5000/ping
 [otel] source=Nerosoft.Euonia.Repository name=euonia.repository.execute trace=4bf92f3577b34da6a3ce929d0e0e4736
 ```
 
-说明两件事：源被订阅（`AddEuoniaSources` 生效），且 `ActivitySource` 名称就是组件源名。
+说明两件事：源被订阅（`AddOtelSources` 生效），且 `ActivitySource` 名称就是组件源名。
 
 ### 3. 切到 OTLP 导出
 
 把 `configure` 换成 OTLP，其它代码不动：
 
 ```csharp
-builder.Services.AddEuoniaOpenTelemetry(
+builder.Services.AddOtel(
     configureTelemetry: options =>
     {
         options.Enabled = true;
@@ -128,7 +128,7 @@ builder.Services.AddEuoniaOpenTelemetry(
                  .AddAspNetCoreInstrumentation()      // 需宿主自行引用
                  .AddOtlpExporter())
              .WithMetrics(metrics => metrics
-                 .AddEuoniaSources()
+                 .AddOtelSources()
                  .AddOtlpExporter());
     },
     configuration: builder.Configuration,

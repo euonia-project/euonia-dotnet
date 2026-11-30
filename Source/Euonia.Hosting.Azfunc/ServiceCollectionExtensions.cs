@@ -20,7 +20,7 @@ public static class ServiceCollectionExtensions
 		/// </summary>
 		/// <param name="configure">可选的宿主配置回调。</param>
 		/// <returns>传入的服务集合，以便链式调用。</returns>
-		public IServiceCollection AddEuoniaFunctions(Action<EuoniaFunctionsOptions>? configure = null)
+		public IServiceCollection AddFunctions(Action<EuoniaFunctionsOptions>? configure = null)
 		{
 			var options = new EuoniaFunctionsOptions();
 			configure?.Invoke(options);
@@ -29,7 +29,7 @@ public static class ServiceCollectionExtensions
 
 			services.TryAddSingleton(options);
 			services.AddHttpContextAccessor();
-			services.AddEuoniaFunctionsSecurity();
+			services.AddFunctionsSecurity();
 
 			return services;
 		}
@@ -42,7 +42,7 @@ public static class ServiceCollectionExtensions
 		/// 仅需控制器的权限声明、没有权限模型时可传 <c>options =&gt; options.NoModels()</c>。
 		/// </param>
 		/// <returns>传入的服务集合，以便链式调用。</returns>
-		public IServiceCollection AddEuoniaFunctionsSecurity(Action<PermissionOptions>? configurePermissions = null)
+		public IServiceCollection AddFunctionsSecurity(Action<PermissionOptions>? configurePermissions = null)
 		{
 			ArgumentNullException.ThrowIfNull(services);
 

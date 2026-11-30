@@ -35,12 +35,12 @@ public class EuoniaFunctionsTests
 	/// 非法的限流配置应在注册时失败。
 	/// </summary>
 	[Fact]
-	public void AddEuoniaFunctions_InvalidRateLimiting_Throws()
+	public void AddFunctions_InvalidRateLimiting_Throws()
 	{
 		var services = new ServiceCollection();
 
 		Assert.Throws<ArgumentOutOfRangeException>(() =>
-			services.AddEuoniaFunctions(options => options.RateLimiting = new DualWindowRateLimiterOptions
+			services.AddFunctions(options => options.RateLimiting = new DualWindowRateLimiterOptions
 			{
 				MinutePermitLimit = 0
 			}));
@@ -50,11 +50,11 @@ public class EuoniaFunctionsTests
 	/// 注册后应能解析选项与 HTTP 上下文访问器。
 	/// </summary>
 	[Fact]
-	public void AddEuoniaFunctions_RegistersOptionsAndHttpContextAccessor()
+	public void AddFunctions_RegistersOptionsAndHttpContextAccessor()
 	{
 		var services = new ServiceCollection();
 
-		services.AddEuoniaFunctions();
+		services.AddFunctions();
 
 		using var provider = services.BuildServiceProvider();
 
@@ -92,7 +92,7 @@ public class EuoniaFunctionsTests
 	/// 注册函数宿主时应从 HTTP 上下文构建用户主体。
 	/// </summary>
 	[Fact]
-	public void AddEuoniaFunctions_RegistersUserPrincipalFromHttpContext()
+	public void AddFunctions_RegistersUserPrincipalFromHttpContext()
 	{
 		var httpContext = new DefaultHttpContext
 		{
@@ -101,7 +101,7 @@ public class EuoniaFunctionsTests
 		var services = new ServiceCollection();
 		services.AddSingleton<IHttpContextAccessor>(new HttpContextAccessor { HttpContext = httpContext });
 
-		services.AddEuoniaFunctions();
+		services.AddFunctions();
 
 		using var provider = services.BuildServiceProvider();
 
@@ -112,11 +112,11 @@ public class EuoniaFunctionsTests
 	/// 启用权限体系后应能解析 <see cref="IPermissionChecker"/>。
 	/// </summary>
 	[Fact]
-	public void AddEuoniaFunctionsSecurity_RegistersPermissionChecker()
+	public void AddFunctionsSecurity_RegistersPermissionChecker()
 	{
 		var services = new ServiceCollection();
 
-		services.AddEuoniaFunctionsSecurity(options => options.NoModels());
+		services.AddFunctionsSecurity(options => options.NoModels());
 
 		using var provider = services.BuildServiceProvider();
 
@@ -127,24 +127,24 @@ public class EuoniaFunctionsTests
 	/// 启用 JWT 但未配置签名密钥时应失败。
 	/// </summary>
 	[Fact]
-	public void AddEuoniaFunctions_JwtWithoutSigningKey_Throws()
+	public void AddFunctions_JwtWithoutSigningKey_Throws()
 	{
 		var services = new ServiceCollection();
 
 		Assert.ThrowsAny<ArgumentException>(() =>
-			services.AddEuoniaFunctions(options => options.JwtAuthentication = new JwtAuthenticationOptions()));
+			services.AddFunctions(options => options.JwtAuthentication = new JwtAuthenticationOptions()));
 	}
 
 	/// <summary>
 	/// 启用 JWT 且要求受众校验但未配置受众时应失败。
 	/// </summary>
 	[Fact]
-	public void AddEuoniaFunctions_JwtWithoutAudience_Throws()
+	public void AddFunctions_JwtWithoutAudience_Throws()
 	{
 		var services = new ServiceCollection();
 
 		Assert.Throws<ArgumentException>(() =>
-			services.AddEuoniaFunctions(options => options.JwtAuthentication = new JwtAuthenticationOptions
+			services.AddFunctions(options => options.JwtAuthentication = new JwtAuthenticationOptions
 			{
 				SigningKey = "0123456789abcdef0123456789abcdef",
 				Issuer = ["issuer"]

@@ -15,6 +15,8 @@ dotnet add package Euonia.Telemetry.Otel
 
 本包只强依赖 OTel SDK / Hosting / OTLP 导出器；`OpenTelemetry.Instrumentation.*`（AspNetCore、Http、Runtime 等）由宿主按需引用。
 
+> `AddEuoniaOpenTelemetry` 已更名为 `AddOtel`，`AddEuoniaSources` 已更名为 `AddOtelSources`。
+
 ## 快速开始
 
 ```csharp
@@ -22,12 +24,11 @@ using Nerosoft.Euonia.Telemetry.Otel;
 
 var builder = WebApplication.CreateBuilder(args);
 
-builder.Services.AddEuoniaOpenTelemetry(
+builder.Services.AddOtel(
     configureTelemetry: options =>
     {
         options.Enabled = true;
         options.ServiceName = "order-service";
-        options.ServiceVersion = "2026.5.2";
         options.Environment = builder.Environment.EnvironmentName;
     },
     configure: otel => otel.AddOtlpExporter());
@@ -36,7 +37,7 @@ builder.Services.AddEuoniaOpenTelemetry(
 签名为：
 
 ```csharp
-public static IServiceCollection AddEuoniaOpenTelemetry(
+public static IServiceCollection AddOtel(
     this IServiceCollection services,
     Action<TelemetryOptions>? configureTelemetry = null,
     Action<OpenTelemetryBuilder>? configure = null,
@@ -47,7 +48,7 @@ public static IServiceCollection AddEuoniaOpenTelemetry(
 一次调用完成的事：
 
 1. 读取 `Euonia:Telemetry` 配置节与 `configureTelemetry` 委托，形成**启动期快照**；
-2. 注册（或复用）`TelemetrySourceRegistry`，并调用 `AddEuoniaTelemetry()` 注册内核服务；
+2. 注册（或复用）`TelemetrySourceRegistry`，并调用 `AddTelemetry()` 注册内核服务；
 3. `AddOpenTelemetry().ConfigureResource(...).WithLogging()`，按启动期开关决定是否 `WithTracing` / `WithMetrics`；
 4. 打开日志的 `IncludeScopes` 与 `IncludeFormattedMessage`；
 5. `configurePropagator` 为 `true` 时调用 `UseEuoniaPropagator()`；
@@ -55,7 +56,7 @@ public static IServiceCollection AddEuoniaOpenTelemetry(
 
 ## 主要功能
 
-- **显式源目录**：`AddEuoniaSources` 同时订阅 `EuoniaSources.Default` 静态目录与（可选的）`TelemetrySourceRegistry` 中已创建的源，不扫描程序集。
+- **显式源目录**：`AddOtelSources` 同时订阅 `EuoniaSources.Default` 静态目录与（可选的）`TelemetrySourceRegistry` 中已创建的源，不扫描程序集。
 - **Resource 快照**：`service.name`、`service.version`、`deployment.environment`、`euonia.version` 在注册期写入。
 - **OTLP 导出**：`AddEuoniaOtlpExporter` 是 `AddOtlpExporter()` 的可读性包装，仅用于表达式上下文。
 - **传播器桥接**：`UseEuoniaPropagator` 设置进程级 TraceContext + Baggage 组合传播器。
@@ -65,7 +66,7 @@ public static IServiceCollection AddEuoniaOpenTelemetry(
 
 | 类型 | 作用 |
 |------|------|
-| `EuoniaOpenTelemetryExtensions` | `AddEuoniaOpenTelemetry`、两个 `AddEuoniaSources` 重载、`UseEuoniaPropagator` |
+| `EuoniaOpenTelemetryExtensions` | `AddOtel`、两个 `AddOtelSources` 重载、`UseEuoniaPropagator` |
 | `EuoniaTelemetryOpenTelemetryBuilderExtensions` | `AddEuoniaOtlpExporter(this TracerProviderBuilder)` |
 | `EuoniaSources` | `Default` 静态源目录快照与 `Add(string)` 扩展入口 |
 
@@ -93,7 +94,6 @@ public static IServiceCollection AddEuoniaOpenTelemetry(
     "Telemetry": {
       "Enabled": true,
       "ServiceName": "order-service",
-      "ServiceVersion": "2026.5.2",
       "Environment": "Production"
     }
   }
@@ -121,7 +121,7 @@ using Nerosoft.Euonia.Telemetry.Otel;
 using OpenTelemetry.Metrics;
 using OpenTelemetry.Trace;
 
-builder.Services.AddEuoniaOpenTelemetry(
+builder.Services.AddOtel(
     configureTelemetry: options =>
     {
         options.Enabled = true;
@@ -151,7 +151,7 @@ using OpenTelemetry.Trace;
 
 builder.Services.AddOpenTelemetry()
        .WithTracing(tracing => tracing
-           .AddEuoniaSources()             // 订阅 Euonia 默认源
+           .AddOtelSources()             // 订阅 Euonia 默认源
            .AddEuoniaOtlpExporter());      // 等价于 AddOtlpExporter()
 ```
 
@@ -166,14 +166,14 @@ EuoniaSources.Add("MyCompany.Billing");
 宿主已自行配置 `TextMapPropagator` 时保持默认即可；确需 Euonia 覆盖时：
 
 ```csharp
-builder.Services.AddEuoniaTelemetry(options => options.Enabled = true);
+builder.Services.AddTelemetry(options => options.Enabled = true);
 EuoniaOpenTelemetryExtensions.UseEuoniaPropagator(); // 进程级全局设置，最后一次调用生效
 ```
 
 ## 注意事项 / 限制
 
-- **源订阅在 Provider 构建时固定**：构建后再 `EuoniaSources.Add` 或再创建 `TelemetrySource` 都不会被导出；自定义源必须在 `AddEuoniaOpenTelemetry` 之前声明。
-- `AddEuoniaSources` 的 `registry` 参数只包含**构建 Provider 之前**已创建的源；延迟创建的组件源需要静态目录或提前创建。
+- **源订阅在 Provider 构建时固定**：构建后再 `EuoniaSources.Add` 或再创建 `TelemetrySource` 都不会被导出；自定义源必须在 `AddOtel` 之前声明。
+- `AddOtelSources` 的 `registry` 参数只包含**构建 Provider 之前**已创建的源；延迟创建的组件源需要静态目录或提前创建。
 - `UseEuoniaPropagator` 是进程级副作用；`configurePropagator` 默认为 `false`，宿主已有传播器配置时不要打开。
 - `IConfiguration` 以工厂方式注册（`services.AddSingleton<IConfiguration>(sp => ...)`）时注册期读不到配置，必须通过 `configuration` 参数传入。
 - Resource 属性在注册期固定，运行期修改 `ServiceName` / `Environment` 只影响 Activity 标签，不影响已构建的 Resource。
@@ -184,13 +184,13 @@ EuoniaOpenTelemetryExtensions.UseEuoniaPropagator(); // 进程级全局设置，
 
 ### OTLP 端点收不到任何数据
 
-**原因**：`AddEuoniaOpenTelemetry` 只在注册期开关为真时才构建对应管道（`EuoniaOpenTelemetryExtensions.cs:117-125`），且 `configure` 委托里没有添加导出器时也没有出口。
+**原因**：`AddOtel` 只在注册期开关为真时才构建对应管道（`EuoniaOpenTelemetryExtensions.cs:117-125`），且 `configure` 委托里没有添加导出器时也没有出口。
 **解决**：确认 `options.Enabled` 与 `TracesEnabled` / `MetricsEnabled` 为真，并在 `configure` 里调用 `otel.AddOtlpExporter()`；导出目标读 OTel 自己的 `OTEL_EXPORTER_OTLP_ENDPOINT` 等环境变量。
 
 ### 自己写的源（自定义 `sourceName`）不出现在后端
 
 **原因**：OTel 的源订阅在 Provider 构建时固定，构建之后再创建或登记的源不会被导出（`EuoniaSources.cs:8-11`、`EuoniaOpenTelemetryExtensions.cs:152-155`）。
-**解决**：在 `AddEuoniaOpenTelemetry` **之前**调用 `EuoniaSources.Add("MyCompany.Billing")`；或把该源名加入静态目录后重新构建 Provider。
+**解决**：在 `AddOtel` **之前**调用 `EuoniaSources.Add("MyCompany.Billing")`；或把该源名加入静态目录后重新构建 Provider。
 
 ### 改了 `ServiceName` / `Environment`，后端 Resource 没变
 
@@ -209,15 +209,15 @@ EuoniaOpenTelemetryExtensions.UseEuoniaPropagator(); // 进程级全局设置，
 
 ## 最佳实践
 
-- **显式传 `configuration`**：`AddEuoniaOpenTelemetry(..., configuration: builder.Configuration)`，不要依赖容器探测。
+- **显式传 `configuration`**：`AddOtel(..., configuration: builder.Configuration)`，不要依赖容器探测。
 - **一进程一次注册**：重复调用虽幂等，但把额外导出器/采样器集中在唯一一次 `configure` 里更好排查。
-- **用 `filter` 收窄订阅**：`otel.WithTracing(t => t.AddEuoniaSources(filter: name => name != "Nerosoft.Euonia.Hosting"))` 可排除噪声源，降低后端压力。
+- **用 `filter` 收窄订阅**：`otel.WithTracing(t => t.AddOtelSources(filter: name => name != "Nerosoft.Euonia.Hosting"))` 可排除噪声源，降低后端压力。
 - **采样交给宿主**：本包不设置 Sampler，采样率用 `otel.WithTracing(t => t.SetSampler(new TraceIdRatioBasedSampler(0.1)))` 在 `configure` 中声明。
 - **传播器只在一处设置**：要么 `configurePropagator: true`，要么宿主自配，二者不要同时出现。
 
 ## 版本与兼容
 
-- **目标框架**：`net10.0`、`net11.0`；包版本 `2026.5.2`（`project.props:3`）。
+- **目标框架**：`net10.0`、`net11.0`。
 - **关键依赖**：OpenTelemetry `1.21.0`（`Directory.Packages.props:9,31-33`），同时引用 Hosting 与 OTLP 导出器；`Euonia.Telemetry` 与 `Euonia.Core` 同版本。
 - **升级注意**：升级 OpenTelemetry 时同步升级宿主的 `OpenTelemetry.Instrumentation.*`，它们与 SDK 主版本需一致。
 - **已知边界**：只包装 tracer 侧的 OTLP 导出器；指标与日志导出用 OTel 原生 API；源订阅在 Provider 构建期固定。

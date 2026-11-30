@@ -15,47 +15,6 @@ public static class ServiceCollectionExtensions
 	extension(IServiceCollection services)
 	{
 		/// <summary>
-		/// 注册 Web API 所需的控制器、异常处理、OpenAPI、健康检查与 CORS。
-		/// </summary>
-		/// <param name="configure">可选的宿主配置回调。</param>
-		/// <returns>传入的服务集合，以便链式调用。</returns>
-		public IServiceCollection AddEuoniaWebApi(Action<EuoniaWebApiOptions>? configure = null)
-		{
-			var options = new EuoniaWebApiOptions();
-			configure?.Invoke(options);
-			options.AllowedOrigins ??= [];
-
-			if (options.EnableHealthChecks)
-			{
-				ArgumentException.ThrowIfNullOrWhiteSpace(options.HealthCheckPath);
-			}
-
-			services.TryAddSingleton(options);
-			services.AddControllers();
-			services.AddHealthChecks();
-
-			if (options.EnableExceptionHandling)
-			{
-				services.AddExceptionHandler<EuoniaExceptionHandler>();
-			}
-
-			if (options.EnableOpenApi)
-			{
-				services.AddOpenApi();
-			}
-
-			if (options.AllowedOrigins.Length > 0)
-			{
-				services.AddCors(cors => cors.AddDefaultPolicy(policy =>
-					policy.WithOrigins(options.AllowedOrigins)
-						  .AllowAnyHeader()
-						  .AllowAnyMethod()));
-			}
-
-			return services;
-		}
-
-		/// <summary>
 		/// 注册权限判定所需的全部服务，并声明本应用没有权限模型与权限声明。
 		/// </summary>
 		/// <returns>传入的服务集合，以便链式调用。</returns>

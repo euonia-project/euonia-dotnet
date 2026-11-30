@@ -110,7 +110,7 @@ rm -f Samples/Euonia.Sample.Webapi/euonia-sample.db*
 - [API 参考](API.md)
 - [`Samples/Euonia.Sample.Webapi` README](../../../Samples/Euonia.Sample.Webapi/README.md) —— 外部依赖、完整端点与限制
 - [Tenancy 手册](../Euonia.Tenancy/TUTORIAL.md) —— 示例里的 `AddTenancyAspNetCore` 用法
-- [Telemetry 手册](../Euonia.Telemetry/TUTORIAL.md) —— 示例里的 `AddEuoniaTelemetry` 用法
+- [Telemetry 手册](../Euonia.Telemetry/TUTORIAL.md) —— 示例里的 `AddTelemetry` 用法
 - [`Source/Euonia.Hosting/README.md`](../../../Source/Euonia.Hosting/README.md) —— `HostUtility` / `AddJwtAuthentication`
 - [`Source/Euonia.Bus/README.md`](../../../Source/Euonia.Bus/README.md) —— 通道与传输策略
 - [根 README](../../../README.md)

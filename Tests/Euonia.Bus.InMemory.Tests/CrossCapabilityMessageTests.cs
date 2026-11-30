@@ -43,7 +43,7 @@ public class CrossCapabilityMessageTests
 		services.AddLogging();
 		services.AddSingleton<IAuditingWriter>(writer);
 		services.AddAuditing(options => options.Enabled = true);
-		services.AddEuoniaTelemetry(options => options.Enabled = true);
+		services.AddTelemetry(options => options.Enabled = true);
 		services.AddTenancy(options => options.Enabled = true);
 		services.AddInMemoryTenantStore([new TenantInfo { Id = "t1", Name = "T1", Status = TenantStatus.Active }]);
 
@@ -106,7 +106,7 @@ public class CrossCapabilityMessageTests
 
 		var services = new ServiceCollection();
 		services.AddLogging();
-		services.AddEuoniaTelemetry(options => options.Enabled = true);
+		services.AddTelemetry(options => options.Enabled = true);
 		await using var provider = services.BuildServiceProvider();
 		var environment = new MessageExecutionEnvironment(provider, null);
 
@@ -147,7 +147,7 @@ public class CrossCapabilityMessageTests
 
 		var services = new ServiceCollection();
 		services.AddLogging();
-		services.AddEuoniaTelemetry(options => options.Enabled = true);
+		services.AddTelemetry(options => options.Enabled = true);
 		await using var provider = services.BuildServiceProvider();
 		var environment = new MessageExecutionEnvironment(provider, null);
 

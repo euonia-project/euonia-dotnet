@@ -39,7 +39,7 @@ public class BusTelemetryTests
 
 		var services = new ServiceCollection();
 		services.AddLogging();
-		services.AddEuoniaTelemetry(options => options.Enabled = true);
+		services.AddTelemetry(options => options.Enabled = true);
 		services.AddTenancy(options => options.Enabled = true);
 		services.AddInMemoryTenantStore([new TenantInfo { Id = "t1", Name = "T1", Status = TenantStatus.Active }]);
 		services.AddTransient<IMessageExecutionScopeParticipant, ExecutionContextMessageScopeParticipant>();

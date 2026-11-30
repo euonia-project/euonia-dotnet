@@ -14,11 +14,11 @@ public class RateLimitingRegistrationTests
 	/// 注册后应能解析选项并设置拒绝状态码。
 	/// </summary>
 	[Fact]
-	public void AddEuoniaRateLimiting_RegistersOptions()
+	public void AddRateLimiting_RegistersOptions()
 	{
 		var services = new ServiceCollection();
 
-		services.AddEuoniaRateLimiting(options =>
+		services.AddRateLimiting(options =>
 		{
 			options.DefaultLimiter.MinutePermitLimit = 1;
 			options.PolicyName = "custom";
@@ -26,7 +26,7 @@ public class RateLimitingRegistrationTests
 
 		using var provider = services.BuildServiceProvider();
 
-		Assert.Equal("custom", provider.GetRequiredService<EuoniaRateLimitingOptions>().PolicyName);
+		Assert.Equal("custom", provider.GetRequiredService<RateLimitingOptions>().PolicyName);
 
 		var limiterOptions = provider.GetRequiredService<IOptions<RateLimiterOptions>>().Value;
 		Assert.Equal(429, limiterOptions.RejectionStatusCode);

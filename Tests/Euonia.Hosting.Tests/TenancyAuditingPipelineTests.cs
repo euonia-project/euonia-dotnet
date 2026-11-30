@@ -118,7 +118,7 @@ public class TenancyAuditingPipelineTests
 		builder.Services.AddInMemoryTenantStore([]);
 		builder.Services.AddAuditing(options => options.Enabled = true);
 		builder.Services.AddInMemoryAuditingStore();
-		builder.Services.AddEuoniaTelemetry(options => options.Enabled = false);
+		builder.Services.AddTelemetry(options => options.Enabled = false);
 
 		var app = builder.Build();
 		app.UseExecutionContext();
