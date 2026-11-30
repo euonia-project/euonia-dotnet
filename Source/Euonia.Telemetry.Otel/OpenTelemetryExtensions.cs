@@ -36,7 +36,7 @@ public static class OpenTelemetryExtensions
 		ArgumentNullException.ThrowIfNull(services);
 
 		// 幂等：重复调用不应重复注册构建器/导出器。
-		if (services.FirstOrDefault(descriptor => descriptor.ServiceType == typeof(EuoniaOpenTelemetryRegistration))?.ImplementationInstance is EuoniaOpenTelemetryRegistration existing)
+		if (services.FirstOrDefault(descriptor => descriptor.ServiceType == typeof(OpenTelemetryRegistration))?.ImplementationInstance is OpenTelemetryRegistration existing)
 		{
 			// 重复调用不重复建 Provider/导出器，但第二次的选项与构建器配置仍然生效。
 			if (configureTelemetry != null)
@@ -52,7 +52,7 @@ public static class OpenTelemetryExtensions
 			return services;
 		}
 
-		var registration = new EuoniaOpenTelemetryRegistration();
+		var registration = new OpenTelemetryRegistration();
 		services.AddSingleton(registration);
 
 		// 不构造临时容器：Resource 需要一份启动期快照，而 DI 侧仍由 Options 绑定。
@@ -212,7 +212,7 @@ public static class OpenTelemetryExtensions
 		]));
 	}
 
-	private sealed class EuoniaOpenTelemetryRegistration
+	private sealed class OpenTelemetryRegistration
 	{
 		public OpenTelemetryBuilder? Builder { get; set; }
 	}
