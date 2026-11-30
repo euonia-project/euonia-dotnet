@@ -55,7 +55,7 @@ public class Startup
         services.AddInMemoryTenantStore([new TenantInfo { Id = "sample", Name = "Sample", Status = TenantStatus.Active }]);
         services.AddAuditing(options => options.Enabled = true);
         services.AddInMemoryAuditingStore();
-        services.AddEuoniaTelemetry(options => options.Enabled = true);
+        services.AddTelemetry(options => options.Enabled = true);
     }
 
     // 此方法由运行时调用。使用此方法配置 HTTP 请求管道。

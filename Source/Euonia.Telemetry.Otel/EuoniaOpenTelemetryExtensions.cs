@@ -29,7 +29,7 @@ public static class EuoniaOpenTelemetryExtensions
 	/// 本方法不替宿主引入 instrumentation 包；<c>AddAspNetCoreInstrumentation</c> 等由宿主自行引用。
 	/// Resource 在注册期读取配置与委托；运行期热更新只影响埋点开关，不影响 Resource。
 	/// </remarks>
-	public static IServiceCollection AddEuoniaOpenTelemetry(
+	public static IServiceCollection AddOtel(
 		this IServiceCollection services,
 		Action<TelemetryOptions>? configureTelemetry = null,
 		Action<OpenTelemetryBuilder>? configure = null,
@@ -78,13 +78,13 @@ public static class EuoniaOpenTelemetryExtensions
 		                                      .Where(property => !Equals(property.GetValue(defaults), property.GetValue(options)))
 		                                      .ToArray();
 
-		// Provider 订阅与工厂登记必须使用同一个注册表实例，兼容先 AddEuoniaTelemetry 的顺序。
+		// Provider 订阅与工厂登记必须使用同一个注册表实例，兼容先 AddTelemetry 的顺序。
 		var registry = services.FirstOrDefault(descriptor => descriptor.ServiceType == typeof(TelemetrySourceRegistry))
 		                      ?.ImplementationInstance as TelemetrySourceRegistry
 		               ?? new TelemetrySourceRegistry();
 		services.RemoveAll<TelemetrySourceRegistry>();
 		services.AddSingleton(registry);
-		services.AddEuoniaTelemetry();
+		services.AddTelemetry();
 		services.Configure<TelemetryOptions>(target =>
 		{
 			foreach (var property in changed)
@@ -116,12 +116,12 @@ public static class EuoniaOpenTelemetryExtensions
 		// 启动期开关决定是否构建对应管道；关闭时不订阅任何 Euonia 源。
 		if (options.Enabled && options.TracesEnabled)
 		{
-			builder.WithTracing(tracing => tracing.AddEuoniaSources(registry));
+			builder.WithTracing(tracing => tracing.AddOtelSources(registry));
 		}
 
 		if (options.Enabled && options.MetricsEnabled)
 		{
-			builder.WithMetrics(metrics => metrics.AddEuoniaSources(registry));
+			builder.WithMetrics(metrics => metrics.AddOtelSources(registry));
 		}
 
 		// Scope 带 TraceId / SpanId / TenantId，日志可与 Trace 对齐。
@@ -151,9 +151,9 @@ public static class EuoniaOpenTelemetryExtensions
 	/// <returns>跟踪构建器。</returns>
 	/// <remarks>
 	/// OTel 的源订阅在 Provider 构建时固定：构建之后才创建的自定义源无法再导出。
-	/// 需要导出的自定义源必须在 <see cref="AddEuoniaOpenTelemetry"/> 之前调用 <see cref="EuoniaSources.Add"/> 声明。
+	/// 需要导出的自定义源必须在 <see cref="AddOtel"/> 之前调用 <see cref="EuoniaSources.Add"/> 声明。
 	/// </remarks>
-	public static TracerProviderBuilder AddEuoniaSources(this TracerProviderBuilder builder, TelemetrySourceRegistry? registry = null, Func<string, bool>? filter = null)
+	public static TracerProviderBuilder AddOtelSources(this TracerProviderBuilder builder, TelemetrySourceRegistry? registry = null, Func<string, bool>? filter = null)
 	{
 		ArgumentNullException.ThrowIfNull(builder);
 		filter ??= static _ => true;
@@ -181,7 +181,7 @@ public static class EuoniaOpenTelemetryExtensions
 	/// <param name="registry">可选的运行时源注册表。</param>
 	/// <param name="filter">可选的源名过滤器，用于排除静态组件源。</param>
 	/// <returns>指标构建器。</returns>
-	public static MeterProviderBuilder AddEuoniaSources(this MeterProviderBuilder builder, TelemetrySourceRegistry? registry = null, Func<string, bool>? filter = null)
+	public static MeterProviderBuilder AddOtelSources(this MeterProviderBuilder builder, TelemetrySourceRegistry? registry = null, Func<string, bool>? filter = null)
 	{
 		ArgumentNullException.ThrowIfNull(builder);
 		filter ??= static _ => true;

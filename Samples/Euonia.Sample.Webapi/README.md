@@ -43,7 +43,7 @@ EUONIA_BUS_RABBITMQ_ENABLED=false dotnet run --project Samples/Euonia.Sample.Web
 - **消息总线**：`FacadeServiceModule` 绑定 `Euonia:Bus` 节，注册 `InMemory` 与 `RabbitMq` 两套传输策略，并通过 `RegisterChannel` / `SetConvention` / `SetStrategy` 声明通道约定。
 - **EF Core 仓储**：`PersistServiceModule` 按连接串前缀选择数据库提供程序（`sqlite` / `sqlserver` / `inmemory`），首次初始化时 `EnsureCreated` 并写入种子数据。
 - **权限体系**：`BusinessServiceModule` 调用 `AddBusinessObject` 与 `AddPermission`，扫描 `ProjectScopeModel` / `RepositoryScopeModel` / `TeamScopeModel` 等数据权限模型。
-- **平台能力**：`Startup` 中接入 `AddTenancyAspNetCore` + `AddInMemoryTenantStore`、`AddAuditing` + `AddInMemoryAuditingStore`、`AddEuoniaTelemetry`。
+- **平台能力**：`Startup` 中接入 `AddTenancyAspNetCore` + `AddInMemoryTenantStore`、`AddAuditing` + `AddInMemoryAuditingStore`、`AddTelemetry`。
 - **统一错误输出**：`ApiExceptionMiddleware` 位于管道最外层，输出 `{ code, error, details }`。
 
 示例控制器：`Auth`、`User`、`Team`、`Project`、`Repository`、`Permission`、`Bus`、`Home`，另有 `/health` 健康检查。

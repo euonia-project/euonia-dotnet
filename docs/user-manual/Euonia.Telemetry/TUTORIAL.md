@@ -36,7 +36,7 @@ using Nerosoft.Euonia.Telemetry;
 var builder = WebApplication.CreateBuilder(args);
 
 // 自动绑定 Euonia:Telemetry；委托在绑定之后执行，可覆盖配置值。
-builder.Services.AddEuoniaTelemetry(options =>
+builder.Services.AddTelemetry(options =>
 {
     options.Enabled = true;
     options.ServiceName = "orders-api";
@@ -183,7 +183,7 @@ curl -s http://localhost:5000/orders/42
 ### 常见失败点
 
 - **一条 `[span]` 都没有**：`Enabled` 默认为 `false`；探针的 `ShouldListenTo` 必须与 `Create` 的源名完全一致。
-- **配置节没生效**：`AddEuoniaTelemetry` 只在容器中已存在 `IConfiguration` 时才绑定 `Euonia:Telemetry`（`TelemetryServiceCollectionExtensions.cs:26-29`）。
+- **配置节没生效**：`AddTelemetry` 只在容器中已存在 `IConfiguration` 时才绑定 `Euonia:Telemetry`（`TelemetryServiceCollectionExtensions.cs:26-29`）。
 - **指标为空**：`MetricsEnabled=false` 时 `Counter` / `Histogram` 返回回退实例，写入被丢弃。
 - **同名指标抛异常**：同名指标的 `unit` / `description` 不一致会抛 `InvalidOperationException`（`TelemetrySource.cs:242-245`）。
 

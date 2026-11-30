@@ -22,7 +22,7 @@ using Nerosoft.Euonia.Hosting.Azfunc;
 var builder = FunctionsApplication.CreateBuilder(args);
 
 builder.ConfigureFunctionsWebApplication();
-builder.Services.AddEuoniaFunctions();
+builder.Services.AddFunctions();
 
 builder.UseMiddleware<RequestTraceMiddleware>();
 builder.UseMiddleware<ExceptionHandlingMiddleware>();
@@ -52,9 +52,9 @@ await builder.Build().RunAsync();
 | `RateLimiting` | `null` | 赋值 `DualWindowRateLimiterOptions` 后配置函数级限流 |
 | `RateLimitPartitionKeySelector` | `null` | 自定义限流分区键；为空时回退到连接远程 IP，仍缺失则使用 `"unknown"` |
 
-`AddEuoniaFunctions()` 会注册选项、`IHttpContextAccessor`、`ClaimsPrincipal` 与 `UserPrincipal`，并校验 JWT 和限流配置；它不会自动注册任何函数中间件。
+`AddFunctions()` 会注册选项、`IHttpContextAccessor`、`ClaimsPrincipal` 与 `UserPrincipal`，并校验 JWT 和限流配置；它不会自动注册任何函数中间件。
 
-后续 JWT 与限流配置应合并到快速开始中的 `AddEuoniaFunctions` 回调，不要重复调用 `AddEuoniaFunctions()`。
+后续 JWT 与限流配置应合并到快速开始中的 `AddFunctions` 回调，不要重复调用 `AddFunctions()`。
 
 ## JWT 认证
 
@@ -63,7 +63,7 @@ await builder.Build().RunAsync();
 ```csharp
 using Microsoft.AspNetCore.Authentication;
 
-builder.Services.AddEuoniaFunctions(options =>
+builder.Services.AddFunctions(options =>
 {
     options.JwtAuthentication = new JwtAuthenticationOptions
     {
@@ -104,10 +104,10 @@ public Task<IActionResult> Run(...)
 
 ## Security 体系
 
-`AddEuoniaFunctions()` 已注册当前请求的用户主体。需要 `IPermissionChecker` 时，再传入权限配置：
+`AddFunctions()` 已注册当前请求的用户主体。需要 `IPermissionChecker` 时，再传入权限配置：
 
 ```csharp
-builder.Services.AddEuoniaFunctionsSecurity(options =>
+builder.Services.AddFunctionsSecurity(options =>
 {
     // 无权限模型/声明时：
     options.NoModels();
@@ -178,7 +178,7 @@ public sealed class OrdersFunction(IPermissionChecker permissions, ILoggerFactor
 ```csharp
 using Nerosoft.Euonia.Hosting.RateLimiting;
 
-builder.Services.AddEuoniaFunctions(options =>
+builder.Services.AddFunctions(options =>
 {
     options.RateLimiting = new DualWindowRateLimiterOptions
     {
@@ -243,6 +243,7 @@ public sealed class OrdersFunction(ILoggerFactory loggerFactory)
 
 ## 变更与迁移
 
+- `AddEuoniaFunctions` 已更名为 `AddFunctions`，`AddEuoniaFunctionsSecurity` 已更名为 `AddFunctionsSecurity`。
 - `UseEuoniaFunctions()` 已移除；改为使用 `FunctionsApplication` 的 `UseMiddleware<T>()` 显式注册。
 - `EnableExceptionHandling`、`EnableHttpContext`、`EnableRequestTrace`、`EnableJwtAuthentication` 与 `EnableRateLimiting` 已移除。
 - JWT 与限流是否生效由对应选项是否赋值决定；追踪、异常、上下文桥接等中间件是否生效由是否注册决定。

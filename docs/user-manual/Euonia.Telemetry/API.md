@@ -18,7 +18,7 @@
 | 类型 / 成员 | 说明 | 关键参数 / 默认值 |
 |---|---|---|
 | `TelemetryOptions` | 全局选项，配置节 `Euonia:Telemetry` | `Enabled=false`、`TracesEnabled=true`、`MetricsEnabled=true` |
-| `AddEuoniaTelemetry(IServiceCollection, Action<TelemetryOptions>?)` | 注册内核服务 | `configure` 可空；不注册导出器 |
+| `AddTelemetry(IServiceCollection, Action<TelemetryOptions>?)` | 注册内核服务 | `configure` 可空；不注册导出器 |
 | `ITelemetrySourceFactory.Create(string sourceName, string? meterName = null)` | 取或建组件源 | 同名幂等；`meterName` 默认等于 `sourceName` |
 | `ITelemetrySourceFactory.Sources` | 已创建源快照 | `IReadOnlyCollection<TelemetrySource>` |
 | `TelemetrySource.StartActivity(string name, ActivityKind kind = Internal, ActivityContext? parent = null, IEnumerable<ActivityLink>? links = null, IEnumerable<KeyValuePair<string, object?>>? tags = null)` | 启动活动 | 无监听者时返回空句柄 |

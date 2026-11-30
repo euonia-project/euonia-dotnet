@@ -184,13 +184,6 @@ options.PartitionKeySelector = context => context.GetRemoteIpAddress() ?? "unkno
 
 `GetRemoteIpAddress()` 会读取代理请求头，只应在可信代理正确设置这些头时使用。
 
-## 变更与迁移
-
-- `AddEuoniaWebApi`、`UseEuoniaWebApi` 与 `EuoniaWebApiOptions` 已移除；宿主装配改由应用显式完成。
-- `EuoniaRateLimitingOptions` 已更名为 `RateLimitingOptions`，显式引用旧类型的代码需要同步修改。
-- 原统一异常处理与请求追踪不再自动启用；需要时由应用提供实现。
-- `AddPermissionGuard` 与 `AddRateLimiting` 仍需显式调用。
-
 ## 边界
 
 - 不自动注册认证、权限授权、流控、控制器、异常处理、OpenAPI、健康检查或 CORS。

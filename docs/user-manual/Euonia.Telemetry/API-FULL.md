@@ -192,7 +192,7 @@
 
 **类型**：static class
 
-- static Microsoft.Extensions.DependencyInjection.IServiceCollection AddEuoniaTelemetry(Microsoft.Extensions.DependencyInjection.IServiceCollection services, Action<Nerosoft.Euonia.Telemetry.TelemetryOptions> configure = null)
+- static Microsoft.Extensions.DependencyInjection.IServiceCollection AddTelemetry(Microsoft.Extensions.DependencyInjection.IServiceCollection services, Action<Nerosoft.Euonia.Telemetry.TelemetryOptions> configure = null)
 
 ### Nerosoft.Euonia.Telemetry.TelemetrySource
 

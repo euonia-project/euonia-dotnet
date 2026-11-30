@@ -41,7 +41,7 @@ using Nerosoft.Euonia.Telemetry.Otel;
 
 var builder = WebApplication.CreateBuilder(args);
 
-builder.Services.AddEuoniaOpenTelemetry(
+builder.Services.AddOpenTelemetry(
     configureTelemetry: options =>
     {
         options.Enabled = true;
@@ -115,7 +115,7 @@ curl -s http://localhost:5000/ping
 把 `configure` 换成 OTLP，其它代码不动：
 
 ```csharp
-builder.Services.AddEuoniaOpenTelemetry(
+builder.Services.AddOpenTelemetry(
     configureTelemetry: options =>
     {
         options.Enabled = true;

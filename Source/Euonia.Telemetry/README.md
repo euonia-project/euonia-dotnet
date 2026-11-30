@@ -22,7 +22,7 @@ using Nerosoft.Euonia.Telemetry;
 
 var builder = WebApplication.CreateBuilder(args);
 
-builder.Services.AddEuoniaTelemetry(options =>
+builder.Services.AddTelemetry(options =>
 {
     options.Enabled = true;
     options.ServiceName = "order-service";
@@ -30,7 +30,7 @@ builder.Services.AddEuoniaTelemetry(options =>
 });
 ```
 
-`AddEuoniaTelemetry(this IServiceCollection services, Action<TelemetryOptions>? configure = null)` 只注册内核服务，不引入 OTel SDK：
+`AddTelemetry(this IServiceCollection services, Action<TelemetryOptions>? configure = null)` 只注册内核服务，不引入 OTel SDK：
 
 | 注册项 | 生命周期 | 说明 |
 |---|---|---|
@@ -182,7 +182,7 @@ public sealed class OrderRepository
 
 ```csharp
 // Startup.ConfigureServices
-services.AddEuoniaTelemetry(options => options.Enabled = true);
+services.AddTelemetry(options => options.Enabled = true);
 
 // Startup.Configure：保留租户中间件之后再补 HTTP 活动标签（Euonia.Hosting）
 app.UseTenancy();
@@ -207,7 +207,7 @@ public sealed class OrderService(ILogger<OrderService> logger, ITelemetryContext
 
 ## 注意事项 / 限制
 
-- `AddEuoniaTelemetry` **不注册任何导出器**，也不读取 OTLP 端点；导出由 `Euonia.Telemetry.Otel` 或宿主自行配置。
+- `AddTelemetry` **不注册任何导出器**，也不读取 OTLP 端点；导出由 `Euonia.Telemetry.Otel` 或宿主自行配置。
 - `IsTraceEnabled` 依赖 `ActivitySource.HasListeners()`：没有订阅者时不会创建 Activity，测试断言前必须先挂监听器。
 - 同名指标以不同 `unit` / `description` 再次获取会抛 `InvalidOperationException`（显式失败，不静默复用）。
 - 指标关闭或源已释放时，`Counter` / `Histogram` 返回共享回退实例（`Euonia.Telemetry.Disposed` 下的 `noop`），写入被丢弃。
@@ -222,17 +222,17 @@ public sealed class OrderService(ILogger<OrderService> logger, ITelemetryContext
 
 **现象**：`StartActivity` 返回的句柄 `IsRecording == false`，OTLP 端也没有任何数据。
 **原因**：`TelemetryOptions.Enabled` 默认是 `false`；即使打开，`IsTraceEnabled` 还要求 `ActivitySource.HasListeners()` 为真。
-**解决**：显式设置 `options.Enabled = true`，并让 Provider 订阅源名：OTel 用 `AddEuoniaSources()`，自建 Provider 用 `AddSource("Nerosoft.Euonia.Repository")`。
+**解决**：显式设置 `options.Enabled = true`，并让 Provider 订阅源名：OTel 用 `AddOtelSources()`，自建 Provider 用 `AddSource("Nerosoft.Euonia.Repository")`。
 
 ### appsettings 里写了 `Euonia:Telemetry` 却不生效
 
-**原因**：`AddEuoniaTelemetry` 只在容器里**已经存在** `IConfiguration` 时才绑定配置节（`TelemetryServiceCollectionExtensions.cs:26-29`）；先注册遥测、后注册 `IConfiguration` 的顺序读不到配置。
-**解决**：把 `AddEuoniaTelemetry` 放到宿主配置构建之后（`Host.CreateApplicationBuilder` 默认满足），或直接传 `configure` 委托——委托在绑定之后执行，优先级更高。
+**原因**：`AddTelemetry` 只在容器里**已经存在** `IConfiguration` 时才绑定配置节（`TelemetryServiceCollectionExtensions.cs:26-29`）；先注册遥测、后注册 `IConfiguration` 的顺序读不到配置。
+**解决**：把 `AddTelemetry` 放到宿主配置构建之后（`Host.CreateApplicationBuilder` 默认满足），或直接传 `configure` 委托——委托在绑定之后执行，优先级更高。
 
 ### 有 Trace 但没有指标
 
 **原因**：`MetricsEnabled` 或 `Enabled` 为 `false` 时 `Counter` / `Histogram` 返回共享回退实例（`TelemetrySource.cs:162-167`），写入被丢弃；另一种情况是 `Create(sourceName, meterName)` 用了自定义 `meterName`，它不在 `EuoniaSources.Default` 静态目录里，因此没被订阅。
-**解决**：核对两个开关；自定义 `meterName` 时先 `EuoniaSources.Add(meterName)`，或在 `AddEuoniaSources(filter:)` 之后手动 `AddMeter(meterName)`。
+**解决**：核对两个开关；自定义 `meterName` 时先 `EuoniaSources.Add(meterName)`，或在 `AddOtelSources(filter:)` 之后手动 `AddMeter(meterName)`。
 
 ### 运行期抛 `InvalidOperationException: Metric '...' was already defined with different metadata`
 

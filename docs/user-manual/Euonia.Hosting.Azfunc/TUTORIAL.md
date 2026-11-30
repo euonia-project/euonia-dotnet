@@ -18,20 +18,20 @@ using Microsoft.Extensions.Hosting;
 var builder = FunctionsApplication.CreateBuilder(args);
 
 builder.ConfigureFunctionsWebApplication();
-builder.Services.AddEuoniaFunctions();
+builder.Services.AddFunctions();
 builder.UseEuoniaFunctions();
 
 await builder.Build().RunAsync();
 ```
 
-`AddEuoniaFunctions` 注册选项与 `IHttpContextAccessor`；`UseEuoniaFunctions` 依次加入请求上下文中转与异常处理中间件。
+`AddFunctions` 注册选项与 `IHttpContextAccessor`；`UseEuoniaFunctions` 依次加入请求上下文中转与异常处理中间件。
 
 ## 3. 接入 Security 体系
 
-`AddEuoniaFunctions` 已从 `HttpContext.User` 注册 `UserPrincipal`；需要权限判定时追加：
+`AddFunctions` 已从 `HttpContext.User` 注册 `UserPrincipal`；需要权限判定时追加：
 
 ```csharp
-builder.Services.AddEuoniaFunctionsSecurity(options => options.NoModels());
+builder.Services.AddFunctionsSecurity(options => options.NoModels());
 ```
 
 然后注入 `IPermissionChecker` 做显式判定：
@@ -53,7 +53,7 @@ Azure Functions Worker 不会自动执行 ASP.NET Core 的 `[RequiresPermission]
 `UseEuoniaFunctions` 可在函数管道中校验 Bearer JWT，并按函数上的授权特性拦截请求：
 
 ```csharp
-builder.Services.AddEuoniaFunctions(options =>
+builder.Services.AddFunctions(options =>
 {
     options.EnableJwtAuthentication = true;
     options.JwtAuthentication.SigningKey = "replace-with-a-strong-secret";
@@ -78,7 +78,7 @@ public Task<IActionResult> Run([HttpTrigger(AuthorizationLevel.Anonymous, "get")
 `UseEuoniaFunctions` 默认写入 `x-request-trace-id`。函数级限流默认关闭，需要时启用：
 
 ```csharp
-builder.Services.AddEuoniaFunctions(options =>
+builder.Services.AddFunctions(options =>
 {
     options.EnableRateLimiting = true;
     options.RateLimiting.MinutePermitLimit = 5;
@@ -109,6 +109,6 @@ public sealed class OrdersFunction(ILoggerFactory loggerFactory) : FunctionBase<
 
 ## 8. 常见失败点
 
-- **中间件顺序错误**：`AddEuoniaFunctions` 必须在 `UseEuoniaFunctions` 之前调用，否则解析不到选项。
+- **中间件顺序错误**：`AddFunctions` 必须在 `UseEuoniaFunctions` 之前调用，否则解析不到选项。
 - **非 HTTP 触发器异常**：没有 HTTP 上下文时异常中间件会重新抛出，由 Functions 运行时记录。
 - **请求上下文为空**：未注册 `DefaultRequestContextAccessor` 时只注入 `IHttpContextAccessor`，不会创建 `RequestContext`。

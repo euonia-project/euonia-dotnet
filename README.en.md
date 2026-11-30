@@ -424,8 +424,8 @@ DDL and indexes: [docs/sql/euonia_audit.sql](docs/sql/euonia_audit.sql); tenant 
 - **Constraints**: tenant labels go to traces and logs only, never metrics; message bodies, tokens, cookies, full SQL, and user IDs are not captured by default.
 
 ```csharp
-services.AddEuoniaTelemetry(options => options.Enabled = true);
-services.AddEuoniaOpenTelemetry(
+services.AddTelemetry(options => options.Enabled = true);
+services.AddOtel(
     telemetry => telemetry.Enabled = true,
     otel => otel.WithTracing(tracing => tracing.AddOtlpExporter())
                 .WithMetrics(metrics => metrics.AddOtlpExporter()));
@@ -1163,8 +1163,8 @@ services.AddInMemoryTenantStore([new TenantInfo { Id = "t1", Name = "Tenant One"
 services.AddAuditing(options => options.Enabled = true);
 services.AddInMemoryAuditingStore();
 
-services.AddEuoniaTelemetry(options => options.Enabled = true);
-services.AddEuoniaOpenTelemetry(
+services.AddTelemetry(options => options.Enabled = true);
+services.AddOtel(
     telemetry => telemetry.Enabled = true,
     otel => otel.WithTracing(tracing => tracing.AddOtlpExporter())
                 .WithMetrics(metrics => metrics.AddOtlpExporter()));

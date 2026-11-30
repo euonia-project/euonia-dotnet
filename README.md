@@ -433,14 +433,14 @@ DDL 与索引见 [docs/sql/euonia_audit.sql](docs/sql/euonia_audit.sql)，租户
 - **约束**：租户标签只进 Trace / 日志，不进指标；消息体、Token、Cookie、完整 SQL、用户 ID 默认不采集。
 
 ```csharp
-services.AddEuoniaTelemetry(options =>
+services.AddTelemetry(options =>
 {
     options.Enabled = true;
     options.TracesEnabled = true;
     options.MetricsEnabled = true;
 });
 
-services.AddEuoniaOpenTelemetry(
+services.AddOtel(
     telemetry => telemetry.Enabled = true,
     otel => otel.WithTracing(tracing => tracing.AddOtlpExporter())
                 .WithMetrics(metrics => metrics.AddOtlpExporter()));
@@ -448,7 +448,7 @@ services.AddEuoniaOpenTelemetry(
 app.UseEuoniaTelemetry();
 ```
 
-`AddEuoniaOpenTelemetry` 会启用 OTel Logs（含 Scope 与格式化消息）、显式注册 Euonia 源目录，并在注册期读取 Resource；导出器与宿主 instrumentation 由调用方添加。
+`AddOtel` 会启用 OTel Logs（含 Scope 与格式化消息）、显式注册 Euonia 源目录，并在注册期读取 Resource；导出器与宿主 instrumentation 由调用方添加。
 
 ### 中间件顺序
 
@@ -1179,8 +1179,8 @@ services.AddInMemoryTenantStore([new TenantInfo { Id = "t1", Name = "Tenant One"
 services.AddAuditing(options => options.Enabled = true);
 services.AddInMemoryAuditingStore();
 
-services.AddEuoniaTelemetry(options => options.Enabled = true);
-services.AddEuoniaOpenTelemetry(
+services.AddTelemetry(options => options.Enabled = true);
+services.AddOtel(
     telemetry => telemetry.Enabled = true,
     otel => otel.WithTracing(tracing => tracing.AddOtlpExporter())
                 .WithMetrics(metrics => metrics.AddOtlpExporter()));
