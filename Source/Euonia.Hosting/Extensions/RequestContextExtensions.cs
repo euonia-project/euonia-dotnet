@@ -1,3 +1,4 @@
+using System.Net;
 using System.Security.Claims;
 using Microsoft.AspNetCore.Http;
 
@@ -20,7 +21,7 @@ internal static class RequestContextExtensions
 		/// <returns>包含请求头、连接、用户、请求地址与跟踪标识等信息的 <see cref="RequestContext"/> 实例。</returns>
 		public static RequestContext From(HttpContext context)
 		{
-			return new RequestContext
+			var requestContext = new RequestContext
 			{
 				// HTTP 头名不区分大小写（HTTP/2 中一律小写），字典必须忽略大小写，
 				// 否则按 "User-Agent" 等规范大小写精确匹配会全部 miss。
@@ -29,7 +30,6 @@ internal static class RequestContextExtensions
 				ConnectionId = context.Connection.Id,
 				User = new ClaimsPrincipal(context.User),
 				RemotePort = context.Connection.RemotePort,
-				RemoteIpAddress = context.Connection.RemoteIpAddress,
 				RequestAborted = context.RequestAborted,
 				IsWebSocketRequest = context.WebSockets.IsWebSocketRequest,
 				TraceIdentifier = context.TraceIdentifier,
@@ -40,6 +40,14 @@ internal static class RequestContextExtensions
 				Path = context.Request.Path.ToString(),
 				Protocol = context.Request.Protocol
 			};
+
+			var ipAddress = context.GetRemoteIpAddress();
+			if (!string.IsNullOrEmpty(ipAddress))
+			{
+				requestContext.RemoteIpAddress = IPAddress.Parse(ipAddress);
+			}
+
+			return requestContext;
 		}
 	}
 }

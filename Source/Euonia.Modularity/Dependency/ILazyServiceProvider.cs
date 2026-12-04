@@ -30,14 +30,14 @@ public interface ILazyServiceProvider
 	/// </summary>
 	/// <typeparam name="T">要获取的服务类型。</typeparam>
 	/// <returns>解析得到的服务实例；服务未注册时，引用类型为 <c>null</c>，值类型为其默认值。</returns>
-	T GetService<T>();
+	T? GetService<T>();
 
 	/// <summary>
 	/// 获取指定类型的服务；若该服务未注册则返回 <c>null</c>。
 	/// </summary>
 	/// <param name="serviceType">要获取的服务类型；不能为 <c>null</c>。</param>
 	/// <returns>解析得到的服务实例；服务未注册时为 <c>null</c>。</returns>
-	object GetService(Type serviceType);
+	object? GetService(Type serviceType);
 
 	/// <summary>
 	/// 获取类型为 <typeparamref name="T"/> 的服务；若该服务未注册则返回 <paramref name="defaultValue"/>。

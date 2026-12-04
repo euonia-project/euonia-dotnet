@@ -23,13 +23,14 @@ public static class HttpContextExtensions
 		/// </remarks>
 		public string? GetRemoteIpAddress(params string[] keys)
 		{
-			string[] desired = keys.Length > 0 ? keys : ["X-Forwarded-For", "x-client-ip", "CF-Connecting-IP", "X-Forwarded-Client-Ip", "X-Real-IP", "CLIENT-IP"];
+			var desired = keys.Length > 0 ? keys : ["X-Forwarded-For", "x-client-ip", "CF-Connecting-IP", "X-Forwarded-Client-Ip", "X-Real-IP", "CLIENT-IP"];
 
 			var result = PriorityValueFinder.Find(queue =>
 			{
-				for (var index = 0; index < desired.Length; index++)
+				for (var i = 0; i < desired.Length; i++)
 				{
-					queue.Enqueue(() => context.Request.Headers.TryGetValue(desired[index]), index);
+					var index = i;
+					queue.Enqueue(() => context.Request.Headers.TryGetValue(desired[index]), i);
 				}
 			}, value => !string.IsNullOrWhiteSpace(value), context.Connection.RemoteIpAddress?.ToString());
 

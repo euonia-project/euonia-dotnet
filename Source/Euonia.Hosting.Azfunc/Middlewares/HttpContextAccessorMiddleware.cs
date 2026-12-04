@@ -1,3 +1,4 @@
+using System.Net;
 using System.Security.Claims;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Azure.Functions.Worker;
@@ -49,12 +50,17 @@ public sealed class HttpContextAccessorMiddleware : IFunctionsWorkerMiddleware
 					ConnectionId = httpContext.Connection.Id,
 					User = new ClaimsPrincipal(httpContext.User),
 					RemotePort = httpContext.Connection.RemotePort,
-					RemoteIpAddress = httpContext.Connection.RemoteIpAddress,
 					RequestAborted = httpContext.RequestAborted,
 					IsWebSocketRequest = httpContext.WebSockets.IsWebSocketRequest,
 					TraceIdentifier = httpContext.TraceIdentifier,
 					RequestServices = httpContext.RequestServices
 				};
+
+				var ipAddress = httpContext.GetRemoteIpAddress();
+				if (!string.IsNullOrWhiteSpace(ipAddress))
+				{
+					requestContextAccessor.Context.RemoteIpAddress = IPAddress.Parse(ipAddress);
+				}
 			}
 
 			await next(context);
