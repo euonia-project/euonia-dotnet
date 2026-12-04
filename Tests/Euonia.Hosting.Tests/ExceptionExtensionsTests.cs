@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using System.Net;
 using System.Reflection;
 using System.Security.Authentication;
 using Nerosoft.Euonia.Hosting;
@@ -35,6 +36,36 @@ public class ExceptionExtensionsTests
 	}
 
 	/// <summary>
+	/// 业务异常应按自身状态码映射，未指定时默认 400，并优先于类型上的特性。
+	/// </summary>
+	[Fact]
+	public void GetStatusCode_MapsBusinessException()
+	{
+		Assert.Equal(400, (int)new BusinessException("E001", "库存不足").GetStatusCode());
+		Assert.Equal(409, (int)new BusinessException("E001", "库存不足").WithStatusCode(HttpStatusCode.Conflict).GetStatusCode());
+		Assert.Equal(404, (int)new AttributedBusinessException().GetStatusCode());
+		Assert.Equal(503, (int)new AttributedBusinessException().WithStatusCode(HttpStatusCode.ServiceUnavailable).GetStatusCode());
+	}
+
+	/// <summary>
+	/// 业务异常携带的明细应转换为统一错误明细，并支持解包。
+	/// </summary>
+	[Fact]
+	public void GetErrorDetails_BusinessException_ReturnsDetails()
+	{
+		var exception = new BusinessException("ORDER_OUT_OF_STOCK", "库存不足")
+		                .WithDetails("sku", "A-1")
+		                .WithDetails("available", "0");
+
+		var details = new TargetInvocationException(exception).GetErrorDetails();
+
+		Assert.NotNull(details);
+		Assert.Equal(2, details.Count);
+		Assert.Equal(["A-1"], details["sku"]);
+		Assert.Equal(["0"], details["available"]);
+	}
+
+	/// <summary>
 	/// 验证异常的 MemberNames 含重复与空白键时应过滤去重，而不是在异常处理器内再次抛异常。
 	/// </summary>
 	[Fact]
@@ -50,4 +81,8 @@ public class ExceptionExtensionsTests
 		Assert.Equal("name", entry.Key);
 		Assert.Equal(["字段无效"], entry.Value);
 	}
+
+	[HttpStatusCode(HttpStatusCode.NotFound)]
+	private sealed class AttributedBusinessException()
+		: BusinessException("E404", "资源不存在");
 }
