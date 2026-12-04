@@ -45,6 +45,12 @@ public abstract class Repository<TContext, TEntity, TKey> : DisposableObject, IR
 	public abstract Task<TEntity?> GetAsync(TKey key, CancellationToken cancellationToken = default);
 
 	/// <inheritdoc/>
+	public abstract Task<TEntity?> GetAsync(TKey key, bool tracking, CancellationToken cancellationToken = default);
+
+	/// <inheritdoc/>
+	public abstract Task<TEntity?> GetAsync(TKey key, bool tracking, string[] includeProperties, CancellationToken cancellationToken = default);
+
+	/// <inheritdoc/>
 	public abstract Task<TEntity?> GetAsync(Expression<Func<TEntity, bool>> predicate, Func<IQueryable<TEntity>, IQueryable<TEntity>>? handle, CancellationToken cancellationToken = default);
 
 	/// <inheritdoc/>
@@ -106,19 +112,18 @@ public abstract class Repository<TContext, TEntity, TKey> : DisposableObject, IR
 	{
 		var entity = await GetAsync(id, cancellationToken).ConfigureAwait(false);
 
-		if (entity is null)
+		switch (entity)
 		{
-			throw new NotFoundException();
-		}
-
-		if (entity is ITombstone tombstone)
-		{
-			tombstone.IsDeleted = true;
-			await UpdateAsync(entity, false, cancellationToken).ConfigureAwait(false);
-		}
-		else
-		{
-			await DeleteAsync(entity, false, cancellationToken).ConfigureAwait(false);
+			case null:
+				throw new NotFoundException();
+			// ReSharper disable once SuspiciousTypeConversion.Global
+			case ITombstone tombstone:
+				tombstone.IsDeleted = true;
+				await UpdateAsync(entity, false, cancellationToken).ConfigureAwait(false);
+				break;
+			default:
+				await DeleteAsync(entity, false, cancellationToken).ConfigureAwait(false);
+				break;
 		}
 
 		if (autoSave)

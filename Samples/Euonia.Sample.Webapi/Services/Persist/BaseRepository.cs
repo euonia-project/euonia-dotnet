@@ -1,5 +1,4 @@
-﻿using System.Diagnostics;
-using System.Linq.Expressions;
+﻿using System.Linq.Expressions;
 using Microsoft.EntityFrameworkCore;
 using Nerosoft.Euonia.Domain;
 using Nerosoft.Euonia.Linq;
@@ -27,50 +26,6 @@ internal abstract class BaseRepository<TContext, TEntity, TKey> : EfCoreReposito
 	protected BaseRepository(IContextProvider provider)
 		: base(provider)
 	{
-	}
-
-	/// <summary>
-	/// 获取指定实体类型 <typeparamref name="T"/> 的可查询集合。
-	/// </summary>
-	/// <typeparam name="T">要查询的实体 CLR 类型，必须为类。</typeparam>
-	/// <returns>针对所请求实体类型的 <see cref="IQueryable{T}"/>，可基于当前 <see cref="DbContext"/> 进行组合与执行。</returns>
-	public IQueryable<T> SetOf<T>()
-		where T : class
-	{
-		return Context.SetOf<T>();
-	}
-
-	/// <summary>
-	/// 获取具有指定主键的第一个实体。
-	/// </summary>
-	/// <param name="id">要查找的主键值。</param>
-	/// <param name="tracking">若为 <c>true</c>，返回的实体将由上下文跟踪；否则禁用跟踪。</param>
-	/// <param name="cancellationToken">用于取消异步操作的取消标记。</param>
-	/// <returns>
-	/// 表示异步操作的任务。若找到实体，任务结果包含该实体实例；否则为 <c>null</c>。
-	/// </returns>
-	public virtual Task<TEntity?> GetAsync(TKey id, bool tracking, CancellationToken cancellationToken = default)
-	{
-		//var lambda = predicate.Compile();
-		return GetAsync(id, tracking, [], cancellationToken);
-	}
-
-	/// <summary>
-	/// 获取具有指定主键的第一个实体，并可选择包含导航属性。
-	/// </summary>
-	/// <param name="id">要查找的主键值。</param>
-	/// <param name="tracking">若为 <c>true</c>，返回的实体将由上下文跟踪；否则禁用跟踪。</param>
-	/// <param name="properties">要包含在查询中的导航属性名称数组，可为空。</param>
-	/// <param name="cancellationToken">用于取消异步操作的取消标记。</param>
-	/// <returns>
-	/// 表示异步操作的任务。若找到实体，任务结果包含该实体实例；否则为 <c>null</c>。
-	/// </returns>
-	public virtual Task<TEntity?> GetAsync(TKey id, bool tracking, string[] properties, CancellationToken cancellationToken = default)
-	{
-		var predicate = PredicateBuilder.PropertyEqual<TEntity, TKey>(nameof(Euonia.Domain.IEntity<TKey>.Id), id);
-
-		//var lambda = predicate.Compile();
-		return GetAsync(predicate, tracking, properties, cancellationToken);
 	}
 
 	/// <summary>
@@ -143,113 +98,6 @@ internal abstract class BaseRepository<TContext, TEntity, TKey> : EfCoreReposito
 	}
 
 	/// <summary>
-	/// 使用指定的查询委托查找实体。
-	/// </summary>
-	/// <param name="handle">应用于无跟踪查询的委托，可为 <c>null</c>。</param>
-	/// <param name="cancellationToken">用于取消异步操作的取消标记。</param>
-	/// <returns>表示异步操作的任务。任务结果包含查询得到的实体列表（可能为空）。</returns>
-	/// <remarks>
-	/// <paramref name="handle"/> 的返回值不会被使用，因此通过该委托追加的筛选不会影响最终结果；需要筛选时请改用接受谓词的重载。
-	/// </remarks>
-	public virtual Task<List<TEntity>> FindAsync(Func<IQueryable<TEntity>, IQueryable<TEntity>> handle, CancellationToken cancellationToken = default)
-	{
-		var query = Context.Set<TEntity>().AsNoTracking();
-		if (handle != null)
-		{
-			_ = handle(query);
-		}
-
-		return query.ToListAsync(cancellationToken);
-	}
-
-	/// <summary>
-	/// 使用指定的查询委托统计实体数量。
-	/// </summary>
-	/// <param name="handle">应用于无跟踪查询的委托，可为 <c>null</c>。</param>
-	/// <param name="cancellationToken">用于取消异步操作的取消标记。</param>
-	/// <returns>表示异步操作的任务。任务结果包含满足查询条件的实体数量。</returns>
-	/// <remarks>
-	/// <paramref name="handle"/> 的返回值不会被使用，因此通过该委托追加的筛选不会影响最终结果；需要筛选时请改用接受谓词的重载。
-	/// </remarks>
-	public virtual Task<int> CountAsync(Func<IQueryable<TEntity>, IQueryable<TEntity>> handle, CancellationToken cancellationToken = default)
-	{
-		var query = Context.Set<TEntity>().AsNoTracking();
-		if (handle != null)
-		{
-			_ = handle(query);
-		}
-
-		return query.CountAsync(cancellationToken);
-	}
-
-	/// <summary>
-	/// 使用指定的查询委托获取单个实体。
-	/// </summary>
-	/// <param name="handle">应用于无跟踪查询的委托，可为 <c>null</c>。</param>
-	/// <param name="cancellationToken">用于取消异步操作的取消标记。</param>
-	/// <returns>表示异步操作的任务。任务结果包含查询到的第一个实体；若无匹配结果则为 <c>null</c>。</returns>
-	/// <remarks>
-	/// <paramref name="handle"/> 的返回值不会被使用，因此通过该委托追加的筛选不会影响最终结果；需要筛选时请改用接受谓词的重载。
-	/// </remarks>
-	public virtual Task<TEntity?> GetAsync(Func<IQueryable<TEntity>, IQueryable<TEntity>> handle, CancellationToken cancellationToken = default)
-	{
-		var query = Context.Set<TEntity>().AsNoTracking();
-		if (handle != null)
-		{
-			_ = handle(query);
-		}
-
-		return query.FirstOrDefaultAsync(cancellationToken);
-	}
-
-	/// <summary>
-	/// 按 ID 查找实体，并使用提供的选择器选取键值对。
-	/// </summary>
-	/// <param name="ids">要查找实体的主键值集合。</param>
-	/// <param name="selector">将实体投影为键值对的选择器，键为返回字典的键，值为返回字典的值。</param>
-	/// <param name="cancellationToken">在等待任务完成期间观察的 <see cref="CancellationToken"/>。</param>
-	/// <returns>表示异步操作的任务。任务结果是以选择器返回的键为键、对应值为值的字典；无匹配实体时为空字典。</returns>
-	/// <exception cref="ArgumentException">当 <paramref name="selector"/> 为多个实体返回相同的键时引发。</exception>
-	public virtual async Task<Dictionary<TKey, string>> LookupAsync(IEnumerable<TKey> ids, Expression<Func<TEntity, KeyValuePair<TKey, string>>> selector, CancellationToken cancellationToken = default)
-	{
-		var predicate = PredicateBuilder.PropertyInRange<TEntity, TKey>(nameof(Euonia.Domain.IEntity<TKey>.Id), ids.ToArray());
-		var query = Context.Set<TEntity>().AsNoTracking()
-						   .Where(predicate)
-						   .Select(selector);
-
-		var items = await query.ToListAsync(cancellationToken: cancellationToken);
-
-		var result = items.ToDictionary(x => x.Key, x => x.Value);
-
-		return result;
-	}
-
-	/// <summary>
-	/// 删除具有指定主键的实体。
-	/// </summary>
-	/// <param name="id">要删除实体的主键。</param>
-	/// <param name="autoSave">若为 <c>true</c>，则在移除后调用 <see cref="SaveChangesAsync(CancellationToken)"/>。</param>
-	/// <param name="cancellationToken">用于取消异步操作的取消标记。</param>
-	/// <returns>表示异步删除操作的任务。</returns>
-	/// <exception cref="NotFoundException">当找不到具有指定 id 的实体时引发。</exception>
-	public virtual async Task DeleteAsync(TKey id, bool autoSave = true, CancellationToken cancellationToken = default)
-	{
-		var set = Context.Set<TEntity>();
-
-		var entity = await set.FindAsync([id], cancellationToken: cancellationToken);
-		if (entity is null)
-		{
-			throw new NotFoundException();
-		}
-
-		set.Remove(entity);
-		if (autoSave)
-		{
-			await SaveChangesAsync(cancellationToken);
-		}
-	}
-
-	/// <summary>
 	/// 删除具有指定主键的实体，并引发由 <paramref name="eventFactory"/> 生成的领域事件。
 	/// </summary>
 	/// <typeparam name="TEvent">要引发的领域事件类型。</typeparam>
@@ -283,8 +131,7 @@ internal abstract class BaseRepository<TContext, TEntity, TKey> : EfCoreReposito
 			await SaveChangesAsync(cancellationToken);
 		}
 	}
-
-
+	
 	/// <summary>
 	/// 删除指定的实体，并可选择引发由 <paramref name="eventFactory"/> 生成的领域事件。
 	/// </summary>
@@ -320,27 +167,5 @@ internal abstract class BaseRepository<TContext, TEntity, TKey> : EfCoreReposito
 	public override Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
 	{
 		return Context.SaveChangesAsync(cancellationToken);
-	}
-
-	/// <summary>
-	/// 通过应用跟踪行为和包含路径，为仓储构建基础查询。
-	/// </summary>
-	/// <param name="query">要修改的基础可查询对象。</param>
-	/// <param name="tracking">若为 <c>true</c>，返回的查询将通过 <see cref="Microsoft.EntityFrameworkCore.EntityFrameworkQueryableExtensions.AsTracking{TEntity}(IQueryable{TEntity})"/> 启用变更跟踪；否则应用 <see cref="Microsoft.EntityFrameworkCore.EntityFrameworkQueryableExtensions.AsNoTracking{TEntity}(IQueryable{TEntity})"/>。</param>
-	/// <param name="properties">要包含的导航属性名称数组。每个元素都会传递给 <see cref="Microsoft.EntityFrameworkCore.EntityFrameworkQueryableExtensions.Include{TEntity}(IQueryable{TEntity}, string)"/>。</param>
-	/// <returns>已应用跟踪与包含设置的组合后的 <see cref="IQueryable{TEntity}"/>。</returns>
-	protected virtual IQueryable<TEntity> BuildQuery(IQueryable<TEntity> query, bool tracking, string[] properties)
-	{
-		query = tracking ? query.AsTracking() : query.AsNoTracking();
-
-		if (properties is { Length: > 0 })
-		{
-			query = properties.Aggregate(query, (current, property) => current.Include(property));
-		}
-
-		var sql = query.ToQueryString();
-		Debug.WriteLine(sql);
-
-		return query;
 	}
 }
