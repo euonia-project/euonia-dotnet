@@ -1,4 +1,3 @@
-using System.Runtime.CompilerServices;
 using Nerosoft.Euonia.Auditing;
 
 namespace Nerosoft.Euonia.Application;
@@ -18,6 +17,11 @@ internal sealed class AuditingAsyncEnumerable<T> : IAsyncEnumerable<T>
 		_action = action;
 	}
 
+	/// <summary>
+	/// 获取异步枚举器；枚举完成时封口成功，枚举异常时记录失败。
+	/// </summary>
+	/// <param name="cancellationToken">取消令牌。</param>
+	/// <returns>异步枚举器。</returns>
 	public async IAsyncEnumerator<T> GetAsyncEnumerator(CancellationToken cancellationToken = default)
 	{
 		var enumerator = _inner.GetAsyncEnumerator(cancellationToken);

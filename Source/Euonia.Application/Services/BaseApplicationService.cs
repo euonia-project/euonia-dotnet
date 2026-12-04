@@ -23,17 +23,17 @@ public abstract class BaseApplicationService : IApplicationService
 	/// <summary>
 	/// 获取 <see cref="IBus"/> 实例。
 	/// </summary>
-	protected virtual IBus Bus => LazyServiceProvider.GetService<IBus>();
+	protected virtual IBus? Bus => LazyServiceProvider.GetService<IBus>();
 
 	/// <summary>
 	/// 获取当前请求的用户主体。
 	/// </summary>
-	protected virtual UserPrincipal User => LazyServiceProvider.GetService<UserPrincipal>();
+	protected virtual UserPrincipal? User => LazyServiceProvider.GetService<UserPrincipal>();
 
 	/// <summary>
 	/// 获取当前请求上下文访问器。
 	/// </summary>
-	protected virtual IRequestContextAccessor HttpRequestAccessor => LazyServiceProvider.GetService<IRequestContextAccessor>();
+	protected virtual IRequestContextAccessor? HttpRequestAccessor => LazyServiceProvider.GetService<IRequestContextAccessor>();
 
 	/// <summary>
 	/// 获取当前请求上下文；请求上下文访问器缺失或当前不在请求流内时返回 <see langword="null"/>。
@@ -53,5 +53,5 @@ public abstract class BaseApplicationService : IApplicationService
 	/// <summary>
 	/// 获取用例执行器，用于执行用例并分发结果到 presenter。
 	/// </summary>
-	protected virtual IUseCaseExecutor Executor => LazyServiceProvider.GetService<IUseCaseExecutor>();
+	protected virtual IUseCaseExecutor? Executor => LazyServiceProvider.GetService<IUseCaseExecutor>();
 }

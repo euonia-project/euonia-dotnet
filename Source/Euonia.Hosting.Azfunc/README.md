@@ -166,6 +166,7 @@ public sealed class OrdersFunction(IPermissionChecker permissions, ILoggerFactor
 主要规则：
 
 - `ArgumentException` 与验证异常映射为 400，认证失败为 401，禁止访问为 403，未实现为 501，超时为 504，其余异常通常为 500。
+- `BusinessException` 优先使用 `StatusCode` 属性，其次使用类型上的 `HttpStatusCodeAttribute`，都未提供时映射为 400；`Details` 会一并写入响应明细。
 - `HttpStatusException` 与带 `HttpStatusCodeAttribute` 的异常可使用自定义状态码。
 - 聚合异常与 `TargetInvocationException` 会解包；验证异常可附带 `details`。
 - 非 Development 环境下，5xx 对外返回通用消息并清空 `details`；Development 保留原始消息与明细。

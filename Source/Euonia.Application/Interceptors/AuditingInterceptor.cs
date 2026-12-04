@@ -16,21 +16,21 @@ namespace Nerosoft.Euonia.Application;
 /// </remarks>
 public class AuditingInterceptor : IInterceptor, IOrderedInterceptor
 {
-	private static readonly MethodInfo AwaitTaskResultMethod =
+	private static readonly MethodInfo _awaitTaskResultMethod =
 		typeof(AuditingInterceptor).GetMethod(nameof(AwaitTaskResultAsync), BindingFlags.NonPublic | BindingFlags.Static)!;
 
-	private static readonly MethodInfo AwaitTaskMethod =
+	private static readonly MethodInfo _awaitTaskMethod =
 		typeof(AuditingInterceptor).GetMethod(nameof(AwaitTaskAsync), BindingFlags.NonPublic | BindingFlags.Static)!;
 
-	private static readonly MethodInfo AwaitValueTaskResultMethod =
+	private static readonly MethodInfo _awaitValueTaskResultMethod =
 		typeof(AuditingInterceptor).GetMethod(nameof(AwaitValueTaskResultAsync), BindingFlags.NonPublic | BindingFlags.Static)!;
 
 	private static readonly string[] _readPrefixes =
-	{
-		"Get", "Find", "Query", "List", "Count", "Exists", "Search", "Read",
-	};
+	[
+		"Get", "Find", "Query", "List", "Count", "Exists", "Search", "Read"
+	];
 
-	private static readonly ConcurrentDictionary<(System.Reflection.MethodInfo Interface, System.Reflection.MethodInfo Target), AuditedAttribute?> _attributeCache = new();
+	private static readonly ConcurrentDictionary<(MethodInfo Interface, MethodInfo Target), AuditedAttribute?> _attributeCache = new();
 
 	private readonly IAuditingRecorder _recorder;
 	private readonly AuditingOptions _options;
@@ -199,8 +199,8 @@ public class AuditingInterceptor : IInterceptor, IOrderedInterceptor
 				}
 
 				var method = isGenericTask
-					             ? AwaitTaskResultMethod.MakeGenericMethod(declared.GetGenericArguments()[0])
-					             : AwaitTaskMethod;
+					? _awaitTaskResultMethod.MakeGenericMethod(declared.GetGenericArguments()[0])
+					: _awaitTaskMethod;
 				invocation.ReturnValue = method.Invoke(null, [task, action]);
 				return;
 			}
@@ -213,7 +213,7 @@ public class AuditingInterceptor : IInterceptor, IOrderedInterceptor
 		var type = returnValue.GetType();
 		if (type.IsGenericType && type.GetGenericTypeDefinition() == typeof(ValueTask<>))
 		{
-			var generic = AwaitValueTaskResultMethod.MakeGenericMethod(type.GetGenericArguments()[0]);
+			var generic = _awaitValueTaskResultMethod.MakeGenericMethod(type.GetGenericArguments()[0]);
 			invocation.ReturnValue = generic.Invoke(null, [returnValue, action]);
 			return;
 		}

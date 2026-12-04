@@ -1,3 +1,4 @@
+using System.Net;
 using System.Text.Json;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
@@ -34,6 +35,33 @@ public class EuoniaWebApiTests
 		using var document = await JsonDocument.ParseAsync(context.Response.Body, cancellationToken: TestContext.Current.CancellationToken);
 		Assert.Equal(400, document.RootElement.GetProperty("status").GetInt32());
 		Assert.Equal("bad", document.RootElement.GetProperty("message").GetString());
+	}
+
+	/// <summary>
+	/// 业务异常应使用自身状态码与明细输出统一 JSON 响应。
+	/// </summary>
+	[Fact]
+	public async Task ExceptionHandler_BusinessException_UsesStatusCodeAndDetails()
+	{
+		var handler = new ExceptionHandler(NullLogger<ExceptionHandler>.Instance);
+		var context = new DefaultHttpContext
+		{
+			Response = { Body = new MemoryStream() }
+		};
+		var exception = new BusinessException("ORDER_OUT_OF_STOCK", "库存不足")
+		                .WithStatusCode(HttpStatusCode.Conflict)
+		                .WithDetails("sku", "A-1");
+
+		var handled = await handler.TryHandleAsync(context, exception, TestContext.Current.CancellationToken);
+
+		Assert.True(handled);
+		Assert.Equal(StatusCodes.Status409Conflict, context.Response.StatusCode);
+
+		context.Response.Body.Position = 0;
+		using var document = await JsonDocument.ParseAsync(context.Response.Body, cancellationToken: TestContext.Current.CancellationToken);
+		Assert.Equal(409, document.RootElement.GetProperty("status").GetInt32());
+		Assert.Equal("库存不足", document.RootElement.GetProperty("message").GetString());
+		Assert.Equal("A-1", document.RootElement.GetProperty("details").GetProperty("sku")[0].GetString());
 	}
 
 	/// <summary>

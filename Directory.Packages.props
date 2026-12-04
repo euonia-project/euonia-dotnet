@@ -4,7 +4,7 @@
         <EnablePackageVersionOverride>true</EnablePackageVersionOverride>
         <ExtensionsPackageVersion>11.0.0</ExtensionsPackageVersion>
         <GrpcAspNetCoreVersion>2.85.0</GrpcAspNetCoreVersion>
-        <QuartzVersion>4.7.3</QuartzVersion>
+        <QuartzVersion>4.9.2</QuartzVersion>
         <RefitVersion>16.4.0</RefitVersion>
         <OpenTelemetryVersion>1.21.0</OpenTelemetryVersion>
         <FrameworkCurrentVersion>[11.0.0,12.0.0)</FrameworkCurrentVersion>
@@ -32,7 +32,7 @@
         <PackageVersion Include="OpenTelemetry.Exporter.OpenTelemetryProtocol" Version="$(OpenTelemetryVersion)" />
         <PackageVersion Include="OpenTelemetry.Extensions.Hosting" Version="$(OpenTelemetryVersion)" />
         <PackageVersion Include="Polly" Version="8.9.1" />
-        <PackageVersion Include="protobuf-net" Version="3.4.40" />
+        <PackageVersion Include="protobuf-net" Version="3.4.51" />
         <PackageVersion Include="protobuf-net.Grpc" Version="1.3.14" />
         <PackageVersion Include="protobuf-net.Grpc.AspNetCore" Version="1.3.14" />
         <PackageVersion Include="protobuf-net.Grpc.Reflection" Version="1.3.14" />
@@ -43,11 +43,11 @@
         <PackageVersion Include="Refit" Version="$(RefitVersion)" />
         <PackageVersion Include="Refit.HttpClientFactory" Version="$(RefitVersion)" />
         <PackageVersion Include="Refit.Newtonsoft.Json" Version="$(RefitVersion)" />
-        <PackageVersion Include="Serilog" Version="4.4.0" />
+        <PackageVersion Include="Serilog" Version="4.4.2" />
         <PackageVersion Include="Serilog.AspNetCore" Version="11.0.0" />
         <PackageVersion Include="Serilog.Enrichers.Environment" Version="3.0.1" />
         <PackageVersion Include="Serilog.Sinks.File" Version="7.0.0" />
-        <PackageVersion Include="StackExchange.Redis" Version="3.4.35" />
+        <PackageVersion Include="StackExchange.Redis" Version="3.5.0" />
         <PackageVersion Include="Swashbuckle.AspNetCore" Version="11.0.1" />
         <PackageVersion Include="System.Collections.Immutable" Version="11.0.0" />
         <PackageVersion Include="System.Configuration.ConfigurationManager" Version="11.0.0" />
@@ -147,7 +147,7 @@
             <PrivateAssets>all</PrivateAssets>
             <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
         </PackageVersion>
-        <PackageVersion Include="coverlet.collector" Version="10.1.0">
+        <PackageVersion Include="coverlet.collector" Version="10.1.1">
             <PrivateAssets>all</PrivateAssets>
             <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
         </PackageVersion>

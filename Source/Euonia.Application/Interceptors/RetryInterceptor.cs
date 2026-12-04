@@ -59,7 +59,7 @@ public class RetryInterceptor : IInterceptor
 		{
 			var resultType = returnType.GetGenericArguments()[0];
 			invocation.ReturnValue = _retryTypedMethods.GetOrAdd(resultType, type => _retryTypedMethod.MakeGenericMethod(type))
-				.Invoke(this, new object[] { proceedInfo, invocation, attribute, false });
+				.Invoke(this, [proceedInfo, invocation, attribute, false]);
 			return;
 		}
 
@@ -74,9 +74,9 @@ public class RetryInterceptor : IInterceptor
 			var resultType = returnType.GetGenericArguments()[0];
 			// RetryTypedAsync<T> 恒返回非空 Task<T>，反射调用结果不会是 null。
 			var task = _retryTypedMethods.GetOrAdd(resultType, type => _retryTypedMethod.MakeGenericMethod(type))
-				.Invoke(this, new object?[] { proceedInfo, invocation, attribute, true })!;
+				.Invoke(this, [proceedInfo, invocation, attribute, true])!;
 			invocation.ReturnValue = _wrapValueTaskMethods.GetOrAdd(resultType, type => _wrapValueTaskMethod.MakeGenericMethod(type))
-				.Invoke(null, new object?[] { task });
+				.Invoke(null, [task]);
 			return;
 		}
 

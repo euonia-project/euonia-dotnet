@@ -7,6 +7,35 @@
 
 <!-- 在此累积下一个版本的变更，发布时改写为正式版本号与日期 -->
 
+### 应用层（Euonia.Application）
+
+- **重构**：统一行为与拦截器的常量、私有字段命名，改用集合表达式与泛型 `GetService<T>()`，清理冗余空值判断。
+- **调整**：`BaseApplicationService` 的 `Bus`、`User`、`HttpRequestAccessor`、`Executor` 返回类型标注为可空，服务未注册时返回 `null`。
+
+### 宿主（Euonia.Hosting / Euonia.Hosting.Webapi / Euonia.Hosting.Azfunc）
+
+- **新增**：统一异常映射纳入 `BusinessException`：优先使用异常自身 `StatusCode`，其次使用类型上的 `HttpStatusCodeAttribute`，均未提供时映射为 400；`Details` 会写入响应的 `details` 字段。
+- **调整**：Webapi `RequestContext.From` 与 Azfunc `HttpContextAccessorMiddleware` 的远端 IP 改为调用 `GetRemoteIpAddress()`，优先读取代理请求头，非法地址不再写入上下文。
+- **修复**：`GetRemoteIpAddress` 遍历候选请求头时复制循环变量，避免闭包共享索引导致越界。
+
+### 模块化（Euonia.Modularity）
+
+- **调整**：`ILazyServiceProvider.GetService<T>()` 与 `GetService(Type)` 返回类型标注为可空，与未注册时返回 `null` 的契约一致。
+
+### 测试
+
+- **新增**：补充 `BusinessException` 状态码映射与错误明细测试，覆盖 `ExceptionExtensions` 解包及 Web API 统一 JSON 响应。
+
+## [2026.5.4] - 2026-12-04
+
+### 核心（Euonia.Core）
+
+- **新增**：`BusinessException` 增加 `Details` 与 `StatusCode` 属性，以及链式的 `WithDetails(...)` / `WithStatusCode(...)` 方法，用于在异常上附加结构化错误明细与 HTTP 状态码。
+
+### 依赖
+
+- **升级**：Quartz 4.7.3 → 4.9.2、protobuf-net 3.4.40 → 3.4.51、Serilog 4.4.0 → 4.4.2、StackExchange.Redis 3.4.35 → 3.5.0、coverlet.collector 10.1.0 → 10.1.1。
+
 ## [2026.5.3] - 2026-11-30
 
 ### 宿主（Euonia.Hosting / Euonia.Hosting.Webapi）
@@ -920,7 +949,8 @@ Actuator 支持任意业务对象类型，小幅重构。
 - 新增 `ScopePolicy` 单元测试、缓存分组失效测试、缓存类型无关性测试、Redis 缓存服务测试、
   重试组合测试、熔断半开探测测试、UoW 作用域回归测试等。
 
-[未发布]: https://github.com/Nerosoft/Euonia/compare/v2026.5.3...HEAD
+[未发布]: https://github.com/Nerosoft/Euonia/compare/v2026.5.4...HEAD
+[2026.5.4]: https://github.com/Nerosoft/Euonia/compare/v2026.5.3...v2026.5.4
 [2026.5.3]: https://github.com/Nerosoft/Euonia/compare/v2026.5.2...v2026.5.3
 [2026.5.2]: https://github.com/Nerosoft/Euonia/compare/v2026.5.1...v2026.5.2
 [2026.5.1]: https://github.com/Nerosoft/Euonia/compare/v2026.5.0...v2026.5.1

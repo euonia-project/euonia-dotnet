@@ -74,13 +74,15 @@ public class ValidationInterceptor : IInterceptor
 
 	private static ParameterValidationInfo[] GetParameterValidationInfos(MethodInfo method)
 	{
-		return method.GetParameters()
-		             .Select(parameter => new ParameterValidationInfo(
-			             parameter.Name,
-			             parameter.ParameterType,
-			             parameter.GetCustomAttribute<NotNullAttribute>(),
-			             parameter.GetCustomAttribute<ValidationAttribute>()))
-		             .ToArray();
+		return
+		[
+			.. method.GetParameters()
+			         .Select(parameter => new ParameterValidationInfo(
+				         parameter.Name,
+				         parameter.ParameterType,
+				         parameter.GetCustomAttribute<NotNullAttribute>(),
+				         parameter.GetCustomAttribute<ValidationAttribute>()))
+		];
 	}
 
 	/// <summary>
@@ -100,7 +102,7 @@ public class ValidationInterceptor : IInterceptor
 
 		try
 		{
-			method.Invoke(null, new[] { argument });
+			method.Invoke(null, [argument]);
 		}
 		catch (TargetInvocationException exception) when (exception.InnerException != null)
 		{

@@ -1,8 +1,8 @@
 using System.Collections.Concurrent;
 using System.Reflection;
-using System.Text;
 using System.Text.Json;
 using Castle.DynamicProxy;
+using Microsoft.Extensions.DependencyInjection;
 using Nerosoft.Euonia.Caching;
 using Nerosoft.Euonia.Concurrency;
 using Nerosoft.Euonia.Modularity;
@@ -34,13 +34,13 @@ public class IdempotentInterceptor : IInterceptor
 	                                                      ?? throw new InvalidOperationException(string.Format(Resources.IDS_INTERCEPTOR_MEMBER_NOT_FOUND, nameof(IdempotentInterceptor), nameof(WriteBackSync)));
 
 	private static readonly MethodInfo _wrapAsyncMethod = typeof(IdempotentInterceptor).GetMethod(nameof(InterceptTypedAsync), BindingFlags.Instance | BindingFlags.NonPublic)
-	                                                     ?? throw new InvalidOperationException(string.Format(Resources.IDS_INTERCEPTOR_MEMBER_NOT_FOUND, nameof(IdempotentInterceptor), nameof(InterceptTypedAsync)));
+	                                                      ?? throw new InvalidOperationException(string.Format(Resources.IDS_INTERCEPTOR_MEMBER_NOT_FOUND, nameof(IdempotentInterceptor), nameof(InterceptTypedAsync)));
 
 	private static readonly ConcurrentDictionary<Type, MethodInfo> _wrapAsyncMethods = new();
 
-	private const byte DoneMarker = 1;
+	private const byte DONE_MARKER = 1;
 
-	private const string RequestKeyHeader = "Idempotency-Key";
+	private const string REQUEST_KEY_HEADER = "Idempotency-Key";
 
 	private readonly IServiceProvider _serviceProvider;
 
@@ -95,7 +95,7 @@ public class IdempotentInterceptor : IInterceptor
 			else
 			{
 				invocation.ReturnValue = _wrapAsyncMethods.GetOrAdd(resultType, type => _wrapAsyncMethod.MakeGenericMethod(type))
-					.Invoke(this, new object?[] { invocation, proceedInfo, cache, key, timeout, lockWait });
+				                                          .Invoke(this, [invocation, proceedInfo, cache, key, timeout, lockWait]);
 			}
 
 			return;
@@ -111,19 +111,19 @@ public class IdempotentInterceptor : IInterceptor
 			}
 
 			invocation.Proceed();
-			cache.AddOrUpdate(key, DoneMarker, timeout);
+			cache.AddOrUpdate(key, DONE_MARKER, timeout);
 			return;
 		}
 
 		if ((bool)_tryServeMethod.MakeGenericMethod(invocation.Method.ReturnType)
-			.Invoke(null, new object[] { invocation, cache, key })!)
+		                         .Invoke(null, [invocation, cache, key])!)
 		{
 			return;
 		}
 
 		invocation.Proceed();
 		_writeSyncMethod.MakeGenericMethod(invocation.Method.ReturnType)
-			.Invoke(null, new object?[] { invocation.ReturnValue, cache, key, timeout });
+		                .Invoke(null, [invocation.ReturnValue, cache, key, timeout]);
 	}
 
 	private async Task InterceptTaskAsync(IInvocation invocation, IInvocationProceedInfo proceedInfo, ICacheService cache, string key, TimeSpan? timeout, TimeSpan lockWait)
@@ -137,7 +137,7 @@ public class IdempotentInterceptor : IInterceptor
 		proceedInfo.Invoke();
 		// Proceed 之后返回 Task 的方法其 ReturnValue 必为任务实例。
 		await ((Task)invocation.ReturnValue!).ConfigureAwait(false);
-		cache.AddOrUpdate(key, DoneMarker, timeout);
+		cache.AddOrUpdate(key, DONE_MARKER, timeout);
 	}
 
 	private async Task<T> InterceptTypedAsync<T>(IInvocation invocation, IInvocationProceedInfo proceedInfo, ICacheService cache, string key, TimeSpan? timeout, TimeSpan lockWait)
@@ -182,7 +182,7 @@ public class IdempotentInterceptor : IInterceptor
 
 	private async ValueTask<IDisposable> AcquireLockAsync(string key, TimeSpan lockWait)
 	{
-		var factory = _serviceProvider.GetService(typeof(ILockFactory)) as ILockFactory;
+		var factory = _serviceProvider.GetService<ILockFactory>();
 		if (factory != null)
 		{
 			return await factory.Create(key).AcquireAsync(lockWait).ConfigureAwait(false);
@@ -271,20 +271,18 @@ public class IdempotentInterceptor : IInterceptor
 			return null;
 		}
 
-		var requestKey = headers.TryGetValue(RequestKeyHeader);
+		var requestKey = headers.TryGetValue(REQUEST_KEY_HEADER);
 		return string.IsNullOrEmpty(requestKey) ? null : requestKey;
 	}
 
 	private static string RenderArgument(object? argument)
 	{
-		if (argument == null)
+		switch (argument)
 		{
-			return "null";
-		}
-
-		if (argument is string text)
-		{
-			return text;
+			case null:
+				return "null";
+			case string text:
+				return text;
 		}
 
 		if (argument.GetType().IsValueType)

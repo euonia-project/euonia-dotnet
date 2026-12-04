@@ -78,7 +78,7 @@ public class CacheEvictionInterceptor : IInterceptor
 		{
 			invocation.Proceed();
 			_attachGenericMethod.MakeGenericMethod(valueType)
-			                    .Invoke(null, new object[] { invocation, isValueTask, groups, this });
+			                    .Invoke(null, [invocation, isValueTask, groups, this]);
 			return;
 		}
 
@@ -93,7 +93,7 @@ public class CacheEvictionInterceptor : IInterceptor
 			: (Task<T>)invocation.ReturnValue!;
 
 		var wrapped = interceptor.EvictAfterAsync(source, groups);
-		invocation.ReturnValue = isValueTask ? new ValueTask<T>(wrapped) : (object)wrapped;
+		invocation.ReturnValue = isValueTask ? new ValueTask<T>(wrapped) : wrapped;
 	}
 
 	/// <summary>

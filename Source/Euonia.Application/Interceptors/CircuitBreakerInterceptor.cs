@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using System.Globalization;
 using System.Reflection;
 using Castle.DynamicProxy;
 
@@ -21,7 +22,7 @@ namespace Nerosoft.Euonia.Application;
 public class CircuitBreakerInterceptor : IInterceptor
 {
 	private static readonly MethodInfo _handleTypedMethod = typeof(CircuitBreakerInterceptor).GetMethod(nameof(HandleTypedAsync), BindingFlags.NonPublic | BindingFlags.Static)
-	                                                         ?? throw new InvalidOperationException(string.Format(Resources.IDS_INTERCEPTOR_MEMBER_NOT_FOUND, nameof(CircuitBreakerInterceptor), nameof(HandleTypedAsync)));
+	                                                        ?? throw new InvalidOperationException(string.Format(Resources.IDS_INTERCEPTOR_MEMBER_NOT_FOUND, nameof(CircuitBreakerInterceptor), nameof(HandleTypedAsync)));
 
 	private static readonly ConcurrentDictionary<Type, MethodInfo> _handleTypedMethods = new();
 
@@ -66,14 +67,14 @@ public class CircuitBreakerInterceptor : IInterceptor
 			return;
 		}
 
-		if (returnType.IsGenericType && !returnType.IsGenericTypeDefinition &&
+		if (returnType is { IsGenericType: true, IsGenericTypeDefinition: false } &&
 		    (returnType.GetGenericTypeDefinition() == typeof(Task<>) || returnType.GetGenericTypeDefinition() == typeof(ValueTask<>)))
 		{
 			var resultType = returnType.GetGenericArguments()[0];
 			var isValueTask = returnType.GetGenericTypeDefinition() == typeof(ValueTask<>);
 			invocation.Proceed();
 			_handleTypedMethods.GetOrAdd(resultType, type => _handleTypedMethod.MakeGenericMethod(type))
-				.Invoke(null, new object?[] { entry, attribute, invocation.ReturnValue, isValueTask });
+			                   .Invoke(null, [entry, attribute, invocation.ReturnValue, isValueTask]);
 			return;
 		}
 
@@ -119,7 +120,7 @@ public class CircuitBreakerInterceptor : IInterceptor
 
 	private static void FailFast(IInvocation invocation, string key, CircuitBreakerAttribute attribute)
 	{
-		var message = string.Format(Resources.IDS_CIRCUIT_OPEN, key, attribute.MaxFailures, attribute.ResetTimeoutSeconds);
+		var message = string.Format(CultureInfo.CurrentCulture, Resources.IDS_CIRCUIT_OPEN, key, attribute.MaxFailures, attribute.ResetTimeoutSeconds);
 		var exception = new CircuitBreakerOpenException(message);
 		var returnType = invocation.Method.ReturnType;
 
@@ -145,12 +146,12 @@ public class CircuitBreakerInterceptor : IInterceptor
 			var definition = returnType.GetGenericTypeDefinition();
 			var resultType = returnType.GetGenericArguments()[0];
 			var task = _failFastTypedMethods.GetOrAdd(resultType, type => _failFastTypedMethod.MakeGenericMethod(type))
-				.Invoke(null, new object[] { message });
+			                                .Invoke(null, [message]);
 
 			if (definition == typeof(ValueTask<>))
 			{
 				invocation.ReturnValue = _wrapValueTaskMethods.GetOrAdd(resultType, type => _wrapValueTaskMethod.MakeGenericMethod(type))
-					.Invoke(null, new object?[] { task });
+				                                              .Invoke(null, [task]);
 				return;
 			}
 
@@ -367,10 +368,12 @@ internal enum CircuitStateKind
 	/// 关闭状态：正常放行调用并累计连续失败次数。
 	/// </summary>
 	Closed,
+
 	/// <summary>
 	/// 打开状态：直接快速失败，直到重置超时结束。
 	/// </summary>
 	Open,
+
 	/// <summary>
 	/// 半开状态：放行单个探测请求，以确认依赖是否已恢复。
 	/// </summary>
