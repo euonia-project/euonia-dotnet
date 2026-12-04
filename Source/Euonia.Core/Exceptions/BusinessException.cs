@@ -1,3 +1,5 @@
+using System.Net;
+
 namespace System;
 
 /// <summary>
@@ -51,6 +53,55 @@ public class BusinessException : Exception
 		: base(message, innerException)
 	{
 		_code = code;
+	}
+
+	/// <summary>
+	/// 获取与异常相关的详细信息。
+	/// </summary>
+	public Dictionary<string, string> Details { get; } = new();
+
+	/// <summary>
+	/// 获取或设置与异常相关的 HTTP 状态码。
+	/// </summary>
+	public HttpStatusCode? StatusCode { get; set; }
+
+	/// <summary>
+	/// 使用指定的详细信息更新异常，并返回当前异常实例。
+	/// </summary>
+	/// <param name="details">详细信息。</param>
+	/// <returns>包含详细信息的异常实例</returns>
+	public BusinessException WithDetails(IDictionary<string, string> details)
+	{
+		Details.Clear();
+		foreach (var item in details)
+		{
+			Details.Add(item.Key, item.Value);
+		}
+
+		return this;
+	}
+
+	/// <summary>
+	/// 使用指定的键和值更新异常的详细信息，并返回当前异常实例。
+	/// </summary>
+	/// <param name="key">键。</param>
+	/// <param name="value">值。</param>
+	/// <returns>包含更新详细信息的异常实例。</returns>
+	public BusinessException WithDetails(string key, string value)
+	{
+		Details[key] = value;
+		return this;
+	}
+
+	/// <summary>
+	/// 使用指定的状态码更新异常，并返回当前异常实例。
+	/// </summary>
+	/// <param name="statusCode">HTTP 状态码。</param>
+	/// <returns>包含更新状态码的异常实例。</returns>
+	public BusinessException WithStatusCode(HttpStatusCode statusCode)
+	{
+		StatusCode = statusCode;
+		return this;
 	}
 
 #pragma warning disable SYSLIB0051

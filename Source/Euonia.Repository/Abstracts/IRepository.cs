@@ -307,7 +307,7 @@ public interface IRepository<TEntity, in TKey> : IRepository<TEntity>
 	Task<TEntity?> GetAsync(TKey key, Func<IQueryable<TEntity>, IQueryable<TEntity>>? handle, CancellationToken cancellationToken = default)
 	{
 		ArgumentNullException.ThrowIfNull(key);
-		return GetAsync(PredicateBuilder.PropertyEqual<TEntity, TKey>(nameof(IEntity<TKey>.Id), key), handle, cancellationToken);
+		return GetAsync(PredicateBuilder.PropertyEqual<TEntity, TKey>(nameof(IEntity<>.Id), key), handle, cancellationToken);
 	}
 
 	/// <summary>
