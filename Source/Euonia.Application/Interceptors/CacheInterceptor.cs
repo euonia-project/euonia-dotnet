@@ -1,5 +1,4 @@
 using System.Reflection;
-using System.Text;
 using System.Text.Json;
 using Castle.DynamicProxy;
 using Microsoft.Extensions.Logging;
@@ -22,13 +21,13 @@ namespace Nerosoft.Euonia.Application;
 public class CacheInterceptor : IInterceptor
 {
 	private static readonly MethodInfo _tryServeMethod = typeof(CacheInterceptor).GetMethod(nameof(TryServeFromCache), BindingFlags.NonPublic | BindingFlags.Static)
-	                                                       ?? throw new InvalidOperationException(string.Format(Resources.IDS_INTERCEPTOR_MEMBER_NOT_FOUND, nameof(CacheInterceptor), nameof(TryServeFromCache)));
+	                                                     ?? throw new InvalidOperationException(string.Format(Resources.IDS_INTERCEPTOR_MEMBER_NOT_FOUND, nameof(CacheInterceptor), nameof(TryServeFromCache)));
 
 	private static readonly MethodInfo _writeAsyncMethod = typeof(CacheInterceptor).GetMethod(nameof(WriteBackAsync), BindingFlags.NonPublic | BindingFlags.Static)
 	                                                       ?? throw new InvalidOperationException(string.Format(Resources.IDS_INTERCEPTOR_MEMBER_NOT_FOUND, nameof(CacheInterceptor), nameof(WriteBackAsync)));
 
 	private static readonly MethodInfo _writeSyncMethod = typeof(CacheInterceptor).GetMethod(nameof(WriteBackSync), BindingFlags.NonPublic | BindingFlags.Static)
-	                                                       ?? throw new InvalidOperationException(string.Format(Resources.IDS_INTERCEPTOR_MEMBER_NOT_FOUND, nameof(CacheInterceptor), nameof(WriteBackSync)));
+	                                                      ?? throw new InvalidOperationException(string.Format(Resources.IDS_INTERCEPTOR_MEMBER_NOT_FOUND, nameof(CacheInterceptor), nameof(WriteBackSync)));
 
 	private readonly IServiceProvider _serviceProvider;
 
@@ -88,7 +87,7 @@ public class CacheInterceptor : IInterceptor
 		var key = BuildKey(invocation, attribute);
 		var expirations = new CacheExpirations
 		{
-			Timeout = attribute.TimeoutSeconds > 0 ? (TimeSpan?)TimeSpan.FromSeconds(attribute.TimeoutSeconds) : null,
+			Timeout = attribute.TimeoutSeconds > 0 ? TimeSpan.FromSeconds(attribute.TimeoutSeconds) : null,
 			Absolute = attribute.AbsoluteExpirationSeconds > 0
 				? (attribute.IsUtc ? DateTime.UtcNow.AddSeconds(attribute.AbsoluteExpirationSeconds) : DateTime.Now.AddSeconds(attribute.AbsoluteExpirationSeconds))
 				: null,
@@ -98,7 +97,7 @@ public class CacheInterceptor : IInterceptor
 		var manager = _serviceProvider.GetService(typeof(ICacheGroupManager)) as ICacheGroupManager;
 
 		var cached = (bool)_tryServeMethod.MakeGenericMethod(valueType)
-		                                   .Invoke(null, new object[] { invocation, cache, key, isAsync, isValueTask })!;
+		                                  .Invoke(null, [invocation, cache, key, isAsync, isValueTask])!;
 		if (cached)
 		{
 			return;
@@ -109,12 +108,12 @@ public class CacheInterceptor : IInterceptor
 		if (isAsync)
 		{
 			_writeAsyncMethod.MakeGenericMethod(valueType)
-			                 .Invoke(null, new object?[] { invocation, cache, key, expirations, isValueTask, manager, groups, _serviceProvider });
+			                 .Invoke(null, [invocation, cache, key, expirations, isValueTask, manager, groups, _serviceProvider]);
 		}
 		else
 		{
 			_writeSyncMethod.MakeGenericMethod(valueType)
-			                .Invoke(null, new object?[] { invocation.ReturnValue, cache, key, expirations, manager, groups });
+			                .Invoke(null, [invocation.ReturnValue, cache, key, expirations, manager, groups]);
 		}
 	}
 
@@ -143,7 +142,7 @@ public class CacheInterceptor : IInterceptor
 		// 在负载较高的机器上这个竞态几乎必然出现。
 		var wrapped = WriteAndReturnAsync(source, cache, key, expirations, manager, groups, serviceProvider);
 
-		invocation.ReturnValue = isValueTask ? new ValueTask<T>(wrapped) : (object)wrapped;
+		invocation.ReturnValue = isValueTask ? new ValueTask<T>(wrapped) : wrapped;
 
 		static async Task<T> WriteAndReturnAsync(Task<T> source, ICacheService cache, string key, CacheExpirations expirations, ICacheGroupManager? manager, string[] groups, IServiceProvider serviceProvider)
 		{
@@ -189,7 +188,7 @@ public class CacheInterceptor : IInterceptor
 	/// <param name="exception">写入失败原因。</param>
 	private static void LogWriteFailure(IServiceProvider serviceProvider, string key, Exception exception)
 	{
-		var factory = serviceProvider?.GetService(typeof(ILoggerFactory)) as ILoggerFactory;
+		var factory = serviceProvider.GetService(typeof(ILoggerFactory)) as ILoggerFactory;
 		factory?.CreateLogger<CacheInterceptor>().LogWarning(exception, "Failed to write the cache entry for key '{Key}'.", key);
 	}
 

@@ -73,7 +73,7 @@ public class LockInterceptor : IInterceptor
 			else
 			{
 				invocation.ReturnValue = _wrapAsyncMethods.GetOrAdd(resultType, type => _wrapAsyncMethod.MakeGenericMethod(type))
-					.Invoke(this, new object[] { invocation, proceedInfo, attribute, token });
+					.Invoke(this, [invocation, proceedInfo, attribute, token]);
 			}
 		}
 		else

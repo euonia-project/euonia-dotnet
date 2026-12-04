@@ -24,8 +24,9 @@ public class LoggingInterceptor : IInterceptor
 	/// <summary>
 	/// 视为敏感的默认参数名关键字（不区分大小写）。
 	/// </summary>
-	private static readonly HashSet<string> _sensitiveKeywords = new(StringComparer.OrdinalIgnoreCase)
-	{
+	private static readonly HashSet<string> _sensitiveKeywords =
+	[
+		with(StringComparer.OrdinalIgnoreCase),
 		"password",
 		"passwd",
 		"pwd",
@@ -39,8 +40,8 @@ public class LoggingInterceptor : IInterceptor
 		"authorization",
 		"credential",
 		"cookie",
-		"connectionString",
-	};
+		"connectionString"
+	];
 
 	// 缓存每个方法的参数敏感性信息，避免每次调用都反射枚举参数与特性。
 	private static readonly ConcurrentDictionary<MethodInfo, bool[]> _sensitiveCache = new();
@@ -126,18 +127,20 @@ public class LoggingInterceptor : IInterceptor
 	/// <returns>与参数一一对应的敏感性标记数组。</returns>
 	private static bool[] GetSensitiveParameters(MethodInfo method)
 	{
-		return method.GetParameters()
-		             .Select(parameter =>
-		             {
-			             var name = parameter.Name;
-			             if (string.IsNullOrEmpty(name) || _sensitiveKeywords.Contains(name))
-			             {
-				             return true;
-			             }
+		return
+		[
+			.. method.GetParameters()
+			         .Select(parameter =>
+			         {
+				         var name = parameter.Name;
+				         if (string.IsNullOrEmpty(name) || _sensitiveKeywords.Contains(name))
+				         {
+					         return true;
+				         }
 
-			             return parameter.GetCustomAttribute<SensitiveDataAttribute>() != null;
-		             })
-		             .ToArray();
+				         return parameter.GetCustomAttribute<SensitiveDataAttribute>() != null;
+			         })
+		];
 	}
 
 	/// <summary>
@@ -147,12 +150,14 @@ public class LoggingInterceptor : IInterceptor
 	/// <returns>与参数一一对应的掩码文本数组。</returns>
 	private static string[] GetParameterMasks(MethodInfo method)
 	{
-		return method.GetParameters()
-		             .Select(parameter =>
-		             {
-			             var attribute = parameter.GetCustomAttribute<SensitiveDataAttribute>();
-			             return string.IsNullOrEmpty(attribute?.Mask) ? "***" : attribute.Mask;
-		             })
-		             .ToArray();
+		return
+		[
+			.. method.GetParameters()
+			         .Select(parameter =>
+			         {
+				         var attribute = parameter.GetCustomAttribute<SensitiveDataAttribute>();
+				         return string.IsNullOrEmpty(attribute?.Mask) ? "***" : attribute.Mask;
+			         })
+		];
 	}
 }

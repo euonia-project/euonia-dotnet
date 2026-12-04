@@ -23,7 +23,7 @@ public class CacheGroupManager : ICacheGroupManager
 	/// <inheritdoc />
 	public void Register(string key, IEnumerable<string> groups)
 	{
-		if (string.IsNullOrEmpty(key) || groups == null)
+		if (string.IsNullOrEmpty(key))
 		{
 			return;
 		}
@@ -63,11 +63,6 @@ public class CacheGroupManager : ICacheGroupManager
 	/// <inheritdoc />
 	public int Evict(IEnumerable<string> groups)
 	{
-		if (groups == null)
-		{
-			return 0;
-		}
-
 		var cache = _serviceProvider.GetService(typeof(ICacheService)) as ICacheService;
 		var removed = 0;
 		foreach (var group in groups)

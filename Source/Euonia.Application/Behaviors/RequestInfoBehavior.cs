@@ -28,14 +28,14 @@ namespace Nerosoft.Euonia.Application;
 public class RequestInfoBehavior<TMessage, TResponse> : IPipelineBehavior<TMessage, TResponse>
 	where TMessage : class, IMessageEnvelope
 {
-	private const string RequestIdKey = "RequestId";
-	private const string IpAddressKey = "IpAddress";
-	private const string UserAgentKey = "UserAgent";
-	private const string RefererKey = "Referer";
-	private const string AppNameKey = "AppName";
-	private const string AppVersionKey = "AppVersion";
+	private const string REQUEST_ID_KEY = "RequestId";
+	private const string IP_ADDRESS_KEY = "IpAddress";
+	private const string USER_AGENT_KEY = "UserAgent";
+	private const string REFERER_KEY = "Referer";
+	private const string APP_NAME_KEY = "AppName";
+	private const string APP_VERSION_KEY = "AppVersion";
 
-	private static readonly string[] IpHeaderKeys =
+	private static readonly string[] _ipHeaderKeys =
 	[
 		"X-Forwarded-For",
 		"x-client-ip",
@@ -71,12 +71,12 @@ public class RequestInfoBehavior<TMessage, TResponse> : IPipelineBehavior<TMessa
 			return next(context);
 		}
 
-		SetMetadata(context, RequestIdKey, requestContext.TraceIdentifier);
-		SetMetadata(context, IpAddressKey, GetRemoteIpAddress(requestContext));
-		SetMetadata(context, UserAgentKey, GetHeaderValue(requestContext, "User-Agent"));
-		SetMetadata(context, RefererKey, GetHeaderValue(requestContext, "Referer"));
-		SetMetadata(context, AppNameKey, GetHeaderValue(requestContext, "x-client-name"));
-		SetMetadata(context, AppVersionKey, GetHeaderValue(requestContext, "x-client-version"));
+		SetMetadata(context, REQUEST_ID_KEY, requestContext.TraceIdentifier);
+		SetMetadata(context, IP_ADDRESS_KEY, GetRemoteIpAddress(requestContext));
+		SetMetadata(context, USER_AGENT_KEY, GetHeaderValue(requestContext, "User-Agent"));
+		SetMetadata(context, REFERER_KEY, GetHeaderValue(requestContext, "Referer"));
+		SetMetadata(context, APP_NAME_KEY, GetHeaderValue(requestContext, "x-client-name"));
+		SetMetadata(context, APP_VERSION_KEY, GetHeaderValue(requestContext, "x-client-version"));
 
 		return next(context);
 	}
@@ -95,7 +95,7 @@ public class RequestInfoBehavior<TMessage, TResponse> : IPipelineBehavior<TMessa
 
 		if (headers is not null)
 		{
-			foreach (var headerKey in IpHeaderKeys)
+			foreach (var headerKey in _ipHeaderKeys)
 			{
 				if (!headers.TryGetValue(headerKey, out var value) || string.IsNullOrWhiteSpace(value))
 				{

@@ -18,7 +18,7 @@ public sealed class CacheEvictAttribute : Attribute
 	/// <param name="groups">需失效的缓存组名。</param>
 	public CacheEvictAttribute(params string[] groups)
 	{
-		Groups = groups ?? [];
+		Groups = groups;
 	}
 
 	/// <summary>

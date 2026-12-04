@@ -36,9 +36,9 @@ public class CorrelationIdBehavior<TMessage, TResponse> : IPipelineBehavior<TMes
 	/// <returns>包含管道响应结果的任务。</returns>
 	public Task<TResponse> HandleAsync(TMessage context, PipelineDelegate<TMessage, TResponse> next)
 	{
-		var requestContext = _contextAccessor?.Context;
+		var requestContext = _contextAccessor.Context;
 		var requestTraceId = requestContext?.TraceIdentifier ?? requestContext?.RequestId
-		                                                      ?? context.Metadata[MessageHeaders.RequestTraceId] as string;
+			?? context.Metadata[MessageHeaders.RequestTraceId] as string;
 
 		if (!string.IsNullOrEmpty(requestTraceId))
 		{

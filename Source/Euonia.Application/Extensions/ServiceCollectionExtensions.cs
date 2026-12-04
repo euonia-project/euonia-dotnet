@@ -2,7 +2,6 @@ using System.Reflection;
 using Castle.DynamicProxy;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Nerosoft.Euonia.Application;
-using Nerosoft.Euonia.Modularity;
 using Nerosoft.Euonia.Pipeline;
 using Nerosoft.Euonia.Reflection;
 
@@ -21,13 +20,13 @@ public static class ServiceCollectionExtensions
 	/// <summary>
 	/// 不需要注册为服务契约的框架接口，避免为它们创建无意义的代理。
 	/// </summary>
-	private static readonly HashSet<Type> _frameworkInterfaces = new()
-	{
+	private static readonly HashSet<Type> _frameworkInterfaces =
+	[
 		typeof(IDisposable),
 		typeof(IAsyncDisposable),
 		typeof(IHasLazyServiceProvider),
-		typeof(IApplicationService),
-	};
+		typeof(IApplicationService)
+	];
 
 	/// <summary>
 	/// 原始目标实例的按类型持有者，用于让接口代理与实现类代理共享同一个作用域实例。
@@ -253,9 +252,11 @@ public static class ServiceCollectionExtensions
 		/// </summary>
 		private static IInterceptor[] OrderInterceptors(IServiceProvider provider)
 		{
-			return provider.GetServices<IInterceptor>()
-			               .OrderBy(interceptor => interceptor is IOrderedInterceptor ordered ? ordered.Order : 0)
-			               .ToArray();
+			return
+			[
+				.. provider.GetServices<IInterceptor>()
+				           .OrderBy(interceptor => interceptor is IOrderedInterceptor ordered ? ordered.Order : 0)
+			];
 		}
 
 		/// <summary>

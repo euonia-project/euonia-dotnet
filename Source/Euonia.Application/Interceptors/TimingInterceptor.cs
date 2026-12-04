@@ -65,7 +65,7 @@ public class TimingInterceptor : IInterceptor
 		{
 			invocation.Proceed();
 			_attachValueTaskMethod.MakeGenericMethod(returnType.GetGenericArguments()[0])
-			                      .Invoke(null, new object?[] { invocation.ReturnValue, this, stopwatch, invocation, attribute });
+			                      .Invoke(null, [invocation.ReturnValue, this, stopwatch, invocation, attribute]);
 			return;
 		}
 
