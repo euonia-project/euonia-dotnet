@@ -7,6 +7,25 @@
 
 <!-- 在此累积下一个版本的变更，发布时改写为正式版本号与日期 -->
 
+## [2026.5.5] - 2026-12-07
+
+### 核心（Euonia.Core）
+
+- **新增**：`BusinessException.Throw(...)` 静态抛出方法，提供错误代码、消息与内部异常三种重载，可直接 `throw` 或用于表达式分支。
+- **新增**：`AccountLockedException` 增加 `LockoutUntil` 属性，各构造函数新增可选的锁定截止时间参数。
+
+### 数据访问（Euonia.Repository / Euonia.Repository.EfCore / Euonia.Repository.Mongo）
+
+- **新增**：`IRepository<TEntity, TKey>` 与 `Repository` 新增按主键读取的重载 `GetAsync(TKey key, bool tracking, ...)` 与 `GetAsync(TKey key, bool tracking, string[] includeProperties, ...)`，可指定是否跟踪变更及需要包含的导航属性；EF Core 与 Mongo 仓储均已实现。
+- **调整**：`EfCoreRepository` 提取 `BuildQuery(query, tracking, properties)` 重载，统一跟踪与包含属性的处理。
+- **调整**：`DeleteAsync(TKey)` 改用 `switch` 分支，行为不变。
+
+## [2026.5.4] - 2026-12-04
+
+### 核心（Euonia.Core）
+
+- **新增**：`BusinessException` 增加 `Details` 与 `StatusCode` 属性，以及链式的 `WithDetails(...)` / `WithStatusCode(...)` 方法，用于在异常上附加结构化错误明细与 HTTP 状态码。
+
 ### 应用层（Euonia.Application）
 
 - **重构**：统一行为与拦截器的常量、私有字段命名，改用集合表达式与泛型 `GetService<T>()`，清理冗余空值判断。
@@ -25,12 +44,6 @@
 ### 测试
 
 - **新增**：补充 `BusinessException` 状态码映射与错误明细测试，覆盖 `ExceptionExtensions` 解包及 Web API 统一 JSON 响应。
-
-## [2026.5.4] - 2026-12-04
-
-### 核心（Euonia.Core）
-
-- **新增**：`BusinessException` 增加 `Details` 与 `StatusCode` 属性，以及链式的 `WithDetails(...)` / `WithStatusCode(...)` 方法，用于在异常上附加结构化错误明细与 HTTP 状态码。
 
 ### 依赖
 
@@ -949,7 +962,8 @@ Actuator 支持任意业务对象类型，小幅重构。
 - 新增 `ScopePolicy` 单元测试、缓存分组失效测试、缓存类型无关性测试、Redis 缓存服务测试、
   重试组合测试、熔断半开探测测试、UoW 作用域回归测试等。
 
-[未发布]: https://github.com/Nerosoft/Euonia/compare/v2026.5.4...HEAD
+[未发布]: https://github.com/Nerosoft/Euonia/compare/v2026.5.5...HEAD
+[2026.5.5]: https://github.com/Nerosoft/Euonia/compare/v2026.5.4...v2026.5.5
 [2026.5.4]: https://github.com/Nerosoft/Euonia/compare/v2026.5.3...v2026.5.4
 [2026.5.3]: https://github.com/Nerosoft/Euonia/compare/v2026.5.2...v2026.5.3
 [2026.5.2]: https://github.com/Nerosoft/Euonia/compare/v2026.5.1...v2026.5.2
