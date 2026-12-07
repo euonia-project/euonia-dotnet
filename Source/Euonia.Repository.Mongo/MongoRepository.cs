@@ -47,11 +47,12 @@ public class MongoRepository<TContext, TEntity, TKey> : Repository<TContext, TEn
 	public override IQueryable<TEntity> BuildQuery(Expression<Func<TEntity, bool>> predicate, Func<IQueryable<TEntity>, IQueryable<TEntity>>? handle)
 	{
 		ArgumentNullException.ThrowIfNull(predicate);
-		IQueryable<TEntity> query = Context.Collection<TEntity>().AsQueryable();
+		var query = Context.Collection<TEntity>().AsQueryable();
 		if (handle != null)
 		{
 			query = handle(query);
 		}
+
 		return query.Where(predicate);
 	}
 
@@ -60,6 +61,18 @@ public class MongoRepository<TContext, TEntity, TKey> : Repository<TContext, TEn
 	{
 		var id = MongoDB.Bson.ObjectId.Parse(key.ToString());
 		return await Context.FindAsync<TEntity>(id, cancellationToken);
+	}
+
+	/// <inheritdoc />
+	public override Task<TEntity?> GetAsync(TKey key, bool tracking, CancellationToken cancellationToken = default)
+	{
+		return GetAsync(key, tracking, [], cancellationToken);
+	}
+
+	/// <inheritdoc />
+	public override Task<TEntity?> GetAsync(TKey key, bool tracking, string[] includeProperties, CancellationToken cancellationToken = default)
+	{
+		return GetAsync(t => t.Id.Equals(key), query => query, cancellationToken);
 	}
 
 	/// <inheritdoc />

@@ -311,6 +311,28 @@ public interface IRepository<TEntity, in TKey> : IRepository<TEntity>
 	}
 
 	/// <summary>
+	/// 异步获取具有指定主键值的实体，可选择是否跟踪更改。
+	/// </summary>
+	/// <param name="key">实体的主键值。</param>
+	/// <param name="tracking">指示是否跟踪实体的更改。</param>
+	/// <param name="cancellationToken">用于取消操作的令牌。</param>
+	/// <returns>具有指定主键的实体；若不存在则为 <c>null</c>。</returns>
+	/// <exception cref="ArgumentNullException"><paramref name="key"/> 为 <c>null</c> 时抛出。</exception>
+	Task<TEntity?> GetAsync(TKey key, bool tracking, CancellationToken cancellationToken = default);
+
+	/// <summary>
+	/// 异步获取具有指定主键值的实体，可选择是否跟踪更改以及包含哪些相关属性。
+	/// </summary>
+	/// <param name="key">实体的主键值。</param>
+	/// <param name="tracking">指示是否跟踪实体的更改。</param>
+	/// <param name="includeProperties">要包含的相关属性名称数组。</param>
+	/// <param name="cancellationToken">用于取消操作的令牌。</param>
+	/// <returns>具有指定主键的实体；若不存在则为 <c>null</c>。</returns>
+	/// <exception cref="ArgumentNullException"><paramref name="key"/> 为 <c>null</c> 时抛出。</exception>
+	/// <returns></returns>
+	Task<TEntity?> GetAsync(TKey key, bool tracking, string[] includeProperties, CancellationToken cancellationToken = default);
+
+	/// <summary>
 	/// 异步查找主键值包含在指定集合中的所有实体。
 	/// </summary>
 	/// <param name="keys">实体主键值集合。</param>
@@ -356,19 +378,18 @@ public interface IRepository<TEntity, in TKey> : IRepository<TEntity>
 	{
 		var entity = await GetAsync(id, cancellationToken);
 
-		if (entity is null)
+		switch (entity)
 		{
-			throw new NotFoundException();
-		}
-
-		if (entity is ITombstone tombstone)
-		{
-			tombstone.IsDeleted = true;
-			await UpdateAsync(entity, false, cancellationToken);
-		}
-		else
-		{
-			await DeleteAsync(entity, false, cancellationToken);
+			case null:
+				throw new NotFoundException();
+			// ReSharper disable once SuspiciousTypeConversion.Global
+			case ITombstone tombstone:
+				tombstone.IsDeleted = true;
+				await UpdateAsync(entity, false, cancellationToken);
+				break;
+			default:
+				await DeleteAsync(entity, false, cancellationToken);
+				break;
 		}
 
 		if (autoSave)

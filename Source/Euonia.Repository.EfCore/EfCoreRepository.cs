@@ -88,7 +88,33 @@ public class EfCoreRepository<TContext, TEntity, TKey> : Repository<TContext, TE
 			query = handle(query);
 		}
 
-		return query.Where(predicate);
+		query = query.Where(predicate);
+		var sql = query.ToQueryString();
+		Debug.WriteLine(sql);
+
+		return query;
+	}
+
+	/// <summary>
+	/// 通过应用跟踪行为和包含路径，为仓储构建基础查询。
+	/// </summary>
+	/// <param name="query">要修改的基础可查询对象。</param>
+	/// <param name="tracking">若为 <c>true</c>，返回的查询将通过 <see cref="Microsoft.EntityFrameworkCore.EntityFrameworkQueryableExtensions.AsTracking{TEntity}(IQueryable{TEntity})"/> 启用变更跟踪；否则应用 <see cref="Microsoft.EntityFrameworkCore.EntityFrameworkQueryableExtensions.AsNoTracking{TEntity}(IQueryable{TEntity})"/>。</param>
+	/// <param name="properties">要包含的导航属性名称数组。每个元素都会传递给 <see cref="Microsoft.EntityFrameworkCore.EntityFrameworkQueryableExtensions.Include{TEntity}(IQueryable{TEntity}, string)"/>。</param>
+	/// <returns>已应用跟踪与包含设置的组合后的 <see cref="IQueryable{TEntity}"/>。</returns>
+	protected virtual IQueryable<TEntity> BuildQuery(IQueryable<TEntity> query, bool tracking, string[] properties)
+	{
+		query = tracking ? query.AsTracking() : query.AsNoTracking();
+
+		if (properties is { Length: > 0 })
+		{
+			query = properties.Aggregate(query, (current, property) => current.Include(property));
+		}
+
+		var sql = query.ToQueryString();
+		Debug.WriteLine(sql);
+
+		return query;
 	}
 
 	/// <inheritdoc />
@@ -109,12 +135,26 @@ public class EfCoreRepository<TContext, TEntity, TKey> : Repository<TContext, TE
 		}
 	}
 
+	/// <inheritdoc/>
+	public override Task<TEntity?> GetAsync(TKey key, bool tracking, CancellationToken cancellationToken = default)
+	{
+		return GetAsync(key, tracking, [], cancellationToken);
+	}
+
+	/// <inheritdoc/>
+	public override Task<TEntity?> GetAsync(TKey key, bool tracking, string[] includeProperties, CancellationToken cancellationToken = default)
+	{
+		var predicate = PredicateBuilder.PropertyEqual<TEntity, TKey>(nameof(IEntity<>.Id), key);
+
+		return GetAsync(predicate, query => BuildQuery(query, tracking, includeProperties), cancellationToken);
+	}
+
 	private async Task<TEntity?> GetCoreAsync(TKey key, CancellationToken cancellationToken)
 	{
 		ArgumentNullException.ThrowIfNull(key);
 		// Context.FindAsync 会绕过全局查询过滤器（墓碑/租户），导致按主键仍可读到已软删除
 		// 或其它租户的数据；改用带过滤器的查询，与 GetAsync(predicate) 路径保持一致。
-		var predicate = PredicateBuilder.PropertyEqual<TEntity, TKey>(nameof(IEntity<TKey>.Id), key);
+		var predicate = PredicateBuilder.PropertyEqual<TEntity, TKey>(nameof(IEntity<>.Id), key);
 		return await BuildQuery(predicate, null).FirstOrDefaultAsync(cancellationToken).ConfigureAwait(false);
 	}
 
