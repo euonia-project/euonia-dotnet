@@ -104,6 +104,42 @@ public class BusinessException : Exception
 		return this;
 	}
 
+	/// <summary>
+	/// 抛出一个新的 <see cref="BusinessException"/>，使用指定的错误代码初始化。
+	/// </summary>
+	/// <param name="code">错误代码。</param>
+	/// <returns></returns>
+	/// <exception cref="BusinessException"></exception>
+	public static BusinessException Throw(string code)
+	{
+		throw new BusinessException(code);
+	}
+
+	/// <summary>
+	/// 抛出一个新的 <see cref="BusinessException"/>，使用指定的错误代码和消息初始化。
+	/// </summary>
+	/// <param name="code">错误代码。</param>
+	/// <param name="message">错误消息。</param>
+	/// <returns></returns>
+	/// <exception cref="BusinessException"></exception>
+	public static BusinessException Throw(string code, string message)
+	{
+		throw new BusinessException(code, message);
+	}
+
+	/// <summary>
+	/// 抛出一个新的 <see cref="BusinessException"/>，使用指定的错误代码、消息和内部异常初始化。
+	/// </summary>
+	/// <param name="code">错误代码。</param>
+	/// <param name="message">错误消息。</param>
+	/// <param name="innerException">内部异常。</param>
+	/// <returns></returns>
+	/// <exception cref="BusinessException"></exception>
+	public static BusinessException Throw(string code, string message, Exception innerException)
+	{
+		throw new BusinessException(code, message, innerException);
+	}
+
 #pragma warning disable SYSLIB0051
 	/// <summary>
 	/// 使用序列化数据初始化 <see cref="BusinessException"/> 类的新实例。
