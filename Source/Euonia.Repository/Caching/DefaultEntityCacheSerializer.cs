@@ -5,7 +5,7 @@ namespace Nerosoft.Euonia.Repository;
 /// <summary>
 /// 默认的实体缓存序列化器（基于 System.Text.Json）。
 /// </summary>
-public sealed class DefaultEntityCacheSerializer : IEntityCacheSerializer
+internal sealed class DefaultEntityCacheSerializer : IEntityCacheSerializer
 {
 	private static readonly JsonSerializerOptions _options = new(JsonSerializerDefaults.Web)
 	{

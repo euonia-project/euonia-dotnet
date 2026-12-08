@@ -6,7 +6,7 @@ namespace Nerosoft.Euonia.Repository;
 /// <summary>
 /// 默认实体缓存键构建器。
 /// </summary>
-public sealed class DefaultEntityCacheKeyBuilder : IEntityCacheKeyBuilder
+internal sealed class DefaultEntityCacheKeyBuilder : IEntityCacheKeyBuilder
 {
 	/// <inheritdoc />
 	public string Build(EntityCacheKeyContext context)

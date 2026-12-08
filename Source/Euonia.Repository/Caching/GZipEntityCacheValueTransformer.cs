@@ -5,7 +5,7 @@ namespace Nerosoft.Euonia.Repository;
 /// <summary>
 /// 使用 GZip 对缓存值进行压缩/解压的转换器。
 /// </summary>
-public sealed class GZipEntityCacheValueTransformer : IEntityCacheValueTransformer
+internal sealed class GZipEntityCacheValueTransformer : IEntityCacheValueTransformer
 {
 	/// <inheritdoc />
 	public byte[] Encode(byte[] payload)

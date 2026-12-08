@@ -9,7 +9,7 @@ namespace Nerosoft.Euonia.Repository;
 /// 该实现仅作为默认示例/本地开发用途，不提供分布式一致性。
 /// 支持容量限制与简单淘汰（LRU/FIFO）；压缩建议通过 <see cref="EntityCacheOptions.ValueTransformer"/> 配置。
 /// </remarks>
-public sealed class LocalEntityCacheProvider : IEntityCacheProvider
+internal sealed class LocalEntityCacheProvider : IEntityCacheProvider
 {
 	private sealed class CacheEntry
 	{

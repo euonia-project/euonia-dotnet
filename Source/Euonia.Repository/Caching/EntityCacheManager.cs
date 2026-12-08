@@ -70,7 +70,7 @@ public interface IEntityCacheManager
 /// <summary>
 /// 默认实体缓存管理器。
 /// </summary>
-public sealed class DefaultEntityCacheManager : IEntityCacheManager
+internal sealed class DefaultEntityCacheManager : IEntityCacheManager
 {
 	private readonly IEntityCacheProvider? _provider;
 	private readonly IEntityCacheKeyBuilder _keyBuilder;
