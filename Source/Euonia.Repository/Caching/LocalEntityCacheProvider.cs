@@ -62,7 +62,7 @@ internal sealed class LocalEntityCacheProvider : IEntityCacheProvider
 	/// <param name="options">内存缓存选项。</param>
 	public LocalEntityCacheProvider(LocalEntityCacheOptions options)
 	{
-		_options = options ?? new LocalEntityCacheOptions();
+		_options = options;
 		if (_options.CompactionRatio <= 0 || _options.CompactionRatio > 1)
 		{
 			_options.CompactionRatio = 0.1d;

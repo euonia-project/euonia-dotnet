@@ -29,6 +29,19 @@ public interface IEntityCacheManager
 		where TEntity : class, IEntity<TKey>;
 
 	/// <summary>
+	/// 异步设置实体缓存（仅读取穿透回填时使用）。
+	/// </summary>
+	/// <typeparam name="TEntity">实体类型。</typeparam>
+	/// <typeparam name="TKey">主键类型。</typeparam>
+	/// <param name="key">主键值。</param>
+	/// <param name="entity">实体实例。</param>
+	/// <param name="cancellationToken">取消令牌。</param>
+	/// <returns>表示异步操作的任务。</returns>
+	Task SetAsync<TEntity, TKey>(TKey key, TEntity entity, CancellationToken cancellationToken = default)
+		where TKey : IEquatable<TKey>
+		where TEntity : class, IEntity<TKey>;
+
+	/// <summary>
 	/// 异步移除实体缓存。
 	/// </summary>
 	/// <typeparam name="TEntity">实体类型。</typeparam>
@@ -64,7 +77,6 @@ public interface IEntityCacheManager
 	/// <param name="cancellationToken">取消令牌。</param>
 	/// <returns>表示异步操作的任务。</returns>
 	Task RemoveByEntityAsync(object entity, CancellationToken cancellationToken = default);
-
 }
 
 /// <summary>
@@ -109,7 +121,7 @@ internal sealed class DefaultEntityCacheManager : IEntityCacheManager
 		where TEntity : class, IEntity<TKey>
 	{
 		var policy = GetPolicy(typeof(TEntity));
-		if (_provider == null || !policy.Enabled || key == null)
+		if (_provider == null || !policy.Enabled)
 		{
 			return null;
 		}
@@ -126,12 +138,33 @@ internal sealed class DefaultEntityCacheManager : IEntityCacheManager
 	}
 
 	/// <inheritdoc />
+	public async Task SetAsync<TEntity, TKey>(TKey key, TEntity entity, CancellationToken cancellationToken = default)
+		where TKey : IEquatable<TKey>
+		where TEntity : class, IEntity<TKey>
+	{
+		var policy = GetPolicy(typeof(TEntity));
+		if (_provider == null || !policy.Enabled || key == null || entity == null)
+		{
+			return;
+		}
+
+		var cacheKey = BuildKey(typeof(TEntity), typeof(TKey), key, policy);
+		var payload = _serializer.Serialize(entity);
+		if (_options.ValueTransformer != null)
+		{
+			payload = _options.ValueTransformer.Encode(payload);
+		}
+
+		await _provider.SetAsync(cacheKey, payload, CreateEntryOptions(policy), cancellationToken).ConfigureAwait(false);
+	}
+
+	/// <inheritdoc />
 	public async Task RemoveAsync<TEntity, TKey>(TKey key, CancellationToken cancellationToken = default)
 		where TKey : IEquatable<TKey>
 		where TEntity : class, IEntity<TKey>
 	{
 		var policy = GetPolicy(typeof(TEntity));
-		if (_provider == null || !policy.Enabled || key == null)
+		if (_provider == null || !policy.Enabled)
 		{
 			return;
 		}
@@ -152,10 +185,6 @@ internal sealed class DefaultEntityCacheManager : IEntityCacheManager
 	{
 		ArgumentNullException.ThrowIfNull(entityType);
 		ArgumentNullException.ThrowIfNull(keyType);
-		if (key == null)
-		{
-			return;
-		}
 
 		var policy = GetPolicy(entityType);
 		if (_provider == null || !policy.Enabled)
@@ -170,11 +199,6 @@ internal sealed class DefaultEntityCacheManager : IEntityCacheManager
 	/// <inheritdoc />
 	public Task RemoveByEntityAsync(object entity, CancellationToken cancellationToken = default)
 	{
-		if (entity == null)
-		{
-			return Task.CompletedTask;
-		}
-
 		var entityType = entity.GetType();
 		var key = TryGetEntityKey(entity, entityType, out var keyType);
 		if (key == null || keyType == null)
@@ -190,7 +214,7 @@ internal sealed class DefaultEntityCacheManager : IEntityCacheManager
 		var context = new EntityCacheKeyContext(entityType, keyType, key)
 		{
 			Prefix = policy.KeyPrefix,
-			Separator = _options.KeySeparator ?? ":",
+			Separator = _options.KeySeparator,
 			Group = policy.Group
 		};
 
@@ -268,7 +292,7 @@ internal sealed class DefaultEntityCacheManager : IEntityCacheManager
 		var policy = new EntityCachePolicy
 		{
 			Enabled = enabled,
-			KeyPrefix = _options.KeyPrefix ?? "euonia:entity:",
+			KeyPrefix = _options.KeyPrefix,
 			Group = _options.GroupResolver?.Invoke(entityType),
 			AbsoluteExpirationRelativeToNow = _options.AbsoluteExpirationRelativeToNow,
 			SlidingExpiration = _options.SlidingExpiration,
@@ -276,7 +300,7 @@ internal sealed class DefaultEntityCacheManager : IEntityCacheManager
 			CacheOnUncommittedSave = _options.CacheOnUncommittedSave
 		};
 
-		if (_options.EntityPolicies.TryGetValue(entityType, out var entityPolicy) && entityPolicy != null)
+		if (_options.EntityPolicies.TryGetValue(entityType, out var entityPolicy))
 		{
 			ApplyPolicyOverride(policy, entityPolicy);
 		}

@@ -26,12 +26,13 @@ public sealed class EntityCacheSaveChangesInterceptor : SaveChangesInterceptor
 	}
 
 	/// <inheritdoc />
-		public override async ValueTask<int> SavedChangesAsync(SaveChangesCompletedEventData eventData, int result, CancellationToken cancellationToken = default)
+	public override async ValueTask<int> SavedChangesAsync(SaveChangesCompletedEventData eventData, int result, CancellationToken cancellationToken = default)
 	{
 		if (eventData.Context != null)
 		{
 			await InvalidateAsync(eventData.Context, cancellationToken).ConfigureAwait(false);
 		}
+
 		return await base.SavedChangesAsync(eventData, result, cancellationToken).ConfigureAwait(false);
 	}
 
@@ -42,23 +43,15 @@ public sealed class EntityCacheSaveChangesInterceptor : SaveChangesInterceptor
 		{
 			InvalidateAsync(eventData.Context, CancellationToken.None).GetAwaiter().GetResult();
 		}
+
 		return base.SavedChanges(eventData, result);
 	}
 
 	private async Task InvalidateAsync(DbContext context, CancellationToken cancellationToken)
 	{
-		if (_cacheManager == null)
-		{
-			return;
-		}
-
 		foreach (var entry in context.ChangeTracker.Entries())
 		{
 			var entity = entry.Entity;
-			if (entity == null)
-			{
-				continue;
-			}
 
 			if (!_cacheManager.IsEnabledFor(entity.GetType()))
 			{

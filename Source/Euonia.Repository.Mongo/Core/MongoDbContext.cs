@@ -113,12 +113,28 @@ public abstract class MongoDbContext
 	public async Task<T> FindAsync<T>(MongoDB.Bson.ObjectId id, CancellationToken cancellationToken = default)
 		where T : class
 	{
+		if (_cacheManager != null && _cacheManager.IsEnabledFor(typeof(T)))
+		{
+			var cached = await TryGetCachedEntityAsync<T>(id.ToString(), cancellationToken).ConfigureAwait(false);
+			if (cached != null)
+			{
+				return cached;
+			}
+		}
+
 		var type = typeof(T);
 		var profile = _container.GetProfile<T>();
 		var collection = Database.GetCollection<T>(profile.CollectionName ?? type.Name, _collectionSettings);
 		var filter = Builders<T>.Filter.Eq("_id", id);
 		var query = await collection.FindAsync(filter, cancellationToken: cancellationToken);
-		return await query.FirstOrDefaultAsync(cancellationToken);
+		var entity = await query.FirstOrDefaultAsync(cancellationToken);
+
+		if (entity != null && _cacheManager != null && _cacheManager.IsEnabledFor(typeof(T)))
+		{
+			await TrySetCachedEntityAsync(entity, id.ToString(), cancellationToken).ConfigureAwait(false);
+		}
+
+		return entity!;
 	}
 
 	/// <summary>
@@ -512,5 +528,95 @@ public abstract class MongoDbContext
 		}
 
 		await _cacheManager.RemoveByEntityAsync(entity, cancellationToken);
+	}
+
+
+	/// <summary>
+	/// 尝试按实体主键字符串从缓存获取实体（读穿透）。
+	/// </summary>
+	protected async Task<T?> TryGetCachedEntityAsync<T>(string key, CancellationToken cancellationToken = default)
+		where T : class
+	{
+		if (_cacheManager == null || string.IsNullOrWhiteSpace(key) || !_cacheManager.IsEnabledFor(typeof(T)))
+		{
+			return null;
+		}
+
+		if (!TryResolveEntityKeyType<T>(out var keyType) || keyType == null)
+		{
+			return null;
+		}
+
+		if (!TryConvertKey(key, keyType, out var typedKey) || typedKey == null)
+		{
+			return null;
+		}
+
+		var method = typeof(IEntityCacheManager).GetMethod(nameof(IEntityCacheManager.GetAsync));
+		var generic = method!.MakeGenericMethod(typeof(T), keyType);
+		var task = (Task)generic.Invoke(_cacheManager, new object[] { typedKey, cancellationToken })!;
+		await task.ConfigureAwait(false);
+		var resultProperty = task.GetType().GetProperty("Result");
+		return resultProperty?.GetValue(task) as T;
+	}
+
+	/// <summary>
+	/// 尝试在读取未命中后回填实体缓存（不用于写入路径）。
+	/// </summary>
+	protected async Task TrySetCachedEntityAsync<T>(T entity, string key, CancellationToken cancellationToken = default)
+		where T : class
+	{
+		if (_cacheManager == null || entity == null || string.IsNullOrWhiteSpace(key) || !_cacheManager.IsEnabledFor(typeof(T)))
+		{
+			return;
+		}
+
+		if (!TryResolveEntityKeyType<T>(out var keyType) || keyType == null)
+		{
+			return;
+		}
+
+		if (!TryConvertKey(key, keyType, out var typedKey) || typedKey == null)
+		{
+			return;
+		}
+
+		var method = typeof(IEntityCacheManager).GetMethod(nameof(IEntityCacheManager.SetAsync));
+		var generic = method!.MakeGenericMethod(typeof(T), keyType);
+		var task = (Task)generic.Invoke(_cacheManager, new[] { typedKey, (object)entity, cancellationToken })!;
+		await task.ConfigureAwait(false);
+	}
+
+	private static bool TryResolveEntityKeyType<T>(out Type? keyType)
+	{
+		var iface = typeof(T).GetInterfaces().FirstOrDefault(x => x.IsGenericType && x.GetGenericTypeDefinition() == typeof(IEntity<>));
+		keyType = iface?.GetGenericArguments()[0];
+		return keyType != null;
+	}
+
+	private static bool TryConvertKey(string key, Type keyType, out object? typedKey)
+	{
+		try
+		{
+			if (keyType == typeof(string))
+			{
+				typedKey = key;
+				return true;
+			}
+
+			if (keyType.IsEnum)
+			{
+				typedKey = Enum.Parse(keyType, key, true);
+				return true;
+			}
+
+			typedKey = Convert.ChangeType(key, keyType, System.Globalization.CultureInfo.InvariantCulture);
+			return true;
+		}
+		catch
+		{
+			typedKey = null;
+			return false;
+		}
 	}
 }
