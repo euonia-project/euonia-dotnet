@@ -28,6 +28,7 @@ dotnet add package Euonia.Repository.Mongo
 - **附加句柄**：所有查询可传入 `Func<IQueryable<TEntity>, IQueryable<TEntity>>` 追加过滤/排序/预加载。
 - **上下文管理**：`IContextProvider`、`IContextFactory`、`IRepositoryContext` 与 `AddContextProvider()`。
 - **实体契约**：`IEntity` / `IEntity<TKey>`、`IAuditable<TUser>`（创建/更新/删除审计与软删除）、`IHasCreateTime`、`IHasUpdateTime`、`IHasDeleteTime`、`IHasSnowflakeId`、`ITombstone`、`IConcurrentEntity<T>`。
+- **实体缓存**：`EntityCacheAttribute`/`IEntityCache`（从 `Euonia.Domain` 迁移至本包）、`IEntityCacheProvider`（KV 抽象）、`IEntityCacheManager`、`AddEntityCacheProvider<T>()`、`AddLocalEntityCache()`。
 - **分页排序**：`Paginate`、`Sort`、`GetPagedCollectionAsync`。
 - **连接串契约**：`ConnectionStringAttribute`、`IConnectionStringResolver<TContext>`。
 - **遥测**：`RepositoryTelemetry` 提供 `euonia.repository.execute` 活动与耗时指标。
@@ -157,6 +158,38 @@ CONNECTION_STRING_DEFAULT="sqlite://Data Source=app.db"   # 仓库 alias：大�
 | `RepositoryExtensions` | `Paginate`、`Sort`、`GetPagedCollectionAsync` |
 | `RepositoryModule` | 注册 `AddContextProvider()` 的模块 |
 | `RepositoryTelemetry` | 仓储 ActivitySource 与耗时指标 |
+
+
+## 实体缓存（可选）
+
+实体缓存默认**不启用**，且不会因为注册了其他缓存而自动启用。
+
+- **标记迁移**：`EntityCacheAttribute` / `IEntityCache` 已从 `Nerosoft.Euonia.Domain` 迁移到 `Nerosoft.Euonia.Repository`（破坏性变更：命名空间变更）。
+- **KV 抽象**：开发者只需实现 `IEntityCacheProvider`（`Get/Set/Remove` 字节 KV）；key 前缀/命名/分组/保护、值序列化/转换由框架完成。
+- **显式注册**：
+
+```csharp
+services.AddLocalEntityCache(
+    options =>
+    {
+        options.KeyPrefix = "myapp:entity:";
+        options.AbsoluteExpirationRelativeToNow = TimeSpan.FromMinutes(5);
+    },
+    memory =>
+    {
+        memory.MaxEntries = 10_000;      // 容量限制（<=0 表示不限制）
+        memory.EvictionPolicy = "LRU";   // LRU / FIFO
+        memory.CompactionRatio = 0.1;    // 超限时额外淘汰比例
+        memory.EnableCompression = true; // 可选：GZip 压缩缓存值
+    });
+// 或自定义 provider
+services.AddEntityCacheProvider<MyEntityCacheProvider>(options => options.Enabled = true);
+```
+
+- **行为**：缓存逻辑下沉到 Context 层（Repository 不处理缓存）。任何写入（Insert/Update/Delete）在持久化成功后**只做失效（Remove）不做更新（Set）**，避免缓存 C 层审计字段赋值/数据库生成值/事务提交前后不一致的数据。
+- **EF Core**：`DataContextBase.SaveChanges/SaveChangesAsync` 在保存成功后失效本次受影响的启用缓存实体；另提供可选 `EntityCacheSaveChangesInterceptor`（默认不注册）。
+- **Mongo**：`MongoDbContext` 在实体写入/删除方法成功后失效对应实体缓存。
+- **限制**：不在写入路径更新缓存（只失效）。无法从操作中解析到具体实体 key 的批量/表达式写操作需手动失效（可调用 `IEntityCacheManager.RemoveAsync/RemoveByEntityAsync`）。内存 provider 为进程内缓存，不具备分布式一致性。
 
 ## 注意事项 / 限制
 
