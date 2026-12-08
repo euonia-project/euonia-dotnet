@@ -1,0 +1,88 @@
+namespace Nerosoft.Euonia.Repository;
+
+/// <summary>
+/// 表示实体缓存的全局选项。
+/// </summary>
+public sealed class EntityCacheOptions
+{
+	/// <summary>
+	/// 获取或设置一个值，指示是否启用实体缓存。
+	/// </summary>
+	/// <remarks>
+	/// 默认 <c>false</c>。需显式启用，且必须注册 <see cref="IEntityCacheProvider"/> 后实体缓存才会生效。
+	/// </remarks>
+	public bool Enabled { get; set; }
+
+	/// <summary>
+	/// 获取或设置默认缓存键前缀。
+	/// </summary>
+	public string KeyPrefix { get; set; } = "euonia:entity:";
+
+	/// <summary>
+	/// 获取或设置键分隔符。
+	/// </summary>
+	public string KeySeparator { get; set; } = ":";
+
+	/// <summary>
+	/// 获取或设置默认绝对过期时间。
+	/// </summary>
+	public TimeSpan? AbsoluteExpirationRelativeToNow { get; set; }
+
+	/// <summary>
+	/// 获取或设置默认滑动过期时间。
+	/// </summary>
+	public TimeSpan? SlidingExpiration { get; set; }
+
+	/// <summary>
+	/// 获取或设置默认淘汰策略名称。
+	/// </summary>
+	public string? EvictionPolicy { get; set; }
+
+	/// <summary>
+	/// 获取或设置一个值，指示当 <c>autoSave</c> 为 <c>false</c> 时是否写入缓存。
+	/// </summary>
+	/// <remarks>默认 <c>false</c>，仅失效缓存以避免缓存未提交数据。</remarks>
+	public bool CacheOnUncommittedSave { get; set; }
+
+	/// <summary>
+	/// 获取或设置一个值，指示实现了 <see cref="IEntityCache"/> 的实体是否默认启用缓存。
+	/// </summary>
+	public bool EnableForEntityCacheInterface { get; set; } = true;
+
+	/// <summary>
+	/// 获取或设置一个值，指示标注了 <see cref="EntityCacheAttribute"/> 且 <c>Enabled=true</c> 的实体是否启用缓存。
+	/// </summary>
+	public bool EnableForAttribute { get; set; } = true;
+
+	/// <summary>
+	/// 获取按实体类型配置的策略。
+	/// </summary>
+	public IDictionary<Type, EntityCachePolicy> EntityPolicies { get; } = new Dictionary<Type, EntityCachePolicy>();
+
+	/// <summary>
+	/// 获取或设置自定义实体筛选器。
+	/// </summary>
+	/// <remarks>返回 <c>true</c> 表示启用；返回 <c>false</c> 表示不启用；返回 <c>null</c> 表示按其他规则判定。</remarks>
+	public Func<Type, bool?>? EntityFilter { get; set; }
+
+	/// <summary>
+	/// 获取或设置自定义键命名函数。
+	/// </summary>
+	/// <remarks>设置后优先使用该函数生成原始键（保护器仍会在之后应用）。</remarks>
+	public Func<EntityCacheKeyContext, string>? KeyFactory { get; set; }
+
+	/// <summary>
+	/// 获取或设置分组解析函数。
+	/// </summary>
+	public Func<Type, string>? GroupResolver { get; set; }
+
+	/// <summary>
+	/// 获取或设置键保护器。
+	/// </summary>
+	public IEntityCacheKeyProtector? KeyProtector { get; set; }
+
+	/// <summary>
+	/// 获取或设置值转换器。
+	/// </summary>
+	public IEntityCacheValueTransformer? ValueTransformer { get; set; }
+}
