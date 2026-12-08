@@ -4,7 +4,6 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.ChangeTracking;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Storage;
-using Nerosoft.Euonia.Repository;
 
 namespace Nerosoft.Euonia.Repository.EfCore;
 
@@ -16,7 +15,7 @@ namespace Nerosoft.Euonia.Repository.EfCore;
 public abstract class DataContextBase<TContext> : DbContext, IRepositoryContext
 	where TContext : DbContext, IRepositoryContext
 {
-	private readonly IEntityCacheManager _cacheManager;
+	private readonly IEntityCacheManager? _cacheManager;
 
 	/// <inheritdoc />
 	protected DataContextBase(DbContextOptions<TContext> options)
@@ -29,7 +28,7 @@ public abstract class DataContextBase<TContext> : DbContext, IRepositoryContext
 	/// </summary>
 	/// <param name="options">上下文选项。</param>
 	/// <param name="cacheManager">可选的实体缓存管理器。</param>
-	protected DataContextBase(DbContextOptions<TContext> options, IEntityCacheManager cacheManager = null)
+	protected DataContextBase(DbContextOptions<TContext> options, IEntityCacheManager? cacheManager = null)
 		: base(options)
 	{
 		Id = Guid.NewGuid();
