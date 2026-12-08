@@ -19,7 +19,18 @@ public abstract class DataContextBase<TContext> : MongoDbContext, IRepositoryCon
 	/// <param name="database">要使用的 MongoDB 数据库。</param>
 	/// <param name="logger">用于创建数据上下文日志记录器的日志工厂。</param>
 	protected DataContextBase(IMongoDatabase database, ILoggerFactory logger)
-		: base(database)
+		: this(database, logger, null)
+	{
+	}
+
+	/// <summary>
+	/// 使用数据库和日志记录器初始化 <see cref="DataContextBase{TContext}"/> 的新实例。
+	/// </summary>
+	/// <param name="database">要使用的 MongoDB 数据库。</param>
+	/// <param name="logger">用于创建数据上下文日志记录器的日志工厂。</param>
+	/// <param name="cacheManager">可选的实体缓存管理器。</param>
+	protected DataContextBase(IMongoDatabase database, ILoggerFactory logger, IEntityCacheManager cacheManager = null)
+		: base(database, cacheManager)
 	{
 		Session = Database.Client.StartSession();
 		_logger = logger.CreateLogger<TContext>();

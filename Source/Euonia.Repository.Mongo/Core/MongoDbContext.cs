@@ -2,6 +2,8 @@
 using MongoDB.Bson;
 using MongoDB.Driver;
 
+using Nerosoft.Euonia.Repository;
+
 namespace Nerosoft.Euonia.Repository.Mongo;
 
 /// <summary>
@@ -15,6 +17,7 @@ public abstract class MongoDbContext
     protected IMongoDatabase Database { get; }
 
     private readonly ModelProfileContainer _container;
+    private readonly IEntityCacheManager _cacheManager;
 
     // 必须允许驱动在插入时分配 Id：ModelBuilder 注册的 Id 生成器只会在此开关为 true 时生效。
     // 手动赋值的 Id 不会被覆盖，驱动仅在 Id 为默认值时生成。
@@ -24,13 +27,15 @@ public abstract class MongoDbContext
     /// 初始化 <see cref="MongoDbContext"/> 类的新实例。
     /// </summary>
     /// <param name="database">该上下文使用的 Mongo 数据库实例，所有集合操作均基于此数据库。</param>
+    /// <param name="cacheManager">可选的实体缓存管理器。</param>
     /// <remarks>
     /// 构造时按当前上下文的运行时类型获取模型配置，<see cref="OnModelCreating"/> 对每个上下文类型只执行一次。
     /// </remarks>
-    protected MongoDbContext(IMongoDatabase database)
+    protected MongoDbContext(IMongoDatabase database, IEntityCacheManager cacheManager = null)
     {
         _container = ModelProfileContainer.GetInstance(GetType(), OnModelCreating);
         Database = database;
+        _cacheManager = cacheManager;
     }
 
     /// <summary>
@@ -89,6 +94,7 @@ public abstract class MongoDbContext
     /// <param name="cancellationToken">用于取消查询的取消令牌。</param>
     /// <returns>表示异步查询的任务；结果为匹配的模型，未找到时为 <typeparamref name="T"/> 的默认值。</returns>
     public async Task<T> FindAsync<T>(MongoDB.Bson.ObjectId id, CancellationToken cancellationToken = default)
+        where T : class
     {
         var type = typeof(T);
         var profile = _container.GetProfile<T>();
@@ -236,6 +242,7 @@ public abstract class MongoDbContext
         var collection = Database.GetCollection<BsonDocument>(profile.CollectionName ?? type.Name, _collectionSettings);
         var document = model.ToBsonDocument();
         await collection.InsertOneAsync(document, new InsertOneOptions { BypassDocumentValidation = profile.BypassDocumentValidation }, cancellationToken);
+        await InvalidateEntityCacheAsync(model, cancellationToken).ConfigureAwait(false);
         return document;
     }
 
@@ -252,8 +259,13 @@ public abstract class MongoDbContext
         var type = typeof(T);
         var profile = _container.GetProfile<T>();
         var collection = Database.GetCollection<BsonDocument>(profile.CollectionName ?? type.Name, _collectionSettings);
-        var documents = models.Select(model => model.ToBsonDocument());
+        var list = models as IList<T> ?? models.ToList();
+        var documents = list.Select(model => model.ToBsonDocument());
         await collection.InsertManyAsync(documents, new InsertManyOptions { BypassDocumentValidation = profile.BypassDocumentValidation }, cancellationToken);
+        foreach (var model in list)
+        {
+            await InvalidateEntityCacheAsync(model, cancellationToken).ConfigureAwait(false);
+        }
     }
 
     /// <summary>
@@ -316,6 +328,7 @@ public abstract class MongoDbContext
     /// <returns>表示异步更新的任务；结果为实际被修改的文档数，0 表示未找到匹配文档或字段值未发生变化。</returns>
     /// <remarks><c>_id</c> 为不可变字段，因此模型中的 <c>_id</c> 不会参与更新。</remarks>
     public async Task<int> UpdateAsync<T>(MongoDB.Bson.ObjectId id, T model, CancellationToken cancellationToken = default)
+        where T : class
     {
         var type = typeof(T);
         var profile = _container.GetProfile<T>();
@@ -325,6 +338,7 @@ public abstract class MongoDbContext
         // _id 是不可变字段，不能出现在 $set 中；其值已用于构造过滤器。
         document.Remove("_id");
         var result = await collection.UpdateOneAsync(filter, new BsonDocument("$set", document), cancellationToken: cancellationToken);
+        await InvalidateEntityCacheAsync(model, cancellationToken).ConfigureAwait(false);
         return (int)result.ModifiedCount;
     }
 
@@ -373,6 +387,7 @@ public abstract class MongoDbContext
     /// <returns>所有模型累计被修改的文档数。</returns>
     /// <remarks>过滤器优先使用模型序列化结果中的 <c>_id</c>，缺失时才使用 <paramref name="keyGetter"/> 的结果；每个模型单独发起一次更新请求。</remarks>
     public async Task<int> UpdateAsync<T>(IEnumerable<T> models, Func<T, object> keyGetter, CancellationToken cancellationToken = default)
+        where T : class
     {
         var type = typeof(T);
         var profile = _container.GetProfile<T>();
@@ -390,6 +405,7 @@ public abstract class MongoDbContext
             var filter = Builders<BsonDocument>.Filter.Eq("_id", id);
             var result = await collection.UpdateOneAsync(filter, new BsonDocument("$set", document), cancellationToken: cancellationToken);
             count += (int)result.ModifiedCount;
+            await InvalidateEntityCacheAsync(model, cancellationToken).ConfigureAwait(false);
         }
 
         return count;
@@ -403,12 +419,35 @@ public abstract class MongoDbContext
     /// <param name="cancellationToken">用于取消删除操作的取消令牌。</param>
     /// <returns>表示异步删除的任务；结果为被删除的文档数，0 表示未找到匹配文档。</returns>
     public async Task<int> DeleteAsync<T>(MongoDB.Bson.ObjectId id, CancellationToken cancellationToken = default)
+        where T : class
     {
         var type = typeof(T);
         var profile = _container.GetProfile<T>();
         var collection = Database.GetCollection<BsonDocument>(profile.CollectionName ?? type.Name, _collectionSettings);
         var filter = Builders<BsonDocument>.Filter.Eq("_id", id);
         var result = await collection.DeleteOneAsync(filter: filter, cancellationToken: cancellationToken);
+        if (_cacheManager != null && _cacheManager.IsEnabledFor(typeof(T)))
+        {
+            var iface = typeof(T).GetInterfaces().FirstOrDefault(x => x.IsGenericType && x.GetGenericTypeDefinition() == typeof(IEntity<>));
+            if (iface != null)
+            {
+                var keyType = iface.GetGenericArguments()[0];
+                object? key = null;
+                try
+                {
+                    key = keyType == typeof(string) ? id.ToString() : Convert.ChangeType(id.ToString(), keyType, System.Globalization.CultureInfo.InvariantCulture);
+                }
+                catch
+                {
+                    // ignore: key type not convertible from ObjectId string
+                }
+
+                if (key != null)
+                {
+                    await _cacheManager.RemoveAsync(typeof(T), keyType, key, cancellationToken).ConfigureAwait(false);
+                }
+            }
+        }
         return (int)result.DeletedCount;
     }
 
@@ -426,5 +465,23 @@ public abstract class MongoDbContext
         var collection = Database.GetCollection<T>(profile.CollectionName ?? type.Name, _collectionSettings);
         var result = await collection.DeleteManyAsync(filter, null, cancellationToken);
         return (int)result.DeletedCount;
+    }
+
+    /// <summary>
+    /// 使实体缓存失效。
+    /// </summary>
+    /// <typeparam name="T">实体类型。</typeparam>
+    /// <param name="entity">实体实例。</param>
+    /// <param name="cancellationToken">取消令牌。</param>
+    /// <returns>表示异步操作的任务。</returns>
+    protected Task InvalidateEntityCacheAsync<T>(T entity, CancellationToken cancellationToken = default)
+        where T : class
+    {
+        if (_cacheManager == null || entity == null)
+        {
+            return Task.CompletedTask;
+        }
+
+        return _cacheManager.RemoveByEntityAsync(entity, cancellationToken);
     }
 }
