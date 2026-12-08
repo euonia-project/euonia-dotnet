@@ -24,6 +24,15 @@ public class HttpStatusException : Exception
 	/// 初始化 <see cref="HttpStatusException"/> 类的新实例。
 	/// </summary>
 	/// <param name="statusCode">HTTP 状态码。</param>
+	public HttpStatusException(int statusCode)
+		: this((HttpStatusCode)statusCode)
+	{
+	}
+
+	/// <summary>
+	/// 初始化 <see cref="HttpStatusException"/> 类的新实例。
+	/// </summary>
+	/// <param name="statusCode">HTTP 状态码。</param>
 	/// <param name="message">错误消息。</param>
 	public HttpStatusException(HttpStatusCode statusCode, string message)
 		: base(message)
@@ -36,11 +45,32 @@ public class HttpStatusException : Exception
 	/// </summary>
 	/// <param name="statusCode">HTTP 状态码。</param>
 	/// <param name="message">错误消息。</param>
+	public HttpStatusException(int statusCode, string message)
+		: this((HttpStatusCode)statusCode, message)
+	{
+	}
+
+	/// <summary>
+	/// 初始化 <see cref="HttpStatusException"/> 类的新实例。
+	/// </summary>
+	/// <param name="statusCode">HTTP 状态码。</param>
+	/// <param name="message">错误消息。</param>
 	/// <param name="innerException">内部异常。</param>
 	public HttpStatusException(HttpStatusCode statusCode, string message, Exception innerException)
 		: base(message, innerException)
 	{
 		_statusCode = statusCode;
+	}
+
+	/// <summary>
+	/// 初始化 <see cref="HttpStatusException"/> 类的新实例。
+	/// </summary>
+	/// <param name="statusCode">HTTP 状态码。</param>
+	/// <param name="message">错误消息。</param>
+	/// <param name="innerException">内部异常。</param>
+	public HttpStatusException(int statusCode, string message, Exception innerException)
+		: this((HttpStatusCode)statusCode, message, innerException)
+	{
 	}
 
 	/// <summary>
