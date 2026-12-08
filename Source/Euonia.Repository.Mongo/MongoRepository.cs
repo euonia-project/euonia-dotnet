@@ -1,5 +1,4 @@
 ﻿using System.Linq.Expressions;
-using MongoDB.Bson.Serialization;
 using MongoDB.Driver;
 using MongoDB.Driver.Linq;
 
@@ -57,10 +56,10 @@ public class MongoRepository<TContext, TEntity, TKey> : Repository<TContext, TEn
 	}
 
 	/// <inheritdoc />
-	public override async Task<TEntity?> GetAsync(TKey key, CancellationToken cancellationToken = default)
+	public override Task<TEntity?> GetAsync(TKey key, CancellationToken cancellationToken = default)
 	{
-		var id = MongoDB.Bson.ObjectId.Parse(key.ToString());
-		return await Context.FindAsync<TEntity>(id, cancellationToken);
+		// 与 EF Core 仓储保持一致：默认加载的实体进入变更跟踪。
+		return GetAsync(key, true, cancellationToken);
 	}
 
 	/// <inheritdoc />
@@ -70,9 +69,16 @@ public class MongoRepository<TContext, TEntity, TKey> : Repository<TContext, TEn
 	}
 
 	/// <inheritdoc />
-	public override Task<TEntity?> GetAsync(TKey key, bool tracking, string[] includeProperties, CancellationToken cancellationToken = default)
+	public override async Task<TEntity?> GetAsync(TKey key, bool tracking, string[] includeProperties, CancellationToken cancellationToken = default)
 	{
-		return GetAsync(t => t.Id.Equals(key), query => query, cancellationToken);
+		var id = MongoDB.Bson.ObjectId.Parse(key.ToString());
+		var entity = await Context.FindAsync<TEntity>(id, cancellationToken).ConfigureAwait(false);
+		if (entity is not null && tracking)
+		{
+			Context.ChangeTracker.TrackUnchanged(entity);
+		}
+
+		return entity;
 	}
 
 	/// <inheritdoc />
@@ -127,42 +133,81 @@ public class MongoRepository<TContext, TEntity, TKey> : Repository<TContext, TEn
 	}
 
 	/// <inheritdoc />
+	/// <remarks>
+	/// 实体先登记到上下文的变更跟踪器；<paramref name="autoSave"/> 为 <see langword="true"/> 时立即保存，
+	/// 否则由工作单元提交或显式调用 <see cref="IRepositoryContext.SaveChangesAsync"/> 时写入。
+	/// 返回的实体与传入实例相同，驱动生成的主键会在保存后回写到该实例。
+	/// </remarks>
 	public override async Task<TEntity> InsertAsync(TEntity entity, bool autoSave = true, CancellationToken cancellationToken = default)
 	{
-		var document = await Context.InsertAsync(entity, cancellationToken);
-		//var id = document["_id"];
-		var result = BsonSerializer.Deserialize<TEntity>(document);
-		return result;
+		Context.ChangeTracker.TrackAdded(entity);
+		if (autoSave)
+		{
+			await Context.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+		}
+
+		return entity;
 	}
 
 	/// <inheritdoc />
 	public override async Task InsertAsync(IEnumerable<TEntity> entities, bool autoSave = true, CancellationToken cancellationToken = default)
 	{
-		await Context.InsertAsync(entities, cancellationToken);
+		foreach (var entity in entities)
+		{
+			Context.ChangeTracker.TrackAdded(entity);
+		}
+
+		if (autoSave)
+		{
+			await Context.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+		}
 	}
 
 	/// <inheritdoc />
 	public override async Task UpdateAsync(TEntity entity, bool autoSave = true, CancellationToken cancellationToken = default)
 	{
-		await Context.UpdateAsync(MongoDB.Bson.ObjectId.Parse(entity.Id.ToString()), entity, cancellationToken);
+		Context.ChangeTracker.TrackModified(entity);
+		if (autoSave)
+		{
+			await Context.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+		}
 	}
 
 	/// <inheritdoc />
 	public override async Task UpdateAsync(IEnumerable<TEntity> entities, bool autoSave = true, CancellationToken cancellationToken = default)
 	{
-		await Context.UpdateAsync(entities, t => t.Id, cancellationToken);
+		foreach (var entity in entities)
+		{
+			Context.ChangeTracker.TrackModified(entity);
+		}
+
+		if (autoSave)
+		{
+			await Context.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+		}
 	}
 
 	/// <inheritdoc />
 	public override async Task DeleteAsync(TEntity entity, bool autoSave = true, CancellationToken cancellationToken = default)
 	{
-		await Context.DeleteAsync<TEntity>(MongoDB.Bson.ObjectId.Parse(entity.Id.ToString()), cancellationToken);
+		Context.ChangeTracker.TrackDeleted(entity);
+		if (autoSave)
+		{
+			await Context.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+		}
 	}
 
 	/// <inheritdoc />
 	public override async Task DeleteAsync(IEnumerable<TEntity> entities, bool autoSave = true, CancellationToken cancellationToken = default)
 	{
-		var keys = entities.Select(t => t.Id);
-		await Context.DeleteAsync<TEntity>(t => keys.Contains(t.Id), cancellationToken);
+		foreach (var entity in entities)
+		{
+			Context.ChangeTracker.TrackDeleted(entity);
+		}
+
+		if (autoSave)
+		{
+			await Context.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+		}
 	}
 }

@@ -120,4 +120,7 @@
   <data name="IDS_KEY_NOT_REPRESENTABLE_AS_OBJECT_ID" xml:space="preserve">
     <value>La valeur de clé '{0}' de type '{1}' ne peut pas être représentée sous la forme d'un ObjectId MongoDB. Utilisez MongoDB.Bson.ObjectId, une chaîne hexadécimale de 24 caractères, ou un tableau de 12 octets, ou configurez un autre type de clé pour ce modèle.</value>
   </data>
+  <data name="IDS_ENTITY_KEY_REQUIRED" xml:space="preserve">
+    <value>Impossible de résoudre une clé primaire pour l’entité « {0} ». Configurez le modèle avec HasKey et attribuez une clé non vide avant d’enregistrer ou de supprimer l’entité.</value>
+  </data>
 </root>

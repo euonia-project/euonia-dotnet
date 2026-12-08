@@ -88,19 +88,18 @@ public sealed class SalesModule : ModuleContextBase
 
 public sealed class OrderService(IRepository<SalesDbContext, Order, string> repository)
 {
-    public Task<Order?> GetAsync(string id, CancellationToken cancellationToken)
-        => repository.GetAsync(id, cancellationToken);
+    public Task<Order?> GetAsync(string id, bool tracking, CancellationToken cancellationToken)
+        => repository.GetAsync(id, tracking, cancellationToken);
 
     public Task<List<Order>> FindAsync(CancellationToken cancellationToken)
         => repository.FindAsync(order => order.Amount > 0, null, cancellationToken);
 
-    public async Task<Order> CreateAsync(Order order, CancellationToken cancellationToken)
-    {
-        await repository.InsertAsync(order, autoSave: false, cancellationToken);
-        return order;
-    }
+    public Task<Order> CreateAsync(Order order, CancellationToken cancellationToken)
+        => repository.InsertAsync(order, cancellationToken: cancellationToken);
 }
 ```
+
+`InsertAsync` 默认 `autoSave: true`，写入成功后驱动生成的主键会回写到传入的 `order` 实例。若使用 `autoSave: false`，仓储只登记变更，必须在同一工作单元内调用 `SaveChangesAsync` 或提交事务；`GetAsync(id)` 默认跟踪实体，读取后直接修改会在保存时被识别为更新，`tracking: false` 可关闭跟踪。
 
 ### 4. 运行与验证
 
@@ -129,9 +128,10 @@ curl http://localhost:5000/orders/<返回的Id>
 ### 常见失败点
 
 - **仓储无法解析**：`AddMongoRepository` 不注册 `IContextProvider`；模块依赖 `RepositoryModule` 或显式 `AddContextProvider()`。
-- **按键查询抛格式异常**：`MongoRepository` 使用 `ObjectId.Parse(entity.Id.ToString())`，`TKey` 必须是 24 位十六进制字符串或 `ObjectId`。
+- **按键查询抛格式异常**：`MongoRepository.GetAsync(key, ...)` 使用 `ObjectId.Parse(key.ToString())`，`TKey` 必须是 24 位十六进制字符串或 `ObjectId`。
 - **事务失败**：单机 `mongod` 不支持多文档事务；需要副本集或分片集群。
-- **回滚无效**：`SaveChangesAsync` 固定返回 0，写入在仓储调用时已发送；只有显式开启会话事务后提交/回滚才有意义。
+- **`autoSave: false` 后没有写入**：该模式只登记变更，需在同一工作单元内调用 `SaveChangesAsync` 或提交事务；不提交就返回时集合中不会出现文档。
+- **回滚没有撤销写入**：`RollbackAsync` 只中止显式开启的会话事务；事务外的 `autoSave: true` 写入无法回滚。需要原子性时使用 `autoSave: false` 搭配 `IsTransactional=true` 的工作单元。
 
 ## 相关文档
 

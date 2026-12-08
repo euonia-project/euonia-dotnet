@@ -37,6 +37,15 @@ public abstract class MongoDbContext
 	}
 
 	/// <summary>
+	/// 获取当前上下文的变更跟踪器。
+	/// </summary>
+	/// <remarks>
+	/// 仓储通过该跟踪器登记插入、修改与删除操作，实际写入由数据上下文的
+	/// <see cref="IRepositoryContext.SaveChangesAsync"/> 统一完成。
+	/// </remarks>
+	internal MongoChangeTracker ChangeTracker { get; } = new();
+
+	/// <summary>
 	/// 构建模型配置的逻辑。
 	/// </summary>
 	/// <param name="builder">用于注册集合名称、主键与属性映射的模型构建器。</param>
@@ -67,6 +76,16 @@ public abstract class MongoDbContext
 	{
 		var profile = _container.GetProfile(type);
 		return Database.GetCollection<BsonDocument>(profile.CollectionName ?? type.Name, _collectionSettings);
+	}
+
+	/// <summary>
+	/// 获取指定类型的模型配置。
+	/// </summary>
+	/// <param name="type">要查询配置的模型类型。</param>
+	/// <returns>模型配置；未注册时返回默认配置。</returns>
+	internal ModelProfile GetProfile(Type type)
+	{
+		return _container.GetProfile(type);
 	}
 
 	/// <summary>
@@ -473,8 +492,19 @@ public abstract class MongoDbContext
 	/// <param name="entity">实体实例。</param>
 	/// <param name="cancellationToken">取消令牌。</param>
 	/// <returns>表示异步操作的任务。</returns>
-	protected async Task InvalidateEntityCacheAsync<T>(T entity, CancellationToken cancellationToken = default)
+	protected Task InvalidateEntityCacheAsync<T>(T entity, CancellationToken cancellationToken = default)
 		where T : class
+	{
+		return InvalidateEntityCacheAsync((object)entity, cancellationToken);
+	}
+
+	/// <summary>
+	/// 使实体缓存失效。
+	/// </summary>
+	/// <param name="entity">实体实例，其运行时类型用于判断缓存是否启用。</param>
+	/// <param name="cancellationToken">取消令牌。</param>
+	/// <returns>表示异步操作的任务。</returns>
+	internal async Task InvalidateEntityCacheAsync(object entity, CancellationToken cancellationToken = default)
 	{
 		if (_cacheManager == null)
 		{

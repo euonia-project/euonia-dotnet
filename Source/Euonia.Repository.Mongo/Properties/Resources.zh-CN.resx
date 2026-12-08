@@ -117,6 +117,9 @@
   <resheader name="writer">
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
+  <data name="IDS_ENTITY_KEY_REQUIRED" xml:space="preserve">
+    <value>无法解析实体 '{0}' 的主键。请为模型配置 HasKey，并在保存或删除实体前为其设置非空主键。</value>
+  </data>
   <data name="IDS_KEY_NOT_REPRESENTABLE_AS_OBJECT_ID" xml:space="preserve">
     <value>类型为 '{1}' 的键值 '{0}' 无法表示为 MongoDB ObjectId。请使用 MongoDB.Bson.ObjectId、24 位十六进制字符串或 12 字节数组，或为该模型配置其他键类型。</value>
   </data>

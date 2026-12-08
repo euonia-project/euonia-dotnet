@@ -7,6 +7,14 @@
 
 <!-- 在此累积下一个版本的变更，发布时改写为正式版本号与日期 -->
 
+### 数据访问（Euonia.Repository.Mongo）
+
+- **新增**：MongoDB 数据上下文实现变更跟踪：仓储登记插入、更新、删除后由 `SaveChangesAsync` 统一写入，`GetTrackedEntries()` 返回当前跟踪的实体。
+- **调整**：`MongoRepository` 的 `autoSave` 参数生效；`autoSave: false` 只登记变更，交由工作单元提交或显式保存，`autoSave: true` 立即写入。
+- **调整**：`GetAsync(key)` 默认跟踪读取的实体，保存前对属性的直接修改会被识别为更新；`tracking: false` 可关闭跟踪。
+- **修复**：插入返回传入的同一个实体实例，不再返回反序列化副本；驱动生成的主键会在保存后回写到该实例。
+- **修复**：`SaveChangesAsync` 返回实际受影响的文档数，并在写入成功后刷新跟踪快照，避免重复写入。
+
 ## [2026.5.6] - 2026-12-07
 
 ### 宿主（Euonia.Hosting）

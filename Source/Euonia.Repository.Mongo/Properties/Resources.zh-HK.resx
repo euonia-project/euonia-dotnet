@@ -120,4 +120,7 @@
   <data name="IDS_KEY_NOT_REPRESENTABLE_AS_OBJECT_ID" xml:space="preserve">
     <value>類型為 '{1}' 的索引鍵值 '{0}' 無法表示為 MongoDB ObjectId。請使用 MongoDB.Bson.ObjectId、24 個字元的十六進位字串或 12 個位元組的陣列，或為此模型設定不同的索引鍵類型。</value>
   </data>
+  <data name="IDS_ENTITY_KEY_REQUIRED" xml:space="preserve">
+    <value>無法解析實體 '{0}' 的主鍵。請為模型設定 HasKey，並在儲存或刪除實體前為其設定非空主鍵。</value>
+  </data>
 </root>

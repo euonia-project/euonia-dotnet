@@ -120,4 +120,7 @@
   <data name="IDS_KEY_NOT_REPRESENTABLE_AS_OBJECT_ID" xml:space="preserve">
     <value>Der Schlüsselwert '{0}' vom Typ '{1}' kann nicht als MongoDB-ObjectId dargestellt werden. Verwenden Sie MongoDB.Bson.ObjectId, eine 24-stellige Hexadezimalzeichenfolge oder ein 12-Byte-Array, oder konfigurieren Sie einen anderen Schlüsseltyp für dieses Modell.</value>
   </data>
+  <data name="IDS_ENTITY_KEY_REQUIRED" xml:space="preserve">
+    <value>Für die Entität „{0}“ kann kein Primärschlüssel ermittelt werden. Konfigurieren Sie das Modell mit HasKey und weisen Sie vor dem Speichern oder Löschen der Entität einen nicht leeren Schlüssel zu.</value>
+  </data>
 </root>
