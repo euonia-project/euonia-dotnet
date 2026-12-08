@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Net;
 using System.Security.Claims;
 using Microsoft.AspNetCore.Http;
@@ -41,10 +42,19 @@ internal static class RequestContextExtensions
 				Protocol = context.Request.Protocol
 			};
 
-			var ipAddress = context.GetRemoteIpAddress();
+			var ipAddress = context.GetRemoteIpAddress()?.Trim();
 			if (!string.IsNullOrEmpty(ipAddress))
 			{
-				requestContext.RemoteIpAddress = IPAddress.Parse(ipAddress);
+				if (IPAddress.TryParse(ipAddress, out var parsedIpAddress))
+				{
+					requestContext.RemoteIpAddress = parsedIpAddress;
+				}
+				else
+				{
+					// 解析失败，使用连接的远程 IP 地址作为备用
+					Debug.WriteLine($"Failed to parse IP address: {ipAddress}");
+					requestContext.RemoteIpAddress = context.Connection.RemoteIpAddress;
+				}
 			}
 
 			return requestContext;
