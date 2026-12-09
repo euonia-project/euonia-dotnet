@@ -70,6 +70,11 @@ public abstract class CacheBackplane : IDisposable
     internal event EventHandler<CacheItemEventArgs>? Removed;
 
     /// <summary>
+    /// 每当按前缀移除消息到达时触发此事件；<see cref="CacheItemEventArgs.Key"/> 为前缀。
+    /// </summary>
+    internal event EventHandler<CacheItemEventArgs>? RemovedByPrefix;
+
+    /// <summary>
     /// 获取缓存配置。
     /// </summary>
     /// <value>
@@ -134,6 +139,12 @@ public abstract class CacheBackplane : IDisposable
     public abstract void NotifyRemove(string key, string region);
 
     /// <summary>
+    /// 向其他缓存客户端通知按前缀移除缓存项。
+    /// </summary>
+    /// <param name="prefix">键前缀。</param>
+    public abstract void NotifyRemoveByPrefix(string prefix);
+
+    /// <summary>
     /// 为给定的 <paramref name="key"/> 发送更改消息。
     /// </summary>
     /// <param name="key">键.</param>
@@ -188,6 +199,15 @@ public abstract class CacheBackplane : IDisposable
     protected internal void TriggerRemoved(string key, string region)
     {
         Removed?.Invoke(this, new CacheItemEventArgs(key, region));
+    }
+
+    /// <summary>
+    /// 通知订阅者按前缀移除缓存项。
+    /// </summary>
+    /// <param name="prefix">键前缀。</param>
+    protected internal void TriggerRemovedByPrefix(string prefix)
+    {
+        RemovedByPrefix?.Invoke(this, new CacheItemEventArgs(prefix));
     }
 
     /// <summary>

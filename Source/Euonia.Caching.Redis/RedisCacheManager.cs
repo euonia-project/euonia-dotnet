@@ -32,7 +32,7 @@ internal class RedisCacheManager
                                  .WithRetryTimeout(options.RetryTimeout)
                                  .WithRedisConfiguration(configurationKey, options.ConnectionString, options.Database)
                                  .WithRedisBackplane(configurationKey)
-                                 .WithRedisCacheHandle(configurationKey);
+                                 .WithRedisCacheHandle(configurationKey, keyPrefix: options.KeyPrefix);
 
             // Default 模式会被 GetItemExpiration 当作“无过期”，必须用 Absolute 才会真正应用 Expires。
             if (options.Expires.HasValue)

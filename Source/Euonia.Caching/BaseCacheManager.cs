@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using System.Globalization;
 using System.Runtime.ExceptionServices;
 using Nerosoft.Euonia.Caching.Internal;
+using Nerosoft.Euonia.Threading;
 
 namespace Nerosoft.Euonia.Caching;
 
@@ -147,6 +148,9 @@ public partial class BaseCacheManager<TValue> : BaseCache<TValue>, ICacheManager
 		{
 			removed += await handle.RemoveByPrefixAsync(prefix, cancellationToken).ConfigureAwait(false);
 		}
+
+		// 本地句柄清理完成后通知其他节点按同一前缀清理其本地句柄。
+		_cacheBackplane?.NotifyRemoveByPrefix(prefix);
 
 		return removed;
 	}
@@ -620,6 +624,12 @@ public partial class BaseCacheManager<TValue> : BaseCache<TValue>, ICacheManager
 			{
 				EvictFromHandles(args.Key, args.Region, handles(true));
 				TriggerOnRemove(args.Key, args.Region, CacheActionEventArgOrigin.Remote);
+			};
+
+			backplane.RemovedByPrefix += (_, args) =>
+			{
+				// 远程前缀移除：清理本地句柄中同前缀的条目。
+				AsyncContext.Run(() => Task.WhenAll(handles(true).Select(handle => handle.RemoveByPrefixAsync(args.Key))));
 			};
 
 			backplane.Cleared += (_, _) =>

@@ -29,5 +29,10 @@ public enum BackplaneAction : byte
 	/// <summary>
 	/// 如果缓存项已被移除。
 	/// </summary>
-	Removed
+	Removed,
+
+	/// <summary>
+	/// 按前缀移除缓存项。
+	/// </summary>
+	RemoveByPrefix
 }
