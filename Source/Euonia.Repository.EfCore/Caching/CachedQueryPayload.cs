@@ -14,7 +14,7 @@ namespace Nerosoft.Euonia.Repository.EfCore.Caching;
 internal sealed class CachedQueryPayload
 {
 	private const int MAGIC = 0x45514332; // "EQC2"
-	private const byte VERSION = 2;
+	private const byte VERSION = 3;
 
 	private readonly List<CachedResultSet> _resultSets = new();
 

@@ -45,6 +45,27 @@ public interface IEntityCacheManager
 		where TEntity : class, IEntity<TKey>;
 
 	/// <summary>
+	/// 异步设置实体缓存（非泛型，使用 entity 自身声明的实体类型与主键）。
+	/// </summary>
+	/// <param name="entity">实体实例。</param>
+	/// <param name="version">读取阶段获取的版本令牌。</param>
+	/// <param name="cancellationToken">取消令牌。</param>
+	/// <returns>表示异步操作的任务。</returns>
+	Task SetByEntityAsync(object entity, string version, CancellationToken cancellationToken = default);
+
+	/// <summary>
+	/// 异步设置实体缓存（非泛型，显式指定实体类型与主键）。
+	/// </summary>
+	/// <param name="entityType">实体类型。</param>
+	/// <param name="keyType">主键类型。</param>
+	/// <param name="key">主键值。</param>
+	/// <param name="entity">实体实例。</param>
+	/// <param name="version">读取阶段获取的版本令牌。</param>
+	/// <param name="cancellationToken">取消令牌。</param>
+	/// <returns>表示异步操作的任务。</returns>
+	Task SetAsync(Type entityType, Type keyType, object key, object entity, string version, CancellationToken cancellationToken = default);
+
+	/// <summary>
 	/// 获取指定实体类型当前的实体缓存版本令牌。
 	/// </summary>
 	/// <param name="entityType">实体类型。</param>
@@ -308,6 +329,63 @@ internal sealed class DefaultEntityCacheManager : IEntityCacheManager
 		where TEntity : class, IEntity<TKey>
 	{
 		return SetAsyncCore(key, entity, version, cancellationToken);
+	}
+
+	/// <inheritdoc />
+	public async Task SetByEntityAsync(object entity, string version, CancellationToken cancellationToken = default)
+	{
+		if (entity == null || string.IsNullOrWhiteSpace(version))
+		{
+			return;
+		}
+
+		var entityType = ResolveEntityType(entity);
+		var key = TryGetEntityKey(entity, entityType, out var keyType);
+		if (key == null || keyType == null)
+		{
+			return;
+		}
+
+		await SetAsync(entityType, keyType, key, entity, version, cancellationToken).ConfigureAwait(false);
+	}
+
+	/// <inheritdoc />
+	public async Task SetAsync(Type entityType, Type keyType, object key, object entity, string version, CancellationToken cancellationToken = default)
+	{
+		ArgumentNullException.ThrowIfNull(entityType);
+		ArgumentNullException.ThrowIfNull(keyType);
+
+		var policy = GetPolicy(entityType);
+		if (_provider == null || !policy.Enabled || key == null || entity == null || string.IsNullOrWhiteSpace(version))
+		{
+			return;
+		}
+
+		var cacheKey = BuildKey(entityType, keyType, key, policy, version);
+		byte[] payload;
+		try
+		{
+			var serializer = typeof(IEntityCacheSerializer).GetMethod(nameof(IEntityCacheSerializer.Serialize))!.MakeGenericMethod(entityType);
+			payload = (byte[])serializer.Invoke(_serializer, new[] { entity })!;
+			if (Options.ValueTransformer != null)
+			{
+				payload = Options.ValueTransformer.Encode(payload);
+			}
+		}
+		catch (Exception exception)
+		{
+			LogCacheFailure(exception, "serialize-entity");
+			return;
+		}
+
+		try
+		{
+			await _provider.SetAsync(cacheKey, payload, CreateEntryOptions(policy), cancellationToken).ConfigureAwait(false);
+		}
+		catch (Exception exception)
+		{
+			LogCacheFailure(exception, "set-entity");
+		}
 	}
 
 	/// <inheritdoc />

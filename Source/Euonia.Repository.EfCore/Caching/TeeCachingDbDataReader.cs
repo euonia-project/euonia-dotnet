@@ -271,6 +271,13 @@ internal sealed class TeeCachingDbDataReader : DbDataReader
 			var types = new Type[fieldCount];
 			for (var index = 0; index < fieldCount; index++)
 			{
+				if (!IsProviderSpecificCompatible(_inner, index))
+				{
+					// provider 特有值无法在 replay reader 中无损重建，放弃缓存。
+					StopRecording();
+					return;
+				}
+
 				names[index] = _inner.GetName(index);
 				types[index] = CachedQueryPayload.ResolveColumnType(_inner.GetFieldType(index));
 			}
@@ -281,6 +288,21 @@ internal sealed class TeeCachingDbDataReader : DbDataReader
 		{
 			// 无法读取列元数据时放弃缓存，但继续正常读取。
 			StopRecording();
+		}
+	}
+
+	private static bool IsProviderSpecificCompatible(DbDataReader reader, int index)
+	{
+		try
+		{
+			var providerType = reader.GetProviderSpecificFieldType(index);
+			var standardType = reader.GetFieldType(index);
+			return providerType == null || standardType == null || providerType == standardType;
+		}
+		catch
+		{
+			// provider 未实现 provider-specific API 时按兼容处理。
+			return true;
 		}
 	}
 

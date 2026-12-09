@@ -203,6 +203,7 @@ public sealed class EntityCacheCommandInterceptor : DbCommandInterceptor
 				return;
 			}
 
+			EntityCacheTransactionTracker.Mark(command.Transaction);
 			_cacheManager.InvalidateQueriesByEntityTypesAsync(Array.Empty<Type>()).ConfigureAwait(false).GetAwaiter().GetResult();
 		}
 		catch

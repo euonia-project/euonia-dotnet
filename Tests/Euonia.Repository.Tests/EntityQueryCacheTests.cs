@@ -221,7 +221,11 @@ public class EntityQueryCacheTests
 
 		await using var services = new ServiceCollection()
 		                           .AddLogging()
-		                           .AddLocalEntityCache(options => options.KeyPrefix = "plain:")
+		                           .AddLocalEntityCache(options =>
+                           {
+                               options.KeyPrefix = "plain:";
+                               options.QueryCacheScope = _ => "plain-scope";
+                           })
 		                           .BuildServiceProvider();
 
 		var cacheManager = services.GetRequiredService<IEntityCacheManager>();
@@ -290,6 +294,7 @@ public class EntityQueryCacheTests
 			{
 				options.KeyPrefix = "test:";
 				options.QueryCacheExpiration = TimeSpan.FromMinutes(5);
+				options.QueryCacheScope = _ => "test-scope";
 				configure?.Invoke(options);
 			});
 

@@ -194,6 +194,8 @@ services.AddLocalEntityCache(
         options.KeyPrefix = "myapp:entity:";
         options.AbsoluteExpirationRelativeToNow = TimeSpan.FromMinutes(5);
         options.QueryCacheExpiration = TimeSpan.FromSeconds(30);
+        // 默认 RequireQueryCacheScope = true；按租户/用户提供作用域后才启用查询缓存。
+        options.QueryCacheScope = _ => "default";
     },
     memory =>
     {

@@ -107,5 +107,5 @@ public sealed class EntityCacheOptions
 	/// 获取或设置一个值，指示查询缓存是否必须配置 <see cref="QueryCacheScope"/> 才能生效。
 	/// </summary>
 	/// <remarks>多租户/RLS 场景建议开启，避免会话相关结果跨作用域复用。</remarks>
-	public bool RequireQueryCacheScope { get; set; }
+	public bool RequireQueryCacheScope { get; set; } = true;
 }

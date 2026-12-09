@@ -119,6 +119,7 @@ var orders = await dbContext.CacheQueryAsync<Order, List<Order>>(
 ```
 
 - Mongo 驱动没有 EF Core 的命令拦截管线，因此查询缓存为 **Context 显式 API**（读穿透）；EF Core 侧则是透明缓存，无需显式调用。
+- `RequireQueryCacheScope` 默认开启；使用 `CacheQueryAsync` 前需配置 `QueryCacheScope`（或显式设为 `false`），否则按未缓存执行。
 - 写入/删除（含驱动层批量删除）成功后自动失效查询缓存与实体键缓存；事务中的查询是否缓存由调用方显式控制。
 - 查询缓存键由业务提供（`cacheKey`），需保证在同一数据上下文内语义唯一。
 

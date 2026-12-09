@@ -220,6 +220,7 @@ public abstract class DataContextBase<TContext> : MongoDbContext, IRepositoryCon
 			: await collection.UpdateOneAsync(session, filter, update, cancellationToken: cancellationToken).ConfigureAwait(false);
 
 		await InvalidateEntityCacheByKeyAsync(entry.EntityType, key, cancellationToken).ConfigureAwait(false);
+		await InvalidateEntityCacheByEntityAsync(entry.Entity, entry.EntityType, cancellationToken).ConfigureAwait(false);
 		await InvalidateQueryCacheAsync(entry.EntityType, cancellationToken).ConfigureAwait(false);
 		return (int)result.ModifiedCount;
 	}
@@ -239,6 +240,7 @@ public abstract class DataContextBase<TContext> : MongoDbContext, IRepositoryCon
 			: await collection.DeleteOneAsync(session, filter, null, cancellationToken).ConfigureAwait(false);
 
 		await InvalidateEntityCacheByKeyAsync(entry.EntityType, key, cancellationToken).ConfigureAwait(false);
+		await InvalidateEntityCacheByEntityAsync(entry.Entity, entry.EntityType, cancellationToken).ConfigureAwait(false);
 		await InvalidateQueryCacheAsync(entry.EntityType, cancellationToken).ConfigureAwait(false);
 		return (int)result.DeletedCount;
 	}

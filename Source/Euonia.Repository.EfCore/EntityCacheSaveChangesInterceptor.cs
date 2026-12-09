@@ -2,6 +2,7 @@ using System.Runtime.CompilerServices;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.ChangeTracking;
 using Microsoft.EntityFrameworkCore.Diagnostics;
+using Microsoft.EntityFrameworkCore.Storage;
 
 namespace Nerosoft.Euonia.Repository.EfCore;
 
@@ -49,7 +50,8 @@ public sealed class EntityCacheSaveChangesInterceptor : SaveChangesInterceptor
 	/// <inheritdoc />
 	public override int SavedChanges(SaveChangesCompletedEventData eventData, int result)
 	{
-		InvalidateAsync(eventData.Context, result, CancellationToken.None).GetAwaiter().GetResult();
+		// 同步 API 中不阻塞等待异步失效，交给后台任务完成（异步路径仍严格 await）。
+		EntityCacheBackgroundInvalidation.Queue(() => InvalidateAsync(eventData.Context, result, CancellationToken.None));
 		return base.SavedChanges(eventData, result);
 	}
 
@@ -69,6 +71,7 @@ public sealed class EntityCacheSaveChangesInterceptor : SaveChangesInterceptor
 
 		try
 		{
+			EntityCacheTransactionTracker.Mark(context.Database.CurrentTransaction?.GetDbTransaction());
 			CaptureCore(context);
 		}
 		catch
@@ -115,6 +118,7 @@ public sealed class EntityCacheSaveChangesInterceptor : SaveChangesInterceptor
 		}
 
 		_affectedEntries.Remove(context);
+		EntityCacheTransactionTracker.Mark(context.Database.CurrentTransaction?.GetDbTransaction());
 
 		if (!_cacheManager.IsEnabled)
 		{

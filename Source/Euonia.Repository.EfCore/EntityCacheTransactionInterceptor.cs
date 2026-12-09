@@ -29,9 +29,9 @@ public sealed class EntityCacheTransactionInterceptor : DbTransactionInterceptor
 	{
 		try
 		{
-			if (_cacheManager.IsEnabled)
+			if (_cacheManager.IsEnabled && EntityCacheTransactionTracker.TryRemove(transaction))
 			{
-				_cacheManager.InvalidateQueriesByEntityTypesAsync(Array.Empty<Type>()).GetAwaiter().GetResult();
+				EntityCacheBackgroundInvalidation.Queue(() => _cacheManager.InvalidateQueriesByEntityTypesAsync(Array.Empty<Type>()));
 			}
 		}
 		catch
@@ -47,7 +47,7 @@ public sealed class EntityCacheTransactionInterceptor : DbTransactionInterceptor
 	{
 		try
 		{
-			if (_cacheManager.IsEnabled)
+			if (_cacheManager.IsEnabled && EntityCacheTransactionTracker.TryRemove(transaction))
 			{
 				// 异步路径避免同步阻塞。
 				await _cacheManager.InvalidateQueriesByEntityTypesAsync(Array.Empty<Type>(), cancellationToken).ConfigureAwait(false);
@@ -59,5 +59,19 @@ public sealed class EntityCacheTransactionInterceptor : DbTransactionInterceptor
 		}
 
 		await base.TransactionCommittedAsync(transaction, eventData, cancellationToken).ConfigureAwait(false);
+	}
+
+	/// <inheritdoc />
+	public override void TransactionRolledBack(DbTransaction transaction, TransactionEndEventData eventData)
+	{
+		EntityCacheTransactionTracker.TryRemove(transaction);
+		base.TransactionRolledBack(transaction, eventData);
+	}
+
+	/// <inheritdoc />
+	public override Task TransactionRolledBackAsync(DbTransaction transaction, TransactionEndEventData eventData, CancellationToken cancellationToken = default)
+	{
+		EntityCacheTransactionTracker.TryRemove(transaction);
+		return base.TransactionRolledBackAsync(transaction, eventData, cancellationToken);
 	}
 }

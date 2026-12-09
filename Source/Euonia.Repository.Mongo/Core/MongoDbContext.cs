@@ -116,14 +116,19 @@ public abstract class MongoDbContext : IEntityQueryCache
 		string? version = null;
 		if (_cacheManager != null && _cacheManager.IsEnabledFor(typeof(T)))
 		{
-			// 在读取数据库前获取版本，回填时写回同一版本，避免失效后旧数据写入新代。
-			version = await _cacheManager.GetEntityVersionAsync(typeof(T), cancellationToken).ConfigureAwait(false);
-			if (version != null)
+			// 只有当 _id 能可靠转换为实体主键时才参与读穿透；
+			// Guid/自定义主键与 ObjectId 不互通时会跳过缓存（避免键不一致）。
+			if (TryResolveEntityKeyType<T>(out var keyType) && keyType != null && TryConvertKey(id.ToString(), keyType, out _))
 			{
-				var cached = await TryGetCachedEntityAsync<T>(id.ToString(), cancellationToken).ConfigureAwait(false);
-				if (cached != null)
+				// 在读取数据库前获取版本，回填时写回同一版本，避免失效后旧数据写入新代。
+				version = await _cacheManager.GetEntityVersionAsync(typeof(T), cancellationToken).ConfigureAwait(false);
+				if (version != null)
 				{
-					return cached;
+					var cached = await TryGetCachedEntityAsync<T>(id.ToString(), cancellationToken).ConfigureAwait(false);
+					if (cached != null)
+					{
+						return cached;
+					}
 				}
 			}
 		}
@@ -137,7 +142,7 @@ public abstract class MongoDbContext : IEntityQueryCache
 
 		if (entity != null && version != null)
 		{
-			await TrySetCachedEntityAsync(entity, id.ToString(), version, cancellationToken).ConfigureAwait(false);
+			await TrySetCachedEntityAsync(entity, version, cancellationToken).ConfigureAwait(false);
 		}
 
 		return entity!;
@@ -402,6 +407,7 @@ public abstract class MongoDbContext : IEntityQueryCache
 		document.Remove("_id");
 		var result = await collection.UpdateOneAsync(filter, new BsonDocument("$set", document), cancellationToken: cancellationToken);
 		await RemoveEntityCacheByIdAsync(typeof(T), id, cancellationToken).ConfigureAwait(false);
+		await RemoveEntityCacheByEntityAsync(model, typeof(T), cancellationToken).ConfigureAwait(false);
 		await InvalidateQueryCacheAsync(typeof(T), cancellationToken).ConfigureAwait(false);
 		return (int)result.ModifiedCount;
 	}
@@ -600,6 +606,30 @@ public abstract class MongoDbContext : IEntityQueryCache
 	}
 
 	/// <summary>
+	/// 按实体实例主键使实体缓存失效（用于 _id 与实体主键可能不一致的场景）。
+	/// </summary>
+	/// <param name="entity">实体实例。</param>
+	/// <param name="entityType">实体类型。</param>
+	/// <param name="cancellationToken">取消令牌。</param>
+	/// <returns>表示异步操作的任务。</returns>
+	protected async Task InvalidateEntityCacheByEntityAsync(object entity, Type entityType, CancellationToken cancellationToken)
+	{
+		if (_cacheManager == null || entity == null || !_cacheManager.IsEnabledFor(entityType))
+		{
+			return;
+		}
+
+		try
+		{
+			await _cacheManager.RemoveByEntityAsync(entity, entityType, cancellationToken).ConfigureAwait(false);
+		}
+		catch
+		{
+			// 缓存失效失败不应影响已成功的写入。
+		}
+	}
+
+	/// <summary>
 	/// 使全部查询缓存失效（用于事务提交后二次确认失效）。
 	/// </summary>
 	/// <param name="cancellationToken">取消令牌。</param>
@@ -738,6 +768,23 @@ public abstract class MongoDbContext : IEntityQueryCache
 		}
 	}
 
+	private async Task RemoveEntityCacheByEntityAsync(object? entity, Type entityType, CancellationToken cancellationToken)
+	{
+		if (_cacheManager == null || entity == null || !_cacheManager.IsEnabledFor(entityType))
+		{
+			return;
+		}
+
+		try
+		{
+			await _cacheManager.RemoveByEntityAsync(entity, entityType, cancellationToken).ConfigureAwait(false);
+		}
+		catch
+		{
+			// 缓存失效失败不应影响已成功的写入。
+		}
+	}
+
 	private async Task RemoveEntityCacheByKeyAsync(Type entityType, string key, CancellationToken cancellationToken)
 	{
 		if (_cacheManager == null || !_cacheManager.IsEnabledFor(entityType))
@@ -808,38 +855,18 @@ public abstract class MongoDbContext : IEntityQueryCache
 	/// <summary>
 	/// 尝试在读取未命中后回填实体缓存（不用于写入路径）。
 	/// </summary>
-	protected async Task TrySetCachedEntityAsync<T>(T entity, string key, string version, CancellationToken cancellationToken = default)
+	protected async Task TrySetCachedEntityAsync<T>(T entity, string version, CancellationToken cancellationToken = default)
 		where T : class
 	{
-		if (_cacheManager == null || entity == null || string.IsNullOrWhiteSpace(key) || string.IsNullOrWhiteSpace(version) || !_cacheManager.IsEnabledFor(typeof(T)))
-		{
-			return;
-		}
-
-		if (!TryResolveEntityKeyType<T>(out var keyType) || keyType == null)
-		{
-			return;
-		}
-
-		if (!TryConvertKey(key, keyType, out var typedKey) || typedKey == null)
+		if (_cacheManager == null || entity == null || string.IsNullOrWhiteSpace(version) || !_cacheManager.IsEnabledFor(typeof(T)))
 		{
 			return;
 		}
 
 		try
 		{
-			var method = typeof(IEntityCacheManager).GetMethods()
-			                                     .FirstOrDefault(m => m.Name == nameof(IEntityCacheManager.SetAsync)
-			                                                          && m.IsGenericMethodDefinition
-			                                                          && m.GetParameters().Length == 4);
-			if (method == null)
-			{
-				return;
-			}
-
-			var generic = method.MakeGenericMethod(typeof(T), keyType);
-			var task = (Task)generic.Invoke(_cacheManager, new[] { typedKey, (object)entity, version, cancellationToken })!;
-			await task.ConfigureAwait(false);
+			// 使用实体自身主键回填，避免用 Mongo _id 反推的键与失效键不一致。
+			await _cacheManager.SetByEntityAsync(entity, version, cancellationToken).ConfigureAwait(false);
 		}
 		catch
 		{
