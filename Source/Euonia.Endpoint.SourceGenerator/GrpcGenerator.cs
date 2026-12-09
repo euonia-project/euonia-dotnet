@@ -1,8 +1,4 @@
-using System;
-using System.Collections.Generic;
 using System.Collections.Immutable;
-using System.Linq;
-using System.Text;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 
@@ -14,7 +10,7 @@ namespace Nerosoft.Euonia.Endpoint.SourceGenerator;
 [Generator]
 public sealed class GrpcGenerator : IIncrementalGenerator
 {
-	private const string AttributeName = "Nerosoft.Euonia.Endpoint.ExposeGrpcAttribute";
+	private const string ATTRIBUTE_NAME = "Nerosoft.Euonia.Endpoint.ExposeGrpcAttribute";
 
 	private static readonly DiagnosticDescriptor _methodKindMismatch = new(
 		"EUONIA001",
@@ -36,7 +32,7 @@ public sealed class GrpcGenerator : IIncrementalGenerator
 	public void Initialize(IncrementalGeneratorInitializationContext context)
 	{
 		var methods = context.SyntaxProvider.ForAttributeWithMetadataName(
-				AttributeName,
+				ATTRIBUTE_NAME,
 				static (node, _) => node is MethodDeclarationSyntax,
 				static (ctx, _) => (IMethodSymbol)ctx.TargetSymbol)
 			.Where(static method => method.ContainingType is { TypeKind: TypeKind.Interface })
@@ -210,25 +206,29 @@ public sealed class GrpcGenerator : IIncrementalGenerator
 	{
 		var method = plan.Method;
 		var arguments = new List<string>();
-		if (plan.RequestIsStream)
-		{
-			arguments.Add("request");
-		}
-		else if (plan.RequestParameters.Count == 0)
-		{
-			// no request arguments
-		}
-		else
-		{
-			foreach (var parameter in plan.RequestParameters)
-			{
-				arguments.Add("request." + parameter.PropertyName);
-			}
-		}
 
-		if (plan.AppHasCancellationToken)
+		// 按原始方法的参数顺序重建实参：请求参数映射到包装属性，取消令牌保持原有位置
+		// （不一定在末尾），否则参数顺序错位的调用无法编译或语义错误。
+		var requestIndex = 0;
+		foreach (var parameter in method.Parameters)
 		{
-			arguments.Add("context.CancellationToken");
+			if (IsCancellationToken(parameter.Type))
+			{
+				arguments.Add("context.CancellationToken");
+				continue;
+			}
+
+			if (plan.RequestIsStream)
+			{
+				arguments.Add("request");
+				continue;
+			}
+
+			if (requestIndex < plan.RequestParameters.Count)
+			{
+				arguments.Add("request." + plan.RequestParameters[requestIndex].PropertyName);
+				requestIndex++;
+			}
 		}
 
 		var call = "_service." + method.Name + "(" + string.Join(", ", arguments) + ")";
@@ -335,7 +335,6 @@ public sealed class GrpcGenerator : IIncrementalGenerator
 			? GetGenericArgument(returnType)!
 			: taskResult ?? "global::Nerosoft.Euonia.Endpoint.EndpointEmpty";
 
-		var appHasCancellationToken = method.Parameters.Any(parameter => IsCancellationToken(parameter.Type));
 		var requestParameters = new List<ParameterInfo>();
 		string? requestWrapperName = null;
 		string requestType;
@@ -354,8 +353,10 @@ public sealed class GrpcGenerator : IIncrementalGenerator
 			requestWrapperName = contractName + "_" + Sanitize(entry.Route) + "Request";
 			for (var i = 0; i < parameters.Length; i++)
 			{
+				// FullyQualifiedFormat 对 int/string 等特殊类型直接输出关键字（如 "int"），
+				// 不能再手动拼 "global::"，否则会生成非法的 "global::int"；普通类型本身已带 global::。
 				requestParameters.Add(new ParameterInfo(
-					"global::" + parameters[i].Type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat).Replace("global::", string.Empty),
+					parameters[i].Type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat),
 					ToPascal(parameters[i].Name)));
 			}
 			requestType = requestWrapperName;
@@ -389,8 +390,7 @@ public sealed class GrpcGenerator : IIncrementalGenerator
 			RequestParameters = requestParameters,
 			RequestIsStream = requestIsStream,
 			ResponseIsStream = responseIsStream,
-			IsVoid = isVoid,
-			AppHasCancellationToken = appHasCancellationToken
+			IsVoid = isVoid
 		};
 	}
 
@@ -421,7 +421,7 @@ public sealed class GrpcGenerator : IIncrementalGenerator
 
 	private static bool IsExposeGrpcAttribute(AttributeData attribute)
 	{
-		return attribute.AttributeClass?.ToDisplayString() == AttributeName;
+		return attribute.AttributeClass?.ToDisplayString() == ATTRIBUTE_NAME;
 	}
 
 	private static string GetString(AttributeData attribute, string name)
@@ -568,7 +568,6 @@ public sealed class GrpcGenerator : IIncrementalGenerator
 		public bool RequestIsStream { get; set; }
 		public bool ResponseIsStream { get; set; }
 		public bool IsVoid { get; set; }
-		public bool AppHasCancellationToken { get; set; }
 	}
 
 	private sealed class ParameterInfo
