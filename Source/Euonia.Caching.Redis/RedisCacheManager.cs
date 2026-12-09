@@ -17,6 +17,11 @@ internal class RedisCacheManager
     /// <param name="options">包含连接字符串、更新模式、重试与过期设置的 Redis 缓存选项。</param>
     public RedisCacheManager(RedisCacheOptions options)
     {
+        // 配置键必须是本实例独有的：RedisConfigurations 是进程级注册表且按首个注册项生效，
+        // 若固定使用同一个键，同一进程内的第二个缓存实例（不同连接串/数据库、多容器、并行测试）
+        // 会取回第一个实例的配置，从而静默读写错误的 Redis 库。
+        var configurationKey = "redisConnection-" + Guid.NewGuid().ToString("N");
+
         var configuration = ConfigurationBuilder.BuildConfiguration(settings =>
         {
             // 顺序重要：必须先注册 Redis 连接配置。
@@ -25,9 +30,9 @@ internal class RedisCacheManager
             var handle = settings.WithUpdateMode(options.UpdateMode)
                                  .WithMaxRetries(options.MaxRetries)
                                  .WithRetryTimeout(options.RetryTimeout)
-                                 .WithRedisConfiguration("redisConnection", options.ConnectionString, options.Database)
-                                 .WithRedisBackplane("redisConnection")
-                                 .WithRedisCacheHandle("redisConnection");
+                                 .WithRedisConfiguration(configurationKey, options.ConnectionString, options.Database)
+                                 .WithRedisBackplane(configurationKey)
+                                 .WithRedisCacheHandle(configurationKey);
 
             // Default 模式会被 GetItemExpiration 当作“无过期”，必须用 Absolute 才会真正应用 Expires。
             if (options.Expires.HasValue)
