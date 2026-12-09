@@ -39,12 +39,6 @@ public sealed class EntityCacheOptions
 	public string? EvictionPolicy { get; set; }
 
 	/// <summary>
-	/// 获取或设置一个值，指示当 <c>autoSave</c> 为 <c>false</c> 时是否写入缓存。
-	/// </summary>
-	/// <remarks>默认 <c>false</c>，仅失效缓存以避免缓存未提交数据。</remarks>
-	public bool CacheOnUncommittedSave { get; set; }
-
-	/// <summary>
 	/// 获取或设置一个值，指示实现了 <see cref="IEntityCache"/> 的实体是否默认启用缓存。
 	/// </summary>
 	public bool EnableForEntityCacheInterface { get; set; } = true;
@@ -85,4 +79,16 @@ public sealed class EntityCacheOptions
 	/// 获取或设置值转换器。
 	/// </summary>
 	public IEntityCacheValueTransformer? ValueTransformer { get; set; }
+
+	/// <summary>
+	/// 获取或设置查询结果缓存默认过期时间。
+	/// </summary>
+	/// <remarks>默认 5 分钟；单实体策略中更短的绝对过期时间会优先生效。</remarks>
+	public TimeSpan? QueryCacheExpiration { get; set; } = TimeSpan.FromMinutes(5);
+
+	/// <summary>
+	/// 获取或设置单次查询允许缓存的最大行数；超过该值时只返回结果而不写入缓存。
+	/// </summary>
+	/// <remarks>默认 <c>1000</c>；小于等于 <c>0</c> 表示不限制。</remarks>
+	public int QueryCacheMaxRows { get; set; } = 1000;
 }

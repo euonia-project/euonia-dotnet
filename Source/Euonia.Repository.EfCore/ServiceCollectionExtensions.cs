@@ -30,7 +30,11 @@ public static class ServiceCollectionExtensions
 		public IServiceCollection AddEfCoreRepository<TContext>(Action<DbContextOptionsBuilder> options, ServiceLifetime contextLifeTime = ServiceLifetime.Scoped)
 			where TContext : DbContext, IRepositoryContext
 		{
-			services.AddDbContext<TContext>(options, contextLifeTime)
+			services.AddDbContext<TContext>((provider, builder) =>
+			        {
+				        options(builder);
+				        AddEntityCacheInterceptor(provider, builder);
+			        }, contextLifeTime)
 			        .AddEfCoreRepository(contextLifeTime);
 
 			return services;
@@ -48,7 +52,11 @@ public static class ServiceCollectionExtensions
 			where TContextService : DbContext, IRepositoryContext
 			where TContextImplementation : TContextService
 		{
-			services.AddDbContext<TContextService, TContextImplementation>(options, contextLifeTime)
+			services.AddDbContext<TContextService, TContextImplementation>((provider, builder) =>
+			        {
+				        options(builder);
+				        AddEntityCacheInterceptor(provider, builder);
+			        }, contextLifeTime)
 			        .AddEfCoreRepository(contextLifeTime);
 
 			return services;
@@ -64,7 +72,11 @@ public static class ServiceCollectionExtensions
 		public IServiceCollection AddEfCoreRepository<TContext>(Action<IServiceProvider, DbContextOptionsBuilder> options, ServiceLifetime contextLifeTime = ServiceLifetime.Scoped)
 			where TContext : DbContext, IRepositoryContext
 		{
-			services.AddDbContext<DbContext, TContext>(options, contextLifeTime)
+			services.AddDbContext<DbContext, TContext>((provider, builder) =>
+			        {
+				        options(provider, builder);
+				        AddEntityCacheInterceptor(provider, builder);
+			        }, contextLifeTime)
 			        .AddEfCoreRepository(contextLifeTime);
 
 			return services;
@@ -82,7 +94,11 @@ public static class ServiceCollectionExtensions
 			where TContextService : DbContext, IRepositoryContext
 			where TContextImplementation : TContextService
 		{
-			services.AddDbContext<TContextService, TContextImplementation>(options, contextLifeTime)
+			services.AddDbContext<TContextService, TContextImplementation>((provider, builder) =>
+			        {
+				        options(provider, builder);
+				        AddEntityCacheInterceptor(provider, builder);
+			        }, contextLifeTime)
 			        .AddEfCoreRepository(contextLifeTime);
 
 			return services;
@@ -217,20 +233,12 @@ public static class ServiceCollectionExtensions
 				}
 
 				ConfigureDataContext(connection, provider, options, seeding);
+				AddEntityCacheInterceptor(provider, options);
 			}, lifetime);
 			return services;
 		}
 	}
 
-	/// <summary>
-	/// 根据连接字符串解析数据库提供程序并配置数据上下文。
-	/// </summary>
-	/// <param name="connectionString">连接字符串，需符合 <c>{provider}://{connection}</c> 格式。</param>
-	/// <param name="provider">用于解析 <see cref="ConnectionConfigurator"/> 的服务提供程序。</param>
-	/// <param name="options">要配置的数据上下文选项构建器。</param>
-	/// <param name="seeding">可选的数据初始化委托。</param>
-	/// <exception cref="ArgumentException"><paramref name="connectionString"/> 为 <c>null</c>、空白或格式不合法时抛出。</exception>
-	/// <exception cref="NotSupportedException">连接字符串中指定的数据库提供程序未注册对应的 <see cref="ConnectionConfigurator"/> 时抛出。</exception>
 	private static void ConfigureDataContext(string connectionString, IServiceProvider provider, DbContextOptionsBuilder options, Func<DbContext, bool, CancellationToken, Task>? seeding = null)
 	{
 		ArgumentException.ThrowIfNullOrWhiteSpace(connectionString);
@@ -256,5 +264,15 @@ public static class ServiceCollectionExtensions
 		{
 			options.UseAsyncSeeding(seeding);
 		}
+	}
+
+	/// <summary>
+	/// 在已启用查询缓存时注册 EF Core 命令级查询缓存拦截器。
+	/// </summary>
+	/// <param name="provider">应用服务提供程序。</param>
+	/// <param name="builder">数据上下文选项构建器。</param>
+	private static void AddEntityCacheInterceptor(IServiceProvider provider, DbContextOptionsBuilder builder)
+	{
+		builder.UseEntityCache(provider);
 	}
 }

@@ -1,5 +1,4 @@
 using Microsoft.Extensions.DependencyInjection.Extensions;
-using Microsoft.Extensions.Options;
 using Nerosoft.Euonia.Repository;
 
 namespace Microsoft.Extensions.DependencyInjection;
@@ -40,10 +39,6 @@ public static class ServiceCollectionExtensions
 			if (configure != null)
 			{
 				services.Configure(configure);
-			}
-			else
-			{
-				services.TryAddSingleton<IOptions<EntityCacheOptions>>(_ => Microsoft.Extensions.Options.Options.Create(new EntityCacheOptions()));
 			}
 
 			services.TryAddSingleton<IEntityCacheKeyBuilder, DefaultEntityCacheKeyBuilder>();

@@ -13,16 +13,19 @@ internal sealed class LocalEntityCacheProvider : IEntityCacheProvider
 {
 	private sealed class CacheEntry
 	{
-		public CacheEntry(byte[] value, DateTimeOffset? absoluteExpireAt, TimeSpan? slidingExpiration)
+		public CacheEntry(byte[] value, DateTimeOffset? absoluteExpireAt, TimeSpan? slidingExpiration, bool pinned)
 		{
 			Value = value;
 			AbsoluteExpireAt = absoluteExpireAt;
 			SlidingExpiration = slidingExpiration;
+			Pinned = pinned;
 			LastAccessAtUtc = DateTimeOffset.UtcNow;
 			CreatedAtUtc = LastAccessAtUtc;
 		}
 
 		public byte[] Value { get; }
+
+		public bool Pinned { get; }
 		public DateTimeOffset? AbsoluteExpireAt { get; }
 		public TimeSpan? SlidingExpiration { get; }
 		public DateTimeOffset LastAccessAtUtc { get; set; }
@@ -47,6 +50,7 @@ internal sealed class LocalEntityCacheProvider : IEntityCacheProvider
 	private readonly ConcurrentDictionary<string, CacheEntry> _store = new(StringComparer.Ordinal);
 	private readonly object _gate = new();
 	private readonly LocalEntityCacheOptions _options;
+	private readonly double _compactionRatio;
 
 	/// <summary>
 	/// 初始化 <see cref="LocalEntityCacheProvider"/> 类的新实例。
@@ -63,10 +67,7 @@ internal sealed class LocalEntityCacheProvider : IEntityCacheProvider
 	public LocalEntityCacheProvider(LocalEntityCacheOptions options)
 	{
 		_options = options;
-		if (_options.CompactionRatio <= 0 || _options.CompactionRatio > 1)
-		{
-			_options.CompactionRatio = 0.1d;
-		}
+		_compactionRatio = _options.CompactionRatio is > 0 and <= 1 ? _options.CompactionRatio : 0.1d;
 	}
 
 	/// <inheritdoc />
@@ -111,9 +112,10 @@ internal sealed class LocalEntityCacheProvider : IEntityCacheProvider
 			sliding = slidingExpiration;
 		}
 
+		var pinned = options?.Properties.ContainsKey("never-evict") == true;
 		lock (_gate)
 		{
-			_store[key] = new CacheEntry(value, absoluteExpireAt, sliding);
+			_store[key] = new CacheEntry(value, absoluteExpireAt, sliding, pinned);
 			CompactIfNeeded(now);
 		}
 
@@ -147,13 +149,13 @@ internal sealed class LocalEntityCacheProvider : IEntityCacheProvider
 		}
 
 		var overflow = _store.Count - maxEntries;
-		var extra = (int)Math.Ceiling(maxEntries * _options.CompactionRatio);
+		var extra = (int)Math.Ceiling(maxEntries * _compactionRatio);
 		var removeCount = Math.Max(1, overflow + extra);
 
 		var evictionPolicy = (_options.EvictionPolicy ?? "LRU").Trim();
 		IEnumerable<KeyValuePair<string, CacheEntry>> ordered = evictionPolicy.Equals("FIFO", StringComparison.OrdinalIgnoreCase)
-			? _store.OrderBy(x => x.Value.CreatedAtUtc)
-			: _store.OrderBy(x => x.Value.LastAccessAtUtc); // LRU default
+			? _store.Where(x => !x.Value.Pinned).OrderBy(x => x.Value.CreatedAtUtc)
+			: _store.Where(x => !x.Value.Pinned).OrderBy(x => x.Value.LastAccessAtUtc); // LRU default
 
 		foreach (var item in ordered.Take(removeCount))
 		{

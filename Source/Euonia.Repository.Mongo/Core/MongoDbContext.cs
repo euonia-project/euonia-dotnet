@@ -7,7 +7,7 @@ namespace Nerosoft.Euonia.Repository.Mongo;
 /// <summary>
 /// 抽象的 Mongo 数据库上下文。
 /// </summary>
-public abstract class MongoDbContext
+public abstract class MongoDbContext : IEntityQueryCache
 {
 	/// <summary>
 	/// 获取 Mongo 数据库。
@@ -257,6 +257,12 @@ public abstract class MongoDbContext
 		var collection = Database.GetCollection<BsonDocument>(profile.CollectionName ?? type.Name, _collectionSettings);
 		var document = model.ToBsonDocument();
 		collection.InsertOne(document, new InsertOneOptions { BypassDocumentValidation = profile.BypassDocumentValidation });
+		if (document.TryGetValue("_id", out var key))
+		{
+			InvalidateEntityCacheByKeyAsync(typeof(T), key, CancellationToken.None).GetAwaiter().GetResult();
+		}
+
+		InvalidateQueryCacheAsync(typeof(T), CancellationToken.None).GetAwaiter().GetResult();
 		return document;
 	}
 
@@ -275,7 +281,12 @@ public abstract class MongoDbContext
 		var collection = Database.GetCollection<BsonDocument>(profile.CollectionName ?? type.Name, _collectionSettings);
 		var document = model.ToBsonDocument();
 		await collection.InsertOneAsync(document, new InsertOneOptions { BypassDocumentValidation = profile.BypassDocumentValidation }, cancellationToken);
-		await InvalidateEntityCacheAsync(model, cancellationToken).ConfigureAwait(false);
+		if (document.TryGetValue("_id", out var key))
+		{
+			await InvalidateEntityCacheByKeyAsync(typeof(T), key, cancellationToken).ConfigureAwait(false);
+		}
+
+		await InvalidateQueryCacheAsync(typeof(T), cancellationToken).ConfigureAwait(false);
 		return document;
 	}
 
@@ -293,12 +304,22 @@ public abstract class MongoDbContext
 		var profile = _container.GetProfile<T>();
 		var collection = Database.GetCollection<BsonDocument>(profile.CollectionName ?? type.Name, _collectionSettings);
 		var list = models as IList<T> ?? models.ToList();
-		var documents = list.Select(model => model.ToBsonDocument());
-		await collection.InsertManyAsync(documents, new InsertManyOptions { BypassDocumentValidation = profile.BypassDocumentValidation }, cancellationToken);
-		foreach (var model in list)
+		var documents = list.Select(model => model.ToBsonDocument()).ToList();
+		if (documents.Count == 0)
 		{
-			await InvalidateEntityCacheAsync(model, cancellationToken).ConfigureAwait(false);
+			return;
 		}
+
+		await collection.InsertManyAsync(documents, new InsertManyOptions { BypassDocumentValidation = profile.BypassDocumentValidation }, cancellationToken);
+		foreach (var document in documents)
+		{
+			if (document.TryGetValue("_id", out var key))
+			{
+				await InvalidateEntityCacheByKeyAsync(typeof(T), key, cancellationToken).ConfigureAwait(false);
+			}
+		}
+
+		await InvalidateQueryCacheAsync(typeof(T), cancellationToken).ConfigureAwait(false);
 	}
 
 	/// <summary>
@@ -348,6 +369,7 @@ public abstract class MongoDbContext
 		// _id 是不可变字段，不能出现在 $set 中；其值已用于构造过滤器。
 		document.Remove("_id");
 		var result = collection.UpdateOne(filter, new BsonDocument("$set", document));
+		InvalidateAfterSyncWrite(typeof(T), model, id);
 		return (int)result.ModifiedCount;
 	}
 
@@ -371,7 +393,8 @@ public abstract class MongoDbContext
 		// _id 是不可变字段，不能出现在 $set 中；其值已用于构造过滤器。
 		document.Remove("_id");
 		var result = await collection.UpdateOneAsync(filter, new BsonDocument("$set", document), cancellationToken: cancellationToken);
-		await InvalidateEntityCacheAsync(model, cancellationToken).ConfigureAwait(false);
+		await RemoveEntityCacheByIdAsync(typeof(T), id, cancellationToken).ConfigureAwait(false);
+		await InvalidateQueryCacheAsync(typeof(T), cancellationToken).ConfigureAwait(false);
 		return (int)result.ModifiedCount;
 	}
 
@@ -427,7 +450,8 @@ public abstract class MongoDbContext
 		var collection = Database.GetCollection<BsonDocument>(profile.CollectionName ?? type.Name, _collectionSettings);
 
 		var count = 0;
-		foreach (var model in models)
+		var list = models as IList<T> ?? models.ToList();
+		foreach (var model in list)
 		{
 			var document = model.ToBsonDocument();
 
@@ -438,7 +462,20 @@ public abstract class MongoDbContext
 			var filter = Builders<BsonDocument>.Filter.Eq("_id", id);
 			var result = await collection.UpdateOneAsync(filter, new BsonDocument("$set", document), cancellationToken: cancellationToken);
 			count += (int)result.ModifiedCount;
-			await InvalidateEntityCacheAsync(model, cancellationToken).ConfigureAwait(false);
+
+			if (id.IsObjectId)
+			{
+				await RemoveEntityCacheByIdAsync(typeof(T), id.AsObjectId, cancellationToken).ConfigureAwait(false);
+			}
+			else if (id.ToString() is { Length: > 0 } stringKey)
+			{
+				await RemoveEntityCacheByKeyAsync(typeof(T), stringKey, cancellationToken).ConfigureAwait(false);
+			}
+		}
+
+		if (list.Count > 0)
+		{
+			await InvalidateQueryCacheAsync(typeof(T), cancellationToken).ConfigureAwait(false);
 		}
 
 		return count;
@@ -459,29 +496,8 @@ public abstract class MongoDbContext
 		var collection = Database.GetCollection<BsonDocument>(profile.CollectionName ?? type.Name, _collectionSettings);
 		var filter = Builders<BsonDocument>.Filter.Eq("_id", id);
 		var result = await collection.DeleteOneAsync(filter: filter, cancellationToken: cancellationToken);
-		if (_cacheManager != null && _cacheManager.IsEnabledFor(typeof(T)))
-		{
-			var iface = typeof(T).GetInterfaces().FirstOrDefault(x => x.IsGenericType && x.GetGenericTypeDefinition() == typeof(IEntity<>));
-			if (iface != null)
-			{
-				var keyType = iface.GetGenericArguments()[0];
-				object? key = null;
-				try
-				{
-					key = keyType == typeof(string) ? id.ToString() : Convert.ChangeType(id.ToString(), keyType, System.Globalization.CultureInfo.InvariantCulture);
-				}
-				catch
-				{
-					// ignore: key type not convertible from ObjectId string
-				}
-
-				if (key != null)
-				{
-					await _cacheManager.RemoveAsync(typeof(T), keyType, key, cancellationToken).ConfigureAwait(false);
-				}
-			}
-		}
-
+		await RemoveEntityCacheByIdAsync(typeof(T), id, cancellationToken).ConfigureAwait(false);
+		await InvalidateQueryCacheAsync(typeof(T), cancellationToken).ConfigureAwait(false);
 		return (int)result.DeletedCount;
 	}
 
@@ -498,6 +514,19 @@ public abstract class MongoDbContext
 		var profile = _container.GetProfile<T>();
 		var collection = Database.GetCollection<T>(profile.CollectionName ?? type.Name, _collectionSettings);
 		var result = await collection.DeleteManyAsync(filter, null, cancellationToken);
+		if (_cacheManager != null && result.DeletedCount > 0)
+		{
+			try
+			{
+				// 批量删除无法解析具体主键，直接递增该类型的实体缓存版本使既有键值全部失效。
+				await _cacheManager.InvalidateEntitiesByTypeAsync(typeof(T), cancellationToken).ConfigureAwait(false);
+				await _cacheManager.InvalidateQueriesByEntityTypesAsync(new[] { typeof(T) }, cancellationToken).ConfigureAwait(false);
+			}
+			catch
+			{
+				// 缓存失效失败不应影响已成功的删除。
+			}
+		}
 		return (int)result.DeletedCount;
 	}
 
@@ -522,12 +551,199 @@ public abstract class MongoDbContext
 	/// <returns>表示异步操作的任务。</returns>
 	internal async Task InvalidateEntityCacheAsync(object entity, CancellationToken cancellationToken = default)
 	{
+		if (_cacheManager == null || entity == null)
+		{
+			return;
+		}
+
+		try
+		{
+			await _cacheManager.RemoveByEntityAsync(entity, cancellationToken);
+			await _cacheManager.InvalidateQueriesByEntityTypesAsync(new[] { entity.GetType() }, cancellationToken);
+		}
+		catch
+		{
+			// 缓存失效失败不应影响已成功的写入。
+		}
+	}
+
+	private async Task InvalidateBulkAsync(IEnumerable<object> entities, Type entityType, CancellationToken cancellationToken)
+	{
 		if (_cacheManager == null)
 		{
 			return;
 		}
 
-		await _cacheManager.RemoveByEntityAsync(entity, cancellationToken);
+		try
+		{
+			foreach (var entity in entities)
+			{
+				await _cacheManager.RemoveByEntityAsync(entity, entityType, cancellationToken).ConfigureAwait(false);
+			}
+
+			await _cacheManager.InvalidateQueriesByEntityTypesAsync(new[] { entityType }, cancellationToken).ConfigureAwait(false);
+		}
+		catch
+		{
+			// 缓存失效失败不应影响已成功的写入。
+		}
+	}
+
+	/// <summary>
+	/// 使全部查询缓存失效（用于事务提交后二次确认失效）。
+	/// </summary>
+	/// <param name="cancellationToken">取消令牌。</param>
+	/// <returns>表示异步操作的任务。</returns>
+	protected Task InvalidateAllQueryCachesAsync(CancellationToken cancellationToken = default)
+	{
+		return _cacheManager == null
+			? Task.CompletedTask
+			: _cacheManager.InvalidateQueriesByEntityTypesAsync(Array.Empty<Type>(), cancellationToken);
+	}
+
+	/// <summary>
+	/// 使指定实体类型相关的查询缓存失效。
+	/// </summary>
+	/// <param name="entityType">实体类型。</param>
+	/// <param name="cancellationToken">取消令牌。</param>
+	/// <returns>表示异步操作的任务。</returns>
+	protected Task InvalidateQueryCacheAsync(Type entityType, CancellationToken cancellationToken)
+	{
+		if (_cacheManager == null)
+		{
+			return Task.CompletedTask;
+		}
+
+		try
+		{
+			return _cacheManager.InvalidateQueriesByEntityTypesAsync(new[] { entityType }, cancellationToken);
+		}
+		catch
+		{
+			return Task.CompletedTask;
+		}
+	}
+
+	private Task RemoveEntityCacheByIdAsync(Type entityType, MongoDB.Bson.ObjectId id, CancellationToken cancellationToken)
+	{
+		return InvalidateEntityCacheByKeyAsync(entityType, id, cancellationToken);
+	}
+
+	/// <summary>
+	/// 按 BSON 主键值使指定实体的缓存失效。
+	/// </summary>
+	/// <param name="entityType">实体类型。</param>
+	/// <param name="key">BSON 主键值。</param>
+	/// <param name="cancellationToken">取消令牌。</param>
+	/// <returns>表示异步操作的任务。</returns>
+	protected async Task InvalidateEntityCacheByKeyAsync(Type entityType, MongoDB.Bson.BsonValue key, CancellationToken cancellationToken)
+	{
+		if (_cacheManager == null || !_cacheManager.IsEnabledFor(entityType) || key == null || key.IsBsonNull)
+		{
+			return;
+		}
+
+		var iface = entityType.GetInterfaces().FirstOrDefault(x => x.IsGenericType && x.GetGenericTypeDefinition() == typeof(IEntity<>));
+		var keyType = iface?.GetGenericArguments()[0];
+		if (keyType == null)
+		{
+			return;
+		}
+
+		object? typedKey;
+		try
+		{
+			if (keyType == typeof(MongoDB.Bson.ObjectId) && key.IsObjectId)
+			{
+				typedKey = key.AsObjectId;
+			}
+			else if (keyType == typeof(string))
+			{
+				typedKey = key.IsString ? key.AsString : key.ToString();
+			}
+			else if (keyType == typeof(Guid))
+			{
+				typedKey = Guid.Parse(key.ToString()!);
+			}
+			else
+			{
+				typedKey = Convert.ChangeType(key.ToString(), keyType, System.Globalization.CultureInfo.InvariantCulture);
+			}
+		}
+		catch
+		{
+			return;
+		}
+
+		if (typedKey == null)
+		{
+			return;
+		}
+
+		try
+		{
+			await _cacheManager.RemoveAsync(entityType, keyType, typedKey, cancellationToken).ConfigureAwait(false);
+		}
+		catch
+		{
+			// 缓存失效失败不应影响已成功的写入。
+		}
+	}
+
+	private void InvalidateAfterSyncWrite(Type entityType, object? entity, MongoDB.Bson.ObjectId? id)
+	{
+		if (_cacheManager == null || entity == null)
+		{
+			return;
+		}
+
+		try
+		{
+			if (id.HasValue)
+			{
+				RemoveEntityCacheByIdAsync(entityType, id.Value, CancellationToken.None).GetAwaiter().GetResult();
+			}
+			else
+			{
+				_cacheManager.RemoveByEntityAsync(entity, entityType).GetAwaiter().GetResult();
+			}
+
+			InvalidateQueryCacheAsync(entityType, CancellationToken.None).GetAwaiter().GetResult();
+		}
+		catch
+		{
+			// 缓存失效失败不应影响已成功的写入。
+		}
+	}
+
+	private async Task RemoveEntityCacheByKeyAsync(Type entityType, string key, CancellationToken cancellationToken)
+	{
+		if (_cacheManager == null || !_cacheManager.IsEnabledFor(entityType))
+		{
+			return;
+		}
+
+		var iface = entityType.GetInterfaces().FirstOrDefault(x => x.IsGenericType && x.GetGenericTypeDefinition() == typeof(IEntity<>));
+		var keyType = iface?.GetGenericArguments()[0];
+		if (keyType == null)
+		{
+			return;
+		}
+
+		try
+		{
+			var typedKey = keyType == typeof(string)
+				? key
+				: Convert.ChangeType(key, keyType, System.Globalization.CultureInfo.InvariantCulture);
+			if (typedKey != null)
+			{
+				await _cacheManager.RemoveAsync(entityType, keyType, typedKey, cancellationToken).ConfigureAwait(false);
+			}
+		}
+		catch
+		{
+			// 缓存失效失败不应影响已成功的写入。
+		}
 	}
 
 
@@ -552,12 +768,19 @@ public abstract class MongoDbContext
 			return null;
 		}
 
-		var method = typeof(IEntityCacheManager).GetMethod(nameof(IEntityCacheManager.GetAsync));
-		var generic = method!.MakeGenericMethod(typeof(T), keyType);
-		var task = (Task)generic.Invoke(_cacheManager, new object[] { typedKey, cancellationToken })!;
-		await task.ConfigureAwait(false);
-		var resultProperty = task.GetType().GetProperty("Result");
-		return resultProperty?.GetValue(task) as T;
+		try
+		{
+			var method = typeof(IEntityCacheManager).GetMethod(nameof(IEntityCacheManager.GetAsync));
+			var generic = method!.MakeGenericMethod(typeof(T), keyType);
+			var task = (Task)generic.Invoke(_cacheManager, new object[] { typedKey, cancellationToken })!;
+			await task.ConfigureAwait(false);
+			var resultProperty = task.GetType().GetProperty("Result");
+			return resultProperty?.GetValue(task) as T;
+		}
+		catch
+		{
+			return null;
+		}
 	}
 
 	/// <summary>
@@ -581,10 +804,17 @@ public abstract class MongoDbContext
 			return;
 		}
 
-		var method = typeof(IEntityCacheManager).GetMethod(nameof(IEntityCacheManager.SetAsync));
-		var generic = method!.MakeGenericMethod(typeof(T), keyType);
-		var task = (Task)generic.Invoke(_cacheManager, new[] { typedKey, (object)entity, cancellationToken })!;
-		await task.ConfigureAwait(false);
+		try
+		{
+			var method = typeof(IEntityCacheManager).GetMethod(nameof(IEntityCacheManager.SetAsync));
+			var generic = method!.MakeGenericMethod(typeof(T), keyType);
+			var task = (Task)generic.Invoke(_cacheManager, new[] { typedKey, (object)entity, cancellationToken })!;
+			await task.ConfigureAwait(false);
+		}
+		catch
+		{
+			// 缓存写入失败不影响查询结果。
+		}
 	}
 
 	private static bool TryResolveEntityKeyType<T>(out Type? keyType)
@@ -604,6 +834,12 @@ public abstract class MongoDbContext
 				return true;
 			}
 
+			if (keyType == typeof(MongoDB.Bson.ObjectId))
+			{
+				typedKey = MongoDB.Bson.ObjectId.Parse(key);
+				return true;
+			}
+
 			if (keyType.IsEnum)
 			{
 				typedKey = Enum.Parse(keyType, key, true);
@@ -618,5 +854,71 @@ public abstract class MongoDbContext
 			typedKey = null;
 			return false;
 		}
+	}
+
+	/// <inheritdoc />
+	public bool IsEnabled => _cacheManager?.IsEnabled == true;
+
+	/// <summary>
+	/// 获取或回填查询结果缓存（读穿透）。写入/更新/删除后会自动失效相关实体类型的查询缓存。
+	/// </summary>
+	/// <typeparam name="TEntity">查询根实体类型。</typeparam>
+	/// <typeparam name="TResult">查询结果类型。</typeparam>
+	/// <param name="cacheKey">缓存键（业务侧需保证唯一性）。</param>
+	/// <param name="queryFactory">缓存未命中时的查询委托。</param>
+	/// <param name="expiration">可选过期时间。</param>
+	/// <param name="cancellationToken">取消令牌。</param>
+	/// <returns>查询结果。</returns>
+	public Task<TResult> CacheQueryAsync<TEntity, TResult>(string cacheKey, Func<CancellationToken, Task<TResult>> queryFactory, TimeSpan? expiration = null, CancellationToken cancellationToken = default)
+		where TEntity : class
+	{
+		ArgumentException.ThrowIfNullOrWhiteSpace(cacheKey);
+		ArgumentNullException.ThrowIfNull(queryFactory);
+
+		if (_cacheManager == null)
+		{
+			return queryFactory(cancellationToken);
+		}
+
+		return _cacheManager.GetOrSetQueryAsync(cacheKey, new[] { typeof(TEntity) }, queryFactory, expiration, cancellationToken);
+	}
+
+	/// <summary>
+	/// 获取或回填查询结果缓存（读穿透），并指定依赖实体类型用于自动失效。
+	/// </summary>
+	/// <typeparam name="TResult">查询结果类型。</typeparam>
+	/// <param name="cacheKey">缓存键（业务侧需保证唯一性）。</param>
+	/// <param name="dependencyEntityTypes">依赖实体类型集合。</param>
+	/// <param name="queryFactory">缓存未命中时的查询委托。</param>
+	/// <param name="expiration">可选过期时间。</param>
+	/// <param name="cancellationToken">取消令牌。</param>
+	/// <returns>查询结果。</returns>
+	public Task<TResult> CacheQueryAsync<TResult>(string cacheKey, IReadOnlyCollection<Type> dependencyEntityTypes, Func<CancellationToken, Task<TResult>> queryFactory, TimeSpan? expiration = null, CancellationToken cancellationToken = default)
+	{
+		ArgumentException.ThrowIfNullOrWhiteSpace(cacheKey);
+		ArgumentNullException.ThrowIfNull(queryFactory);
+
+		if (_cacheManager == null)
+		{
+			return queryFactory(cancellationToken);
+		}
+
+		return _cacheManager.GetOrSetQueryAsync(cacheKey, dependencyEntityTypes ?? Array.Empty<Type>(), queryFactory, expiration, cancellationToken);
+	}
+
+	/// <summary>
+	/// 移除查询结果缓存。
+	/// </summary>
+	/// <param name="cacheKey">缓存键（业务侧传入的原始键）。</param>
+	/// <param name="cancellationToken">取消令牌。</param>
+	/// <returns>表示异步操作的任务。</returns>
+	public Task RemoveCachedQueryAsync(string cacheKey, CancellationToken cancellationToken = default)
+	{
+		if (_cacheManager == null)
+		{
+			return Task.CompletedTask;
+		}
+
+		return _cacheManager.RemoveQueryAsync(cacheKey, cancellationToken);
 	}
 }

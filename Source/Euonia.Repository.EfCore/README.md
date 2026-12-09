@@ -72,6 +72,36 @@ public sealed class OrderService(IRepository<AppDbContext, Order, long> reposito
 - **实体条目扩展**：`EntityEntryExtensions.TrySetProperty` 在属性存在时设置当前值。
 - **查询扩展**：`Include` / `IncludeIf` / `Tracking` / `Attach`（EF Core 专用）。
 - **多租户**：`MultiTenantDataContextBase<TContext>`、`TenantConnectionStringResolver<TContext>` 等。
+- **查询结果缓存（可选）**：`EntityCacheCommandInterceptor` 在 `DbCommand` 读取层透明缓存查询结果；启用缓存后由 `AddEfCoreRepository` / `AddDataContextFactory` 自动注册。写入成功后通过递增查询缓存版本号整体失效，不在写入路径回填缓存。
+
+## 查询结果缓存
+
+启用方式见 [`Euonia.Repository`](../Euonia.Repository/README.md) 的“实体缓存 / 查询结果缓存”章节。
+
+- **任意 DbContext 可用**：不要求继承 `DataContextBase`；只要实体标记 `IEntityCache` / `[EntityCache]`（或通过 `EntityFilter` 配置），既有查询代码无需修改。
+- 通过 `AddEfCoreRepository` / `AddDataContextFactory` 注册时自动启用。
+- 自有 `AddDbContext` 注册时，只需在选项回调中调用一次 `UseEntityCache`：
+
+```csharp
+services.AddDbContext<AppDbContext>((provider, options) =>
+{
+    options.UseSqlServer(connectionString);
+    options.UseEntityCache(provider);
+});
+```
+
+```csharp
+// 透明缓存：与普通查询写法一致
+var users = await dbContext.Users.AsNoTracking().Where(x => x.Enabled).ToListAsync(ct);
+
+// 绕过缓存：直接访问数据库
+var latest = await dbContext.Users.AsNoTracking().Where(x => x.Id == id).NoCache().FirstOrDefaultAsync(ct);
+```
+
+- 仅缓存涉及已启用实体类型的查询；未标记/未启用的实体不会被缓存。
+- 事务中的查询不缓存；包含 `RAND/RANDOM/NEWID/UUID/GETDATE/NOW/CURRENT_TIMESTAMP` 等非确定性函数的查询不缓存。
+- 单次结果行数超过 `EntityCacheOptions.QueryCacheMaxRows`（默认 1000）时只返回结果、不写入缓存。
+- 写入成功后由 `EntityCacheSaveChangesInterceptor` 只失效缓存、不回填；下一次查询未命中后重新缓存。
 
 ## 使用示例
 

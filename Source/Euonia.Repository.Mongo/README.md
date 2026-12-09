@@ -90,6 +90,37 @@ public sealed class OrderService(IRepository<AppDbContext, Order, string> reposi
 - **值生成**：`SnowflakeIdValueGenerator`、`SequentialGuidValueGenerator`。
 - **事务**：`BeginTransactionAsync`、`CommitAsync`、`RollbackAsync`（依赖副本集/分片集群）。
 - **多租户**：`MultiTenantMongoDataContextBase<TContext>`、`MongoTenantFilters`。
+- **查询结果缓存（可选）**：`MongoDbContext.CacheQueryAsync<TEntity, TResult>(...)` 在 Context 层做读穿透查询缓存；写入/删除成功后通过递增查询缓存版本号整体失效，不在写入路径回填缓存。
+
+## 查询结果缓存
+
+启用方式见 [`Euonia.Repository`](../Euonia.Repository/README.md) 的“实体缓存 / 查询结果缓存”章节。上下文构造函数需接收并透传 `IEntityCacheManager`：
+
+```csharp
+public sealed class AppDbContext(
+    IMongoDatabase database,
+    ILoggerFactory loggerFactory,
+    IEntityCacheManager cacheManager)
+    : DataContextBase<AppDbContext>(database, loggerFactory, cacheManager)
+{
+}
+```
+
+使用示例：
+
+```csharp
+var orders = await dbContext.CacheQueryAsync<Order, List<Order>>(
+    cacheKey: $"orders:{tenantId}:{page}",
+    queryFactory: ct => dbContext.Collection<Order>()
+        .Find(Builders<Order>.Filter.Eq(x => x.TenantId, tenantId))
+        .ToListAsync(ct),
+    expiration: TimeSpan.FromMinutes(1),
+    cancellationToken: ct);
+```
+
+- Mongo 驱动没有 EF Core 的命令拦截管线，因此查询缓存为 **Context 显式 API**（读穿透）；EF Core 侧则是透明缓存，无需显式调用。
+- 写入/删除（含驱动层批量删除）成功后自动失效查询缓存与实体键缓存；事务中的查询是否缓存由调用方显式控制。
+- 查询缓存键由业务提供（`cacheKey`），需保证在同一数据上下文内语义唯一。
 
 ## 使用示例
 

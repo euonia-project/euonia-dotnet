@@ -77,6 +77,93 @@ public interface IEntityCacheManager
 	/// <param name="cancellationToken">取消令牌。</param>
 	/// <returns>表示异步操作的任务。</returns>
 	Task RemoveByEntityAsync(object entity, CancellationToken cancellationToken = default);
+
+	/// <summary>
+	/// 根据实体实例解析主键并移除缓存，使用指定的实体类型解析策略与缓存键。
+	/// </summary>
+	/// <param name="entity">实体实例。</param>
+	/// <param name="entityType">实体类型（应使用模型声明的类型，而非运行时代理类型）。</param>
+	/// <param name="cancellationToken">取消令牌。</param>
+	/// <returns>表示异步操作的任务。</returns>
+	Task RemoveByEntityAsync(object entity, Type entityType, CancellationToken cancellationToken = default);
+
+	/// <summary>
+	/// 异步获取或回填查询结果缓存。
+	/// </summary>
+	/// <typeparam name="TResult">结果类型。</typeparam>
+	/// <param name="cacheKey">业务缓存键。</param>
+	/// <param name="dependencyEntityTypes">依赖的实体类型（用于写入后自动失效）。</param>
+	/// <param name="factory">未命中时的查询工厂。</param>
+	/// <param name="expiration">可选过期时间。</param>
+	/// <param name="cancellationToken">取消令牌。</param>
+	/// <returns>查询结果。</returns>
+	Task<TResult> GetOrSetQueryAsync<TResult>(string cacheKey, IReadOnlyCollection<Type> dependencyEntityTypes, Func<CancellationToken, Task<TResult>> factory, TimeSpan? expiration = null, CancellationToken cancellationToken = default);
+
+	/// <summary>
+	/// 异步获取原始查询缓存负载（框架内部使用，供查询拦截器复用）。
+	/// </summary>
+	/// <param name="cacheKey">业务缓存键。</param>
+	/// <param name="cancellationToken">取消令牌。</param>
+	/// <returns>已解码的负载字节；未命中时返回 <c>null</c>。</returns>
+	Task<byte[]?> GetQueryPayloadAsync(string cacheKey, CancellationToken cancellationToken = default);
+
+	/// <summary>
+	/// 异步写入原始查询缓存负载（框架内部使用，供查询拦截器复用）。
+	/// </summary>
+	/// <param name="cacheKey">业务缓存键。</param>
+	/// <param name="payload">待编码的负载字节。</param>
+	/// <param name="expiration">可选过期时间。</param>
+	/// <param name="cancellationToken">取消令牌。</param>
+	/// <returns>表示异步操作的任务。</returns>
+	Task SetQueryPayloadAsync(string cacheKey, byte[] payload, TimeSpan? expiration = null, CancellationToken cancellationToken = default);
+
+	/// <summary>
+	/// 异步移除查询结果缓存。
+	/// </summary>
+	/// <param name="cacheKey">业务缓存键。</param>
+	/// <param name="cancellationToken">取消令牌。</param>
+	/// <returns>表示异步操作的任务。</returns>
+	Task RemoveQueryAsync(string cacheKey, CancellationToken cancellationToken = default);
+
+	/// <summary>
+	/// 使查询结果缓存失效。
+	/// </summary>
+	/// <param name="entityTypes">受影响的实体类型集合。</param>
+	/// <param name="cancellationToken">取消令牌。</param>
+	/// <returns>表示异步操作的任务。</returns>
+	/// <remarks>
+	/// 当前实现通过递增全局查询缓存版本号使所有既有查询缓存整体失效，
+	/// 不依赖 provider 的键枚举/前缀扫描能力，可安全用于分布式 KV。
+	/// </remarks>
+	Task InvalidateQueriesByEntityTypesAsync(IEnumerable<Type> entityTypes, CancellationToken cancellationToken = default);
+
+	/// <summary>
+	/// 获取一个值，指示缓存是否可用（已注册 provider 且全局启用）。
+	/// </summary>
+	bool IsEnabled { get; }
+
+	/// <summary>
+	/// 获取单次查询允许缓存的最大行数；小于等于 <c>0</c> 表示不限制。
+	/// </summary>
+	int QueryCacheMaxRows { get; }
+
+	/// <summary>
+	/// 使指定实体类型的实体缓存全部失效（用于无法解析具体主键的批量写操作）。
+	/// </summary>
+	/// <param name="entityType">实体类型。</param>
+	/// <param name="cancellationToken">取消令牌。</param>
+	/// <returns>表示异步操作的任务。</returns>
+	/// <remarks>
+	/// 通过递增该实体类型的缓存版本号实现：既有键值不再可达，后续读写使用新版本。
+	/// </remarks>
+	Task InvalidateEntitiesByTypeAsync(Type entityType, CancellationToken cancellationToken = default);
+
+	/// <summary>
+	/// 解析给定实体类型对应的查询缓存过期时间。
+	/// </summary>
+	/// <param name="entityTypes">参与查询的实体类型集合。</param>
+	/// <returns>取各启用类型绝对过期时间的最小值；均未配置时返回全局默认值。</returns>
+	TimeSpan? ResolveQueryExpiration(IReadOnlyCollection<Type> entityTypes);
 }
 
 /// <summary>
@@ -116,6 +203,12 @@ internal sealed class DefaultEntityCacheManager : IEntityCacheManager
 	}
 
 	/// <inheritdoc />
+	public bool IsEnabled => _provider != null && _options.Enabled;
+
+	/// <inheritdoc />
+	public int QueryCacheMaxRows => _options.QueryCacheMaxRows;
+
+	/// <inheritdoc />
 	public async Task<TEntity?> GetAsync<TEntity, TKey>(TKey key, CancellationToken cancellationToken = default)
 		where TKey : IEquatable<TKey>
 		where TEntity : class, IEntity<TKey>
@@ -126,15 +219,33 @@ internal sealed class DefaultEntityCacheManager : IEntityCacheManager
 			return null;
 		}
 
-		var cacheKey = BuildKey(typeof(TEntity), typeof(TKey), key, policy);
-		var data = await _provider!.GetAsync(cacheKey, cancellationToken).ConfigureAwait(false);
+		var version = await ReadVersionAsync(EntityVersionKey(typeof(TEntity)), cancellationToken).ConfigureAwait(false);
+		var cacheKey = BuildKey(typeof(TEntity), typeof(TKey), key, policy, version);
+		byte[]? data;
+		try
+		{
+			data = await _provider!.GetAsync(cacheKey, cancellationToken).ConfigureAwait(false);
+		}
+		catch
+		{
+			return null;
+		}
+
 		if (data == null || data.Length == 0)
 		{
 			return null;
 		}
 
-		var payload = _options.ValueTransformer?.Decode(data) ?? data;
-		return _serializer.Deserialize<TEntity>(payload);
+		try
+		{
+			var payload = _options.ValueTransformer?.Decode(data) ?? data;
+			return _serializer.Deserialize<TEntity>(payload);
+		}
+		catch
+		{
+			// 负载损坏/转换器不匹配时按未命中处理，避免缓存故障影响查询。
+			return null;
+		}
 	}
 
 	/// <inheritdoc />
@@ -148,14 +259,30 @@ internal sealed class DefaultEntityCacheManager : IEntityCacheManager
 			return;
 		}
 
-		var cacheKey = BuildKey(typeof(TEntity), typeof(TKey), key, policy);
-		var payload = _serializer.Serialize(entity);
-		if (_options.ValueTransformer != null)
+		var version = await ReadVersionAsync(EntityVersionKey(typeof(TEntity)), cancellationToken).ConfigureAwait(false);
+		var cacheKey = BuildKey(typeof(TEntity), typeof(TKey), key, policy, version);
+		byte[] payload;
+		try
 		{
-			payload = _options.ValueTransformer.Encode(payload);
+			payload = _serializer.Serialize(entity);
+			if (_options.ValueTransformer != null)
+			{
+				payload = _options.ValueTransformer.Encode(payload);
+			}
+		}
+		catch
+		{
+			return;
 		}
 
-		await _provider.SetAsync(cacheKey, payload, CreateEntryOptions(policy), cancellationToken).ConfigureAwait(false);
+		try
+		{
+			await _provider.SetAsync(cacheKey, payload, CreateEntryOptions(policy), cancellationToken).ConfigureAwait(false);
+		}
+		catch
+		{
+			// 缓存写入失败不应影响业务流程。
+		}
 	}
 
 	/// <inheritdoc />
@@ -169,8 +296,16 @@ internal sealed class DefaultEntityCacheManager : IEntityCacheManager
 			return;
 		}
 
-		var cacheKey = BuildKey(typeof(TEntity), typeof(TKey), key, policy);
-		await _provider!.RemoveAsync(cacheKey, cancellationToken).ConfigureAwait(false);
+		var version = await ReadVersionAsync(EntityVersionKey(typeof(TEntity)), cancellationToken).ConfigureAwait(false);
+		var cacheKey = BuildKey(typeof(TEntity), typeof(TKey), key, policy, version);
+		try
+		{
+			await _provider!.RemoveAsync(cacheKey, cancellationToken).ConfigureAwait(false);
+		}
+		catch
+		{
+			// 缓存失效失败不应影响业务流程。
+		}
 	}
 
 	/// <inheritdoc />
@@ -192,14 +327,30 @@ internal sealed class DefaultEntityCacheManager : IEntityCacheManager
 			return;
 		}
 
-		var cacheKey = BuildKey(entityType, keyType, key, policy);
-		await _provider!.RemoveAsync(cacheKey, cancellationToken).ConfigureAwait(false);
+		var version = await ReadVersionAsync(EntityVersionKey(entityType), cancellationToken).ConfigureAwait(false);
+		var cacheKey = BuildKey(entityType, keyType, key, policy, version);
+		try
+		{
+			await _provider!.RemoveAsync(cacheKey, cancellationToken).ConfigureAwait(false);
+		}
+		catch
+		{
+			// 缓存失效失败不应影响业务流程。
+		}
 	}
 
 	/// <inheritdoc />
 	public Task RemoveByEntityAsync(object entity, CancellationToken cancellationToken = default)
 	{
-		var entityType = entity.GetType();
+		return RemoveByEntityAsync(entity, entity.GetType(), cancellationToken);
+	}
+
+	/// <inheritdoc />
+	public Task RemoveByEntityAsync(object entity, Type entityType, CancellationToken cancellationToken = default)
+	{
+		ArgumentNullException.ThrowIfNull(entity);
+		ArgumentNullException.ThrowIfNull(entityType);
+
 		var key = TryGetEntityKey(entity, entityType, out var keyType);
 		if (key == null || keyType == null)
 		{
@@ -209,7 +360,273 @@ internal sealed class DefaultEntityCacheManager : IEntityCacheManager
 		return RemoveAsync(entityType, keyType, key, cancellationToken);
 	}
 
-	private string BuildKey(Type entityType, Type keyType, object key, EntityCachePolicy policy)
+	/// <inheritdoc />
+	public async Task<TResult> GetOrSetQueryAsync<TResult>(string cacheKey, IReadOnlyCollection<Type> dependencyEntityTypes, Func<CancellationToken, Task<TResult>> factory, TimeSpan? expiration = null, CancellationToken cancellationToken = default)
+	{
+		ArgumentException.ThrowIfNullOrWhiteSpace(cacheKey);
+		ArgumentNullException.ThrowIfNull(factory);
+
+		if (!IsEnabled)
+		{
+			return await factory(cancellationToken).ConfigureAwait(false);
+		}
+
+		var cached = await GetQueryPayloadAsync(cacheKey, cancellationToken).ConfigureAwait(false);
+		if (cached != null && cached.Length > 0)
+		{
+			try
+			{
+				// 空结果同样属于合法缓存值，因此不以 null 作为未命中判断。
+				return _serializer.Deserialize<TResult>(cached)!;
+			}
+			catch
+			{
+				// 负载损坏或类型不兼容时回退到数据库查询。
+			}
+		}
+
+		var result = await factory(cancellationToken).ConfigureAwait(false);
+		var effectiveExpiration = expiration ?? ResolveQueryExpiration(dependencyEntityTypes ?? Array.Empty<Type>());
+		try
+		{
+			await SetQueryPayloadAsync(cacheKey, _serializer.Serialize(result), effectiveExpiration, cancellationToken).ConfigureAwait(false);
+		}
+		catch
+		{
+			// 序列化失败（如导航属性循环）时只返回结果，不影响查询。
+		}
+
+		return result;
+	}
+
+	/// <inheritdoc />
+	public async Task<byte[]?> GetQueryPayloadAsync(string cacheKey, CancellationToken cancellationToken = default)
+	{
+		ArgumentException.ThrowIfNullOrWhiteSpace(cacheKey);
+
+		if (!IsEnabled)
+		{
+			return null;
+		}
+
+		var version = await ReadVersionAsync(QueryVersionKey, cancellationToken).ConfigureAwait(false);
+		var key = BuildQueryCacheKey(cacheKey, version);
+		byte[]? data;
+		try
+		{
+			data = await _provider!.GetAsync(key, cancellationToken).ConfigureAwait(false);
+		}
+		catch
+		{
+			return null;
+		}
+
+		if (data == null || data.Length == 0)
+		{
+			return null;
+		}
+
+		try
+		{
+			return _options.ValueTransformer?.Decode(data) ?? data;
+		}
+		catch
+		{
+			return null;
+		}
+	}
+
+	/// <inheritdoc />
+	public async Task SetQueryPayloadAsync(string cacheKey, byte[] payload, TimeSpan? expiration = null, CancellationToken cancellationToken = default)
+	{
+		ArgumentException.ThrowIfNullOrWhiteSpace(cacheKey);
+		ArgumentNullException.ThrowIfNull(payload);
+
+		if (!IsEnabled)
+		{
+			return;
+		}
+
+		var version = await ReadVersionAsync(QueryVersionKey, cancellationToken).ConfigureAwait(false);
+		var key = BuildQueryCacheKey(cacheKey, version);
+		try
+		{
+			if (_options.ValueTransformer != null)
+			{
+				payload = _options.ValueTransformer.Encode(payload);
+			}
+		}
+		catch
+		{
+			return;
+		}
+
+		try
+		{
+			await _provider!.SetAsync(key, payload, new EntityCacheEntryOptions
+			{
+				AbsoluteExpirationRelativeToNow = expiration ?? _options.QueryCacheExpiration ?? _options.AbsoluteExpirationRelativeToNow,
+				SlidingExpiration = _options.SlidingExpiration,
+				EvictionPolicy = _options.EvictionPolicy,
+				Group = "query"
+			}, cancellationToken).ConfigureAwait(false);
+		}
+		catch
+		{
+			// 缓存写入失败不应影响业务流程。
+		}
+	}
+
+	/// <inheritdoc />
+	public async Task RemoveQueryAsync(string cacheKey, CancellationToken cancellationToken = default)
+	{
+		ArgumentException.ThrowIfNullOrWhiteSpace(cacheKey);
+		if (_provider == null)
+		{
+			return;
+		}
+
+		var version = await ReadVersionAsync(QueryVersionKey, cancellationToken).ConfigureAwait(false);
+		try
+		{
+			await _provider.RemoveAsync(BuildQueryCacheKey(cacheKey, version), cancellationToken).ConfigureAwait(false);
+		}
+		catch
+		{
+			// 缓存失效失败不应影响业务流程。
+		}
+	}
+
+	/// <inheritdoc />
+	public async Task InvalidateQueriesByEntityTypesAsync(IEnumerable<Type> entityTypes, CancellationToken cancellationToken = default)
+	{
+		if (!IsEnabled || entityTypes == null)
+		{
+			return;
+		}
+
+		// 通过递增查询缓存版本号使所有既有查询缓存整体失效。
+		// 版本号方式不依赖 provider 的键枚举/前缀扫描能力，适用于任意 KV 实现（含分布式缓存）。
+		await BumpVersionAsync(QueryVersionKey, cancellationToken).ConfigureAwait(false);
+	}
+
+	/// <inheritdoc />
+	public async Task InvalidateEntitiesByTypeAsync(Type entityType, CancellationToken cancellationToken = default)
+	{
+		ArgumentNullException.ThrowIfNull(entityType);
+		if (!IsEnabled || !IsEnabledFor(entityType))
+		{
+			return;
+		}
+
+		await BumpVersionAsync(EntityVersionKey(entityType), cancellationToken).ConfigureAwait(false);
+	}
+
+	/// <inheritdoc />
+	public TimeSpan? ResolveQueryExpiration(IReadOnlyCollection<Type> entityTypes)
+	{
+		TimeSpan? expiration = null;
+		if (entityTypes != null)
+		{
+			foreach (var entityType in entityTypes.Where(x => x != null).Distinct())
+			{
+				var policy = GetPolicy(entityType);
+				if (!policy.Enabled || policy.AbsoluteExpirationRelativeToNow is not { } candidate)
+				{
+					continue;
+				}
+
+				if (expiration == null || candidate < expiration.Value)
+				{
+					expiration = candidate;
+				}
+			}
+		}
+
+		return expiration ?? _options.QueryCacheExpiration ?? _options.AbsoluteExpirationRelativeToNow;
+	}
+
+	private async Task<long> ReadVersionAsync(string key, CancellationToken cancellationToken)
+	{
+		if (_provider == null)
+		{
+			return 0;
+		}
+
+		byte[]? data;
+		try
+		{
+			data = await _provider.GetAsync(key, cancellationToken).ConfigureAwait(false);
+		}
+		catch
+		{
+			return 0;
+		}
+
+		if (data != null && data.Length > 0)
+		{
+			var text = System.Text.Encoding.UTF8.GetString(data);
+			if (long.TryParse(text, out var version))
+			{
+				return version;
+			}
+		}
+
+		// 版本键缺失/损坏时生成一个全新版本并落库：
+		// 避免 provider 淘汰版本键后，旧版本键值重新变为可达（脏缓存）。
+		var initial = DateTime.UtcNow.Ticks;
+		try
+		{
+			var bytes = System.Text.Encoding.UTF8.GetBytes(initial.ToString(System.Globalization.CultureInfo.InvariantCulture));
+			await _provider.SetAsync(key, bytes, CreateVersionEntryOptions(), cancellationToken).ConfigureAwait(false);
+		}
+		catch
+		{
+			// 版本写入失败时仍返回新版本，确保旧缓存不可达。
+		}
+
+		return initial;
+	}
+
+	private async Task BumpVersionAsync(string key, CancellationToken cancellationToken)
+	{
+		if (_provider == null)
+		{
+			return;
+		}
+
+		var current = await ReadVersionAsync(key, cancellationToken).ConfigureAwait(false);
+		var bytes = System.Text.Encoding.UTF8.GetBytes((current + 1).ToString(System.Globalization.CultureInfo.InvariantCulture));
+		try
+		{
+			await _provider.SetAsync(key, bytes, CreateVersionEntryOptions(), cancellationToken).ConfigureAwait(false);
+		}
+		catch
+		{
+			// 版本写入失败不应影响业务流程。
+		}
+	}
+
+	private static EntityCacheEntryOptions CreateVersionEntryOptions()
+	{
+		var options = new EntityCacheEntryOptions { Group = "version" };
+		// 版本键被淘汰会导致旧缓存重新可达，内置 provider 需避免淘汰该键。
+		options.Properties["never-evict"] = true;
+		return options;
+	}
+
+	private string NormalizedPrefix => string.IsNullOrWhiteSpace(_options.KeyPrefix) ? "entity-cache" : _options.KeyPrefix.TrimEnd(':');
+
+	private string QueryVersionKey => $"{NormalizedPrefix}:query-version";
+
+	private string EntityVersionKey(Type entityType) => $"{NormalizedPrefix}:entity-version:{entityType.FullName ?? entityType.Name}";
+
+	private string BuildQueryCacheKey(string cacheKey, long version)
+	{
+		return $"{NormalizedPrefix}:query:{version}:{cacheKey}";
+	}
+
+	private string BuildKey(Type entityType, Type keyType, object key, EntityCachePolicy policy, long version)
 	{
 		var context = new EntityCacheKeyContext(entityType, keyType, key)
 		{
@@ -219,7 +636,9 @@ internal sealed class DefaultEntityCacheManager : IEntityCacheManager
 		};
 
 		var rawKey = _options.KeyFactory?.Invoke(context) ?? _keyBuilder.Build(context);
-		return _options.KeyProtector?.Protect(rawKey) ?? rawKey;
+		var protectedKey = _options.KeyProtector?.Protect(rawKey) ?? rawKey;
+		var separator = string.IsNullOrEmpty(_options.KeySeparator) ? ":" : _options.KeySeparator;
+		return $"{protectedKey}{separator}v={version}";
 	}
 
 	private static object? TryGetEntityKey(object entity, Type entityType, out Type? keyType)
@@ -296,8 +715,7 @@ internal sealed class DefaultEntityCacheManager : IEntityCacheManager
 			Group = _options.GroupResolver?.Invoke(entityType),
 			AbsoluteExpirationRelativeToNow = _options.AbsoluteExpirationRelativeToNow,
 			SlidingExpiration = _options.SlidingExpiration,
-			EvictionPolicy = _options.EvictionPolicy,
-			CacheOnUncommittedSave = _options.CacheOnUncommittedSave
+			EvictionPolicy = _options.EvictionPolicy
 		};
 
 		if (_options.EntityPolicies.TryGetValue(entityType, out var entityPolicy))
@@ -361,7 +779,6 @@ internal sealed class DefaultEntityCacheManager : IEntityCacheManager
 			target.EvictionPolicy = source.EvictionPolicy;
 		}
 
-		target.CacheOnUncommittedSave = source.CacheOnUncommittedSave;
 		foreach (var item in source.Properties)
 		{
 			target.Properties[item.Key] = item.Value;

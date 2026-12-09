@@ -15,24 +15,11 @@ namespace Nerosoft.Euonia.Repository.EfCore;
 public abstract class DataContextBase<TContext> : DbContext, IRepositoryContext
 	where TContext : DbContext, IRepositoryContext
 {
-	private readonly IEntityCacheManager? _cacheManager;
-
 	/// <inheritdoc />
 	protected DataContextBase(DbContextOptions<TContext> options)
-		: this(options, null)
-	{
-	}
-
-	/// <summary>
-	/// 初始化 <see cref="DataContextBase{TContext}"/> 的新实例。
-	/// </summary>
-	/// <param name="options">上下文选项。</param>
-	/// <param name="cacheManager">可选的实体缓存管理器。</param>
-	protected DataContextBase(DbContextOptions<TContext> options, IEntityCacheManager? cacheManager = null)
 		: base(options)
 	{
 		Id = Guid.NewGuid();
-		_cacheManager = cacheManager;
 	}
 
 	/// <summary>
@@ -57,15 +44,12 @@ public abstract class DataContextBase<TContext> : DbContext, IRepositoryContext
 	public override int SaveChanges(bool acceptAllChangesOnSuccess)
 	{
 		var entries = ChangeTracker.Entries().ToList();
-		var cacheTargets = CollectEntityCacheTargets(entries);
 		if (AutoSetEntryValues)
 		{
 			SetEntryValues(entries);
 		}
 
-		var result = base.SaveChanges(acceptAllChangesOnSuccess);
-		InvalidateEntityCache(cacheTargets);
-		return result;
+		return base.SaveChanges(acceptAllChangesOnSuccess);
 	}
 
 	#region Implementation of IRepositoryContext
@@ -139,15 +123,12 @@ public abstract class DataContextBase<TContext> : DbContext, IRepositoryContext
 	public override async Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess, CancellationToken cancellationToken = default)
 	{
 		var entries = ChangeTracker.Entries().ToList();
-		var cacheTargets = CollectEntityCacheTargets(entries);
 		if (AutoSetEntryValues)
 		{
 			SetEntryValues(entries);
 		}
 
-		var result = await base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken).ConfigureAwait(false);
-		await InvalidateEntityCacheAsync(cacheTargets, cancellationToken).ConfigureAwait(false);
-		return result;
+		return await base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken).ConfigureAwait(false);
 	}
 
 	/// <summary>
@@ -313,57 +294,4 @@ public abstract class DataContextBase<TContext> : DbContext, IRepositoryContext
 		base.OnModelCreating(modelBuilder);
 	}
 
-	private List<object> CollectEntityCacheTargets(IEnumerable<EntityEntry> entries)
-	{
-		var targets = new List<object>();
-		if (_cacheManager == null)
-		{
-			return targets;
-		}
-
-		foreach (var entry in entries)
-		{
-			if (entry.State is not (EntityState.Added or EntityState.Modified or EntityState.Deleted))
-			{
-				continue;
-			}
-
-			var entity = entry.Entity;
-			if (entity == null || !_cacheManager.IsEnabledFor(entity.GetType()))
-			{
-				continue;
-			}
-
-			// Keep entity reference; key is resolved after successful save.
-			targets.Add(entity);
-		}
-
-		return targets;
-	}
-
-	private void InvalidateEntityCache(List<object> targets)
-	{
-		if (_cacheManager == null || targets.Count == 0)
-		{
-			return;
-		}
-
-		foreach (var entity in targets)
-		{
-			_cacheManager.RemoveByEntityAsync(entity).GetAwaiter().GetResult();
-		}
-	}
-
-	private async Task InvalidateEntityCacheAsync(List<object> targets, CancellationToken cancellationToken)
-	{
-		if (_cacheManager == null || targets.Count == 0)
-		{
-			return;
-		}
-
-		foreach (var entity in targets)
-		{
-			await _cacheManager.RemoveByEntityAsync(entity, cancellationToken).ConfigureAwait(false);
-		}
-	}
 }

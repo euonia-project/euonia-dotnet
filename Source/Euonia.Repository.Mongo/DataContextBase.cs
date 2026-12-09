@@ -145,9 +145,18 @@ public abstract class DataContextBase<TContext> : MongoDbContext, IRepositoryCon
 	}
 
 	/// <inheritdoc />
-	public Task CommitAsync(CancellationToken cancellationToken = default)
+	public async Task CommitAsync(CancellationToken cancellationToken = default)
 	{
-		return Session.CommitTransactionAsync(cancellationToken);
+		await Session.CommitTransactionAsync(cancellationToken).ConfigureAwait(false);
+		try
+		{
+			// 事务内的保存发生在提交前，提交后再次失效，避免其他会话在提交前重新缓存旧数据。
+			await InvalidateAllQueryCachesAsync(cancellationToken).ConfigureAwait(false);
+		}
+		catch
+		{
+			// 缓存失效失败不应影响事务结果。
+		}
 	}
 
 	/// <inheritdoc />
@@ -179,7 +188,12 @@ public abstract class DataContextBase<TContext> : MongoDbContext, IRepositoryCon
 		}
 
 		ApplyGeneratedKey(entry.Entity, document, profile);
-		await InvalidateEntityCacheAsync(entry.Entity, cancellationToken).ConfigureAwait(false);
+		if (document.TryGetValue("_id", out var key))
+		{
+			await InvalidateEntityCacheByKeyAsync(entry.EntityType, key, cancellationToken).ConfigureAwait(false);
+		}
+
+		await InvalidateQueryCacheAsync(entry.EntityType, cancellationToken).ConfigureAwait(false);
 		return 1;
 	}
 
@@ -205,7 +219,8 @@ public abstract class DataContextBase<TContext> : MongoDbContext, IRepositoryCon
 			? await collection.UpdateOneAsync(filter, update, cancellationToken: cancellationToken).ConfigureAwait(false)
 			: await collection.UpdateOneAsync(session, filter, update, cancellationToken: cancellationToken).ConfigureAwait(false);
 
-		await InvalidateEntityCacheAsync(entry.Entity, cancellationToken).ConfigureAwait(false);
+		await InvalidateEntityCacheByKeyAsync(entry.EntityType, key, cancellationToken).ConfigureAwait(false);
+		await InvalidateQueryCacheAsync(entry.EntityType, cancellationToken).ConfigureAwait(false);
 		return (int)result.ModifiedCount;
 	}
 
@@ -223,7 +238,8 @@ public abstract class DataContextBase<TContext> : MongoDbContext, IRepositoryCon
 			? await collection.DeleteOneAsync(filter, cancellationToken).ConfigureAwait(false)
 			: await collection.DeleteOneAsync(session, filter, null, cancellationToken).ConfigureAwait(false);
 
-		await InvalidateEntityCacheAsync(entry.Entity, cancellationToken).ConfigureAwait(false);
+		await InvalidateEntityCacheByKeyAsync(entry.EntityType, key, cancellationToken).ConfigureAwait(false);
+		await InvalidateQueryCacheAsync(entry.EntityType, cancellationToken).ConfigureAwait(false);
 		return (int)result.DeletedCount;
 	}
 
@@ -317,4 +333,5 @@ public abstract class DataContextBase<TContext> : MongoDbContext, IRepositoryCon
 	{
 		return new InvalidOperationException(string.Format(Resources.IDS_ENTITY_KEY_REQUIRED, entityType.FullName ?? entityType.Name));
 	}
+
 }

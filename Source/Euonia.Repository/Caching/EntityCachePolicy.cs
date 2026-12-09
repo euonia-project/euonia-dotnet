@@ -8,7 +8,8 @@ public sealed class EntityCachePolicy
 	/// <summary>
 	/// 获取或设置一个值，指示是否启用缓存。
 	/// </summary>
-	public bool Enabled { get; set; }
+	/// <remarks>默认 <c>true</c>：通过 <c>EntityPolicies</c> 只覆盖过期时间等策略时不会意外关闭缓存。</remarks>
+	public bool Enabled { get; set; } = true;
 
 	/// <summary>
 	/// 获取或设置缓存键前缀。
@@ -39,12 +40,4 @@ public sealed class EntityCachePolicy
 	/// 获取扩展属性。
 	/// </summary>
 	public IDictionary<string, object> Properties { get; } = new Dictionary<string, object>(StringComparer.Ordinal);
-
-	/// <summary>
-	/// 获取或设置一个值，指示当 <c>autoSave</c> 为 <c>false</c> 时是否写入缓存。
-	/// </summary>
-	/// <remarks>
-	/// 默认 <c>false</c>：仅失效缓存，避免缓存未提交的数据。
-	/// </remarks>
-	public bool CacheOnUncommittedSave { get; set; }
 }
