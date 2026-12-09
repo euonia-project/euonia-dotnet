@@ -23,7 +23,7 @@ internal class RepositoryApplicationService(IRepositoryStore store, IScopeGuard 
 	/// <inheritdoc/>
 	public Task<PagedResult<RepositoryDto>> FindAsync(string? keyword, string? sortBy, int page, int pageSize, CancellationToken cancellationToken = default)
 	{
-		return Bus.CallAsync(new RepositoryListQueryRequest(keyword, sortBy, page, pageSize), cancellationToken);
+		return Bus!.CallAsync(new RepositoryListQueryRequest(keyword, sortBy, page, pageSize), cancellationToken);
 	}
 
 	/// <inheritdoc/>
@@ -63,7 +63,7 @@ internal class RepositoryApplicationService(IRepositoryStore store, IScopeGuard 
 		return await CallAsync(command, cancellationToken);
 	}
 
-	// 命令类不归类为请求类型，无法用 Bus.CallAsync 直接取回结果；与 User 切片一致，
+	// 命令类不归类为请求类型，无法用 Bus!.CallAsync 直接取回结果；与 User 切片一致，
 	// 用 SendAsync(command, Subject<T>) 感知命令完成并回收处理器返回值。
 	private async Task<string> CallAsync(CreateRepositoryCommand command, CancellationToken cancellationToken)
 	{
@@ -71,7 +71,7 @@ internal class RepositoryApplicationService(IRepositoryStore store, IScopeGuard 
 		var subject = new Subject<string>();
 		subject.Subscribe(tcs.SetResult, tcs.SetException, () => tcs.TrySetResult(null!));
 
-		await Bus.SendAsync(command, subject, cancellationToken);
+		await Bus!.SendAsync(command, subject, cancellationToken);
 		return await tcs.Task;
 	}
 
@@ -85,13 +85,13 @@ internal class RepositoryApplicationService(IRepositoryStore store, IScopeGuard 
 			Level = input.Level,
 			IsPublic = input.IsPublic
 		};
-		return Bus.SendAsync(command, cancellationToken);
+		return Bus!.SendAsync(command, cancellationToken);
 	}
 
 	/// <inheritdoc/>
 	public Task DeleteAsync(string id, CancellationToken cancellationToken = default)
 	{
-		return Bus.SendAsync(new DeleteRepositoryCommand { Id = id }, cancellationToken);
+		return Bus!.SendAsync(new DeleteRepositoryCommand { Id = id }, cancellationToken);
 	}
 
 	/// <inheritdoc/>
