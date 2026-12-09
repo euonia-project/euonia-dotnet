@@ -15,8 +15,8 @@ namespace Nerosoft.Euonia.Application;
 /// 根据方法上的特性类型选择锁策略：
 /// <see cref="SemaphoreLockAttribute"/> 使用进程内的 <see cref="SemaphoreSlim"/> 实现本地锁；
 /// <see cref="DistributedLockAttribute"/> 通过 <see cref="ILockFactory"/> 获取分布式锁。
-/// 同时支持同步方法、返回 <see cref="Task"/> 的异步方法以及返回 <see cref="Task{TResult}"/> 的泛型异步方法，
-/// 并在整个方法执行期间保持锁不被释放。
+/// 同时支持同步方法、返回 <see cref="Task"/>/<see cref="ValueTask"/> 的异步方法以及返回
+/// <see cref="Task{TResult}"/>/<see cref="ValueTask{TResult}"/> 的泛型异步方法，并在整个方法执行期间保持锁不被释放。
 /// </remarks>
 public class LockInterceptor : IInterceptor
 {
@@ -30,6 +30,11 @@ public class LockInterceptor : IInterceptor
 
 	// 缓存 WrapAsync 的闭包泛型 MethodInfo（按结果类型），避免每次调用 MakeGenericMethod。
 	private static readonly ConcurrentDictionary<Type, MethodInfo> _wrapAsyncMethods = new();
+
+	// ValueTask<T> 结果包装（把内部 Task<T> 转回 ValueTask<T>）。
+	private static readonly MethodInfo _wrapValueTaskMethod = typeof(LockInterceptor).GetMethod(nameof(WrapValueTask), BindingFlags.NonPublic | BindingFlags.Static)
+	                                                        ?? throw new InvalidOperationException(string.Format(Resources.IDS_INTERCEPTOR_MEMBER_NOT_FOUND, nameof(LockInterceptor), nameof(WrapValueTask)));
+	private static readonly ConcurrentDictionary<Type, MethodInfo> _wrapValueTaskMethods = new();
 
 	private readonly IServiceProvider _serviceProvider;
 
@@ -59,7 +64,7 @@ public class LockInterceptor : IInterceptor
 
 		var token = ResolveToken(attribute.Token, invocation);
 
-		if (IsTaskMethod(method, out var resultType))
+		if (IsTaskMethod(method, out var resultType, out var isValueTask))
 		{
 			// 必须在拦截器链展开前同步捕获 Proceed 信息：Castle 的拦截器索引在链展开后会复位，
 			// 若在异步续延中直接调用 invocation.Proceed()，会重新派发整个拦截器链，
@@ -68,12 +73,17 @@ public class LockInterceptor : IInterceptor
 
 			if (resultType == null)
 			{
-				invocation.ReturnValue = InterceptAsync(invocation, proceedInfo, attribute, token);
+				var task = InterceptAsync(invocation, proceedInfo, attribute, token, isValueTask);
+				invocation.ReturnValue = isValueTask ? new ValueTask(task) : task;
 			}
 			else
 			{
-				invocation.ReturnValue = _wrapAsyncMethods.GetOrAdd(resultType, type => _wrapAsyncMethod.MakeGenericMethod(type))
-					.Invoke(this, [invocation, proceedInfo, attribute, token]);
+				var task = _wrapAsyncMethods.GetOrAdd(resultType, type => _wrapAsyncMethod.MakeGenericMethod(type))
+					.Invoke(this, [invocation, proceedInfo, attribute, token, isValueTask]);
+
+				invocation.ReturnValue = isValueTask
+					                         ? _wrapValueTaskMethods.GetOrAdd(resultType, type => _wrapValueTaskMethod.MakeGenericMethod(type)).Invoke(null, [task])
+					                         : task;
 			}
 		}
 		else
@@ -90,12 +100,20 @@ public class LockInterceptor : IInterceptor
 	/// <param name="proceedInfo">在拦截器链展开前捕获的继续执行信息，用于在获取锁后直接调用目标方法。</param>
 	/// <param name="attribute">目标方法上的锁特性。</param>
 	/// <param name="token">解析后的锁令牌。</param>
-	private async Task InterceptAsync(IInvocation invocation, IInvocationProceedInfo proceedInfo, LockAttribute attribute, string token)
+	/// <param name="isValueTask">是否为 <see cref="ValueTask"/> 或 <see cref="ValueTask{TResult}"/>。</param>
+	private async Task InterceptAsync(IInvocation invocation, IInvocationProceedInfo proceedInfo, LockAttribute attribute, string token, bool isValueTask)
 	{
 		using var lease = await AcquireAsync(attribute, token).ConfigureAwait(false);
 		proceedInfo.Invoke();
-		// Proceed 之后返回 Task 的方法其 ReturnValue 必为任务实例。
-		await (Task)invocation.ReturnValue!;
+		// Proceed 之后 ReturnValue 必为任务实例；ValueTask 需要先转为可等待形态。
+		if (isValueTask)
+		{
+			await ((ValueTask)invocation.ReturnValue!).ConfigureAwait(false);
+		}
+		else
+		{
+			await ((Task)invocation.ReturnValue!).ConfigureAwait(false);
+		}
 	}
 
 	/// <summary>
@@ -106,13 +124,22 @@ public class LockInterceptor : IInterceptor
 	/// <param name="proceedInfo">在拦截器链展开前捕获的继续执行信息，用于在获取锁后直接调用目标方法。</param>
 	/// <param name="attribute">目标方法上的锁特性。</param>
 	/// <param name="token">解析后的锁令牌。</param>
+	/// <param name="isValueTask">是否为 <see cref="ValueTask"/> 或 <see cref="ValueTask{TResult}"/>。</param>
 	/// <returns>被拦截方法的执行结果。</returns>
-	private async Task<T> WrapAsync<T>(IInvocation invocation, IInvocationProceedInfo proceedInfo, LockAttribute attribute, string token)
+	private async Task<T> WrapAsync<T>(IInvocation invocation, IInvocationProceedInfo proceedInfo, LockAttribute attribute, string token, bool isValueTask)
 	{
 		using var lease = await AcquireAsync(attribute, token).ConfigureAwait(false);
 		proceedInfo.Invoke();
-		return await (Task<T>)invocation.ReturnValue!;
+
+		return isValueTask
+			       ? await ((ValueTask<T>)invocation.ReturnValue!).ConfigureAwait(false)
+			       : await ((Task<T>)invocation.ReturnValue!).ConfigureAwait(false);
 	}
+
+	/// <summary>
+	/// 把内部已完成的 <see cref="Task{T}"/> 包装为 <see cref="ValueTask{T}"/>，以匹配被拦截方法的返回类型。
+	/// </summary>
+	private static ValueTask<T> WrapValueTask<T>(Task<T> task) => new(task);
 
 	/// <summary>
 	/// 根据特性类型同步获取锁。
@@ -179,28 +206,41 @@ public class LockInterceptor : IInterceptor
 	}
 
 	/// <summary>
-	/// 判断方法是否返回 <see cref="Task"/> 或 <see cref="Task{TResult}"/>。
+	/// 判断方法是否返回 <see cref="Task"/>、<see cref="Task{TResult}"/>、<see cref="ValueTask"/> 或 <see cref="ValueTask{TResult}"/>。
 	/// </summary>
 	/// <param name="method">要检查的方法。</param>
-	/// <param name="resultType">当方法返回 <see cref="Task{TResult}"/> 时输出其结果类型；返回 <see cref="Task"/> 时为 <c>null</c>。</param>
-	/// <returns>若方法返回 <see cref="Task"/> 或 <see cref="Task{TResult}"/> 则为 <c>true</c>，否则为 <c>false</c>。</returns>
-	private static bool IsTaskMethod(MethodInfo method, out Type? resultType)
+	/// <param name="resultType">泛型结果类型；无结果任务时为 <c>null</c>。</param>
+	/// <param name="isValueTask">是否为 <see cref="ValueTask"/> 或 <see cref="ValueTask{TResult}"/>。</param>
+	/// <returns>若方法返回受支持的异步任务类型则为 <c>true</c>，否则为 <c>false</c>。</returns>
+	private static bool IsTaskMethod(MethodInfo method, out Type? resultType, out bool isValueTask)
 	{
 		if (method.ReturnType == typeof(Task))
 		{
 			resultType = null;
+			isValueTask = false;
 			return true;
 		}
 
-		if (method.ReturnType.IsGenericType
-		    && !method.ReturnType.IsGenericTypeDefinition
-		    && method.ReturnType.GetGenericTypeDefinition() == typeof(Task<>))
+		if (method.ReturnType == typeof(ValueTask))
 		{
-			resultType = method.ReturnType.GetGenericArguments()[0];
+			resultType = null;
+			isValueTask = true;
 			return true;
+		}
+
+		if (method.ReturnType.IsGenericType && !method.ReturnType.IsGenericTypeDefinition)
+		{
+			var definition = method.ReturnType.GetGenericTypeDefinition();
+			if (definition == typeof(Task<>) || definition == typeof(ValueTask<>))
+			{
+				resultType = method.ReturnType.GetGenericArguments()[0];
+				isValueTask = definition == typeof(ValueTask<>);
+				return true;
+			}
 		}
 
 		resultType = null;
+		isValueTask = false;
 		return false;
 	}
 
