@@ -42,8 +42,12 @@ public sealed class JwtAuthenticationMiddleware(ILogger<JwtAuthenticationMiddlew
 			throw new AuthenticationException("无法解析函数入口方法。");
 		}
 
+		// 函数入口类型即解析时所用的类型（ReflectedType）；继承自基类函数类时
+		// DeclaringType 会指向基类，从而漏掉派生函数类上的类级授权特性。
+		var functionType = method.ReflectedType ?? method.DeclaringType;
+
 		var authorizeAttributes = method.GetCustomAttributes<AuthorizeAttribute>(inherit: true)
-			.Concat(method.DeclaringType?.GetCustomAttributes<AuthorizeAttribute>(inherit: true) ?? [])
+			.Concat(functionType?.GetCustomAttributes<AuthorizeAttribute>(inherit: true) ?? [])
 			.ToArray();
 
 		// 先解析授权特性再认证：无 [Authorize] 或显式 [AllowAnonymous] 的函数仅尝试认证，
@@ -128,7 +132,9 @@ public sealed class JwtAuthenticationMiddleware(ILogger<JwtAuthenticationMiddlew
 
 	private static bool IsAllowAnonymous(MethodInfo method)
 	{
+		var functionType = method.ReflectedType ?? method.DeclaringType;
+
 		return method.GetCustomAttribute<AllowAnonymousAttribute>(inherit: true) is not null
-			   || method.DeclaringType?.GetCustomAttribute<AllowAnonymousAttribute>(inherit: true) is not null;
+			   || functionType?.GetCustomAttribute<AllowAnonymousAttribute>(inherit: true) is not null;
 	}
 }
