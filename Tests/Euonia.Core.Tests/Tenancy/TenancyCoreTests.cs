@@ -331,6 +331,23 @@ public class TenancyCoreTests
 	}
 
 	/// <summary>
+	/// 两个租户共享同一 Identifier 时，移除其中一个不能删除另一个租户仍生效的标识映射。
+	/// </summary>
+	[Fact]
+	public async Task InMemoryTenantStore_Remove_ShouldKeepSharedIdentifierMappingOfRemainingTenant()
+	{
+		var loser = NewTenant("b", "shared");
+		var winner = NewTenant("a", "shared");
+		var store = new InMemoryTenantStore([loser, winner]);
+
+		Assert.Same(winner, await store.FindByIdentifierAsync("shared", TestContext.Current.CancellationToken));
+
+		Assert.True(store.Remove("b"));
+
+		Assert.Same(winner, await store.FindByIdentifierAsync("shared", TestContext.Current.CancellationToken));
+	}
+
+	/// <summary>
 	/// RequireTenant=false 时无候选值不视为失败。
 	/// </summary>
 	[Fact]

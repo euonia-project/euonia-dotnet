@@ -201,15 +201,19 @@ public sealed class RedisCacheBackplane : CacheBackplane
             await Task.Delay(10).ConfigureAwait(false);
 
             byte[]? msgs = null;
+            BackplaneMessage[]? snapshot = null;
             lock (_messageLock)
             {
                 if (_messages.Count > 0)
                 {
-                    msgs = BackplaneMessage.Serialize(_messages.ToArray());
+                    // 发送前快照本次要发送的集合：序列化与 Publish 之间新加入的消息
+                    // 不能被发送成功后的清理一并移除，否则会永久丢失。
+                    snapshot = _messages.ToArray();
+                    msgs = BackplaneMessage.Serialize(snapshot);
                 }
             }
 
-            if (msgs == null)
+            if (msgs == null || snapshot == null)
             {
                 return;
             }
@@ -220,11 +224,11 @@ public sealed class RedisCacheBackplane : CacheBackplane
                 Interlocked.Increment(ref SentChunks);
                 lock (_messageLock)
                 {
-                    Interlocked.Add(ref MessagesSent, _messages.Count);
+                    Interlocked.Add(ref MessagesSent, snapshot.Length);
                     _skippedMessages = 0;
 
-                    // 仅在成功发送后才清空。本质上就是重试……
-                    _messages.Clear();
+                    // 仅移除本次已成功发送的条目；Publish 期间加入的新消息保留到下一轮发送。
+                    _messages.ExceptWith(snapshot);
 
                     // 重置日志限制器，因为刚刚发送了内容
                     _loggedLimitWarningOnce = false;

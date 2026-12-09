@@ -157,6 +157,8 @@ var order = await repository.GetAsync(id, cancellationToken);
 
 本包不读取 `IConfiguration`，不存在 `Euonia:Repository:Mongo` 配置节；`AddMongoRepository` 只接受 `Action<MongoDbOptions>` 回调。
 
+> 选项在注册时由回调**立即捕获**，并为每个上下文创建独立的 `IMongoDatabase`。之后通过 `services.Configure<MongoDbOptions>(...)` 注册的全局选项只影响解析 `IOptions<MongoDbOptions>` 的代码，**不会**改变已注册上下文的连接；每个上下文请在各自的 `configure` 回调中配置连接与数据库。
+
 | 选项 | 默认值 | 说明 |
 |------|--------|------|
 | `MongoDbOptions.ConnectionString` | 无（必须设置） | 由 `UseConnection(string)` 设置，用于构造 `MongoClient` |
@@ -169,7 +171,7 @@ services.AddMongoRepository<AppDbContext>(
     contextLifeTime: ServiceLifetime.Scoped);
 ```
 
-> 该包是代码配置：不要为它编写 `appsettings.json` 节。`IMongoDatabase` 以单例注册，连接串与数据库名必须在首次解析前设置。
+> 该包是代码配置：不要为它编写 `appsettings.json` 节。无键 `IMongoDatabase` 仅在只注册一个上下文时可直接解析；注册多个上下文后该无键实例是歧义的，解析会抛出 `InvalidOperationException`，请通过各上下文使用各自的数据库实例。
 
 ## 核心类型
 

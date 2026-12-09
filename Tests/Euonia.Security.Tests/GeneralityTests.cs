@@ -678,6 +678,25 @@ public class GeneralityTests
 	}
 
 	/// <summary>
+	/// 授权解析器运行期返回 null 时，公共 API 必须回退为空集合，而不是把 null 当作非空快照返回。
+	/// </summary>
+	[Fact]
+	public async Task GetSubjects_WhenResolverReturnsNull_ShouldReturnEmptySet()
+	{
+		var provider = Build(
+			s => s.AddSingleton(User(authenticated: true)),
+			s => s.AddPermission(p => { p.Scan(TestAssembly); p.NoOperationCodes(); }),
+			s => s.AddSingleton<IScopeSubjectResolver>(new NullSubjectResolver()));
+
+		var guard = provider.GetRequiredService<IScopeGuard>();
+		var subjects = await guard.GetSubjectsAsync(TestContext.Current.CancellationToken);
+
+		Assert.NotNull(subjects);
+		Assert.Empty(subjects.Codes);
+		Assert.Empty(guard.Permissions);
+	}
+
+	/// <summary>
 	/// 不同模块的权限码来源合并，同一操作下的码按声明顺序取并集。
 	/// </summary>
 	[Fact]
@@ -823,6 +842,18 @@ public class GeneralityTests
 		OperationCodeSource.Create()
 			.OnMethodName(BusinessOperation.Execute, "Run")
 			.Build();
+
+	/// <summary>
+	/// 运行期返回 <see langword="null"/> 的授权解析器，用于验证空集合兜底。
+	/// </summary>
+	private sealed class NullSubjectResolver : IScopeSubjectResolver
+	{
+		/// <inheritdoc/>
+		public ValueTask<ScopeSubjectSet> ResolveAsync(ClaimsPrincipal? user, CancellationToken cancellationToken = default)
+		{
+			return new ValueTask<ScopeSubjectSet>((ScopeSubjectSet)null!);
+		}
+	}
 
 	private static ServiceProvider Build(params Action<IServiceCollection>[] configure)
 	{

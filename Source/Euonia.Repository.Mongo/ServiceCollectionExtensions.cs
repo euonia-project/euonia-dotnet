@@ -93,8 +93,15 @@ public static class ServiceCollectionExtensions
 		/// <returns>同一 <paramref name="services"/> 实例，以便链式调用。</returns>
 		/// <exception cref="ArgumentOutOfRangeException">当 <paramref name="contextLifeTime"/> 不是 <see cref="ServiceLifetime"/> 的有效取值时抛出。</exception>
 		/// <remarks>
-		/// 同时以单例方式注册由 <see cref="MongoDbOptions.ConnectionString"/> 与 <see cref="MongoDbOptions.Database"/>
-		/// 构建的 <see cref="IMongoDatabase"/>，供上下文复用。
+		/// 同时以单例方式注册无键 <see cref="IMongoDatabase"/>，仅用于单上下文场景的兼容解析；
+		/// 多上下文时该无键实例是歧义的，解析会抛出 <see cref="InvalidOperationException"/>，
+		/// 请通过各上下文自身使用其独立数据库。
+		/// <para>
+		/// 选项在注册时由 <paramref name="configure"/> 捕获，并绑定到为该上下文创建的独立数据库实例。
+		/// 之后通过 <c>services.Configure&lt;MongoDbOptions&gt;(...)</c> 修改的全局选项只影响解析
+		/// <see cref="IOptions{MongoDbOptions}"/> 的代码，不会改变已注册上下文的连接；
+		/// 每个上下文请在各自的 <paramref name="configure"/> 中配置连接与数据库。
+		/// </para>
 		/// </remarks>
 		public IServiceCollection AddMongoDbContext<TContextService, TContextImplementation>(Action<MongoDbOptions> configure, ServiceLifetime contextLifeTime = ServiceLifetime.Scoped)
 			where TContextService : MongoDbContext, IRepositoryContext
@@ -113,8 +120,15 @@ public static class ServiceCollectionExtensions
 		/// <returns>同一 <paramref name="services"/> 实例，以便链式调用。</returns>
 		/// <exception cref="ArgumentOutOfRangeException">当 <paramref name="contextLifeTime"/> 不是 <see cref="ServiceLifetime"/> 的有效取值时抛出。</exception>
 		/// <remarks>
-		/// 同时以单例方式注册由 <see cref="MongoDbOptions.ConnectionString"/> 与 <see cref="MongoDbOptions.Database"/>
-		/// 构建的 <see cref="IMongoDatabase"/>，供上下文复用。
+		/// 同时以单例方式注册无键 <see cref="IMongoDatabase"/>，仅用于单上下文场景的兼容解析；
+		/// 多上下文时该无键实例是歧义的，解析会抛出 <see cref="InvalidOperationException"/>，
+		/// 请通过各上下文自身使用其独立数据库。
+		/// <para>
+		/// 选项在注册时由 <paramref name="configure"/> 捕获，并绑定到为该上下文创建的独立数据库实例。
+		/// 之后通过 <c>services.Configure&lt;MongoDbOptions&gt;(...)</c> 修改的全局选项只影响解析
+		/// <see cref="IOptions{MongoDbOptions}"/> 的代码，不会改变已注册上下文的连接；
+		/// 每个上下文请在各自的 <paramref name="configure"/> 中配置连接与数据库。
+		/// </para>
 		/// </remarks>
 		public IServiceCollection AddMongoDbContext<TContext>(Action<MongoDbOptions> configure, ServiceLifetime contextLifeTime = ServiceLifetime.Scoped)
 			where TContext : MongoDbContext, IRepositoryContext
@@ -130,8 +144,8 @@ public static class ServiceCollectionExtensions
 	/// <remarks>
 	/// 不能把配置与数据库做成进程级唯一的 <c>IOptions&lt;MongoDbOptions&gt;</c>/<see cref="IMongoDatabase"/>：
 	/// 多个上下文先后注册时，后注册者会覆盖前面所有上下文的数据库，导致不同上下文静默连到同一个库。
-	/// 这里为每个上下文捕获自己的配置并持有独立数据库；无键 <see cref="IMongoDatabase"/> 仍保留以兼容
-	/// 直接解析它的代码（按最后注册者生效），但不再被上下文使用。
+	/// 这里为每个上下文捕获自己的配置并持有独立数据库；无键 <see cref="IMongoDatabase"/> 仅在只有一个
+	/// 上下文时可用，多上下文解析会明确失败，而不是按最后注册者静默生效。
 	/// </remarks>
 	private static void AddMongoDbContextCore<TContextService, TContextImplementation>(IServiceCollection services, Action<MongoDbOptions> configure, ServiceLifetime contextLifeTime)
 		where TContextService : MongoDbContext, IRepositoryContext
@@ -155,8 +169,18 @@ public static class ServiceCollectionExtensions
 			return client.GetDatabase(options.Database);
 		}, LazyThreadSafetyMode.ExecutionAndPublication);
 
-		// 兼容直接解析 IMongoDatabase 的代码；多上下文时按最后注册者生效。
-		services.AddSingleton(_ => database.Value);
+		// 无键 IMongoDatabase 仅用于单上下文兼容；多上下文时在解析阶段明确失败，
+		// 避免静默采用“最后注册者”的数据库。上下文自身始终使用自己的 database 实例。
+		services.AddSingleton(new MongoDatabaseRegistration(database));
+		services.TryAddSingleton(provider =>
+		{
+			var registrations = provider.GetServices<MongoDatabaseRegistration>().ToArray();
+			return registrations.Length == 1
+				       ? registrations[0].Database.Value
+				       : throw new InvalidOperationException(registrations.Length == 0
+					       ? "No Mongo database is registered."
+					       : "Multiple Mongo contexts are registered; the keyless IMongoDatabase is ambiguous. Resolve the database through a single context or avoid resolving it from the root container.");
+		});
 
 		// Mongo 实体缓存需要能还原 ObjectId；默认 STJ 会把 ObjectId 序列化为 {} 并读回全零。
 		services.Replace(ServiceDescriptor.Singleton<IEntityCacheSerializer>(_ => new MongoEntityCacheSerializer()));
@@ -166,4 +190,9 @@ public static class ServiceCollectionExtensions
 			provider => ActivatorUtilities.CreateInstance<TContextImplementation>(provider, database.Value),
 			contextLifeTime));
 	}
+
+	/// <summary>
+	/// 记录一个上下文注册的数据库实例，供无键 <see cref="IMongoDatabase"/> 判断是否唯一。
+	/// </summary>
+	private sealed record MongoDatabaseRegistration(Lazy<IMongoDatabase> Database);
 }

@@ -296,9 +296,14 @@ public sealed class ScopeGuard : IScopeGuard, IDisposable
 
 			// 未认证 ⇒ 授权数据一律视为空。fail-closed：解析器一旦返回了授予集合，
 			// 而调用方其实并无身份，就会退化成「匿名即放行」。
-			var subjects = User?.Identity?.IsAuthenticated == true
-				? await resolver!.ResolveAsync(User, cancellationToken).ConfigureAwait(false)
-				: ScopeSubjectSet.Empty;
+			// 解析器运行期返回 null 时也归为空集合，避免把 null 作为非空快照发布给公共 API。
+			ScopeSubjectSet? resolved = null;
+			if (User?.Identity?.IsAuthenticated == true)
+			{
+				resolved = await resolver!.ResolveAsync(User, cancellationToken).ConfigureAwait(false);
+			}
+
+			var subjects = resolved ?? ScopeSubjectSet.Empty;
 
 			lock (_sync)
 			{

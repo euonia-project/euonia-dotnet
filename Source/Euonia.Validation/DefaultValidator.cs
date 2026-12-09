@@ -15,8 +15,17 @@ public class DefaultValidator : IValidator
 	/// </summary>
 	/// <param name="provider">用于解析 FluentValidation 验证器的服务提供程序。</param>
 	public DefaultValidator(IServiceProvider provider)
+		: this(provider.GetRequiredService<IServiceScopeFactory>())
 	{
-		_scopeFactory = provider.GetRequiredService<IServiceScopeFactory>();
+	}
+
+	/// <summary>
+	/// 使用作用域工厂初始化 <see cref="DefaultValidator"/>，避免持有根服务提供程序。
+	/// </summary>
+	/// <param name="scopeFactory">每次验证时用于创建独立作用域的工厂。</param>
+	internal DefaultValidator(IServiceScopeFactory scopeFactory)
+	{
+		_scopeFactory = scopeFactory;
 	}
 
 	/// <summary>

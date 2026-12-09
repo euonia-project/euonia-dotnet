@@ -28,6 +28,14 @@ public sealed class GrpcGenerator : IIncrementalGenerator
 		DiagnosticSeverity.Warning,
 		isEnabledByDefault: true);
 
+	private static readonly DiagnosticDescriptor _unsupportedGeneric = new(
+		"EUONIA003",
+		"gRPC generic type or method is not supported",
+		"'{0}' is generic and cannot be exposed as a gRPC contract",
+		"Euonia.Endpoint",
+		DiagnosticSeverity.Warning,
+		isEnabledByDefault: true);
+
 	/// <inheritdoc/>
 	public void Initialize(IncrementalGeneratorInitializationContext context)
 	{
@@ -75,16 +83,28 @@ public sealed class GrpcGenerator : IIncrementalGenerator
 		builder.AppendLine();
 
 		var contracts = new List<(string Contract, string Adapter, string ServiceName, string ServiceType)>();
-		var authorizations = new List<(string MethodPath, string ServiceType, string MethodName)>();
+		var authorizations = new List<(string MethodPath, string ServiceType, string MethodName, string ParameterTypes)>();
 		var serviceNames = new HashSet<string>(StringComparer.Ordinal);
 		var index = 0;
 
 		foreach (var group in methods.GroupBy(method => method.ContainingType, SymbolEqualityComparer.Default))
 		{
 			var serviceType = (INamedTypeSymbol)group.Key!;
+			if (IsGenericTypeOrContaining(serviceType))
+			{
+				context.ReportDiagnostic(Diagnostic.Create(_unsupportedGeneric, serviceType.Locations.FirstOrDefault(), serviceType.Name));
+				continue;
+			}
+
 			var entries = new List<Entry>();
 			foreach (var method in group)
 			{
+				if (method.IsGenericMethod)
+				{
+					context.ReportDiagnostic(Diagnostic.Create(_unsupportedGeneric, method.Locations.FirstOrDefault(), method.Name));
+					continue;
+				}
+
 				foreach (var attribute in method.GetAttributes().Where(IsExposeGrpcAttribute))
 				{
 					var prefix = GetString(attribute, "Prefix");
@@ -143,7 +163,11 @@ public sealed class GrpcGenerator : IIncrementalGenerator
 				contracts.Add((contractName, adapterName, serviceName, serviceTypeName));
 				foreach (var plan in plans)
 				{
-					authorizations.Add(("/" + serviceName + "/" + plan.Route, serviceTypeName, plan.Method.Name));
+					// 同名重载必须携带参数类型，否则授权元数据只能按方法名任意匹配。
+					var parameterTypes = plan.Method.Parameters.Length == 0
+						? "global::System.Array.Empty<global::System.Type>()"
+						: "new global::System.Type[] { " + string.Join(", ", plan.Method.Parameters.Select(parameter => "typeof(" + parameter.Type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat) + ")")) + " }";
+					authorizations.Add(("/" + serviceName + "/" + plan.Route, serviceTypeName, plan.Method.Name, parameterTypes));
 				}
 			}
 		}
@@ -251,7 +275,7 @@ public sealed class GrpcGenerator : IIncrementalGenerator
 		builder.AppendLine("	}");
 	}
 
-	private static void EmitRegistration(StringBuilder builder, List<(string Contract, string Adapter, string ServiceName, string ServiceType)> contracts, List<(string MethodPath, string ServiceType, string MethodName)> authorizations)
+	private static void EmitRegistration(StringBuilder builder, List<(string Contract, string Adapter, string ServiceName, string ServiceType)> contracts, List<(string MethodPath, string ServiceType, string MethodName, string ParameterTypes)> authorizations)
 	{
 		builder.AppendLine("internal static class GrpcMappings");
 		builder.AppendLine("{");
@@ -271,7 +295,7 @@ public sealed class GrpcGenerator : IIncrementalGenerator
 		}
 		foreach (var authorization in authorizations)
 		{
-			builder.AppendLine("		services.AddSingleton(new global::Nerosoft.Euonia.Endpoint.Grpc.GrpcMethodAuthorizationDescriptor(" + Quote(authorization.MethodPath) + ", typeof(" + authorization.ServiceType + "), " + Quote(authorization.MethodName) + "));");
+			builder.AppendLine("		services.AddSingleton(new global::Nerosoft.Euonia.Endpoint.Grpc.GrpcMethodAuthorizationDescriptor(" + Quote(authorization.MethodPath) + ", typeof(" + authorization.ServiceType + "), " + Quote(authorization.MethodName) + ", " + authorization.ParameterTypes + "));");
 		}
 		builder.AppendLine("	}");
 		builder.AppendLine();
@@ -537,6 +561,19 @@ public sealed class GrpcGenerator : IIncrementalGenerator
 			builder.Insert(0, '_');
 		}
 		return builder.ToString();
+	}
+
+	private static bool IsGenericTypeOrContaining(INamedTypeSymbol type)
+	{
+		for (INamedTypeSymbol? current = type; current != null; current = current.ContainingType)
+		{
+			if (current.IsGenericType)
+			{
+				return true;
+			}
+		}
+
+		return false;
 	}
 
 	private sealed class Entry

@@ -732,7 +732,8 @@ return result";
 
 	private bool IsOwnedKey(string? key)
 	{
-		return _keyPrefix == null || (!string.IsNullOrEmpty(key) && key.StartsWith(_keyPrefix, StringComparison.Ordinal));
+		// 与 BaseCacheService.RewriteKey 使用不区分大小写的键前缀比较，保持过滤规则一致。
+		return _keyPrefix == null || (!string.IsNullOrEmpty(key) && key.StartsWith(_keyPrefix, StringComparison.OrdinalIgnoreCase));
 	}
 
 	private static Tuple<string?, string?> ParseKey(string? value)

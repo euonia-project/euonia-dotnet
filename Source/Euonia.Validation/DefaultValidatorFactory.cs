@@ -1,19 +1,21 @@
-﻿namespace Nerosoft.Euonia.Validation;
+﻿using Microsoft.Extensions.DependencyInjection;
+
+namespace Nerosoft.Euonia.Validation;
 
 /// <summary>
 /// 默认验证器工厂。
 /// </summary>
 public class DefaultValidatorFactory : IValidatorFactory
 {
-    private readonly IServiceProvider _serviceProvider;
+    private readonly IServiceScopeFactory _scopeFactory;
 
     /// <summary>
     /// 初始化 <see cref="DefaultValidatorFactory"/> 类的新实例。
     /// </summary>
-    /// <param name="serviceProvider">用于创建验证器时解析依赖服务的服务提供程序。</param>
+    /// <param name="serviceProvider">用于取得作用域工厂的服务提供程序；工厂本身不持有根容器。</param>
     public DefaultValidatorFactory(IServiceProvider serviceProvider)
     {
-        _serviceProvider = serviceProvider;
+        _scopeFactory = serviceProvider.GetRequiredService<IServiceScopeFactory>();
     }
 
     /// <summary>
@@ -22,6 +24,6 @@ public class DefaultValidatorFactory : IValidatorFactory
     /// <returns>新的 <see cref="IValidator"/> 实例。</returns>
     public IValidator Create()
     {
-        return new DefaultValidator(_serviceProvider);
+        return new DefaultValidator(_scopeFactory);
     }
 }

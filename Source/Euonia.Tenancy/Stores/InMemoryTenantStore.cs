@@ -41,7 +41,7 @@ public sealed class InMemoryTenantStore : ITenantStore
 		    && !string.IsNullOrWhiteSpace(existing.Identifier)
 		    && !string.Equals(existing.Identifier, tenant.Identifier, StringComparison.OrdinalIgnoreCase))
 		{
-			_byIdentifier.TryRemove(existing.Identifier, out _);
+			RemoveIdentifierMapping(existing);
 		}
 
 		_byId[tenant.Id] = tenant;
@@ -65,10 +65,32 @@ public sealed class InMemoryTenantStore : ITenantStore
 
 		if (!string.IsNullOrWhiteSpace(tenant.Identifier))
 		{
-			_byIdentifier.TryRemove(tenant.Identifier, out _);
+			RemoveIdentifierMapping(tenant);
 		}
 
 		return true;
+	}
+
+	/// <summary>
+	/// 仅当标识映射仍指向指定租户时才移除；多个租户共享同一 Identifier 时，
+	/// 不能因为移除其中一个而删除当前实际生效的映射。
+	/// </summary>
+	/// <param name="tenant">要移除映射的租户。</param>
+	private void RemoveIdentifierMapping(ITenantInfo tenant)
+	{
+		if (string.IsNullOrWhiteSpace(tenant.Identifier))
+		{
+			return;
+		}
+
+		// 仅当映射仍指向该租户实例时才删除；ConcurrentDictionary 的键+值删除是原子的，
+		// 避免检查与删除之间映射被共享同一 Identifier 的其他租户替换。
+		if (_byIdentifier.TryGetValue(tenant.Identifier, out var mapped)
+		    && ReferenceEquals(mapped, tenant))
+		{
+			((ICollection<KeyValuePair<string, ITenantInfo>>)_byIdentifier)
+				.Remove(new KeyValuePair<string, ITenantInfo>(tenant.Identifier, tenant));
+		}
 	}
 
 	/// <inheritdoc />

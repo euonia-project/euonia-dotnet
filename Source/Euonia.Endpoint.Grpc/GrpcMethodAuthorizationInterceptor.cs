@@ -80,7 +80,7 @@ public sealed class GrpcMethodAuthorizationInterceptor : Interceptor
 			return;
 		}
 
-		var metadata = _metadataRegistry.GetMethodMetadata(descriptor.ServiceType, descriptor.MethodName);
+		var metadata = _metadataRegistry.GetMethodMetadata(descriptor.ServiceType, descriptor.MethodName, descriptor.ParameterTypes);
 		if (metadata.OfType<AllowAnonymousAttribute>().Any())
 		{
 			return;

@@ -70,19 +70,25 @@ public class InMemoryRecipientPumpTests
 	public async Task Receive_WhenQueueFull_RejectsNewMessageAndSignalsFailure()
 	{
 		var gate = new TaskCompletionSource<object>(TaskCreationOptions.RunContinuationsAsynchronously);
+		var entered = new TaskCompletionSource<object>(TaskCreationOptions.RunContinuationsAsynchronously);
 		var recipient = new InMemoryConsumer(
-			new GatedHandlerContext(gate.Task),
+			new GatedHandlerContext(gate.Task, entered),
 			NullLoggerFactory.Instance,
 			Options.Create(new InMemoryBusOptions { PendingQueueCapacity = 1 }));
 
-		// 第一条消息占满容量并阻塞处理程序，使队列无法被泵腾空。
+		// 等泵确实出队并阻塞在第一条消息的处理器中：此时第一条处于“在途”，不占队列容量。
 		var first = CreatePack("full-1");
 		recipient.Receive(first);
+		await entered.Task.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
 
+		// 第二条占满容量；第三条必须被拒绝。
 		var second = CreatePack("full-2", 1);
-		var failed = new TaskCompletionSource<Exception>(TaskCreationOptions.RunContinuationsAsynchronously);
-		second.Context.Failed += (_, exception) => failed.TrySetResult(exception);
 		recipient.Receive(second);
+
+		var third = CreatePack("full-3", 2);
+		var failed = new TaskCompletionSource<Exception>(TaskCreationOptions.RunContinuationsAsynchronously);
+		third.Context.Failed += (_, exception) => failed.TrySetResult(exception);
+		recipient.Receive(third);
 
 		var exception = await failed.Task.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
 		Assert.IsType<InvalidOperationException>(exception);
@@ -123,7 +129,7 @@ public class InMemoryRecipientPumpTests
 	/// <summary>
 	/// 处理程序被 <see cref="TaskCompletionSource{TResult}"/> 挡住，直到测试显式放行。
 	/// </summary>
-	private sealed class GatedHandlerContext(Task gate) : IHandlerContext
+	private sealed class GatedHandlerContext(Task gate, TaskCompletionSource<object>? entered = null) : IHandlerContext
 	{
 		public event EventHandler<MessageSubscribedEventArgs> MessageSubscribed
 		{
@@ -133,6 +139,7 @@ public class InMemoryRecipientPumpTests
 
 		public async Task<object> HandleAsync(string channel, object message, MessageContext context, CancellationToken cancellationToken = default)
 		{
+			entered?.TrySetResult(null!);
 			await gate;
 			return message;
 		}

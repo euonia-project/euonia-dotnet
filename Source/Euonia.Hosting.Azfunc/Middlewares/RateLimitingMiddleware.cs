@@ -33,6 +33,14 @@ public sealed class RateLimitingMiddleware : IFunctionsWorkerMiddleware, IDispos
 	/// <inheritdoc />
 	public async Task Invoke(FunctionContext context, FunctionExecutionDelegate next)
 	{
+		var rateLimiting = _options.RateLimiting;
+		if (rateLimiting is null)
+		{
+			// 未配置限流时中间件应为无操作，不能解引用空选项。
+			await next(context);
+			return;
+		}
+
 		var httpContext = context.GetHttpContext();
 
 		if (httpContext is null)
@@ -51,10 +59,10 @@ public sealed class RateLimitingMiddleware : IFunctionsWorkerMiddleware, IDispos
 		// 每个函数独立计数，避免一个热点函数耗尽同一 IP 在其它函数上的配额。
 		key = context.FunctionDefinition.Name + ":" + key;
 
-		var limiter = GetOrCreateLimiter(key);
+		var limiter = GetOrCreateLimiter(key, rateLimiting);
 
 		// 手动补充模式下没有框架心跳，请求到达时惰性补充，避免窗口过期后永久 429。
-		if (!_options.RateLimiting!.AutoReplenishment)
+		if (!rateLimiting.AutoReplenishment)
 		{
 			limiter.TryReplenish();
 		}
@@ -89,7 +97,7 @@ public sealed class RateLimitingMiddleware : IFunctionsWorkerMiddleware, IDispos
 		await next(context);
 	}
 
-	private DualWindowRateLimiter GetOrCreateLimiter(string key)
+	private DualWindowRateLimiter GetOrCreateLimiter(string key, DualWindowRateLimiterOptions rateLimiting)
 	{
 		if (!_limiters.TryGetValue(key, out Lazy<DualWindowRateLimiter>? lazy))
 		{
@@ -100,7 +108,7 @@ public sealed class RateLimitingMiddleware : IFunctionsWorkerMiddleware, IDispos
 				lazy = _limiters.GetOrCreate(key, entry =>
 				{
 					// 过期时间不小于最长窗口，避免活跃分区被提前驱逐导致计数重置。
-					entry.SlidingExpiration = TimeSpan.FromTicks(Math.Max(_options.RateLimiting!.MinuteWindow.Ticks, _options.RateLimiting.HourWindow.Ticks));
+					entry.SlidingExpiration = TimeSpan.FromTicks(Math.Max(rateLimiting.MinuteWindow.Ticks, rateLimiting.HourWindow.Ticks));
 					entry.RegisterPostEvictionCallback(static (_, value, _, _) =>
 					{
 						if (value is Lazy<DualWindowRateLimiter> { IsValueCreated: true } created)
@@ -108,7 +116,7 @@ public sealed class RateLimitingMiddleware : IFunctionsWorkerMiddleware, IDispos
 							created.Value.Dispose();
 						}
 					});
-					return new Lazy<DualWindowRateLimiter>(() => new DualWindowRateLimiter(_options.RateLimiting));
+					return new Lazy<DualWindowRateLimiter>(() => new DualWindowRateLimiter(rateLimiting));
 				});
 			}
 		}

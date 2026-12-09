@@ -28,10 +28,27 @@ public class ModelBuilder
         OnConfigure(typeof(T), profile);
 
         var mapAction = profile.MapAction ?? DefaultMapAction;
-        if (!BsonClassMap.IsClassMapRegistered(typeof(T)))
+        if (BsonClassMap.IsClassMapRegistered(typeof(T)))
         {
-            BsonClassMap.RegisterClassMap(mapAction);
+            // 已有映射通常是驱动在类型首次序列化时自动建立的（此时映射已冻结），无法再应用 profile。
+            // 直接跳过会让 KeyName / IdGenerator / 属性映射等配置静默失效，因此显式失败并给出可操作提示。
+            var hasExplicitConfiguration = profile.MapAction != null
+                                           || !string.IsNullOrEmpty(profile.KeyName)
+                                           || profile.KeyType != null
+                                           || profile.IdGenerator != null
+                                           || !profile.AutoMapProperty
+                                           || profile.Properties.Count > 0;
+            if (hasExplicitConfiguration)
+            {
+                throw new InvalidOperationException(
+                    $"A BSON class map for '{typeof(T).FullName}' is already registered before this model profile was applied. " +
+                    "Explicit key/generator/property mappings would be silently ignored; configure the entity before its first use or remove the duplicate profile.");
+            }
+
+            return this;
         }
+
+        BsonClassMap.RegisterClassMap(mapAction);
 
         return this;
 

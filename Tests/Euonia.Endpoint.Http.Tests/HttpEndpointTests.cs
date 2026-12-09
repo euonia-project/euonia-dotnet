@@ -376,6 +376,60 @@ public class HttpEndpointTests
 	}
 
 	/// <summary>
+	/// 验证 <see cref="List{T}"/> 参数同样绑定为 query，而不是被误判为 JSON body。
+	/// </summary>
+	[Fact]
+	public async Task Get_BindsListFromQuery()
+	{
+		var services = new ServiceCollection();
+		services.AddLogging();
+		services.AddScoped<IArrayEndpointService, ArrayEndpointService>();
+		services.AddDynamicHttpEndpoint(options =>
+		{
+			options.EnableExposeApplicationServiceAsWebApi = true;
+			options.ThrowOnUnregisteredService = false;
+		}, typeof(ArrayEndpointService).Assembly);
+		using var provider = services.BuildServiceProvider();
+		var builder = new TestEndpointRouteBuilder(provider);
+		builder.MapDynamicHttpEndpoint();
+		var endpoint = GetEndpoint(builder, "api/array/listcount", "GET");
+		using var scope = provider.CreateScope();
+		var context = CreateContext(scope.ServiceProvider, "GET", "/api/array/listcount");
+		context.Request.QueryString = new QueryString("?ids=1&ids=2");
+
+		await endpoint.RequestDelegate!(context);
+
+		Assert.Equal(StatusCodes.Status200OK, context.Response.StatusCode);
+		Assert.Equal("2", await ReadBodyAsync(context));
+	}
+
+	/// <summary>
+	/// 验证同步 <c>void</c> 返回方法生成合法代码并返回 204。
+	/// </summary>
+	[Fact]
+	public async Task VoidMethod_ReturnsNoContent()
+	{
+		var services = new ServiceCollection();
+		services.AddLogging();
+		services.AddScoped<IArrayEndpointService, ArrayEndpointService>();
+		services.AddDynamicHttpEndpoint(options =>
+		{
+			options.EnableExposeApplicationServiceAsWebApi = true;
+			options.ThrowOnUnregisteredService = false;
+		}, typeof(ArrayEndpointService).Assembly);
+		using var provider = services.BuildServiceProvider();
+		var builder = new TestEndpointRouteBuilder(provider);
+		builder.MapDynamicHttpEndpoint();
+		var endpoint = GetEndpoint(builder, "api/array/notify", "POST");
+		using var scope = provider.CreateScope();
+		var context = CreateContext(scope.ServiceProvider, "POST", "/api/array/notify");
+
+		await endpoint.RequestDelegate!(context);
+
+		Assert.Equal(StatusCodes.Status204NoContent, context.Response.StatusCode);
+	}
+
+	/// <summary>
 	/// 验证配置的扫描程序集范围生效。
 	/// </summary>
 	[Fact]
@@ -666,6 +720,20 @@ public interface IArrayEndpointService
 	/// <returns>数组长度。</returns>
 	[ExposeWebApi(Prefix = "api/array", Route = "count", Method = new[] { "GET" })]
 	Task<int> CountAsync(int[] ids);
+
+	/// <summary>
+	/// 统计列表长度。
+	/// </summary>
+	/// <param name="ids">查询字符串中的列表。</param>
+	/// <returns>列表长度。</returns>
+	[ExposeWebApi(Prefix = "api/array", Route = "listcount", Method = new[] { "GET" })]
+	Task<int> ListCountAsync(List<int> ids);
+
+	/// <summary>
+	/// 无返回值的同步方法。
+	/// </summary>
+	[ExposeWebApi(Prefix = "api/array", Route = "notify", Method = new[] { "POST" })]
+	void Notify();
 }
 
 /// <summary>
@@ -675,6 +743,14 @@ public sealed class ArrayEndpointService : IArrayEndpointService
 {
 	/// <inheritdoc/>
 	public Task<int> CountAsync(int[] ids) => Task.FromResult(ids.Length);
+
+	/// <inheritdoc/>
+	public Task<int> ListCountAsync(List<int> ids) => Task.FromResult(ids.Count);
+
+	/// <inheritdoc/>
+	public void Notify()
+	{
+	}
 }
 
 /// <summary>
