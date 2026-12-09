@@ -249,9 +249,14 @@ public class CacheItem<T> : ISerializable, ICacheItemProperties
 	/// <param name="mode">过期模式。</param>
 	/// <param name="timeout">过期时间。</param>
 	/// <param name="usesHandleDefault">是否表示该过期设置来自缓存句柄的默认值。</param>
-	/// <returns>缓存项的新实例；绝对过期模式会同时把创建时间重置为当前 UTC 时间。</returns>
-	internal CacheItem<T> WithExpiration(CacheExpirationMode mode, TimeSpan timeout, bool usesHandleDefault = true) =>
-		new(Key, Region, Value, mode, timeout, mode == CacheExpirationMode.Absolute ? DateTime.UtcNow : CreatedUtc, LastAccessedUtc, usesHandleDefault);
+	/// <returns>
+	/// 缓存项的新实例。仅当应用<b>句柄默认</b>的绝对过期时把创建时间重置为当前 UTC 时间；
+	/// 沿用项自身的过期设置时保留原创建时间，否则缓存提升（下层命中后写入上层）会让 TTL 重新计时。
+	/// </returns>
+	internal CacheItem<T> WithExpiration(CacheExpirationMode mode, TimeSpan timeout, bool usesHandleDefault = true)
+	{
+		return new CacheItem<T>(Key, Region, Value, mode, timeout, mode == CacheExpirationMode.Absolute && usesHandleDefault ? DateTime.UtcNow : CreatedUtc, LastAccessedUtc, usesHandleDefault);
+	}
 
 	/// <summary>
 	/// 创建当前缓存项的副本，并设置新的绝对过期时间。
@@ -268,7 +273,7 @@ public class CacheItem<T> : ISerializable, ICacheItemProperties
 			throw new ArgumentException(Resources.IDS_EXPIRATION_VALUE_MUST_BE_GREATER_THAN_ZERO, nameof(absoluteExpiration));
 		}
 
-		return WithExpiration(CacheExpirationMode.Absolute, timeout, false);
+		return new(Key, Region, Value, CacheExpirationMode.Absolute, timeout, DateTime.UtcNow, LastAccessedUtc, false);
 	}
 
 	/// <summary>
@@ -285,7 +290,8 @@ public class CacheItem<T> : ISerializable, ICacheItemProperties
 			throw new ArgumentException(Resources.IDS_EXPIRATION_VALUE_MUST_BE_GREATER_THAN_ZERO, nameof(absoluteExpiration));
 		}
 
-		return WithExpiration(CacheExpirationMode.Absolute, absoluteExpiration, false);
+		// 超时时间从现在起算，创建时间必须同步重置，否则会按旧创建时间提前判为过期。
+		return new(Key, Region, Value, CacheExpirationMode.Absolute, absoluteExpiration, DateTime.UtcNow, LastAccessedUtc, false);
 	}
 
 	/// <summary>

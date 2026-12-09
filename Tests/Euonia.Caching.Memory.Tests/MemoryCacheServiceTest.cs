@@ -189,4 +189,39 @@ public class MemoryCacheServiceTest
 
 		Assert.True(expired, "The cache item should have expired after the configured timeout.");
 	}
+
+	/// <summary>
+	/// 验证已过绝对过期时间的条目不会被重新写入后“复活”（TTL 不能因缓存提升/重写而重新计时）。
+	/// </summary>
+	[Fact]
+	public void TestAddOrUpdate_WithAbsoluteItemAlreadyExpired_ShouldNotBeServed()
+	{
+		var key = nameof(TestAddOrUpdate_WithAbsoluteItemAlreadyExpired_ShouldNotBeServed);
+
+		// 模拟从下层句柄提升上来的条目：绝对过期模式，但创建时间已超过超时时间。
+		var item = new CacheItem<string>(key, "expired-value", CacheExpirationMode.Absolute, TimeSpan.FromMilliseconds(200))
+			.WithCreated(DateTime.UtcNow.AddSeconds(-1));
+
+		_service.AddOrUpdate(item);
+
+		Assert.False(_service.TryGet<string>(key, out _), "An item past its absolute expiration must not be served again.");
+	}
+
+	/// <summary>
+	/// 验证滑动过期条目在被持续访问时不会过期（读取本身必须刷新滑动窗口）。
+	/// </summary>
+	[Fact]
+	public async Task TestTryGet_WithSlidingExpiration_ShouldRefreshOnAccess()
+	{
+		var key = nameof(TestTryGet_WithSlidingExpiration_ShouldRefreshOnAccess);
+
+		_service.AddOrUpdate(new CacheItem<string>(key, "sliding-value", CacheExpirationMode.Sliding, TimeSpan.FromSeconds(1)));
+
+		var deadline = DateTime.UtcNow.AddSeconds(2.5);
+		while (DateTime.UtcNow < deadline)
+		{
+			Assert.True(_service.TryGet<string>(key, out _), "A sliding item must stay alive while it keeps being accessed.");
+			await Task.Delay(300, TestContext.Current.CancellationToken);
+		}
+	}
 }

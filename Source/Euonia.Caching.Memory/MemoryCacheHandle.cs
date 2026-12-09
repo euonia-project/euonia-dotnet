@@ -98,8 +98,9 @@ public class MemoryCacheHandle<TCacheValue> : BaseCacheHandle<TCacheValue>
 
 		if (item.ExpirationMode == CacheExpirationMode.Sliding)
 		{
-			// item = this.GetItemExpiration(item);
-			_cache.Set(fullKey, item, GetOptions(item));
+			// 底层 MemoryCache 在读取时已刷新滑动过期；只需同步项的最后访问时间。
+			// 绝不能把刚读出的旧项重新 Set 回去：并发写入的新值会被这个旧值覆盖。
+			item.LastAccessedUtc = DateTime.UtcNow;
 		}
 
 		return item;
@@ -198,7 +199,9 @@ public class MemoryCacheHandle<TCacheValue> : BaseCacheHandle<TCacheValue>
 
 		if (item.ExpirationMode == CacheExpirationMode.Absolute)
 		{
-			options.SetAbsoluteExpiration(item.ExpirationTimeout);
+			// 用创建时间推算剩余有效期；直接使用完整超时会让缓存提升后的条目重新计时。
+			var remaining = item.CreatedUtc.Add(item.ExpirationTimeout) - DateTime.UtcNow;
+			options.SetAbsoluteExpiration(remaining > TimeSpan.Zero ? remaining : TimeSpan.FromMilliseconds(1));
 			options.RegisterPostEvictionCallback(ItemRemoved, Tuple.Create(item.Key, item.Region));
 		}
 
