@@ -187,11 +187,56 @@ public sealed partial class AzureLockProvider : ILockProvider<AzureSynchronizati
             }
         }
 
-        var shouldDeleteBlob = isRetryAfterCreate
-                               || (await BlobClient.GetMetadataAsync(leaseClient.LeaseId, cancellationToken).ConfigureAwait(false)).ContainsKey(CREATED_METADATA_KEY);
+        var ownsBlob = isRetryAfterCreate;
+        InternalHandle? internalHandle = null;
 
-        var internalHandle = new InternalHandle(leaseClient, ownsBlob: shouldDeleteBlob, @lock: this);
-        return new AzureSynchronizationHandle(internalHandle);
+        try
+        {
+            if (!ownsBlob)
+            {
+                var metadata = await BlobClient.GetMetadataAsync(leaseClient.LeaseId, cancellationToken).ConfigureAwait(false);
+                ownsBlob = metadata.ContainsKey(CREATED_METADATA_KEY);
+            }
+
+            internalHandle = new InternalHandle(leaseClient, ownsBlob: ownsBlob, @lock: this);
+            return new AzureSynchronizationHandle(internalHandle);
+        }
+        catch
+        {
+            // 租约已获取：后续元数据读取、句柄构造或包装失败时必须归还租约，
+            // 否则锁（尤其无限时长配置）会一直被占用。
+            if (internalHandle != null)
+            {
+                try
+                {
+                    await internalHandle.DisposeAsync().ConfigureAwait(false);
+                }
+                catch
+                {
+                    // 清理失败不得掩盖原始异常。
+                }
+            }
+            else
+            {
+                try
+                {
+                    if (ownsBlob)
+                    {
+                        await BlobClient.DeleteIfExistsAsync(leaseId: leaseClient.LeaseId).ConfigureAwait(false);
+                    }
+                    else
+                    {
+                        await leaseClient.ReleaseAsync().ConfigureAwait(false);
+                    }
+                }
+                catch
+                {
+                    // 清理失败不得掩盖原始异常；租约将在到期后自动释放。
+                }
+            }
+
+            throw;
+        }
     }
 }
 

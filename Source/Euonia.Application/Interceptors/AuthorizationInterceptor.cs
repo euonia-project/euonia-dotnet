@@ -17,6 +17,7 @@ namespace Nerosoft.Euonia.Application;
 /// <para>2. 用户未通过身份验证时抛出 <see cref="AuthenticationException"/>；</para>
 /// <para>3. 特性声明了角色（以逗号分隔）且用户不属于任一角色时抛出 <see cref="UnauthorizedAccessException"/>。</para>
 /// <see cref="AuthorizeAttribute"/> 可在接口方法、实现类方法或实现类类型（类级授权，作用于其所有方法）上声明；
+/// <see cref="AllowAnonymousAttribute"/> 在任一位置声明时优先于授权特性，直接放行。
 /// 未标注授权特性时不执行任何检查，直接放行。
 /// </remarks>
 public class AuthorizationInterceptor : IInterceptor
@@ -24,6 +25,9 @@ public class AuthorizationInterceptor : IInterceptor
 	// 缓存每个方法上的授权特性，避免每次拦截调用都执行反射特性查找。
 	// 方法未标注授权特性时缓存 null，避免每次重复反射。
 	private static readonly ConcurrentDictionary<(MethodInfo Target, MethodInfo Interface), AuthorizeAttribute?> _attributeCache = new();
+
+	// 缓存 [AllowAnonymous] 判定：标准语义下它优先于任何层级的 [Authorize]。
+	private static readonly ConcurrentDictionary<(MethodInfo Target, MethodInfo Interface), bool> _allowAnonymousCache = new();
 
 	private readonly IServiceScopeFactory _scopeFactory;
 
@@ -49,6 +53,20 @@ public class AuthorizationInterceptor : IInterceptor
 	public void Intercept(IInvocation invocation)
 	{
 		var method = invocation.MethodInvocationTarget ?? invocation.Method;
+
+		// [AllowAnonymous] 优先于任何层级的 [Authorize]：方法或类型上任一位置声明都直接放行。
+		var allowAnonymous = _allowAnonymousCache.GetOrAdd((method, invocation.Method), key =>
+			key.Target.GetCustomAttribute<AllowAnonymousAttribute>() != null
+			|| key.Interface.GetCustomAttribute<AllowAnonymousAttribute>() != null
+			|| key.Target.DeclaringType?.GetCustomAttribute<AllowAnonymousAttribute>() != null
+			|| key.Interface.DeclaringType?.GetCustomAttribute<AllowAnonymousAttribute>() != null);
+
+		if (allowAnonymous)
+		{
+			invocation.Proceed();
+			return;
+		}
+
 		// 代理基于接口创建时，invocation.Method 是接口方法；特性可能标注在接口方法、实现类方法或实现类类型上，
 		// 三种位置都查找，避免实现类上的特性被静默忽略。
 		var attribute = _attributeCache.GetOrAdd((method, invocation.Method),
