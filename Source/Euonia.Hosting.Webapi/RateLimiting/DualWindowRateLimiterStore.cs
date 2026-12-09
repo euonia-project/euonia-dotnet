@@ -74,7 +74,7 @@ internal sealed class DualWindowRateLimiterStore : IDisposable
 	/// <returns>已创建的限流器；不存在时为 <c>null</c>。</returns>
 	public DualWindowRateLimiter? TryGet(string key)
 	{
-		return _limiters.TryGetValue(key, out Lazy<DualWindowRateLimiter>? lazy) && lazy.IsValueCreated
+		return _limiters.TryGetValue(key, out Lazy<DualWindowRateLimiter>? lazy) && lazy != null && lazy.IsValueCreated
 			? lazy.Value
 			: null;
 	}
