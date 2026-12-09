@@ -232,10 +232,22 @@ var latest = await dbContext.Set<User>()
     .FirstOrDefaultAsync(ct);
 ```
 
-- **失效机制**：查询缓存键包含全局查询缓存版本号；写入成功后版本号 +1，使所有既有查询缓存整体失效，不依赖 provider 的键枚举/前缀扫描能力（对 Redis 等分布式 KV 同样适用）。
+- **失效机制**：查询缓存键包含全局查询缓存版本令牌；写入成功后写入一个全新的唯一令牌，使所有既有查询缓存整体失效。令牌方式不依赖原子自增、键枚举或前缀扫描，即使并发失效互相覆盖也不会让旧代重新可达（对 Redis 等分布式 KV 同样适用）。
 - **实体键缓存**：按主键缓存实体；写入后按主键精确失效，无法解析主键的批量删除按实体类型版本失效。
-- **事务安全**：事务中执行的查询不进入缓存，避免缓存未提交数据。
-- **不确定查询**：包含 `RAND/RANDOM/NEWID/UUID/GETDATE/NOW/CURRENT_TIMESTAMP` 等非确定性函数的查询不缓存。
+- **事务安全**：事务中执行的查询不进入缓存，避免缓存未提交数据；事务提交后会再次失效查询缓存。
+- **不确定/会话相关查询**：包含 `RAND/RANDOM/NEWID/UUID/GETDATE/NOW/CURRENT_TIMESTAMP`、`CURRENT_USER`、`SESSION_CONTEXT`、`NEXT VALUE` 等非确定性或会话相关函数的查询不缓存；锁定读（`FOR UPDATE` / `FOR SHARE`）也不缓存。
+- **会话作用域**：使用 SQL Server RLS、`SESSION_CONTEXT` 等会话相关机制时，应配置 `QueryCacheScope` 把租户/用户标识并入缓存键：
+
+```csharp
+services.AddLocalEntityCache(options =>
+{
+    options.Enabled = true;
+    options.QueryCacheScope = context => ((MyDbContext)context).TenantId;
+});
+```
+
+- **类型安全**：只缓存已知标量类型（数值/字符串/布尔/时间/Guid/byte[]/DateOnly/TimeOnly 等）；provider 私有类型或复杂对象会让该查询放弃缓存，避免反序列化后类型错误。
+- **流式读取**：未命中时不会预先物化全部结果；框架在读取过程中按 `QueryCacheMaxRows` 限量录制，超限或未完整读取则不写缓存，查询仍保持流式语义。
 - **手动注册拦截器**：不使用上述注册方式时，可显式添加：
 
 ```csharp

@@ -24,6 +24,10 @@ public class EntityQueryCacheTests
 		Assert.Equal(12.5m, first[0].Amount);
 		Assert.True(first[0].Enabled);
 		Assert.Equal(new DateTime(2024, 1, 2, 3, 4, 5, DateTimeKind.Utc), first[0].CreatedAt);
+		Assert.Equal(CacheStatus.Active, first[0].Status);
+		Assert.Equal([1, 2, 3], first[0].Payload);
+		Assert.Null(first[0].OptionalAt);
+		Assert.Equal(new DateTimeOffset(2024, 1, 2, 3, 4, 5, TimeSpan.FromHours(8)), first[0].Offset);
 
 		// 绕过 EF 直接修改数据库：查询缓存应仍然命中，返回旧值。
 		await fixture.ExecuteRawAsync("UPDATE CacheRecords SET Name = 'changed';", cancellationToken);
@@ -37,6 +41,10 @@ public class EntityQueryCacheTests
 		Assert.Equal(12.5m, second[0].Amount);
 		Assert.True(second[0].Enabled);
 		Assert.Equal(new DateTime(2024, 1, 2, 3, 4, 5, DateTimeKind.Utc), second[0].CreatedAt);
+		Assert.Equal(CacheStatus.Active, second[0].Status);
+		Assert.Equal([1, 2, 3], second[0].Payload);
+		Assert.Null(second[0].OptionalAt);
+		Assert.Equal(new DateTimeOffset(2024, 1, 2, 3, 4, 5, TimeSpan.FromHours(8)), second[0].Offset);
 
 		// 通过 Context 写入后查询缓存版本递增，下一次查询读取新值。
 		fixture.Context.Add(new CacheRecord { Id = Guid.NewGuid(), Name = "second" });
@@ -86,6 +94,24 @@ public class EntityQueryCacheTests
 
 		Assert.Equal(2, third.Count);
 		Assert.Contains(third, x => x.Name == "changed");
+	}
+
+	[Fact]
+	public async Task RowLimitExceeded_DoesNotCachePartialResult()
+	{
+		var cancellationToken = TestContext.Current.CancellationToken;
+		await using var fixture = await Fixture.CreateAsync(cancellationToken, options => options.QueryCacheMaxRows = 1);
+
+		fixture.Context.Add(new CacheRecord { Id = Guid.NewGuid(), Name = "second" });
+		await fixture.Context.SaveChangesAsync(cancellationToken);
+
+		var first = await fixture.Context.Set<CacheRecord>().AsNoTracking().OrderBy(x => x.Name).ToListAsync(cancellationToken);
+		Assert.Equal(2, first.Count);
+
+		await fixture.ExecuteRawAsync("UPDATE CacheRecords SET Name = 'changed';", cancellationToken);
+
+		var second = await fixture.Context.Set<CacheRecord>().AsNoTracking().OrderBy(x => x.Name).ToListAsync(cancellationToken);
+		Assert.All(second, x => Assert.Equal("changed", x.Name));
 	}
 
 	[Fact]
@@ -192,7 +218,10 @@ public class EntityQueryCacheTests
 			Name = "original",
 			Amount = 12.5m,
 			Enabled = true,
-			CreatedAt = new DateTime(2024, 1, 2, 3, 4, 5, DateTimeKind.Utc)
+			CreatedAt = new DateTime(2024, 1, 2, 3, 4, 5, DateTimeKind.Utc),
+			Status = CacheStatus.Active,
+			Payload = [1, 2, 3],
+			Offset = new DateTimeOffset(2024, 1, 2, 3, 4, 5, TimeSpan.FromHours(8))
 		});
 		await context.SaveChangesAsync(cancellationToken);
 
@@ -261,7 +290,10 @@ public class EntityQueryCacheTests
 				Name = "original",
 				Amount = 12.5m,
 				Enabled = true,
-				CreatedAt = new DateTime(2024, 1, 2, 3, 4, 5, DateTimeKind.Utc)
+				CreatedAt = new DateTime(2024, 1, 2, 3, 4, 5, DateTimeKind.Utc),
+				Status = CacheStatus.Active,
+				Payload = [1, 2, 3],
+				Offset = new DateTimeOffset(2024, 1, 2, 3, 4, 5, TimeSpan.FromHours(8))
 			});
 			context.Add(new PlainRecord { Id = Guid.NewGuid(), Name = "original" });
 			await context.SaveChangesAsync(cancellationToken);
@@ -320,7 +352,21 @@ public class EntityQueryCacheTests
 
 		public DateTime CreatedAt { get; set; }
 
+		public CacheStatus Status { get; set; }
+
+		public byte[]? Payload { get; set; }
+
+		public DateTime? OptionalAt { get; set; }
+
+		public DateTimeOffset Offset { get; set; }
+
 		public object[] GetKeys() => [Id];
+	}
+
+	private enum CacheStatus
+	{
+		None,
+		Active
 	}
 
 	private sealed class PlainRecord : IEntity<Guid>

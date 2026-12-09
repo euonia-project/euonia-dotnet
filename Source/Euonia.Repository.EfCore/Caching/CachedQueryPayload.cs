@@ -1,8 +1,6 @@
-using System.Data;
 using System.Data.Common;
 using System.Globalization;
 using System.Text;
-using System.Text.Json;
 
 namespace Nerosoft.Euonia.Repository.EfCore.Caching;
 
@@ -10,123 +8,40 @@ namespace Nerosoft.Euonia.Repository.EfCore.Caching;
 /// 查询结果缓存的序列化负载，用于保存 <see cref="DbDataReader"/> 读取到的全部结果集。
 /// </summary>
 /// <remarks>
-/// 采用自定义二进制格式保存列名、列类型与逐行值，避免 JSON 反序列化后数值类型退化为
-/// <see cref="System.Text.Json.JsonElement"/> 而导致的 <c>GetFieldValue&lt;T&gt;</c> 转换失败。
+/// 只接受已知的标量类型；未知类型（provider 私有类型、复杂对象等）会让查询放弃缓存，
+/// 避免反序列化时把数据变成错误类型，也避免从缓存内容驱动任意类型解析。
 /// </remarks>
 internal sealed class CachedQueryPayload
 {
-	private const int MAGIC = 0x45514331; // "EQC1"
-	private const byte VERSION = 1;
+	private const int MAGIC = 0x45514332; // "EQC2"
+	private const byte VERSION = 2;
 
-	private CachedQueryPayload(List<CachedResultSet> resultSets)
+	private readonly List<CachedResultSet> _resultSets = new();
+
+	public IReadOnlyList<CachedResultSet> ResultSets => _resultSets;
+
+	public int RowCount
 	{
-		ResultSets = resultSets;
-	}
-
-	public IReadOnlyList<CachedResultSet> ResultSets { get; }
-
-	public int RowCount => ResultSets.Sum(set => set.Rows.Count);
-
-	/// <summary>
-	/// 从 <see cref="DbDataReader"/> 读取全部数据（同步）。
-	/// </summary>
-	public static CachedQueryPayload Capture(DbDataReader reader)
-	{
-		ArgumentNullException.ThrowIfNull(reader);
-
-		var sets = new List<CachedResultSet>();
-		do
+		get
 		{
-			sets.Add(CaptureResultSet(reader));
-		}
-		while (reader.NextResult());
-
-		return new CachedQueryPayload(sets);
-	}
-
-	/// <summary>
-	/// 从 <see cref="DbDataReader"/> 读取全部数据（异步）。
-	/// </summary>
-	public static async Task<CachedQueryPayload> CaptureAsync(DbDataReader reader, CancellationToken cancellationToken)
-	{
-		ArgumentNullException.ThrowIfNull(reader);
-
-		var sets = new List<CachedResultSet>();
-		do
-		{
-			sets.Add(await CaptureResultSetAsync(reader, cancellationToken).ConfigureAwait(false));
-		}
-		while (await reader.NextResultAsync(cancellationToken).ConfigureAwait(false));
-
-		return new CachedQueryPayload(sets);
-	}
-
-	private static CachedResultSet CaptureResultSet(DbDataReader reader)
-	{
-		var set = BuildResultSet(reader);
-		while (reader.Read())
-		{
-			set.Rows.Add(ReadRow(reader));
-		}
-
-		return set;
-	}
-
-	private static async Task<CachedResultSet> CaptureResultSetAsync(DbDataReader reader, CancellationToken cancellationToken)
-	{
-		var set = BuildResultSet(reader);
-		while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
-		{
-			set.Rows.Add(ReadRow(reader));
-		}
-
-		return set;
-	}
-
-	private static CachedResultSet BuildResultSet(DbDataReader reader)
-	{
-		var count = reader.FieldCount;
-		var names = new string[count];
-		var types = new Type[count];
-		for (var index = 0; index < count; index++)
-		{
-			names[index] = reader.GetName(index);
-			types[index] = ResolveFieldType(reader, index);
-		}
-
-		return new CachedResultSet(names, types);
-	}
-
-	private static Type ResolveFieldType(DbDataReader reader, int ordinal)
-	{
-		try
-		{
-			var type = reader.GetFieldType(ordinal);
-			if (type != null && type != typeof(object))
+			var count = 0;
+			foreach (var set in _resultSets)
 			{
-				return type;
+				count += set.Rows.Count;
 			}
-		}
-		catch
-		{
-			// 部分提供程序可能对未知类型抛异常，退回运行时类型判定。
-		}
 
-		return typeof(object);
+			return count;
+		}
 	}
 
-	private static object?[] ReadRow(DbDataReader reader)
+	internal void AddResultSet(CachedResultSet resultSet)
 	{
-		var values = new object[reader.FieldCount];
-		reader.GetValues(values);
+		_resultSets.Add(resultSet);
+	}
 
-		var row = new object?[values.Length];
-		for (var index = 0; index < values.Length; index++)
-		{
-			row[index] = values[index] is DBNull ? null : values[index];
-		}
-
-		return row;
+	internal void Clear()
+	{
+		_resultSets.Clear();
 	}
 
 	/// <summary>
@@ -138,20 +53,15 @@ internal sealed class CachedQueryPayload
 		using var writer = new BinaryWriter(stream, Encoding.UTF8, leaveOpen: true);
 		writer.Write(MAGIC);
 		writer.Write(VERSION);
-		writer.Write(ResultSets.Count);
+		writer.Write(_resultSets.Count);
 
-		foreach (var set in ResultSets)
+		foreach (var set in _resultSets)
 		{
 			writer.Write(set.Names.Length);
 			for (var index = 0; index < set.Names.Length; index++)
 			{
 				writer.Write(set.Names[index] ?? string.Empty);
-				var type = set.Types[index] ?? typeof(object);
-				writer.Write((byte)GetTypeTag(type));
-				if (GetTypeTag(type) == ValueTag.Other)
-				{
-					writer.Write(type.AssemblyQualifiedName ?? type.FullName ?? type.Name);
-				}
+				writer.Write((byte)GetTag(set.Types[index] ?? typeof(object)));
 			}
 
 			writer.Write(set.Rows.Count);
@@ -183,18 +93,13 @@ internal sealed class CachedQueryPayload
 		{
 			using var stream = new MemoryStream(data);
 			using var reader = new BinaryReader(stream, Encoding.UTF8, leaveOpen: false);
-			if (reader.ReadInt32() != MAGIC)
-			{
-				return false;
-			}
-
-			if (reader.ReadByte() != VERSION)
+			if (reader.ReadInt32() != MAGIC || reader.ReadByte() != VERSION)
 			{
 				return false;
 			}
 
 			var setCount = reader.ReadInt32();
-			var sets = new List<CachedResultSet>(setCount);
+			var result = new CachedQueryPayload();
 			for (var setIndex = 0; setIndex < setCount; setIndex++)
 			{
 				var columnCount = reader.ReadInt32();
@@ -204,9 +109,12 @@ internal sealed class CachedQueryPayload
 				{
 					names[column] = reader.ReadString();
 					var tag = (ValueTag)reader.ReadByte();
-					types[column] = tag == ValueTag.Other
-						? ResolveType(reader.ReadString()) ?? typeof(object)
-						: GetClrType(tag);
+					if (!TryGetClrType(tag, out var type))
+					{
+						return false;
+					}
+
+					types[column] = type;
 				}
 
 				var rowCount = reader.ReadInt32();
@@ -216,16 +124,19 @@ internal sealed class CachedQueryPayload
 					var row = new object?[columnCount];
 					for (var column = 0; column < columnCount; column++)
 					{
-						row[column] = ReadValue(reader);
+						if (!TryReadValue(reader, out row[column]))
+						{
+							return false;
+						}
 					}
 
 					set.Rows.Add(row);
 				}
 
-				sets.Add(set);
+				result.AddResultSet(set);
 			}
 
-			payload = new CachedQueryPayload(sets);
+			payload = result;
 			return true;
 		}
 		catch
@@ -235,7 +146,167 @@ internal sealed class CachedQueryPayload
 		}
 	}
 
-	private enum ValueTag : byte
+	internal static bool TryGetTag(object? value, out ValueTag tag)
+	{
+		if (value is null or DBNull)
+		{
+			tag = ValueTag.Null;
+			return true;
+		}
+
+		tag = GetTag(value.GetType());
+		return tag is not (ValueTag.Unsupported or ValueTag.Object);
+	}
+
+	internal static Type ResolveColumnType(Type providerType)
+	{
+		return GetTag(providerType) == ValueTag.Unsupported ? typeof(object) : providerType;
+	}
+
+	private static ValueTag GetTag(Type type)
+	{
+		if (type == typeof(bool)) return ValueTag.Boolean;
+		if (type == typeof(byte)) return ValueTag.Byte;
+		if (type == typeof(sbyte)) return ValueTag.SByte;
+		if (type == typeof(short)) return ValueTag.Int16;
+		if (type == typeof(ushort)) return ValueTag.UInt16;
+		if (type == typeof(int)) return ValueTag.Int32;
+		if (type == typeof(uint)) return ValueTag.UInt32;
+		if (type == typeof(long)) return ValueTag.Int64;
+		if (type == typeof(ulong)) return ValueTag.UInt64;
+		if (type == typeof(float)) return ValueTag.Single;
+		if (type == typeof(double)) return ValueTag.Double;
+		if (type == typeof(decimal)) return ValueTag.Decimal;
+		if (type == typeof(DateTime)) return ValueTag.DateTime;
+		if (type == typeof(DateTimeOffset)) return ValueTag.DateTimeOffset;
+		if (type == typeof(TimeSpan)) return ValueTag.TimeSpan;
+		if (type == typeof(Guid)) return ValueTag.Guid;
+		if (type == typeof(string)) return ValueTag.String;
+		if (type == typeof(byte[])) return ValueTag.ByteArray;
+		if (type == typeof(char)) return ValueTag.Char;
+		if (type == typeof(DateOnly)) return ValueTag.DateOnly;
+		if (type == typeof(TimeOnly)) return ValueTag.TimeOnly;
+		if (type == typeof(object)) return ValueTag.Object;
+		return ValueTag.Unsupported;
+	}
+
+	private static bool TryGetClrType(ValueTag tag, out Type type)
+	{
+		switch (tag)
+		{
+			case ValueTag.Null: type = typeof(object); return true;
+			case ValueTag.Boolean: type = typeof(bool); return true;
+			case ValueTag.Byte: type = typeof(byte); return true;
+			case ValueTag.SByte: type = typeof(sbyte); return true;
+			case ValueTag.Int16: type = typeof(short); return true;
+			case ValueTag.UInt16: type = typeof(ushort); return true;
+			case ValueTag.Int32: type = typeof(int); return true;
+			case ValueTag.UInt32: type = typeof(uint); return true;
+			case ValueTag.Int64: type = typeof(long); return true;
+			case ValueTag.UInt64: type = typeof(ulong); return true;
+			case ValueTag.Single: type = typeof(float); return true;
+			case ValueTag.Double: type = typeof(double); return true;
+			case ValueTag.Decimal: type = typeof(decimal); return true;
+			case ValueTag.DateTime: type = typeof(DateTime); return true;
+			case ValueTag.DateTimeOffset: type = typeof(DateTimeOffset); return true;
+			case ValueTag.TimeSpan: type = typeof(TimeSpan); return true;
+			case ValueTag.Guid: type = typeof(Guid); return true;
+			case ValueTag.String: type = typeof(string); return true;
+			case ValueTag.ByteArray: type = typeof(byte[]); return true;
+			case ValueTag.Char: type = typeof(char); return true;
+			case ValueTag.DateOnly: type = typeof(DateOnly); return true;
+			case ValueTag.TimeOnly: type = typeof(TimeOnly); return true;
+			case ValueTag.Object: type = typeof(object); return true;
+			default: type = typeof(object); return false;
+		}
+	}
+
+	private static void WriteValue(BinaryWriter writer, object? value)
+	{
+		if (value is null or DBNull)
+		{
+			writer.Write((byte)ValueTag.Null);
+			return;
+		}
+
+		var tag = GetTag(value.GetType());
+		if (tag == ValueTag.Unsupported)
+		{
+			throw new NotSupportedException($"Unsupported cache value type '{value.GetType()}'.");
+		}
+
+		writer.Write((byte)tag);
+		switch (tag)
+		{
+			case ValueTag.Boolean: writer.Write((bool)value); break;
+			case ValueTag.Byte: writer.Write((byte)value); break;
+			case ValueTag.SByte: writer.Write((sbyte)value); break;
+			case ValueTag.Int16: writer.Write((short)value); break;
+			case ValueTag.UInt16: writer.Write((ushort)value); break;
+			case ValueTag.Int32: writer.Write((int)value); break;
+			case ValueTag.UInt32: writer.Write((uint)value); break;
+			case ValueTag.Int64: writer.Write((long)value); break;
+			case ValueTag.UInt64: writer.Write((ulong)value); break;
+			case ValueTag.Single: writer.Write((float)value); break;
+			case ValueTag.Double: writer.Write((double)value); break;
+			case ValueTag.Decimal: writer.Write((decimal)value); break;
+			case ValueTag.DateTime:
+				var dateTime = (DateTime)value;
+				writer.Write(dateTime.Ticks);
+				writer.Write((byte)dateTime.Kind);
+				break;
+			case ValueTag.DateTimeOffset:
+				var dateTimeOffset = (DateTimeOffset)value;
+				writer.Write(dateTimeOffset.Ticks);
+				writer.Write(dateTimeOffset.Offset.Ticks);
+				break;
+			case ValueTag.TimeSpan: writer.Write(((TimeSpan)value).Ticks); break;
+			case ValueTag.Guid: writer.Write(((Guid)value).ToByteArray()); break;
+			case ValueTag.String: writer.Write((string)value); break;
+			case ValueTag.ByteArray:
+				var bytes = (byte[])value;
+				writer.Write(bytes.Length);
+				writer.Write(bytes);
+				break;
+			case ValueTag.Char: writer.Write((char)value); break;
+			case ValueTag.DateOnly: writer.Write(((DateOnly)value).DayNumber); break;
+			case ValueTag.TimeOnly: writer.Write(((TimeOnly)value).Ticks); break;
+			default: throw new NotSupportedException();
+		}
+	}
+
+	private static bool TryReadValue(BinaryReader reader, out object? value)
+	{
+		var tag = (ValueTag)reader.ReadByte();
+		switch (tag)
+		{
+			case ValueTag.Null: value = null; return true;
+			case ValueTag.Boolean: value = reader.ReadBoolean(); return true;
+			case ValueTag.Byte: value = reader.ReadByte(); return true;
+			case ValueTag.SByte: value = reader.ReadSByte(); return true;
+			case ValueTag.Int16: value = reader.ReadInt16(); return true;
+			case ValueTag.UInt16: value = reader.ReadUInt16(); return true;
+			case ValueTag.Int32: value = reader.ReadInt32(); return true;
+			case ValueTag.UInt32: value = reader.ReadUInt32(); return true;
+			case ValueTag.Int64: value = reader.ReadInt64(); return true;
+			case ValueTag.UInt64: value = reader.ReadUInt64(); return true;
+			case ValueTag.Single: value = reader.ReadSingle(); return true;
+			case ValueTag.Double: value = reader.ReadDouble(); return true;
+			case ValueTag.Decimal: value = reader.ReadDecimal(); return true;
+			case ValueTag.DateTime: value = new DateTime(reader.ReadInt64(), (DateTimeKind)reader.ReadByte()); return true;
+			case ValueTag.DateTimeOffset: value = new DateTimeOffset(reader.ReadInt64(), TimeSpan.FromTicks(reader.ReadInt64())); return true;
+			case ValueTag.TimeSpan: value = TimeSpan.FromTicks(reader.ReadInt64()); return true;
+			case ValueTag.Guid: value = new Guid(reader.ReadBytes(16)); return true;
+			case ValueTag.String: value = reader.ReadString(); return true;
+			case ValueTag.ByteArray: value = reader.ReadBytes(reader.ReadInt32()); return true;
+			case ValueTag.Char: value = reader.ReadChar(); return true;
+			case ValueTag.DateOnly: value = DateOnly.FromDayNumber(reader.ReadInt32()); return true;
+			case ValueTag.TimeOnly: value = new TimeOnly(reader.ReadInt64()); return true;
+			default: value = null; return false;
+		}
+	}
+
+	internal enum ValueTag : byte
 	{
 		Null = 0,
 		Boolean,
@@ -257,235 +328,10 @@ internal sealed class CachedQueryPayload
 		String,
 		ByteArray,
 		Char,
-		Other
-	}
-
-	private static ValueTag GetTypeTag(Type type)
-	{
-		if (type == typeof(bool)) return ValueTag.Boolean;
-		if (type == typeof(byte)) return ValueTag.Byte;
-		if (type == typeof(sbyte)) return ValueTag.SByte;
-		if (type == typeof(short)) return ValueTag.Int16;
-		if (type == typeof(ushort)) return ValueTag.UInt16;
-		if (type == typeof(int)) return ValueTag.Int32;
-		if (type == typeof(uint)) return ValueTag.UInt32;
-		if (type == typeof(long)) return ValueTag.Int64;
-		if (type == typeof(ulong)) return ValueTag.UInt64;
-		if (type == typeof(float)) return ValueTag.Single;
-		if (type == typeof(double)) return ValueTag.Double;
-		if (type == typeof(decimal)) return ValueTag.Decimal;
-		if (type == typeof(DateTime)) return ValueTag.DateTime;
-		if (type == typeof(DateTimeOffset)) return ValueTag.DateTimeOffset;
-		if (type == typeof(TimeSpan)) return ValueTag.TimeSpan;
-		if (type == typeof(Guid)) return ValueTag.Guid;
-		if (type == typeof(string)) return ValueTag.String;
-		if (type == typeof(byte[])) return ValueTag.ByteArray;
-		if (type == typeof(char)) return ValueTag.Char;
-		return ValueTag.Other;
-	}
-
-	private static Type GetClrType(ValueTag tag)
-	{
-		return tag switch
-		{
-			ValueTag.Boolean => typeof(bool),
-			ValueTag.Byte => typeof(byte),
-			ValueTag.SByte => typeof(sbyte),
-			ValueTag.Int16 => typeof(short),
-			ValueTag.UInt16 => typeof(ushort),
-			ValueTag.Int32 => typeof(int),
-			ValueTag.UInt32 => typeof(uint),
-			ValueTag.Int64 => typeof(long),
-			ValueTag.UInt64 => typeof(ulong),
-			ValueTag.Single => typeof(float),
-			ValueTag.Double => typeof(double),
-			ValueTag.Decimal => typeof(decimal),
-			ValueTag.DateTime => typeof(DateTime),
-			ValueTag.DateTimeOffset => typeof(DateTimeOffset),
-			ValueTag.TimeSpan => typeof(TimeSpan),
-			ValueTag.Guid => typeof(Guid),
-			ValueTag.String => typeof(string),
-			ValueTag.ByteArray => typeof(byte[]),
-			ValueTag.Char => typeof(char),
-			_ => typeof(object)
-		};
-	}
-
-	private static void WriteValue(BinaryWriter writer, object? value)
-	{
-		if (value is null or DBNull)
-		{
-			writer.Write((byte)ValueTag.Null);
-			return;
-		}
-
-		var type = value.GetType();
-		var tag = GetTypeTag(type);
-		writer.Write((byte)tag);
-		switch (tag)
-		{
-			case ValueTag.Boolean:
-				writer.Write((bool)value);
-				break;
-			case ValueTag.Byte:
-				writer.Write((byte)value);
-				break;
-			case ValueTag.SByte:
-				writer.Write((sbyte)value);
-				break;
-			case ValueTag.Int16:
-				writer.Write((short)value);
-				break;
-			case ValueTag.UInt16:
-				writer.Write((ushort)value);
-				break;
-			case ValueTag.Int32:
-				writer.Write((int)value);
-				break;
-			case ValueTag.UInt32:
-				writer.Write((uint)value);
-				break;
-			case ValueTag.Int64:
-				writer.Write((long)value);
-				break;
-			case ValueTag.UInt64:
-				writer.Write((ulong)value);
-				break;
-			case ValueTag.Single:
-				writer.Write((float)value);
-				break;
-			case ValueTag.Double:
-				writer.Write((double)value);
-				break;
-			case ValueTag.Decimal:
-				writer.Write((decimal)value);
-				break;
-			case ValueTag.DateTime:
-				var dateTime = (DateTime)value;
-				writer.Write(dateTime.Ticks);
-				writer.Write((byte)dateTime.Kind);
-				break;
-			case ValueTag.DateTimeOffset:
-				var dateTimeOffset = (DateTimeOffset)value;
-				writer.Write(dateTimeOffset.Ticks);
-				writer.Write(dateTimeOffset.Offset.Ticks);
-				break;
-			case ValueTag.TimeSpan:
-				writer.Write(((TimeSpan)value).Ticks);
-				break;
-			case ValueTag.Guid:
-				writer.Write(((Guid)value).ToByteArray());
-				break;
-			case ValueTag.String:
-				writer.Write((string)value);
-				break;
-			case ValueTag.ByteArray:
-				var bytes = (byte[])value;
-				writer.Write(bytes.Length);
-				writer.Write(bytes);
-				break;
-			case ValueTag.Char:
-				writer.Write((char)value);
-				break;
-			default:
-				writer.Write(type.AssemblyQualifiedName ?? type.FullName ?? type.Name);
-				writer.Write(TrySerializeOther(value, type));
-				break;
-		}
-	}
-
-	private static object? ReadValue(BinaryReader reader)
-	{
-		var tag = (ValueTag)reader.ReadByte();
-		return tag switch
-		{
-			ValueTag.Null => null,
-			ValueTag.Boolean => reader.ReadBoolean(),
-			ValueTag.Byte => reader.ReadByte(),
-			ValueTag.SByte => reader.ReadSByte(),
-			ValueTag.Int16 => reader.ReadInt16(),
-			ValueTag.UInt16 => reader.ReadUInt16(),
-			ValueTag.Int32 => reader.ReadInt32(),
-			ValueTag.UInt32 => reader.ReadUInt32(),
-			ValueTag.Int64 => reader.ReadInt64(),
-			ValueTag.UInt64 => reader.ReadUInt64(),
-			ValueTag.Single => reader.ReadSingle(),
-			ValueTag.Double => reader.ReadDouble(),
-			ValueTag.Decimal => reader.ReadDecimal(),
-			ValueTag.DateTime => new DateTime(reader.ReadInt64(), (DateTimeKind)reader.ReadByte()),
-			ValueTag.DateTimeOffset => new DateTimeOffset(reader.ReadInt64(), TimeSpan.FromTicks(reader.ReadInt64())),
-			ValueTag.TimeSpan => TimeSpan.FromTicks(reader.ReadInt64()),
-			ValueTag.Guid => new Guid(reader.ReadBytes(16)),
-			ValueTag.String => reader.ReadString(),
-			ValueTag.ByteArray => reader.ReadBytes(reader.ReadInt32()),
-			ValueTag.Char => reader.ReadChar(),
-			_ => ReadOther(reader)
-		};
-	}
-
-	private static string TrySerializeOther(object value, Type type)
-	{
-		try
-		{
-			return JsonSerializer.Serialize(value, type);
-		}
-		catch
-		{
-			return Convert.ToString(value, CultureInfo.InvariantCulture) ?? string.Empty;
-		}
-	}
-
-	private static Type? ResolveType(string typeName)
-	{
-		var type = Type.GetType(typeName, throwOnError: false);
-		if (type != null)
-		{
-			return type;
-		}
-
-		var fullName = typeName.Split(',')[0].Trim();
-		foreach (var assembly in AppDomain.CurrentDomain.GetAssemblies())
-		{
-			type = assembly.GetType(fullName, throwOnError: false);
-			if (type != null)
-			{
-				return type;
-			}
-		}
-
-		return null;
-	}
-
-	private static object? ReadOther(BinaryReader reader)
-	{
-		var typeName = reader.ReadString();
-		var text = reader.ReadString();
-		var type = ResolveType(typeName);
-		if (type == null || type == typeof(object))
-		{
-			return text;
-		}
-
-		if (type == typeof(string))
-		{
-			return text;
-		}
-
-		try
-		{
-			return JsonSerializer.Deserialize(text, type);
-		}
-		catch
-		{
-			try
-			{
-				return Convert.ChangeType(text, type, CultureInfo.InvariantCulture);
-			}
-			catch
-			{
-				return text;
-			}
-		}
+		DateOnly,
+		TimeOnly,
+		Object,
+		Unsupported
 	}
 }
 

@@ -113,12 +113,18 @@ public abstract class MongoDbContext : IEntityQueryCache
 	public async Task<T> FindAsync<T>(MongoDB.Bson.ObjectId id, CancellationToken cancellationToken = default)
 		where T : class
 	{
+		string? version = null;
 		if (_cacheManager != null && _cacheManager.IsEnabledFor(typeof(T)))
 		{
-			var cached = await TryGetCachedEntityAsync<T>(id.ToString(), cancellationToken).ConfigureAwait(false);
-			if (cached != null)
+			// 在读取数据库前获取版本，回填时写回同一版本，避免失效后旧数据写入新代。
+			version = await _cacheManager.GetEntityVersionAsync(typeof(T), cancellationToken).ConfigureAwait(false);
+			if (version != null)
 			{
-				return cached;
+				var cached = await TryGetCachedEntityAsync<T>(id.ToString(), cancellationToken).ConfigureAwait(false);
+				if (cached != null)
+				{
+					return cached;
+				}
 			}
 		}
 
@@ -129,9 +135,9 @@ public abstract class MongoDbContext : IEntityQueryCache
 		var query = await collection.FindAsync(filter, cancellationToken: cancellationToken);
 		var entity = await query.FirstOrDefaultAsync(cancellationToken);
 
-		if (entity != null && _cacheManager != null && _cacheManager.IsEnabledFor(typeof(T)))
+		if (entity != null && version != null)
 		{
-			await TrySetCachedEntityAsync(entity, id.ToString(), cancellationToken).ConfigureAwait(false);
+			await TrySetCachedEntityAsync(entity, id.ToString(), version, cancellationToken).ConfigureAwait(false);
 		}
 
 		return entity!;
@@ -786,10 +792,10 @@ public abstract class MongoDbContext : IEntityQueryCache
 	/// <summary>
 	/// 尝试在读取未命中后回填实体缓存（不用于写入路径）。
 	/// </summary>
-	protected async Task TrySetCachedEntityAsync<T>(T entity, string key, CancellationToken cancellationToken = default)
+	protected async Task TrySetCachedEntityAsync<T>(T entity, string key, string version, CancellationToken cancellationToken = default)
 		where T : class
 	{
-		if (_cacheManager == null || entity == null || string.IsNullOrWhiteSpace(key) || !_cacheManager.IsEnabledFor(typeof(T)))
+		if (_cacheManager == null || entity == null || string.IsNullOrWhiteSpace(key) || string.IsNullOrWhiteSpace(version) || !_cacheManager.IsEnabledFor(typeof(T)))
 		{
 			return;
 		}
@@ -806,9 +812,17 @@ public abstract class MongoDbContext : IEntityQueryCache
 
 		try
 		{
-			var method = typeof(IEntityCacheManager).GetMethod(nameof(IEntityCacheManager.SetAsync));
-			var generic = method!.MakeGenericMethod(typeof(T), keyType);
-			var task = (Task)generic.Invoke(_cacheManager, new[] { typedKey, (object)entity, cancellationToken })!;
+			var method = typeof(IEntityCacheManager).GetMethods()
+			                                     .FirstOrDefault(m => m.Name == nameof(IEntityCacheManager.SetAsync)
+			                                                          && m.IsGenericMethodDefinition
+			                                                          && m.GetParameters().Length == 4);
+			if (method == null)
+			{
+				return;
+			}
+
+			var generic = method.MakeGenericMethod(typeof(T), keyType);
+			var task = (Task)generic.Invoke(_cacheManager, new[] { typedKey, (object)entity, version, cancellationToken })!;
 			await task.ConfigureAwait(false);
 		}
 		catch

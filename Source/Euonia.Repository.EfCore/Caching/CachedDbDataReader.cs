@@ -1,5 +1,6 @@
 using System.Collections;
 using System.ComponentModel;
+using System.Data;
 using System.Data.Common;
 using System.Globalization;
 using System.Text;
@@ -289,6 +290,23 @@ internal sealed class CachedDbDataReader : DbDataReader
 		var target = Nullable.GetUnderlyingType(typeof(T)) ?? typeof(T);
 		try
 		{
+			if (target.IsEnum)
+			{
+				return value is string enumText
+					? (T)Enum.Parse(target, enumText, ignoreCase: true)
+					: (T)Enum.ToObject(target, value);
+			}
+
+			if (target == typeof(DateTime) && value is DateTimeOffset dateTimeOffset)
+			{
+				return (T)(object)dateTimeOffset.DateTime;
+			}
+
+			if (target == typeof(DateTimeOffset) && value is DateTime dateTime)
+			{
+				return (T)(object)new DateTimeOffset(dateTime);
+			}
+
 			if (value is string text)
 			{
 				if (target == typeof(Guid)) return (T)(object)Guid.Parse(text);
@@ -319,6 +337,26 @@ internal sealed class CachedDbDataReader : DbDataReader
 			throw new InvalidCastException($"Unable to convert column {ordinal} value of type '{value.GetType()}' to '{typeof(T)}'.", exception);
 		}
 	}
+
+	public override object GetProviderSpecificValue(int ordinal) => GetValue(ordinal);
+
+	public override int GetProviderSpecificValues(object[] values) => GetValues(values);
+
+	public override Type GetProviderSpecificFieldType(int ordinal) => GetFieldType(ordinal);
+
+	public override DataTable? GetSchemaTable() => null;
+
+	public override Stream GetStream(int ordinal)
+	{
+		return GetValue(ordinal) switch
+		{
+			byte[] bytes => new MemoryStream(bytes, writable: false),
+			string text => new MemoryStream(Encoding.UTF8.GetBytes(text), writable: false),
+			_ => throw new NotSupportedException($"Column {ordinal} is not binary data.")
+		};
+	}
+
+	public override TextReader GetTextReader(int ordinal) => new StringReader(GetString(ordinal));
 
 	public override IEnumerator GetEnumerator() => new DbEnumerator(this, closeReader: false);
 

@@ -91,4 +91,13 @@ public sealed class EntityCacheOptions
 	/// </summary>
 	/// <remarks>默认 <c>1000</c>；小于等于 <c>0</c> 表示不限制。</remarks>
 	public int QueryCacheMaxRows { get; set; } = 1000;
+
+	/// <summary>
+	/// 获取或设置查询缓存的会话作用域解析器（参数为当前数据上下文对象）。
+	/// </summary>
+	/// <remarks>
+	/// 用于把租户/用户/会话标识并入命令缓存键，避免 RLS、SESSION_CONTEXT 等
+	/// 会话相关查询结果跨作用域复用。未配置时仅依赖 SQL/参数与全局失效。
+	/// </remarks>
+	public Func<object, string?>? QueryCacheScope { get; set; }
 }

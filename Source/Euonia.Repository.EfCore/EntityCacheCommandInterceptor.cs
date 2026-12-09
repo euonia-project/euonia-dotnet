@@ -1,6 +1,8 @@
+using System.Collections;
 using System.Data;
 using System.Data.Common;
 using System.Globalization;
+using System.Runtime.CompilerServices;
 using System.Security.Cryptography;
 using System.Text;
 using Microsoft.EntityFrameworkCore.Diagnostics;
@@ -13,20 +15,18 @@ namespace Nerosoft.Euonia.Repository.EfCore;
 /// </summary>
 /// <remarks>
 /// <para>
-/// 拦截 <see cref="DbCommand"/> 的读取执行：命中缓存时用缓存结果构造 <see cref="DbDataReader"/>，
-/// 未命中时执行查询并把结果集写入缓存。缓存写入只发生在读取路径。
+/// 拦截 <see cref="DbCommand"/> 的读取执行：命中缓存时用缓存结果构造 <see cref="DbDataReader"/>；
+/// 未命中时不预先物化结果，而是返回一个边读边录制的包装 reader，完整读完且满足条件后才写入缓存。
 /// </para>
 /// <para>
-/// 仅缓存涉及已启用缓存实体类型（<see cref="EntityCacheAttribute"/> / <see cref="IEntityCache"/> /
-/// <see cref="EntityCacheOptions.EntityFilter"/>）的查询；实体类型与缓存策略均由开发者通过标记或选项决定，
+/// 仅缓存涉及已启用缓存实体类型的查询；实体类型与缓存策略由开发者通过标记或选项决定，
 /// 不需要改动既有查询代码。
 /// </para>
 /// <para>
-/// 写入路径（<c>SaveChanges</c> / DML 命令）只递增查询缓存版本号使既有查询缓存整体失效，
-/// 不会回填或更新缓存；下一次读取未命中后重新缓存，避免脏读。
+/// 写入路径（<c>SaveChanges</c> / DML 命令）只让查询缓存失效，不回填或更新缓存。
 /// </para>
 /// <para>
-/// 事务中的查询不缓存；带 <see cref="EntityCacheTags.NoCache"/> 标记的查询不缓存。
+/// 事务中的查询不缓存；带 <see cref="EntityCacheTags.NoCache"/> 标记、锁定读、非确定性/会话相关函数的查询不缓存。
 /// </para>
 /// </remarks>
 public sealed class EntityCacheCommandInterceptor : DbCommandInterceptor
@@ -35,10 +35,18 @@ public sealed class EntityCacheCommandInterceptor : DbCommandInterceptor
 
 	private static readonly string[] NonDeterministicTokens =
 	[
-		"RAND(", "RANDOM(", "NEWID(", "UUID(", "GETDATE(", "SYSDATE", "NOW()", "CURRENT_TIMESTAMP", "CURRENT_DATE", "CURRENT_TIME"
+		"RAND(", "RANDOM(", "NEWID(", "UUID(", "GETDATE(", "GETUTCDATE(", "SYSDATETIME(", "SYSUTCDATETIME(",
+		"SYSDATETIMEOFFSET(", "NOW()", "CURRENT_TIMESTAMP", "CURRENT_DATE", "CURRENT_TIME", "LOCALTIME", "LOCALTIMESTAMP",
+		"NEXT VALUE", "NEWSEQUENTIALID(", "@@", "PG_BACKEND_PID", "TXID_CURRENT", "CURRENT_SETTING"
+	];
+
+	private static readonly string[] SessionDependentTokens =
+	[
+		"SESSION_CONTEXT", "CURRENT_USER", "USER_NAME", "SUSER_SNAME", "SYSTEM_USER", "CURRENT_ROLE"
 	];
 
 	private readonly IEntityCacheManager _cacheManager;
+	private readonly ConditionalWeakTable<DbCommand, VersionHolder> _readVersions = new();
 
 	/// <summary>
 	/// 初始化 <see cref="EntityCacheCommandInterceptor"/> 的新实例。
@@ -53,9 +61,9 @@ public sealed class EntityCacheCommandInterceptor : DbCommandInterceptor
 	/// <inheritdoc />
 	public override InterceptionResult<DbDataReader> ReaderExecuting(DbCommand command, CommandEventData eventData, InterceptionResult<DbDataReader> result)
 	{
-		if (TryCreateCacheInfo(command, eventData, out var info) && TryReadCachedPayload(info.Key, out var cached) && cached != null)
+		if (TryReadCache(command, eventData, out var cached))
 		{
-			return InterceptionResult<DbDataReader>.SuppressWithResult(new CachedDbDataReader(cached));
+			return InterceptionResult<DbDataReader>.SuppressWithResult(cached!);
 		}
 
 		return base.ReaderExecuting(command, eventData, result);
@@ -64,10 +72,10 @@ public sealed class EntityCacheCommandInterceptor : DbCommandInterceptor
 	/// <inheritdoc />
 	public override async ValueTask<InterceptionResult<DbDataReader>> ReaderExecutingAsync(DbCommand command, CommandEventData eventData, InterceptionResult<DbDataReader> result, CancellationToken cancellationToken = default)
 	{
-		if (TryCreateCacheInfo(command, eventData, out var info)
-		    && await TryReadCachedPayloadAsync(info.Key, cancellationToken).ConfigureAwait(false) is { } cached)
+		var cached = await TryReadCacheAsync(command, eventData, cancellationToken).ConfigureAwait(false);
+		if (cached != null)
 		{
-			return InterceptionResult<DbDataReader>.SuppressWithResult(new CachedDbDataReader(cached));
+			return InterceptionResult<DbDataReader>.SuppressWithResult(cached);
 		}
 
 		return await base.ReaderExecutingAsync(command, eventData, result, cancellationToken).ConfigureAwait(false);
@@ -78,23 +86,22 @@ public sealed class EntityCacheCommandInterceptor : DbCommandInterceptor
 	{
 		InvalidateIfWriteCommand(command);
 
-		if (!TryCreateCacheInfo(command, eventData, out var info))
+		if (result is CachedDbDataReader)
 		{
+			_readVersions.Remove(command);
+			return result;
+		}
+
+		if (!TryCreateCacheInfo(command, eventData, out var info)
+		    || !_readVersions.TryGetValue(command, out var holder)
+		    || holder.Info.Key != info.Key)
+		{
+			_readVersions.Remove(command);
 			return base.ReaderExecuted(command, eventData, result);
 		}
 
-		CachedQueryPayload payload;
-		try
-		{
-			payload = CachedQueryPayload.Capture(result);
-		}
-		finally
-		{
-			result.Dispose();
-		}
-
-		TryStore(info, payload);
-		return new CachedDbDataReader(payload);
+		_readVersions.Remove(command);
+		return new TeeCachingDbDataReader(result, _cacheManager.QueryCacheMaxRows, payload => StoreAsync(info, holder.Version, payload));
 	}
 
 	/// <inheritdoc />
@@ -102,23 +109,22 @@ public sealed class EntityCacheCommandInterceptor : DbCommandInterceptor
 	{
 		InvalidateIfWriteCommand(command);
 
-		if (!TryCreateCacheInfo(command, eventData, out var info))
+		if (result is CachedDbDataReader)
 		{
+			_readVersions.Remove(command);
+			return result;
+		}
+
+		if (!TryCreateCacheInfo(command, eventData, out var info)
+		    || !_readVersions.TryGetValue(command, out var holder)
+		    || holder.Info.Key != info.Key)
+		{
+			_readVersions.Remove(command);
 			return await base.ReaderExecutedAsync(command, eventData, result, cancellationToken).ConfigureAwait(false);
 		}
 
-		CachedQueryPayload payload;
-		try
-		{
-			payload = await CachedQueryPayload.CaptureAsync(result, cancellationToken).ConfigureAwait(false);
-		}
-		finally
-		{
-			await result.DisposeAsync().ConfigureAwait(false);
-		}
-
-		await TryStoreAsync(info, payload, cancellationToken).ConfigureAwait(false);
-		return new CachedDbDataReader(payload);
+		_readVersions.Remove(command);
+		return new TeeCachingDbDataReader(result, _cacheManager.QueryCacheMaxRows, payload => StoreAsync(info, holder.Version, payload));
 	}
 
 	/// <inheritdoc />
@@ -135,6 +141,59 @@ public sealed class EntityCacheCommandInterceptor : DbCommandInterceptor
 		return base.NonQueryExecutedAsync(command, eventData, result, cancellationToken);
 	}
 
+	private async ValueTask<CachedDbDataReader?> TryReadCacheAsync(DbCommand command, CommandEventData eventData, CancellationToken cancellationToken)
+	{
+		if (!TryCreateCacheInfo(command, eventData, out var info))
+		{
+			return null;
+		}
+
+		try
+		{
+			var (payload, version) = await _cacheManager.GetQueryPayloadWithVersionAsync(info.Key, cancellationToken).ConfigureAwait(false);
+			if (payload != null && payload.Length > 0 && CachedQueryPayload.TryDeserialize(payload, out var cached) && cached != null)
+			{
+				return new CachedDbDataReader(cached);
+			}
+
+			if (version != null)
+			{
+				_readVersions.AddOrUpdate(command, new VersionHolder(version, info));
+			}
+		}
+		catch
+		{
+			// 缓存读取失败时退化为直接查询。
+		}
+
+		return null;
+	}
+
+	private bool TryReadCache(DbCommand command, CommandEventData eventData, out DbDataReader? cached)
+	{
+		cached = null;
+		var reader = TryReadCacheAsync(command, eventData, CancellationToken.None).ConfigureAwait(false).GetAwaiter().GetResult();
+		if (reader == null)
+		{
+			return false;
+		}
+
+		cached = reader;
+		return true;
+	}
+
+	private async Task StoreAsync(CacheQueryInfo info, string version, CachedQueryPayload payload)
+	{
+		try
+		{
+			await _cacheManager.SetQueryPayloadAsync(info.Key, payload.Serialize(), version, info.Expiration, CancellationToken.None).ConfigureAwait(false);
+		}
+		catch
+		{
+			// 缓存写入失败不影响查询结果。
+		}
+	}
+
 	private void InvalidateIfWriteCommand(DbCommand command)
 	{
 		try
@@ -149,73 +208,6 @@ public sealed class EntityCacheCommandInterceptor : DbCommandInterceptor
 		catch
 		{
 			// 缓存失效失败不应阻断写入命令。
-		}
-	}
-
-	private void TryStore(CacheQueryInfo info, CachedQueryPayload payload)
-	{
-		if (!IsCacheableSize(payload))
-		{
-			return;
-		}
-
-		try
-		{
-			_cacheManager.SetQueryPayloadAsync(info.Key, payload.Serialize(), info.Expiration).ConfigureAwait(false).GetAwaiter().GetResult();
-		}
-		catch
-		{
-			// 缓存失败不影响查询结果。
-		}
-	}
-
-	private async Task TryStoreAsync(CacheQueryInfo info, CachedQueryPayload payload, CancellationToken cancellationToken)
-	{
-		if (!IsCacheableSize(payload))
-		{
-			return;
-		}
-
-		try
-		{
-			await _cacheManager.SetQueryPayloadAsync(info.Key, payload.Serialize(), info.Expiration, cancellationToken).ConfigureAwait(false);
-		}
-		catch
-		{
-			// 缓存失败不影响查询结果。
-		}
-	}
-
-	private bool IsCacheableSize(CachedQueryPayload payload)
-	{
-		var max = _cacheManager.QueryCacheMaxRows;
-		return max <= 0 || payload.RowCount <= max;
-	}
-
-	private bool TryReadCachedPayload(string cacheKey, out CachedQueryPayload? payload)
-	{
-		try
-		{
-			var data = _cacheManager.GetQueryPayloadAsync(cacheKey).ConfigureAwait(false).GetAwaiter().GetResult();
-			return CachedQueryPayload.TryDeserialize(data, out payload);
-		}
-		catch
-		{
-			payload = null;
-			return false;
-		}
-	}
-
-	private async Task<CachedQueryPayload?> TryReadCachedPayloadAsync(string cacheKey, CancellationToken cancellationToken)
-	{
-		try
-		{
-			var data = await _cacheManager.GetQueryPayloadAsync(cacheKey, cancellationToken).ConfigureAwait(false);
-			return CachedQueryPayload.TryDeserialize(data, out var payload) ? payload : null;
-		}
-		catch
-		{
-			return null;
 		}
 	}
 
@@ -290,6 +282,12 @@ public sealed class EntityCacheCommandInterceptor : DbCommandInterceptor
 			       .Append('\n');
 		}
 
+		var scope = _cacheManager.ResolveQueryScope(eventData.Context!);
+		if (!string.IsNullOrEmpty(scope))
+		{
+			builder.Append("scope:").Append(scope).Append('\n');
+		}
+
 		var hash = SHA256.HashData(Encoding.UTF8.GetBytes(builder.ToString()));
 		info = new CacheQueryInfo(QueryKeyPrefix + Convert.ToHexString(hash), _cacheManager.ResolveQueryExpiration(entityTypes));
 		return true;
@@ -304,12 +302,12 @@ public sealed class EntityCacheCommandInterceptor : DbCommandInterceptor
 			DateTime dateTime => dateTime.ToString("O", CultureInfo.InvariantCulture),
 			DateTimeOffset dateTimeOffset => dateTimeOffset.ToString("O", CultureInfo.InvariantCulture),
 			IFormattable formattable => formattable.ToString(null, CultureInfo.InvariantCulture),
-			System.Collections.IEnumerable enumerable => FormatEnumerable(enumerable),
+			IEnumerable enumerable => FormatEnumerable(enumerable),
 			_ => value.ToString() ?? string.Empty
 		};
 	}
 
-	private static string FormatEnumerable(System.Collections.IEnumerable enumerable)
+	private static string FormatEnumerable(IEnumerable enumerable)
 	{
 		var builder = new StringBuilder("[");
 		var first = true;
@@ -393,13 +391,6 @@ public sealed class EntityCacheCommandInterceptor : DbCommandInterceptor
 		}
 	}
 
-	private enum OperationKind
-	{
-		None,
-		Read,
-		Write
-	}
-
 	private static bool ContainsWriteKeyword(string commandText)
 	{
 		return ContainsKeyword(commandText, "INSERT")
@@ -423,7 +414,7 @@ public sealed class EntityCacheCommandInterceptor : DbCommandInterceptor
 			return false;
 		}
 
-		foreach (var token in NonDeterministicTokens)
+		foreach (var token in NonDeterministicTokens.Concat(SessionDependentTokens))
 		{
 			if (commandText.Contains(token, StringComparison.OrdinalIgnoreCase))
 			{
@@ -499,6 +490,20 @@ public sealed class EntityCacheCommandInterceptor : DbCommandInterceptor
 	private static bool IsIdentifierChar(char value)
 	{
 		return char.IsLetterOrDigit(value) || value == '_';
+	}
+
+	private sealed class VersionHolder(string version, CacheQueryInfo info)
+	{
+		public string Version { get; } = version;
+
+		public CacheQueryInfo Info { get; } = info;
+	}
+
+	private enum OperationKind
+	{
+		None,
+		Read,
+		Write
 	}
 
 	private readonly record struct CacheQueryInfo(string Key, TimeSpan? Expiration);

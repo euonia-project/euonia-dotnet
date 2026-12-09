@@ -90,7 +90,7 @@ public sealed class OrderService(IRepository<AppDbContext, Order, string> reposi
 - **值生成**：`SnowflakeIdValueGenerator`、`SequentialGuidValueGenerator`。
 - **事务**：`BeginTransactionAsync`、`CommitAsync`、`RollbackAsync`（依赖副本集/分片集群）。
 - **多租户**：`MultiTenantMongoDataContextBase<TContext>`、`MongoTenantFilters`。
-- **查询结果缓存（可选）**：`MongoDbContext.CacheQueryAsync<TEntity, TResult>(...)` 在 Context 层做读穿透查询缓存；写入/删除成功后通过递增查询缓存版本号整体失效，不在写入路径回填缓存。
+- **查询结果缓存（可选）**：`MongoDbContext.CacheQueryAsync<TEntity, TResult>(...)` 在 Context 层做读穿透查询缓存；写入/删除成功后通过写入全新的查询缓存版本令牌整体失效，不在写入路径回填缓存。
 
 ## 查询结果缓存
 

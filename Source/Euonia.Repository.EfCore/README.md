@@ -72,7 +72,7 @@ public sealed class OrderService(IRepository<AppDbContext, Order, long> reposito
 - **实体条目扩展**：`EntityEntryExtensions.TrySetProperty` 在属性存在时设置当前值。
 - **查询扩展**：`Include` / `IncludeIf` / `Tracking` / `Attach`（EF Core 专用）。
 - **多租户**：`MultiTenantDataContextBase<TContext>`、`TenantConnectionStringResolver<TContext>` 等。
-- **查询结果缓存（可选）**：`EntityCacheCommandInterceptor` 在 `DbCommand` 读取层透明缓存查询结果；启用缓存后由 `AddEfCoreRepository` / `AddDataContextFactory` 自动注册。写入成功后通过递增查询缓存版本号整体失效，不在写入路径回填缓存。
+- **查询结果缓存（可选）**：`EntityCacheCommandInterceptor` 在 `DbCommand` 读取层透明缓存查询结果；启用缓存后由 `AddEfCoreRepository` / `AddDataContextFactory` 自动注册。写入成功后通过写入全新的查询缓存版本令牌整体失效，不在写入路径回填缓存。
 
 ## 查询结果缓存
 
