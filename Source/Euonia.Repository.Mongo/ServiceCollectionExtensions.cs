@@ -99,29 +99,7 @@ public static class ServiceCollectionExtensions
 			where TContextService : MongoDbContext, IRepositoryContext
 			where TContextImplementation : TContextService
 		{
-			services.Configure(configure);
-			services.AddSingleton(provider =>
-			{
-				var options = provider.GetService<IOptions<MongoDbOptions>>()!.Value;
-				var client = new MongoClient(options.ConnectionString);
-				return client.GetDatabase(options.Database);
-			});
-
-			switch (contextLifeTime)
-			{
-				case ServiceLifetime.Scoped:
-					services.AddScoped<TContextService, TContextImplementation>();
-					break;
-				case ServiceLifetime.Singleton:
-					services.AddSingleton<TContextService, TContextImplementation>();
-					break;
-				case ServiceLifetime.Transient:
-					services.AddTransient<TContextService, TContextImplementation>();
-					break;
-				default:
-					throw new ArgumentOutOfRangeException(nameof(contextLifeTime), contextLifeTime, null);
-			}
-
+			AddMongoDbContextCore<TContextService, TContextImplementation>(services, configure, contextLifeTime);
 			return services;
 		}
 
@@ -140,30 +118,48 @@ public static class ServiceCollectionExtensions
 		public IServiceCollection AddMongoDbContext<TContext>(Action<MongoDbOptions> configure, ServiceLifetime contextLifeTime = ServiceLifetime.Scoped)
 			where TContext : MongoDbContext, IRepositoryContext
 		{
-			services.Configure(configure);
-			services.AddSingleton(provider =>
-			{
-				var options = provider.GetService<IOptions<MongoDbOptions>>()!.Value;
-				var client = new MongoClient(options.ConnectionString);
-				return client.GetDatabase(options.Database);
-			});
-
-			switch (contextLifeTime)
-			{
-				case ServiceLifetime.Scoped:
-					services.AddScoped<TContext>();
-					break;
-				case ServiceLifetime.Singleton:
-					services.AddSingleton<TContext>();
-					break;
-				case ServiceLifetime.Transient:
-					services.AddTransient<TContext>();
-					break;
-				default:
-					throw new ArgumentOutOfRangeException(nameof(contextLifeTime), contextLifeTime, null);
-			}
-
+			AddMongoDbContextCore<TContext, TContext>(services, configure, contextLifeTime);
 			return services;
 		}
+	}
+
+	/// <summary>
+	/// 以每次注册独立的 <see cref="MongoDbOptions"/> 与 <see cref="IMongoDatabase"/> 注册上下文。
+	/// </summary>
+	/// <remarks>
+	/// 不能把配置与数据库做成进程级唯一的 <c>IOptions&lt;MongoDbOptions&gt;</c>/<see cref="IMongoDatabase"/>：
+	/// 多个上下文先后注册时，后注册者会覆盖前面所有上下文的数据库，导致不同上下文静默连到同一个库。
+	/// 这里为每个上下文捕获自己的配置并持有独立数据库；无键 <see cref="IMongoDatabase"/> 仍保留以兼容
+	/// 直接解析它的代码（按最后注册者生效），但不再被上下文使用。
+	/// </remarks>
+	private static void AddMongoDbContextCore<TContextService, TContextImplementation>(IServiceCollection services, Action<MongoDbOptions> configure, ServiceLifetime contextLifeTime)
+		where TContextService : MongoDbContext, IRepositoryContext
+		where TContextImplementation : TContextService
+	{
+		ArgumentNullException.ThrowIfNull(configure);
+
+		var options = new MongoDbOptions();
+		configure(options);
+
+		// 保留 IOptions<MongoDbOptions> 的既有可读性；真正的上下文不再依赖这份共享选项。
+		services.Configure<MongoDbOptions>(current =>
+		{
+			current.UseConnection(options.ConnectionString);
+			current.UseDatabase(options.Database);
+		});
+
+		var database = new Lazy<IMongoDatabase>(() =>
+		{
+			var client = new MongoClient(options.ConnectionString);
+			return client.GetDatabase(options.Database);
+		}, LazyThreadSafetyMode.ExecutionAndPublication);
+
+		// 兼容直接解析 IMongoDatabase 的代码；多上下文时按最后注册者生效。
+		services.AddSingleton(_ => database.Value);
+
+		services.Add(new ServiceDescriptor(
+			typeof(TContextService),
+			provider => ActivatorUtilities.CreateInstance<TContextImplementation>(provider, database.Value),
+			contextLifeTime));
 	}
 }

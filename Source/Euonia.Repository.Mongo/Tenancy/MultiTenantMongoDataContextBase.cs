@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
+using MongoDB.Bson;
 using MongoDB.Driver;
 using Nerosoft.Euonia.MultiTenancy;
 using Nerosoft.Euonia.Tenancy;
@@ -11,10 +12,11 @@ namespace Nerosoft.Euonia.Repository.Mongo;
 /// </summary>
 /// <typeparam name="TContext">上下文自身类型。</typeparam>
 /// <remarks>
-/// MongoDB 没有全局查询过滤器，仓储查询必须显式调用 <see cref="TenantFilter{TEntity}"/> 或 <see cref="ApplyTenant{TEntity}"/>；
-/// 本基类只负责提供一致的租户语义与写入校验，不修改仓储查询。
+/// 仓储与上下文的读取入口会自动合并租户过滤器（<see cref="TenantFilter{TEntity}"/> 可继续用于显式组合）；
+/// 写入路径会校验并打标 <c>TenantId</c>。Mongo 没有 EF 的影子属性，因此租户实体必须实现
+/// <see cref="IMultiTenantEntity"/> 并提供 <c>TenantId</c>，否则写入时拒绝执行。
 /// </remarks>
-public abstract class MultiTenantMongoDataContextBase<TContext> : DataContextBase<TContext>, ITenantFilterState
+public abstract class MultiTenantMongoDataContextBase<TContext> : DataContextBase<TContext>, ITenantFilterState, ITenantEntityStamper
 	where TContext : MongoDbContext, IRepositoryContext
 {
 	private readonly ITenantAccessor _tenantAccessor;
@@ -70,6 +72,47 @@ public abstract class MultiTenantMongoDataContextBase<TContext> : DataContextBas
 		where TEntity : IMultiTenant
 	{
 		return MongoTenantFilters.AndTenant(filter, CurrentTenantId, IgnoreTenantFilter);
+	}
+
+	/// <inheritdoc />
+	internal override FilterDefinition<TEntity> GetTenantFilter<TEntity>()
+	{
+		return typeof(IMultiTenant).IsAssignableFrom(typeof(TEntity))
+			       ? MongoTenantFilters.ForEntity<TEntity>(CurrentTenantId, IgnoreTenantFilter)
+			       : FilterDefinition<TEntity>.Empty;
+	}
+
+	/// <inheritdoc />
+	internal override FilterDefinition<BsonDocument> GetTenantFilter(Type entityType)
+	{
+		if (!typeof(IMultiTenant).IsAssignableFrom(entityType) || IgnoreTenantFilter)
+		{
+			return FilterDefinition<BsonDocument>.Empty;
+		}
+
+		return string.IsNullOrEmpty(CurrentTenantId)
+			       ? Builders<BsonDocument>.Filter.In("TenantId", Array.Empty<string>())
+			       : Builders<BsonDocument>.Filter.Eq("TenantId", CurrentTenantId);
+	}
+
+	/// <inheritdoc />
+	void ITenantEntityStamper.StampTenant(object entity)
+	{
+		ArgumentNullException.ThrowIfNull(entity);
+
+		if (entity is not IMultiTenant)
+		{
+			return;
+		}
+
+		// Mongo 没有 EF 的影子属性：租户实体必须显式提供 TenantId，否则无法安全地打标与过滤。
+		if (entity is not IMultiTenantEntity multiTenant)
+		{
+			throw new InvalidOperationException(
+				$"Entity '{entity.GetType().FullName}' implements IMultiTenant but not IMultiTenantEntity; MongoDB tenant isolation requires an explicit TenantId property.");
+		}
+
+		StampTenant(multiTenant);
 	}
 
 	/// <summary>

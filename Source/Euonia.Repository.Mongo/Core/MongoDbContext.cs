@@ -1,6 +1,7 @@
 ﻿using System.Linq.Expressions;
 using MongoDB.Bson;
 using MongoDB.Driver;
+using MongoDB.Driver.Linq;
 
 namespace Nerosoft.Euonia.Repository.Mongo;
 
@@ -89,6 +90,45 @@ public abstract class MongoDbContext : IEntityQueryCache
 	}
 
 	/// <summary>
+	/// 获取应用了租户过滤器的可查询集合；非租户上下文返回普通查询。
+	/// </summary>
+	/// <typeparam name="T">实体类型。</typeparam>
+	/// <returns>可直接继续组合 LINQ 的查询。</returns>
+	internal IQueryable<T> Queryable<T>()
+		where T : class
+	{
+		var query = Collection<T>().AsQueryable();
+		var filter = GetTenantFilter<T>();
+
+		// 非租户实体或全租户只读作用域注入空过滤器；直接返回可避免给普通查询增加无谓的注入。
+		return ReferenceEquals(filter, FilterDefinition<T>.Empty) ? query : query.Where(_ => filter.Inject());
+	}
+
+	/// <summary>
+	/// 获取按实体类型构造的租户过滤器；非租户上下文返回空过滤器。
+	/// </summary>
+	/// <typeparam name="T">实体类型。</typeparam>
+	internal virtual FilterDefinition<T> GetTenantFilter<T>() => FilterDefinition<T>.Empty;
+
+	/// <summary>
+	/// 获取按运行时实体类型构造的租户过滤器；用于以 BsonDocument 读写集合的路径。
+	/// </summary>
+	/// <param name="entityType">实体类型。</param>
+	internal virtual FilterDefinition<BsonDocument> GetTenantFilter(Type entityType) => FilterDefinition<BsonDocument>.Empty;
+
+	/// <summary>
+	/// 写入前让租户感知上下文校验并打标实体；非租户上下文不做处理。
+	/// </summary>
+	/// <param name="entity">待写入实体。</param>
+	private protected void StampTenant(object entity)
+	{
+		if (this is ITenantEntityStamper stamper)
+		{
+			stamper.StampTenant(entity);
+		}
+	}
+
+	/// <summary>
 	/// 按 Id 获取指定类型的单个模型。
 	/// </summary>
 	/// <typeparam name="T">模型类型。</typeparam>
@@ -99,7 +139,7 @@ public abstract class MongoDbContext : IEntityQueryCache
 		var type = typeof(T);
 		var profile = _container.GetProfile<T>();
 		var collection = Database.GetCollection<T>(profile.CollectionName ?? type.Name);
-		var filter = Builders<T>.Filter.Eq("_id", id);
+		var filter = Builders<T>.Filter.And(GetTenantFilter<T>(), Builders<T>.Filter.Eq("_id", id));
 		return collection.FindSync(filter).FirstOrDefault();
 	}
 
@@ -136,7 +176,7 @@ public abstract class MongoDbContext : IEntityQueryCache
 		var type = typeof(T);
 		var profile = _container.GetProfile<T>();
 		var collection = Database.GetCollection<T>(profile.CollectionName ?? type.Name, _collectionSettings);
-		var filter = Builders<T>.Filter.Eq("_id", id);
+		var filter = Builders<T>.Filter.And(GetTenantFilter<T>(), Builders<T>.Filter.Eq("_id", id));
 		var query = await collection.FindAsync(filter, cancellationToken: cancellationToken);
 		var entity = await query.FirstOrDefaultAsync(cancellationToken);
 
@@ -161,7 +201,8 @@ public abstract class MongoDbContext : IEntityQueryCache
 		var type = typeof(T);
 		var profile = _container.GetProfile<T>();
 		var collection = Database.GetCollection<T>(profile.CollectionName ?? type.Name, _collectionSettings);
-		var query = await collection.FindAsync(filter, options, cancellationToken: cancellationToken);
+		var combined = Builders<T>.Filter.And(GetTenantFilter<T>(), Builders<T>.Filter.Where(filter));
+		var query = await collection.FindAsync(combined, options, cancellationToken: cancellationToken);
 		return query;
 	}
 
@@ -178,7 +219,8 @@ public abstract class MongoDbContext : IEntityQueryCache
 		var type = typeof(T);
 		var profile = _container.GetProfile<T>();
 		var collection = Database.GetCollection<T>(profile.CollectionName ?? type.Name, _collectionSettings);
-		return await collection.FindAsync(filter, options, cancellationToken);
+		var combined = Builders<T>.Filter.And(GetTenantFilter<T>(), filter);
+		return await collection.FindAsync(combined, options, cancellationToken);
 	}
 
 	// /// <summary>
@@ -208,7 +250,7 @@ public abstract class MongoDbContext : IEntityQueryCache
 		var type = typeof(T);
 		var profile = _container.GetProfile<T>();
 		var collection = Database.GetCollection<T>(profile.CollectionName ?? type.Name, _collectionSettings);
-		return collection.Find(filter);
+		return collection.Find(Builders<T>.Filter.And(GetTenantFilter<T>(), Builders<T>.Filter.Where(filter)));
 	}
 
 	/// <summary>
@@ -222,7 +264,7 @@ public abstract class MongoDbContext : IEntityQueryCache
 		var type = typeof(T);
 		var profile = _container.GetProfile<T>();
 		var collection = Database.GetCollection<T>(profile.CollectionName ?? type.Name, _collectionSettings);
-		return collection.Find(filter);
+		return collection.Find(Builders<T>.Filter.And(GetTenantFilter<T>(), filter));
 	}
 
 	/// <summary>
@@ -263,6 +305,8 @@ public abstract class MongoDbContext : IEntityQueryCache
 	public BsonDocument Insert<T>(T model)
 		where T : class
 	{
+		StampTenant(model);
+
 		var type = typeof(T);
 		var profile = _container.GetProfile<T>();
 		var collection = Database.GetCollection<BsonDocument>(profile.CollectionName ?? type.Name, _collectionSettings);
@@ -287,6 +331,8 @@ public abstract class MongoDbContext : IEntityQueryCache
 	public async Task<BsonDocument> InsertAsync<T>(T model, CancellationToken cancellationToken = default)
 		where T : class
 	{
+		StampTenant(model);
+
 		var type = typeof(T);
 		var profile = _container.GetProfile<T>();
 		var collection = Database.GetCollection<BsonDocument>(profile.CollectionName ?? type.Name, _collectionSettings);
@@ -315,6 +361,11 @@ public abstract class MongoDbContext : IEntityQueryCache
 		var profile = _container.GetProfile<T>();
 		var collection = Database.GetCollection<BsonDocument>(profile.CollectionName ?? type.Name, _collectionSettings);
 		var list = models as IList<T> ?? models.ToList();
+		foreach (var model in list)
+		{
+			StampTenant(model);
+		}
+
 		var documents = list.Select(model => model.ToBsonDocument()).ToList();
 		if (documents.Count == 0)
 		{
@@ -374,10 +425,12 @@ public abstract class MongoDbContext : IEntityQueryCache
 	/// <remarks><c>_id</c> 为不可变字段，因此模型中的 <c>_id</c> 不会参与更新。</remarks>
 	public int Update<T>(MongoDB.Bson.ObjectId id, T model)
 	{
+		StampTenant(model!);
+
 		var type = typeof(T);
 		var profile = _container.GetProfile<T>();
 		var collection = Database.GetCollection<T>(profile.CollectionName ?? type.Name);
-		var filter = Builders<T>.Filter.Eq("_id", id);
+		var filter = Builders<T>.Filter.And(GetTenantFilter<T>(), Builders<T>.Filter.Eq("_id", id));
 		var document = model.ToBsonDocument();
 		// _id 是不可变字段，不能出现在 $set 中；其值已用于构造过滤器。
 		document.Remove("_id");
@@ -398,10 +451,12 @@ public abstract class MongoDbContext : IEntityQueryCache
 	public async Task<int> UpdateAsync<T>(MongoDB.Bson.ObjectId id, T model, CancellationToken cancellationToken = default)
 		where T : class
 	{
+		StampTenant(model);
+
 		var type = typeof(T);
 		var profile = _container.GetProfile<T>();
 		var collection = Database.GetCollection<T>(profile.CollectionName ?? type.Name, _collectionSettings);
-		var filter = Builders<T>.Filter.Eq("_id", id);
+		var filter = Builders<T>.Filter.And(GetTenantFilter<T>(), Builders<T>.Filter.Eq("_id", id));
 		var document = model.ToBsonDocument();
 		// _id 是不可变字段，不能出现在 $set 中；其值已用于构造过滤器。
 		document.Remove("_id");
@@ -469,13 +524,15 @@ public abstract class MongoDbContext : IEntityQueryCache
 		var list = models as IList<T> ?? models.ToList();
 		foreach (var model in list)
 		{
+			StampTenant(model);
+
 			var document = model.ToBsonDocument();
 
 			// 以序列化后的 _id 构造过滤器：调用方传入的 key 可能是 string，而库中存的是 ObjectId。
 			var id = document.TryGetValue("_id", out var idValue) ? idValue : BsonValue.Create(keyGetter(model));
 			document.Remove("_id");
 
-			var filter = Builders<BsonDocument>.Filter.Eq("_id", id);
+			var filter = Builders<BsonDocument>.Filter.And(GetTenantFilter(typeof(T)), Builders<BsonDocument>.Filter.Eq("_id", id));
 			var result = await collection.UpdateOneAsync(filter, new BsonDocument("$set", document), cancellationToken: cancellationToken);
 			count += (int)result.ModifiedCount;
 
@@ -510,7 +567,7 @@ public abstract class MongoDbContext : IEntityQueryCache
 		var type = typeof(T);
 		var profile = _container.GetProfile<T>();
 		var collection = Database.GetCollection<BsonDocument>(profile.CollectionName ?? type.Name, _collectionSettings);
-		var filter = Builders<BsonDocument>.Filter.Eq("_id", id);
+		var filter = Builders<BsonDocument>.Filter.And(GetTenantFilter(typeof(T)), Builders<BsonDocument>.Filter.Eq("_id", id));
 		var result = await collection.DeleteOneAsync(filter: filter, cancellationToken: cancellationToken);
 		await RemoveEntityCacheByIdAsync(typeof(T), id, cancellationToken).ConfigureAwait(false);
 		await InvalidateQueryCacheAsync(typeof(T), cancellationToken).ConfigureAwait(false);
@@ -529,7 +586,8 @@ public abstract class MongoDbContext : IEntityQueryCache
 		var type = typeof(T);
 		var profile = _container.GetProfile<T>();
 		var collection = Database.GetCollection<T>(profile.CollectionName ?? type.Name, _collectionSettings);
-		var result = await collection.DeleteManyAsync(filter, null, cancellationToken);
+		var combined = Builders<T>.Filter.And(GetTenantFilter<T>(), Builders<T>.Filter.Where(filter));
+		var result = await collection.DeleteManyAsync(combined, null, cancellationToken);
 		if (_cacheManager != null && result.DeletedCount > 0)
 		{
 			try

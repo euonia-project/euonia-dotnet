@@ -81,7 +81,7 @@ public abstract class DataContextBase<TContext> : MongoDbContext, IRepositoryCon
 	public IQueryable<TEntity> SetOf<TEntity>()
 		where TEntity : class
 	{
-		return Collection<TEntity>().AsQueryable();
+		return Queryable<TEntity>();
 	}
 
 	/// <inheritdoc />
@@ -173,6 +173,8 @@ public abstract class DataContextBase<TContext> : MongoDbContext, IRepositoryCon
 
 	private async Task<int> InsertEntryAsync(MongoEntityEntry entry, IClientSessionHandle? session, CancellationToken cancellationToken)
 	{
+		StampTenant(entry.Entity);
+
 		var profile = GetProfile(entry.EntityType);
 		var collection = Collection(entry.EntityType);
 		var document = entry.Entity.ToBsonDocument(entry.EntityType);
@@ -199,6 +201,8 @@ public abstract class DataContextBase<TContext> : MongoDbContext, IRepositoryCon
 
 	private async Task<int> UpdateEntryAsync(MongoEntityEntry entry, IClientSessionHandle? session, CancellationToken cancellationToken)
 	{
+		StampTenant(entry.Entity);
+
 		var collection = Collection(entry.EntityType);
 		var document = entry.Entity.ToBsonDocument(entry.EntityType);
 		if (!TryGetDocumentKey(document, out var key))
@@ -213,7 +217,7 @@ public abstract class DataContextBase<TContext> : MongoDbContext, IRepositoryCon
 			return 0;
 		}
 
-		var filter = Builders<BsonDocument>.Filter.Eq("_id", key);
+		var filter = Builders<BsonDocument>.Filter.And(GetTenantFilter(entry.EntityType), Builders<BsonDocument>.Filter.Eq("_id", key));
 		var update = new BsonDocument("$set", document);
 		var result = session is null
 			? await collection.UpdateOneAsync(filter, update, cancellationToken: cancellationToken).ConfigureAwait(false)
@@ -227,6 +231,8 @@ public abstract class DataContextBase<TContext> : MongoDbContext, IRepositoryCon
 
 	private async Task<int> DeleteEntryAsync(MongoEntityEntry entry, IClientSessionHandle? session, CancellationToken cancellationToken)
 	{
+		StampTenant(entry.Entity);
+
 		var collection = Collection(entry.EntityType);
 		var document = entry.OriginalDocument ?? entry.Entity.ToBsonDocument(entry.EntityType);
 		if (!TryGetDocumentKey(document, out var key))
@@ -234,7 +240,7 @@ public abstract class DataContextBase<TContext> : MongoDbContext, IRepositoryCon
 			throw CreateMissingKeyException(entry.EntityType);
 		}
 
-		var filter = Builders<BsonDocument>.Filter.Eq("_id", key);
+		var filter = Builders<BsonDocument>.Filter.And(GetTenantFilter(entry.EntityType), Builders<BsonDocument>.Filter.Eq("_id", key));
 		var result = session is null
 			? await collection.DeleteOneAsync(filter, cancellationToken).ConfigureAwait(false)
 			: await collection.DeleteOneAsync(session, filter, null, cancellationToken).ConfigureAwait(false);

@@ -33,7 +33,7 @@ public class MongoRepository<TContext, TEntity, TKey> : Repository<TContext, TEn
 	/// <inheritdoc />
 	public override IQueryable<TEntity> Queryable()
 	{
-		IQueryable<TEntity> query = Context.Collection<TEntity>().AsQueryable();
+		IQueryable<TEntity> query = Context.SetOf<TEntity>();
 		if (Actions.Count > 0)
 		{
 			query = Actions.Aggregate(query, (current, action) => action(current));
@@ -46,7 +46,7 @@ public class MongoRepository<TContext, TEntity, TKey> : Repository<TContext, TEn
 	public override IQueryable<TEntity> BuildQuery(Expression<Func<TEntity, bool>> predicate, Func<IQueryable<TEntity>, IQueryable<TEntity>>? handle)
 	{
 		ArgumentNullException.ThrowIfNull(predicate);
-		var query = Context.Collection<TEntity>().AsQueryable();
+		var query = Context.SetOf<TEntity>();
 		if (handle != null)
 		{
 			query = handle(query);
@@ -105,14 +105,14 @@ public class MongoRepository<TContext, TEntity, TKey> : Repository<TContext, TEn
 	/// <inheritdoc />
 	public override async Task<int> CountAsync(Expression<Func<TEntity, bool>> predicate, Func<IQueryable<TEntity>, IQueryable<TEntity>>? handle, CancellationToken cancellationToken = default)
 	{
-		var result = await Context.Collection<TEntity>().CountDocumentsAsync(predicate, null, cancellationToken);
-		return (int)result;
+		var result = await BuildQuery(predicate, handle).CountAsync(cancellationToken).ConfigureAwait(false);
+		return result;
 	}
 
 	/// <inheritdoc />
 	public override async Task<long> LongCountAsync(Expression<Func<TEntity, bool>> predicate, Func<IQueryable<TEntity>, IQueryable<TEntity>>? handle, CancellationToken cancellationToken = default)
 	{
-		var result = await Context.Collection<TEntity>().CountDocumentsAsync(predicate, null, cancellationToken);
+		var result = await BuildQuery(predicate, handle).LongCountAsync(cancellationToken).ConfigureAwait(false);
 		return result;
 	}
 
