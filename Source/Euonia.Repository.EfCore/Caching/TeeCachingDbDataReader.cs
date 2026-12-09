@@ -18,6 +18,7 @@ internal sealed class TeeCachingDbDataReader : DbDataReader
 	private readonly DbDataReader _inner;
 	private readonly int _maxRows;
 	private readonly Func<CachedQueryPayload, Task> _persist;
+	private readonly Action<CachedQueryPayload> _persistSync;
 
 	private readonly CachedQueryPayload _payload = new();
 	private CachedResultSet? _currentSet;
@@ -27,11 +28,12 @@ internal sealed class TeeCachingDbDataReader : DbDataReader
 	private bool _setEnded;
 	private bool _disposed;
 
-	public TeeCachingDbDataReader(DbDataReader inner, int maxRows, Func<CachedQueryPayload, Task> persist)
+	public TeeCachingDbDataReader(DbDataReader inner, int maxRows, Func<CachedQueryPayload, Task> persist, Action<CachedQueryPayload> persistSync)
 	{
 		_inner = inner ?? throw new ArgumentNullException(nameof(inner));
 		_maxRows = maxRows;
 		_persist = persist ?? throw new ArgumentNullException(nameof(persist));
+		_persistSync = persistSync ?? throw new ArgumentNullException(nameof(persistSync));
 	}
 
 	private bool CanStore => _completed && _recording;
@@ -210,7 +212,7 @@ internal sealed class TeeCachingDbDataReader : DbDataReader
 		{
 			if (canStore)
 			{
-				_persist(_payload).GetAwaiter().GetResult();
+				_persistSync(_payload);
 			}
 		}
 		catch
@@ -291,6 +293,40 @@ internal sealed class TeeCachingDbDataReader : DbDataReader
 		}
 	}
 
+	private bool ProviderSpecificValueMatches(int index, object standardValue)
+	{
+		try
+		{
+			var providerValue = _inner.GetProviderSpecificValue(index);
+			if (providerValue is null)
+			{
+				return standardValue is null;
+			}
+
+			if (providerValue is DBNull)
+			{
+				return standardValue is null or DBNull;
+			}
+
+			if (providerValue.GetType() != standardValue.GetType())
+			{
+				return false;
+			}
+
+			if (providerValue is byte[] providerBytes && standardValue is byte[] standardBytes)
+			{
+				return providerBytes.AsSpan().SequenceEqual(standardBytes);
+			}
+
+			return Equals(providerValue, standardValue);
+		}
+		catch
+		{
+			// provider 未实现 provider-specific API 时按兼容处理。
+			return true;
+		}
+	}
+
 	private static bool IsProviderSpecificCompatible(DbDataReader reader, int index)
 	{
 		try
@@ -344,6 +380,13 @@ internal sealed class TeeCachingDbDataReader : DbDataReader
 			if (!CachedQueryPayload.TryGetTag(value, out _))
 			{
 				// 未知/复杂类型：放弃缓存，保持查询结果原样返回。
+				StopRecording();
+				return;
+			}
+
+			if (!ProviderSpecificValueMatches(index, value))
+			{
+				// provider 特有值与通用值不一致：replay 无法无损还原，放弃缓存。
 				StopRecording();
 				return;
 			}

@@ -101,13 +101,13 @@ public sealed class EntityCacheCommandInterceptor : DbCommandInterceptor
 		}
 
 		_readVersions.Remove(command);
-		return new TeeCachingDbDataReader(result, _cacheManager.QueryCacheMaxRows, payload => StoreAsync(info, holder.Version, payload));
+		return new TeeCachingDbDataReader(result, _cacheManager.QueryCacheMaxRows, payload => StoreAsync(info, holder.Version, payload), payload => Store(info, holder.Version, payload));
 	}
 
 	/// <inheritdoc />
 	public override async ValueTask<DbDataReader> ReaderExecutedAsync(DbCommand command, CommandExecutedEventData eventData, DbDataReader result, CancellationToken cancellationToken = default)
 	{
-		InvalidateIfWriteCommand(command);
+		await InvalidateIfWriteCommandAsync(command, cancellationToken).ConfigureAwait(false);
 
 		if (result is CachedDbDataReader)
 		{
@@ -124,7 +124,7 @@ public sealed class EntityCacheCommandInterceptor : DbCommandInterceptor
 		}
 
 		_readVersions.Remove(command);
-		return new TeeCachingDbDataReader(result, _cacheManager.QueryCacheMaxRows, payload => StoreAsync(info, holder.Version, payload));
+		return new TeeCachingDbDataReader(result, _cacheManager.QueryCacheMaxRows, payload => StoreAsync(info, holder.Version, payload), payload => Store(info, holder.Version, payload));
 	}
 
 	/// <inheritdoc />
@@ -135,10 +135,10 @@ public sealed class EntityCacheCommandInterceptor : DbCommandInterceptor
 	}
 
 	/// <inheritdoc />
-	public override ValueTask<int> NonQueryExecutedAsync(DbCommand command, CommandExecutedEventData eventData, int result, CancellationToken cancellationToken = default)
+	public override async ValueTask<int> NonQueryExecutedAsync(DbCommand command, CommandExecutedEventData eventData, int result, CancellationToken cancellationToken = default)
 	{
-		InvalidateIfWriteCommand(command);
-		return base.NonQueryExecutedAsync(command, eventData, result, cancellationToken);
+		await InvalidateIfWriteCommandAsync(command, cancellationToken).ConfigureAwait(false);
+		return await base.NonQueryExecutedAsync(command, eventData, result, cancellationToken).ConfigureAwait(false);
 	}
 
 	private async ValueTask<CachedDbDataReader?> TryReadCacheAsync(DbCommand command, CommandEventData eventData, CancellationToken cancellationToken)
@@ -172,14 +172,43 @@ public sealed class EntityCacheCommandInterceptor : DbCommandInterceptor
 	private bool TryReadCache(DbCommand command, CommandEventData eventData, out DbDataReader? cached)
 	{
 		cached = null;
-		var reader = TryReadCacheAsync(command, eventData, CancellationToken.None).ConfigureAwait(false).GetAwaiter().GetResult();
-		if (reader == null)
+		if (!TryCreateCacheInfo(command, eventData, out var info))
 		{
 			return false;
 		}
 
-		cached = reader;
-		return true;
+		try
+		{
+			var (payload, version) = _cacheManager.GetQueryPayloadWithVersion(info.Key);
+			if (payload != null && payload.Length > 0 && CachedQueryPayload.TryDeserialize(payload, out var cachedPayload) && cachedPayload != null)
+			{
+				cached = new CachedDbDataReader(cachedPayload);
+				return true;
+			}
+
+			if (version != null)
+			{
+				_readVersions.AddOrUpdate(command, new VersionHolder(version, info));
+			}
+		}
+		catch
+		{
+			// 缓存读取失败时退化为直接查询。
+		}
+
+		return false;
+	}
+
+	private void Store(CacheQueryInfo info, string version, CachedQueryPayload payload)
+	{
+		try
+		{
+			_cacheManager.SetQueryPayload(info.Key, payload.Serialize(), version, info.Expiration);
+		}
+		catch
+		{
+			// 缓存写入失败不影响查询结果。
+		}
 	}
 
 	private async Task StoreAsync(CacheQueryInfo info, string version, CachedQueryPayload payload)
@@ -204,7 +233,25 @@ public sealed class EntityCacheCommandInterceptor : DbCommandInterceptor
 			}
 
 			EntityCacheTransactionTracker.Mark(command.Transaction);
-			_cacheManager.InvalidateQueriesByEntityTypesAsync(Array.Empty<Type>()).ConfigureAwait(false).GetAwaiter().GetResult();
+			_cacheManager.InvalidateQueriesByEntityTypes(Array.Empty<Type>());
+		}
+		catch
+		{
+			// 缓存失效失败不应阻断写入命令。
+		}
+	}
+
+	private async Task InvalidateIfWriteCommandAsync(DbCommand command, CancellationToken cancellationToken)
+	{
+		try
+		{
+			if (!_cacheManager.IsEnabled || !IsWriteCommand(GetLeadingCommandText(command.CommandText)))
+			{
+				return;
+			}
+
+			EntityCacheTransactionTracker.Mark(command.Transaction);
+			await _cacheManager.InvalidateQueriesByEntityTypesAsync(Array.Empty<Type>(), cancellationToken).ConfigureAwait(false);
 		}
 		catch
 		{

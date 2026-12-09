@@ -31,7 +31,7 @@ public sealed class EntityCacheTransactionInterceptor : DbTransactionInterceptor
 		{
 			if (_cacheManager.IsEnabled && EntityCacheTransactionTracker.TryRemove(transaction))
 			{
-				EntityCacheBackgroundInvalidation.Queue(() => _cacheManager.InvalidateQueriesByEntityTypesAsync(Array.Empty<Type>()));
+				_cacheManager.InvalidateQueriesByEntityTypes(Array.Empty<Type>());
 			}
 		}
 		catch

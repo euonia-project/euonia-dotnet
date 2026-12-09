@@ -111,6 +111,19 @@ public interface IEntityCacheManager
 	Task RemoveByEntityAsync(object entity, CancellationToken cancellationToken = default);
 
 	/// <summary>
+	/// 同步根据实体实例解析主键并移除缓存（供同步 EF 保存路径使用）。
+	/// </summary>
+	/// <param name="entity">实体实例。</param>
+	/// <param name="entityType">实体类型。</param>
+	void RemoveByEntity(object entity, Type entityType);
+
+	/// <summary>
+	/// 同步使查询结果缓存失效（供同步 EF 事务/保存路径使用）。
+	/// </summary>
+	/// <param name="entityTypes">受影响的实体类型集合。</param>
+	void InvalidateQueriesByEntityTypes(IEnumerable<Type> entityTypes);
+
+	/// <summary>
 	/// 根据实体实例解析主键并移除缓存，使用指定的实体类型解析策略与缓存键。
 	/// </summary>
 	/// <param name="entity">实体实例。</param>
@@ -148,6 +161,13 @@ public interface IEntityCacheManager
 	Task<(byte[]? Payload, string? Version)> GetQueryPayloadWithVersionAsync(string cacheKey, CancellationToken cancellationToken = default);
 
 	/// <summary>
+	/// 同步获取原始查询缓存负载及读取时的版本令牌（供同步查询路径使用）。
+	/// </summary>
+	/// <param name="cacheKey">业务缓存键。</param>
+	/// <returns>负载与版本令牌；provider 不可用时版本为 <c>null</c>。</returns>
+	(byte[]? Payload, string? Version) GetQueryPayloadWithVersion(string cacheKey);
+
+	/// <summary>
 	/// 异步获取当前查询缓存版本令牌。
 	/// </summary>
 	/// <param name="cancellationToken">取消令牌。</param>
@@ -164,6 +184,15 @@ public interface IEntityCacheManager
 	/// <param name="cancellationToken">取消令牌。</param>
 	/// <returns>表示异步操作的任务。</returns>
 	Task SetQueryPayloadAsync(string cacheKey, byte[] payload, string version, TimeSpan? expiration = null, CancellationToken cancellationToken = default);
+
+	/// <summary>
+	/// 同步写入原始查询缓存负载到指定版本下（供同步数据读取路径使用）。
+	/// </summary>
+	/// <param name="cacheKey">业务缓存键。</param>
+	/// <param name="payload">待编码的负载字节。</param>
+	/// <param name="version">读取阶段获取的版本令牌。</param>
+	/// <param name="expiration">可选过期时间。</param>
+	void SetQueryPayload(string cacheKey, byte[] payload, string version, TimeSpan? expiration = null);
 
 	/// <summary>
 	/// 异步移除查询结果缓存。
@@ -543,6 +572,55 @@ internal sealed class DefaultEntityCacheManager : IEntityCacheManager
 	}
 
 	/// <inheritdoc />
+	public void RemoveByEntity(object entity, Type entityType)
+	{
+		if (entity == null)
+		{
+			return;
+		}
+
+		ArgumentNullException.ThrowIfNull(entityType);
+		var policy = GetPolicy(entityType);
+		if (_provider == null || !policy.Enabled)
+		{
+			return;
+		}
+
+		var key = TryGetEntityKey(entity, entityType, out var keyType);
+		if (key == null || keyType == null)
+		{
+			return;
+		}
+
+		var version = TryReadVersion(EntityVersionKey(entityType));
+		if (version == null)
+		{
+			return;
+		}
+
+		var cacheKey = BuildKey(entityType, keyType, key, policy, version);
+		try
+		{
+			_provider.Remove(cacheKey);
+		}
+		catch (Exception exception)
+		{
+			LogCacheFailure(exception, "remove-entity");
+		}
+	}
+
+	/// <inheritdoc />
+	public void InvalidateQueriesByEntityTypes(IEnumerable<Type> entityTypes)
+	{
+		if (!IsEnabled)
+		{
+			return;
+		}
+
+		BumpVersion(QueryVersionKey);
+	}
+
+	/// <inheritdoc />
 	public async Task<TResult> GetOrSetQueryAsync<TResult>(string cacheKey, IReadOnlyCollection<Type> dependencyEntityTypes, Func<CancellationToken, Task<TResult>> factory, TimeSpan? expiration = null, CancellationToken cancellationToken = default)
 	{
 		ArgumentException.ThrowIfNullOrWhiteSpace(cacheKey);
@@ -638,6 +716,50 @@ internal sealed class DefaultEntityCacheManager : IEntityCacheManager
 	}
 
 	/// <inheritdoc />
+	public (byte[]? Payload, string? Version) GetQueryPayloadWithVersion(string cacheKey)
+	{
+		ArgumentException.ThrowIfNullOrWhiteSpace(cacheKey);
+
+		if (!IsEnabled)
+		{
+			return (null, null);
+		}
+
+		var version = TryReadVersion(QueryVersionKey);
+		if (version == null)
+		{
+			return (null, null);
+		}
+
+		var key = BuildQueryCacheKey(cacheKey, version);
+		byte[]? data;
+		try
+		{
+			data = _provider!.Get(key);
+		}
+		catch (Exception exception)
+		{
+			LogCacheFailure(exception, "get-query-payload");
+			return (null, version);
+		}
+
+		if (data == null || data.Length == 0)
+		{
+			return (null, version);
+		}
+
+		try
+		{
+			return (Options.ValueTransformer?.Decode(data) ?? data, version);
+		}
+		catch (Exception exception)
+		{
+			LogCacheFailure(exception, "decode-query-payload");
+			return (null, version);
+		}
+	}
+
+	/// <inheritdoc />
 	public async Task<string?> GetQueryVersionAsync(CancellationToken cancellationToken = default)
 	{
 		return IsEnabled
@@ -655,6 +777,48 @@ internal sealed class DefaultEntityCacheManager : IEntityCacheManager
 		}
 
 		return SetQueryPayloadCoreAsync(cacheKey, payload, version, expiration, cancellationToken);
+	}
+
+	/// <inheritdoc />
+	public void SetQueryPayload(string cacheKey, byte[] payload, string version, TimeSpan? expiration = null)
+	{
+		if (!IsEnabled)
+		{
+			return;
+		}
+
+		ArgumentException.ThrowIfNullOrWhiteSpace(cacheKey);
+		ArgumentNullException.ThrowIfNull(payload);
+		ArgumentException.ThrowIfNullOrWhiteSpace(version);
+
+		var key = BuildQueryCacheKey(cacheKey, version);
+		try
+		{
+			if (Options.ValueTransformer != null)
+			{
+				payload = Options.ValueTransformer.Encode(payload);
+			}
+		}
+		catch (Exception exception)
+		{
+			LogCacheFailure(exception, "set-query-payload");
+			return;
+		}
+
+		try
+		{
+			_provider!.Set(key, payload, new EntityCacheEntryOptions
+			{
+				AbsoluteExpirationRelativeToNow = expiration ?? Options.QueryCacheExpiration ?? Options.AbsoluteExpirationRelativeToNow,
+				SlidingExpiration = Options.SlidingExpiration,
+				EvictionPolicy = Options.EvictionPolicy,
+				Group = "query"
+			});
+		}
+		catch (Exception exception)
+		{
+			LogCacheFailure(exception, "set-query-payload");
+		}
 	}
 
 	private async Task SetQueryPayloadCoreAsync(string cacheKey, byte[] payload, string version, TimeSpan? expiration, CancellationToken cancellationToken)
@@ -770,6 +934,63 @@ internal sealed class DefaultEntityCacheManager : IEntityCacheManager
 	/// <summary>
 	/// 读取版本令牌；键缺失时创建新令牌，provider 读取失败时返回 <c>null</c>。
 	/// </summary>
+	private string? TryReadVersion(string key)
+	{
+		if (_provider == null)
+		{
+			return null;
+		}
+
+		byte[]? data;
+		try
+		{
+			data = _provider.Get(key);
+		}
+		catch (Exception exception)
+		{
+			LogCacheFailure(exception, "read-version");
+			return null;
+		}
+
+		if (data != null && data.Length > 0)
+		{
+			var text = System.Text.Encoding.UTF8.GetString(data);
+			if (!string.IsNullOrWhiteSpace(text))
+			{
+				return text;
+			}
+		}
+
+		var token = CreateVersionToken();
+		try
+		{
+			_provider.Set(key, System.Text.Encoding.UTF8.GetBytes(token), CreateVersionEntryOptions());
+		}
+		catch (Exception exception)
+		{
+			LogCacheFailure(exception, "initialize-version");
+		}
+
+		return token;
+	}
+
+	private void BumpVersion(string key)
+	{
+		if (_provider == null)
+		{
+			return;
+		}
+
+		try
+		{
+			_provider.Set(key, System.Text.Encoding.UTF8.GetBytes(CreateVersionToken()), CreateVersionEntryOptions());
+		}
+		catch (Exception exception)
+		{
+			LogCacheFailure(exception, "bump-version");
+		}
+	}
+
 	private async Task<string?> TryReadVersionAsync(string key, CancellationToken cancellationToken)
 	{
 		if (_provider == null)

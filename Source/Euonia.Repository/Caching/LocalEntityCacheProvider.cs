@@ -77,28 +77,41 @@ internal sealed class LocalEntityCacheProvider : IEntityCacheProvider
 	/// <inheritdoc />
 	public Task<byte[]?> GetAsync(string key, CancellationToken cancellationToken = default)
 	{
+		return Task.FromResult(Get(key, cancellationToken));
+	}
+
+	/// <inheritdoc />
+	public byte[]? Get(string key, CancellationToken cancellationToken = default)
+	{
 		ArgumentException.ThrowIfNullOrWhiteSpace(key);
 		cancellationToken.ThrowIfCancellationRequested();
 
 		if (!_store.TryGetValue(key, out var entry))
 		{
-			return Task.FromResult<byte[]?>(null);
+			return null;
 		}
 
 		var now = DateTimeOffset.UtcNow;
 		if (entry.IsExpired(now))
 		{
 			_store.TryRemove(new KeyValuePair<string, CacheEntry>(key, entry));
-			return Task.FromResult<byte[]?>(null);
+			return null;
 		}
 
 		Interlocked.Exchange(ref entry.LastAccessTicks, now.UtcTicks);
 		// 返回副本，避免调用方修改内部缓存数据。
-		return Task.FromResult<byte[]?>(entry.Value.ToArray());
+		return entry.Value.ToArray();
 	}
 
 	/// <inheritdoc />
 	public Task SetAsync(string key, byte[] value, EntityCacheEntryOptions options, CancellationToken cancellationToken = default)
+	{
+		Set(key, value, options, cancellationToken);
+		return Task.CompletedTask;
+	}
+
+	/// <inheritdoc />
+	public void Set(string key, byte[] value, EntityCacheEntryOptions options, CancellationToken cancellationToken = default)
 	{
 		ArgumentException.ThrowIfNullOrWhiteSpace(key);
 		ArgumentNullException.ThrowIfNull(value);
@@ -125,16 +138,21 @@ internal sealed class LocalEntityCacheProvider : IEntityCacheProvider
 
 		// 淘汰在锁外执行，避免持锁排序/扫描影响读路径。
 		CompactIfNeeded(now);
-		return Task.CompletedTask;
 	}
 
 	/// <inheritdoc />
 	public Task RemoveAsync(string key, CancellationToken cancellationToken = default)
 	{
+		Remove(key, cancellationToken);
+		return Task.CompletedTask;
+	}
+
+	/// <inheritdoc />
+	public void Remove(string key, CancellationToken cancellationToken = default)
+	{
 		ArgumentException.ThrowIfNullOrWhiteSpace(key);
 		cancellationToken.ThrowIfCancellationRequested();
 		_store.TryRemove(key, out _);
-		return Task.CompletedTask;
 	}
 
 	private void CompactIfNeeded(DateTimeOffset now)

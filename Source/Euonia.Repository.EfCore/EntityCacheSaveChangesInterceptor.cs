@@ -50,8 +50,7 @@ public sealed class EntityCacheSaveChangesInterceptor : SaveChangesInterceptor
 	/// <inheritdoc />
 	public override int SavedChanges(SaveChangesCompletedEventData eventData, int result)
 	{
-		// 同步 API 中不阻塞等待异步失效，交给后台任务完成（异步路径仍严格 await）。
-		EntityCacheBackgroundInvalidation.Queue(() => InvalidateAsync(eventData.Context, result, CancellationToken.None));
+		Invalidate(eventData.Context, result);
 		return base.SavedChanges(eventData, result);
 	}
 
@@ -110,36 +109,88 @@ public sealed class EntityCacheSaveChangesInterceptor : SaveChangesInterceptor
 		}
 	}
 
-	private async Task InvalidateAsync(DbContext? context, int result, CancellationToken cancellationToken)
+	private void Invalidate(DbContext? context, int result)
 	{
-		if (context == null || !_affectedEntries.TryGetValue(context, out var state))
+		if (context == null)
 		{
-			return;
-		}
-
-		_affectedEntries.Remove(context);
-		EntityCacheTransactionTracker.Mark(context.Database.CurrentTransaction?.GetDbTransaction());
-
-		if (!_cacheManager.IsEnabled)
-		{
-			return;
-		}
-
-		// 即使没有采集到变更（例如其他拦截器在保存阶段修改了状态），
-		// 只要保存实际写入了数据，也必须使查询缓存失效。
-		if (state.Entities.Count == 0 && state.Types.Count == 0)
-		{
-			if (result <= 0)
-			{
-				return;
-			}
-
-			await InvalidateQueriesAsync(Array.Empty<Type>(), cancellationToken).ConfigureAwait(false);
 			return;
 		}
 
 		try
 		{
+			if (!_affectedEntries.TryGetValue(context, out var state))
+			{
+				return;
+			}
+
+			_affectedEntries.Remove(context);
+			EntityCacheTransactionTracker.Mark(context.Database.CurrentTransaction?.GetDbTransaction());
+
+			if (!_cacheManager.IsEnabled)
+			{
+				return;
+			}
+
+			if (state.Entities.Count == 0 && state.Types.Count == 0)
+			{
+				if (result > 0)
+				{
+					_cacheManager.InvalidateQueriesByEntityTypes(Array.Empty<Type>());
+				}
+
+				return;
+			}
+
+			foreach (var tracked in state.Entities)
+			{
+				_cacheManager.RemoveByEntity(tracked.Entity, tracked.EntityType);
+			}
+
+			if (state.Types.Count > 0 || result > 0)
+			{
+				_cacheManager.InvalidateQueriesByEntityTypes(state.Types);
+			}
+		}
+		catch
+		{
+			// 缓存失效失败不应影响已成功的持久化结果。
+		}
+	}
+
+	private async Task InvalidateAsync(DbContext? context, int result, CancellationToken cancellationToken)
+	{
+		if (context == null)
+		{
+			return;
+		}
+
+		try
+		{
+			if (!_affectedEntries.TryGetValue(context, out var state))
+			{
+				return;
+			}
+
+			_affectedEntries.Remove(context);
+			EntityCacheTransactionTracker.Mark(context.Database.CurrentTransaction?.GetDbTransaction());
+
+			if (!_cacheManager.IsEnabled)
+			{
+				return;
+			}
+
+			// 即使没有采集到变更（例如其他拦截器在保存阶段修改了状态），
+			// 只要保存实际写入了数据，也必须使查询缓存失效。
+			if (state.Entities.Count == 0 && state.Types.Count == 0)
+			{
+				if (result > 0)
+				{
+					await InvalidateQueriesAsync(Array.Empty<Type>(), cancellationToken).ConfigureAwait(false);
+				}
+
+				return;
+			}
+
 			foreach (var tracked in state.Entities)
 			{
 				await _cacheManager.RemoveByEntityAsync(tracked.Entity, tracked.EntityType, cancellationToken).ConfigureAwait(false);
@@ -152,7 +203,7 @@ public sealed class EntityCacheSaveChangesInterceptor : SaveChangesInterceptor
 		}
 		catch
 		{
-			// 缓存失效失败不应影响已成功的持久化结果。
+			// 缓存失效失败不应影响已成功的持久化结果；上下文若已释放也不会中断保存流程。
 		}
 	}
 
