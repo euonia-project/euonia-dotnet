@@ -41,6 +41,11 @@ public class EntityQueryCacheTests
 		Assert.Equal(12.5m, second[0].Amount);
 		Assert.True(second[0].Enabled);
 		Assert.Equal(new DateTime(2024, 1, 2, 3, 4, 5, DateTimeKind.Utc), second[0].CreatedAt);
+		// 缓存命中的结果必须与直接读库的类型化值一致（replay reader 的转换路径）。
+		Assert.Equal(first[0].Status, second[0].Status);
+		Assert.Equal(first[0].Payload, second[0].Payload);
+		Assert.Equal(first[0].OptionalAt, second[0].OptionalAt);
+		Assert.Equal(first[0].Offset, second[0].Offset);
 		Assert.Equal(CacheStatus.Active, second[0].Status);
 		Assert.Equal([1, 2, 3], second[0].Payload);
 		Assert.Null(second[0].OptionalAt);
@@ -267,6 +272,25 @@ public class EntityQueryCacheTests
 		var third = await context.Set<CacheRecord>().AsNoTracking().ToListAsync(cancellationToken);
 		Assert.Equal(2, third.Count);
 		Assert.Contains(third, x => x.Name == "changed");
+	}
+
+	[Fact]
+	public async Task RequireQueryCacheScope_WithoutScope_DoesNotCache()
+	{
+		var cancellationToken = TestContext.Current.CancellationToken;
+		await using var fixture = await Fixture.CreateAsync(cancellationToken, options =>
+		{
+			options.RequireQueryCacheScope = true;
+			options.QueryCacheScope = null;
+		});
+
+		var first = await fixture.Context.Set<CacheRecord>().AsNoTracking().OrderBy(x => x.Name).ToListAsync(cancellationToken);
+		Assert.Single(first);
+
+		await fixture.ExecuteRawAsync("UPDATE CacheRecords SET Name = 'changed';", cancellationToken);
+
+		var second = await fixture.Context.Set<CacheRecord>().AsNoTracking().OrderBy(x => x.Name).ToListAsync(cancellationToken);
+		Assert.Equal("changed", second[0].Name);
 	}
 
 	private sealed class Fixture : IAsyncDisposable
