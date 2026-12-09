@@ -951,42 +951,54 @@ return result";
 
 	private RedisResult Eval(ScriptType scriptType, RedisKey redisKey, RedisValue[]? values = null, CommandFlags flags = CommandFlags.None)
 	{
-		if (!_scriptsLoaded)
-		{
-			lock (_lockObject)
-			{
-				if (!_scriptsLoaded)
-				{
-					LoadScripts();
-					_scriptsLoaded = true;
-				}
-			}
-		}
-
+		LuaScript luaScript;
 		LoadedLuaScript? script = null;
-		if (!_luaScripts.TryGetValue(scriptType, out LuaScript? luaScript)
-		    || (_canPreloadScripts && !_shaScripts.TryGetValue(scriptType, out script)))
+		bool preload;
+
+		// 脚本字典会在 NOSCRIPT 路径上被 Clear + 重填；读取必须在同一把锁内完成，
+		// 否则并发读写普通 Dictionary 会破坏其内部状态（死循环/越界）。
+		lock (_lockObject)
 		{
-			_scriptsLoaded = false;
-			throw new InvalidOperationException(Resources.IDS_LUA_SCRIPTS_NOT_LOADED);
+			if (!_scriptsLoaded)
+			{
+				LoadScripts();
+				_scriptsLoaded = true;
+			}
+
+			preload = _canPreloadScripts;
+
+			if (!_luaScripts.TryGetValue(scriptType, out luaScript!))
+			{
+				_scriptsLoaded = false;
+				throw new InvalidOperationException(Resources.IDS_LUA_SCRIPTS_NOT_LOADED);
+			}
+
+			if (preload && !_shaScripts.TryGetValue(scriptType, out script))
+			{
+				_scriptsLoaded = false;
+				throw new InvalidOperationException(Resources.IDS_LUA_SCRIPTS_NOT_LOADED);
+			}
 		}
 
 		try
 		{
-			if (_canPreloadScripts && script != null)
+			if (preload && script != null)
 			{
 				return _connection.Database.ScriptEvaluate(script.Hash, new[] { redisKey }, values, flags);
 			}
-			else
-			{
-				return _connection.Database.ScriptEvaluate(luaScript.ExecutableScript, new[] { redisKey }, values, flags);
-			}
+
+			return _connection.Database.ScriptEvaluate(luaScript.ExecutableScript, new[] { redisKey }, values, flags);
 		}
 		catch (RedisServerException ex) when (ex.Message.StartsWith("NOSCRIPT", StringComparison.OrdinalIgnoreCase))
 		{
-			LoadScripts();
+			// 在锁内重载，保证下一次 Eval 读到的是完整的脚本字典。
+			lock (_lockObject)
+			{
+				LoadScripts();
+				_scriptsLoaded = true;
+			}
 
-			// 重试
+			// 重试：调用方（Retry）会重新进入 Eval 并使用刷新后的脚本。
 			throw;
 		}
 	}
