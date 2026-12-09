@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using System.Reflection;
+using System.Runtime.CompilerServices;
 using Castle.DynamicProxy;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
@@ -16,6 +17,10 @@ public class UnitOfWorkInterceptor : IInterceptor
 	// 缓存 WrapAsync 的闭包泛型 MethodInfo（按结果类型），避免每次调用 MakeGenericMethod。
 	private static readonly MethodInfo _wrapAsyncMethod = typeof(UnitOfWorkInterceptor).GetMethod(nameof(WrapAsync), BindingFlags.Instance | BindingFlags.NonPublic)!;
 	private static readonly ConcurrentDictionary<Type, MethodInfo> _wrapAsyncMethods = new();
+
+	// IAsyncEnumerable<T> 的包装方法按元素类型缓存。
+	private static readonly MethodInfo _wrapAsyncEnumerableMethod = typeof(UnitOfWorkInterceptor).GetMethod(nameof(WrapAsyncEnumerable), BindingFlags.Instance | BindingFlags.NonPublic)!;
+	private static readonly ConcurrentDictionary<Type, MethodInfo> _wrapAsyncEnumerableMethods = new();
 
 	private readonly IServiceScopeFactory _factory;
 
@@ -34,7 +39,8 @@ public class UnitOfWorkInterceptor : IInterceptor
 	/// <param name="invocation">当前拦截的调用上下文。</param>
 	/// <remarks>
 	/// 若目标方法不需要工作单元，则直接继续执行原有调用。
-	/// 异步方法（返回 <see cref="Task"/> 或 <see cref="Task{TResult}"/>）会在其结果完成后再提交工作单元；
+	/// 异步方法（返回 <see cref="Task"/>、<see cref="Task{TResult}"/> 或 <see cref="IAsyncEnumerable{T}"/>）会在异步操作完成后再提交工作单元；
+	/// 其中 <see cref="IAsyncEnumerable{T}"/> 的工作单元覆盖整个枚举过程，而不是仅覆盖方法返回。
 	/// 目标方法抛出异常时不执行提交，由工作单元释放时触发失败与回滚语义。
 	/// </remarks>
 	public void Intercept(IInvocation invocation)
@@ -49,7 +55,15 @@ public class UnitOfWorkInterceptor : IInterceptor
 			return;
 		}
 
-		if (IsTaskMethod(method, out var resultType))
+		if (IsAsyncEnumerableMethod(method, out var elementType))
+		{
+			// IAsyncEnumerable<T> 是惰性的：UoW 必须在枚举期间存活，不能像普通方法那样在返回后立即 Complete。
+			var proceedInfo = invocation.CaptureProceedInfo();
+			invocation.ReturnValue = _wrapAsyncEnumerableMethods
+			                         .GetOrAdd(elementType!, type => _wrapAsyncEnumerableMethod.MakeGenericMethod(type))
+			                         .Invoke(this, [invocation, proceedInfo, attribute, CancellationToken.None]);
+		}
+		else if (IsTaskMethod(method, out var resultType))
 		{
 			// 必须在拦截器链展开前同步捕获 Proceed 信息：Castle 的拦截器索引在链展开后会复位，
 			// 若在异步续延中直接调用 invocation.Proceed()，会重新派发整个拦截器链。
@@ -143,6 +157,44 @@ public class UnitOfWorkInterceptor : IInterceptor
 	}
 
 	/// <summary>
+	/// 异步流路径：作用域与工作单元存活到整个枚举结束（或枚举被提前释放）。
+	/// </summary>
+	/// <remarks>
+	/// <see cref="IAsyncEnumerable{T}"/> 是惰性的：方法返回时查询尚未执行，若立即 Complete 并释放作用域，
+	/// 调用方开始枚举时会访问已释放的 DbContext。这里把作用域与工作单元移到枚举体内，
+	/// 正常枚举结束后提交；提前中断或异常时由 <c>using</c> 触发回滚。
+	/// </remarks>
+	private async IAsyncEnumerable<T> WrapAsyncEnumerable<T>(
+		IInvocation invocation,
+		IInvocationProceedInfo proceedInfo,
+		UnitOfWorkAttribute? attribute,
+		[EnumeratorCancellation] CancellationToken cancellationToken = default)
+	{
+		using var scope = _factory.CreateScope();
+		var provider = scope.ServiceProvider;
+		var manager = provider.GetRequiredService<IUnitOfWorkManager>();
+
+		var isTransactional = ResolveIsTransactional(attribute, provider);
+		var timeout = ResolveTimeout(attribute, provider);
+
+		using var uow = manager.Begin(isTransactional);
+		proceedInfo.Invoke();
+
+		if (invocation.ReturnValue is not IAsyncEnumerable<T> enumerable)
+		{
+			throw new InvalidOperationException($"Unsupported asynchronous enumerable return type '{invocation.ReturnValue?.GetType().FullName}'.");
+		}
+
+		await foreach (var item in enumerable.WithCancellation(cancellationToken).ConfigureAwait(false))
+		{
+			yield return item;
+		}
+
+		using var timeoutSource = timeout.HasValue ? new CancellationTokenSource(timeout.Value) : null;
+		await uow.CompleteAsync(timeoutSource?.Token ?? CancellationToken.None).ConfigureAwait(false);
+	}
+
+	/// <summary>
 	/// 解析工作单元是否为事务性，优先取 <see cref="UnitOfWorkAttribute.IsTransactional"/>，其次取 <see cref="UnitOfWorkOptions"/> 配置。
 	/// </summary>
 	/// <param name="attribute">方法或类型上的工作单元特性，可为 <c>null</c>。</param>
@@ -227,6 +279,27 @@ public class UnitOfWorkInterceptor : IInterceptor
 		}
 
 		resultType = null;
+		return false;
+	}
+
+	/// <summary>
+	/// 判断指定方法是否返回 <see cref="IAsyncEnumerable{T}"/>。
+	/// </summary>
+	/// <param name="method">要判断的方法。</param>
+	/// <param name="elementType">输出参数：异步流的元素类型。</param>
+	/// <returns>返回 <see cref="IAsyncEnumerable{T}"/> 时为 <c>true</c>。</returns>
+	private static bool IsAsyncEnumerableMethod(MethodInfo method, out Type? elementType)
+	{
+		var returnType = method.ReturnType;
+		if (returnType.IsGenericType
+		    && !returnType.IsGenericTypeDefinition
+		    && returnType.GetGenericTypeDefinition() == typeof(IAsyncEnumerable<>))
+		{
+			elementType = returnType.GetGenericArguments()[0];
+			return true;
+		}
+
+		elementType = null;
 		return false;
 	}
 }

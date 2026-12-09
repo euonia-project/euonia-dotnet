@@ -32,6 +32,11 @@ public sealed class UnitOfWork : UnitOfWorkBase, IUnitOfWork
 	private readonly ConcurrentDictionary<string, IUnitOfWorkContext> _contexts = new();
 
 	/// <summary>
+	/// 已成功提交的上下文键；回滚时跳过，避免对已提交事务再次回滚。
+	/// </summary>
+	private readonly ConcurrentDictionary<string, byte> _committedContexts = new();
+
+	/// <summary>
 	/// 指示当前是否正在执行完成操作，用于防止重入。
 	/// </summary>
 	private bool _isCompleting;
@@ -195,6 +200,8 @@ public sealed class UnitOfWork : UnitOfWorkBase, IUnitOfWork
 	/// <remarks>
 	/// 若该工作单元已回滚则直接返回，不做任何处理；
 	/// 完成过程中发生异常会记录到内部字段并重新抛出，随后由释放流程触发失败事件。
+	/// 多个上下文之间没有分布式事务：若中途某个上下文提交失败，之前已提交的上下文无法撤销，
+	/// 其余未提交的上下文会在回滚流程中尽力回滚。
 	/// </remarks>
 	public async Task CompleteAsync(CancellationToken cancellationToken = default)
 	{
@@ -216,9 +223,11 @@ public sealed class UnitOfWork : UnitOfWorkBase, IUnitOfWork
 			// 事务性工作单元在保存成功后提交；非事务性上下文依赖 SaveChanges 的自动提交。
 			if (Options.IsTransactional)
 			{
-				foreach (var (_, context) in Contexts)
+				foreach (var (key, context) in Contexts)
 				{
 					await context.CommitAsync(cancellationToken);
+					// 提交成功后登记：后续若另一个上下文提交失败，回滚必须跳过已提交的上下文。
+					_committedContexts.TryAdd(key, 0);
 				}
 			}
 
@@ -261,7 +270,11 @@ public sealed class UnitOfWork : UnitOfWorkBase, IUnitOfWork
 	}
 
 	/// <inheritdoc />
-	/// <remarks>将 <see cref="RolledBack"/> 置为 <c>true</c> 后依次回滚所有已注册的上下文；已回滚时直接返回。</remarks>
+	/// <remarks>
+	/// 将 <see cref="RolledBack"/> 置为 <c>true</c> 后依次回滚所有已注册的上下文；已回滚时直接返回。
+	/// 已成功提交的上下文无法回滚，会被跳过；单个上下文回滚失败不会阻止其余上下文继续回滚，
+	/// 所有失败汇总后在方法结束时抛出（调用方需要自行决定是否忽略）。
+	/// </remarks>
 	public async Task RollbackAsync(CancellationToken cancellationToken = default)
 	{
 		if (RolledBack)
@@ -271,9 +284,28 @@ public sealed class UnitOfWork : UnitOfWorkBase, IUnitOfWork
 
 		RolledBack = true;
 
-		foreach (var (_, context) in Contexts)
+		List<Exception>? exceptions = null;
+		foreach (var (key, context) in Contexts)
 		{
-			await context.RollbackAsync(cancellationToken);
+			// 已提交的上下文无法撤销；再次回滚只会抛出“事务已完成”类错误。
+			if (_committedContexts.ContainsKey(key))
+			{
+				continue;
+			}
+
+			try
+			{
+				await context.RollbackAsync(cancellationToken);
+			}
+			catch (Exception exception)
+			{
+				(exceptions ??= []).Add(exception);
+			}
+		}
+
+		if (exceptions != null)
+		{
+			throw exceptions.Count == 1 ? exceptions[0] : new AggregateException(exceptions);
 		}
 	}
 
@@ -322,9 +354,10 @@ public sealed class UnitOfWork : UnitOfWorkBase, IUnitOfWork
 			{
 				AsyncContext.Run(() => RollbackAsync());
 			}
-			catch
+			catch (Exception exception)
 			{
-				// Dispose 不应抛出；回滚失败已由上下文自身负责记录。
+				// Dispose 不应抛出；把回滚失败保留给 Failed 事件，避免完全吞掉。
+				Exception ??= exception;
 			}
 		}
 
