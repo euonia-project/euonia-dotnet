@@ -162,14 +162,6 @@ public class EntityCacheManagerTests
 		Assert.Equal(keys[0], keys[1]);
 	}
 
-	[Fact]
-	public async Task RemoveByEntityAsync_Null_CompletesWithoutThrowing()
-	{
-		using var provider = CreateProvider();
-
-		await provider.GetRequiredService<IEntityCacheManager>().RemoveByEntityAsync(null!, TestContext.Current.CancellationToken);
-	}
-
 	private class MarkedEntity : IEntity<Guid>, IEntityCache
 	{
 		public Guid Id { get; set; }

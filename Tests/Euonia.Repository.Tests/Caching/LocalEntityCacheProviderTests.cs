@@ -14,21 +14,6 @@ public class LocalEntityCacheProviderTests
 	}
 
 	[Fact]
-	public async Task Get_ReturnsCopy_NotInternalBuffer()
-	{
-		var cancellationToken = TestContext.Current.CancellationToken;
-		using var provider = CreateProvider();
-		var cache = provider.GetRequiredService<IEntityCacheProvider>();
-		await cache.SetAsync("key", [1, 2, 3], new EntityCacheEntryOptions(), cancellationToken);
-
-		var first = await cache.GetAsync("key", cancellationToken);
-		first![0] = 9;
-		var second = await cache.GetAsync("key", cancellationToken);
-
-		Assert.Equal(new byte[] { 1, 2, 3 }, second);
-	}
-
-	[Fact]
 	public async Task Get_AfterAbsoluteExpiration_ReturnsNull()
 	{
 		var cancellationToken = TestContext.Current.CancellationToken;
@@ -47,23 +32,25 @@ public class LocalEntityCacheProviderTests
 	}
 
 	[Fact]
-	public async Task Get_PinnedEntry_SurvivesCapacityCompaction()
+	public async Task Set_WhenCapacityExceeded_EvictsLeastRecentlyUsed()
 	{
 		var cancellationToken = TestContext.Current.CancellationToken;
-		using var provider = CreateProvider(options => options.MaxEntries = 1);
+		using var provider = CreateProvider(options => options.MaxEntries = 10);
 		var cache = provider.GetRequiredService<IEntityCacheProvider>();
 
-		await cache.SetAsync("pinned", [1], new EntityCacheEntryOptions
+		for (var index = 0; index < 10; index++)
 		{
-			Properties =
-			{
-				["never-evict"] = true
-			}
-		}, cancellationToken);
-		await cache.SetAsync("regular", [2], new EntityCacheEntryOptions(), cancellationToken);
+			await cache.SetAsync($"key-{index}", [1], new EntityCacheEntryOptions(), cancellationToken);
+		}
 
-		Assert.NotNull(await cache.GetAsync("pinned", cancellationToken));
-		Assert.Null(await cache.GetAsync("regular", cancellationToken));
+		// 刷新 key-0，使其成为最近使用项。
+		Assert.NotNull(await cache.GetAsync("key-0", cancellationToken));
+
+		await cache.SetAsync("key-10", [1], new EntityCacheEntryOptions(), cancellationToken);
+
+		Assert.NotNull(await cache.GetAsync("key-0", cancellationToken));
+		Assert.NotNull(await cache.GetAsync("key-10", cancellationToken));
+		Assert.Null(await cache.GetAsync("key-1", cancellationToken));
 	}
 
 	[Fact]

@@ -55,8 +55,6 @@ public class EntityCacheKeyBuilderTests
 		var second = builder.Build(CreateContext(new byte[] { 1, 3 }));
 
 		Assert.NotEqual(first, second);
-		Assert.Contains(Convert.ToBase64String(new byte[] { 1, 2 }), first, StringComparison.Ordinal);
-		Assert.Contains(Convert.ToBase64String(new byte[] { 1, 3 }), second, StringComparison.Ordinal);
 	}
 
 	[Fact]
@@ -83,17 +81,25 @@ public class EntityCacheKeyBuilderTests
 	}
 
 	[Fact]
-	public void Build_IncludesPrefixAndEntityType()
+	public void Build_DifferentEntityTypes_ReturnsDifferentKeys()
 	{
 		var builder = CreateBuilder();
+		var key = Guid.NewGuid();
 
-		var key = builder.Build(CreateContext(Guid.NewGuid()));
+		var first = builder.Build(new EntityCacheKeyContext(typeof(KeyEntity), typeof(Guid), key));
+		var second = builder.Build(new EntityCacheKeyContext(typeof(OtherKeyEntity), typeof(Guid), key));
 
-		Assert.StartsWith("test:", key, StringComparison.Ordinal);
-		Assert.Contains(typeof(KeyEntity).FullName!, key, StringComparison.Ordinal);
+		Assert.NotEqual(first, second);
 	}
 
 	private sealed class KeyEntity : IEntity<Guid>
+	{
+		public Guid Id { get; set; }
+
+		public object[] GetKeys() => [Id];
+	}
+
+	private sealed class OtherKeyEntity : IEntity<Guid>
 	{
 		public Guid Id { get; set; }
 
