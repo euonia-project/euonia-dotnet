@@ -322,7 +322,12 @@ internal sealed class DefaultEntityCacheManager : IEntityCacheManager
 			return null;
 		}
 
-		var cacheKey = BuildKey(typeof(TEntity), typeof(TKey), key, policy, version);
+		var cacheKey = TryBuildKey(typeof(TEntity), typeof(TKey), key, policy, version);
+		if (cacheKey == null)
+		{
+			return null;
+		}
+
 		byte[]? data;
 		try
 		{
@@ -390,7 +395,12 @@ internal sealed class DefaultEntityCacheManager : IEntityCacheManager
 			return;
 		}
 
-		var cacheKey = BuildKey(entityType, keyType, key, policy, version);
+		var cacheKey = TryBuildKey(entityType, keyType, key, policy, version);
+		if (cacheKey == null)
+		{
+			return;
+		}
+
 		byte[] payload;
 		try
 		{
@@ -439,7 +449,12 @@ internal sealed class DefaultEntityCacheManager : IEntityCacheManager
 			return;
 		}
 
-		var cacheKey = BuildKey(typeof(TEntity), typeof(TKey), key, policy, version);
+		var cacheKey = TryBuildKey(typeof(TEntity), typeof(TKey), key, policy, version);
+		if (cacheKey == null)
+		{
+			return;
+		}
+
 		byte[] payload;
 		try
 		{
@@ -483,7 +498,12 @@ internal sealed class DefaultEntityCacheManager : IEntityCacheManager
 			return;
 		}
 
-		var cacheKey = BuildKey(typeof(TEntity), typeof(TKey), key, policy, version);
+		var cacheKey = TryBuildKey(typeof(TEntity), typeof(TKey), key, policy, version);
+		if (cacheKey == null)
+		{
+			return;
+		}
+
 		try
 		{
 			await _provider!.RemoveAsync(cacheKey, cancellationToken).ConfigureAwait(false);
@@ -519,7 +539,12 @@ internal sealed class DefaultEntityCacheManager : IEntityCacheManager
 			return;
 		}
 
-		var cacheKey = BuildKey(entityType, keyType, key, policy, version);
+		var cacheKey = TryBuildKey(entityType, keyType, key, policy, version);
+		if (cacheKey == null)
+		{
+			return;
+		}
+
 		try
 		{
 			await _provider!.RemoveAsync(cacheKey, cancellationToken).ConfigureAwait(false);
@@ -598,7 +623,12 @@ internal sealed class DefaultEntityCacheManager : IEntityCacheManager
 			return;
 		}
 
-		var cacheKey = BuildKey(entityType, keyType, key, policy, version);
+		var cacheKey = TryBuildKey(entityType, keyType, key, policy, version);
+		if (cacheKey == null)
+		{
+			return;
+		}
+
 		try
 		{
 			_provider.Remove(cacheKey);
@@ -928,7 +958,16 @@ internal sealed class DefaultEntityCacheManager : IEntityCacheManager
 			}
 		}
 
-		return expiration ?? Options.QueryCacheExpiration ?? Options.AbsoluteExpirationRelativeToNow;
+		// 取所有已配置值中最短的一个：实体策略、查询缓存默认值与全局绝对过期都可能限制有效期。
+		foreach (var fallback in new[] { Options.QueryCacheExpiration, Options.AbsoluteExpirationRelativeToNow })
+		{
+			if (fallback is { } value && (expiration == null || value < expiration.Value))
+			{
+				expiration = value;
+			}
+		}
+
+		return expiration;
 	}
 
 	/// <summary>
@@ -1093,6 +1132,19 @@ internal sealed class DefaultEntityCacheManager : IEntityCacheManager
 	private string BuildQueryCacheKey(string cacheKey, string version)
 	{
 		return $"{NormalizedPrefix}:query:{version}:{cacheKey}";
+	}
+
+	private string? TryBuildKey(Type entityType, Type keyType, object key, EntityCachePolicy policy, string version)
+	{
+		try
+		{
+			return BuildKey(entityType, keyType, key, policy, version);
+		}
+		catch (Exception exception)
+		{
+			LogCacheFailure(exception, "build-key");
+			return null;
+		}
 	}
 
 	private string BuildKey(Type entityType, Type keyType, object key, EntityCachePolicy policy, string version)

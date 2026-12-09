@@ -137,6 +137,79 @@ public class LocalEntityCacheProviderTests
 	}
 
 	[Fact]
+	public async Task Set_WithNonPositiveAbsoluteExpiration_DoesNotCreateImmortalEntry()
+	{
+		var cancellationToken = TestContext.Current.CancellationToken;
+		using var provider = CreateProvider();
+		var cache = provider.GetRequiredService<IEntityCacheProvider>();
+
+		await cache.SetAsync("zero", [1], new EntityCacheEntryOptions
+		{
+			AbsoluteExpirationRelativeToNow = TimeSpan.Zero
+		}, cancellationToken);
+		await cache.SetAsync("negative", [1], new EntityCacheEntryOptions
+		{
+			AbsoluteExpirationRelativeToNow = TimeSpan.FromMilliseconds(-1)
+		}, cancellationToken);
+
+		Assert.Null(await cache.GetAsync("zero", cancellationToken));
+		Assert.Null(await cache.GetAsync("negative", cancellationToken));
+	}
+
+	[Fact]
+	public async Task Get_WithAbsoluteAndSlidingExpiration_ExpiresAtAbsolute()
+	{
+		var cancellationToken = TestContext.Current.CancellationToken;
+		using var provider = CreateProvider();
+		var cache = provider.GetRequiredService<IEntityCacheProvider>();
+		await cache.SetAsync("key", [1], new EntityCacheEntryOptions
+		{
+			AbsoluteExpirationRelativeToNow = TimeSpan.FromMilliseconds(200),
+			SlidingExpiration = TimeSpan.FromSeconds(10)
+		}, cancellationToken);
+
+		Assert.NotNull(await cache.GetAsync("key", cancellationToken));
+
+		await Task.Delay(TimeSpan.FromMilliseconds(600), cancellationToken);
+
+		Assert.Null(await cache.GetAsync("key", cancellationToken));
+	}
+
+	[Fact]
+	public void ParallelOperations_DoNotThrow()
+	{
+		var cancellationToken = TestContext.Current.CancellationToken;
+		using var provider = CreateProvider(options => options.MaxEntries = 32);
+		var cache = provider.GetRequiredService<IEntityCacheProvider>();
+		var errors = new System.Collections.Concurrent.ConcurrentBag<Exception>();
+
+		Parallel.For(0, 5000, index =>
+		{
+			try
+			{
+				switch (index % 3)
+				{
+					case 0:
+						cache.Set($"key-{index % 100}", [1], new EntityCacheEntryOptions(), cancellationToken);
+						break;
+					case 1:
+						_ = cache.Get($"key-{index % 100}", cancellationToken);
+						break;
+					default:
+						cache.Remove($"key-{index % 100}", cancellationToken);
+						break;
+				}
+			}
+			catch (Exception exception)
+			{
+				errors.Add(exception);
+			}
+		});
+
+		Assert.Empty(errors);
+	}
+
+	[Fact]
 	public void SyncApi_SetGetRemove_RoundTrips()
 	{
 		var cancellationToken = TestContext.Current.CancellationToken;

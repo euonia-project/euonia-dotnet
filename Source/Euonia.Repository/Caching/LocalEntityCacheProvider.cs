@@ -119,8 +119,14 @@ internal sealed class LocalEntityCacheProvider : IEntityCacheProvider
 
 		var now = DateTimeOffset.UtcNow;
 		DateTimeOffset? absoluteExpireAt = null;
-		if (options?.AbsoluteExpirationRelativeToNow is { } absolute && absolute > TimeSpan.Zero)
+		if (options?.AbsoluteExpirationRelativeToNow is { } absolute)
 		{
+			if (absolute <= TimeSpan.Zero)
+			{
+				// 非正过期时间表示条目已过期，不写入。
+				return;
+			}
+
 			absoluteExpireAt = now.Add(absolute);
 		}
 

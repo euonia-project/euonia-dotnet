@@ -492,6 +492,44 @@ public class EntityQueryCacheTests
 		Assert.Single(await fixture.Context.Set<CacheRecord>().AsNoTracking().ToListAsync(cancellationToken));
 	}
 
+	[Fact]
+	public async Task QueryCache_AfterExpiration_Refetches()
+	{
+		var cancellationToken = TestContext.Current.CancellationToken;
+		await using var fixture = await Fixture.CreateAsync(cancellationToken, options => options.QueryCacheExpiration = TimeSpan.FromMilliseconds(100));
+
+		Assert.Equal(TimeSpan.FromMilliseconds(100), fixture.Services.GetRequiredService<IEntityCacheManager>().ResolveQueryExpiration([typeof(CacheRecord)]));
+
+		Assert.Single(await fixture.Context.Set<CacheRecord>().AsNoTracking().ToListAsync(cancellationToken));
+
+		await fixture.ExecuteRawAsync("UPDATE CacheRecords SET Name = 'changed';", cancellationToken);
+		await Task.Delay(TimeSpan.FromMilliseconds(400), cancellationToken);
+
+		Assert.Equal("changed", Assert.Single(await fixture.Context.Set<CacheRecord>().AsNoTracking().NoCache().ToListAsync(cancellationToken)).Name);
+		Assert.Equal("changed", Assert.Single(await fixture.Context.Set<CacheRecord>().AsNoTracking().ToListAsync(cancellationToken)).Name);
+	}
+
+	[Fact]
+	public async Task SaveChanges_AfterFailure_NextSuccessfulSaveInvalidatesCache()
+	{
+		var cancellationToken = TestContext.Current.CancellationToken;
+		await using var fixture = await Fixture.CreateAsync(cancellationToken);
+		var record = await fixture.Context.Set<CacheRecord>().SingleAsync(cancellationToken);
+
+		// 预热查询缓存。
+		_ = await fixture.Context.Set<CacheRecord>().AsNoTracking().ToListAsync(cancellationToken);
+
+		var invalid = new CacheRecord { Id = Guid.NewGuid(), Name = null! };
+		fixture.Context.Add(invalid);
+		await Assert.ThrowsAsync<DbUpdateException>(() => fixture.Context.SaveChangesAsync(cancellationToken));
+		fixture.Context.Entry(invalid).State = EntityState.Detached;
+
+		record.Name = "after-failure";
+		await fixture.Context.SaveChangesAsync(cancellationToken);
+
+		Assert.Equal("after-failure", Assert.Single(await fixture.Context.Set<CacheRecord>().AsNoTracking().ToListAsync(cancellationToken)).Name);
+	}
+
 	private sealed class Fixture : IAsyncDisposable
 	{
 		private readonly SqliteConnection _connection;
@@ -505,6 +543,8 @@ public class EntityQueryCacheTests
 		}
 
 		public CacheTestContext Context { get; }
+
+		public ServiceProvider Services => _services;
 
 		public static async Task<Fixture> CreateAsync(CancellationToken cancellationToken, Action<EntityCacheOptions>? configure = null)
 		{

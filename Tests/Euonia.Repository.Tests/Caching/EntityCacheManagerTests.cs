@@ -540,6 +540,151 @@ public class EntityCacheManagerTests
 	}
 
 	[Fact]
+	public async Task EntityOperations_WhenKeyFactoryThrows_DoNotThrow()
+	{
+		var cancellationToken = TestContext.Current.CancellationToken;
+		using var provider = CreateProvider(options => options.KeyFactory = _ => throw new InvalidOperationException("key"));
+		var cacheManager = provider.GetRequiredService<IEntityCacheManager>();
+		var id = Guid.NewGuid();
+		var version = await cacheManager.GetEntityVersionAsync(typeof(MarkedEntity), cancellationToken);
+
+		Assert.Null(await cacheManager.GetAsync<MarkedEntity, Guid>(id, cancellationToken));
+		await cacheManager.SetAsync(id, new MarkedEntity { Id = id }, version!, cancellationToken);
+		await cacheManager.RemoveAsync<MarkedEntity, Guid>(id, cancellationToken);
+	}
+
+	[Fact]
+	public async Task EntityOperations_WhenKeyProtectorThrows_DoNotThrow()
+	{
+		var cancellationToken = TestContext.Current.CancellationToken;
+		using var provider = CreateProvider(options => options.KeyProtector = new ThrowingKeyProtector());
+		var cacheManager = provider.GetRequiredService<IEntityCacheManager>();
+		var id = Guid.NewGuid();
+		var version = await cacheManager.GetEntityVersionAsync(typeof(MarkedEntity), cancellationToken);
+
+		Assert.Null(await cacheManager.GetAsync<MarkedEntity, Guid>(id, cancellationToken));
+		await cacheManager.SetAsync(id, new MarkedEntity { Id = id }, version!, cancellationToken);
+		await cacheManager.RemoveAsync<MarkedEntity, Guid>(id, cancellationToken);
+	}
+
+	[Fact]
+	public async Task GetOrSetQueryAsync_WhenFactoryThrows_DoesNotCacheFailure()
+	{
+		var cancellationToken = TestContext.Current.CancellationToken;
+		using var provider = CreateProvider();
+		var cacheManager = provider.GetRequiredService<IEntityCacheManager>();
+		var attempts = 0;
+
+		await Assert.ThrowsAsync<InvalidOperationException>(() => cacheManager.GetOrSetQueryAsync<string>("key", [], _ =>
+		{
+			attempts++;
+			throw new InvalidOperationException("boom");
+		}, null, cancellationToken));
+
+		var value = await cacheManager.GetOrSetQueryAsync("key", [], _ =>
+		{
+			attempts++;
+			return Task.FromResult("ok");
+		}, null, cancellationToken);
+
+		Assert.Equal("ok", value);
+		Assert.Equal(2, attempts);
+	}
+
+	[Fact]
+	public async Task GetOrSetQueryAsync_WithCorruptedPayload_FallsBackToFactory()
+	{
+		var cancellationToken = TestContext.Current.CancellationToken;
+		using var provider = CreateProvider();
+		var cacheManager = provider.GetRequiredService<IEntityCacheManager>();
+		var version = await cacheManager.GetQueryVersionAsync(cancellationToken);
+		await cacheManager.SetQueryPayloadAsync("key", [0xFF, 0x00], version!, null, cancellationToken);
+
+		Assert.Equal(42, await cacheManager.GetOrSetQueryAsync("key", [], _ => Task.FromResult(42), null, cancellationToken));
+	}
+
+	[Fact]
+	public async Task GetAsync_WithCorruptedEntityPayload_ReturnsNull()
+	{
+		var cancellationToken = TestContext.Current.CancellationToken;
+		var services = new ServiceCollection();
+		services.AddLogging();
+		services.AddEntityCacheProvider<MutableEntityCacheProvider>(options => options.Enabled = true);
+		using var provider = services.BuildServiceProvider();
+		var cacheManager = provider.GetRequiredService<IEntityCacheManager>();
+		var cache = (MutableEntityCacheProvider)provider.GetRequiredService<IEntityCacheProvider>();
+		var entity = new MarkedEntity { Id = Guid.NewGuid(), Name = "valid" };
+		var version = await cacheManager.GetEntityVersionAsync(typeof(MarkedEntity), cancellationToken);
+		await cacheManager.SetAsync(entity.Id, entity, version!, cancellationToken);
+		Assert.NotNull(await cacheManager.GetAsync<MarkedEntity, Guid>(entity.Id, cancellationToken));
+
+		var entityKey = Assert.Single(cache.Keys, x => !x.Contains("entity-version", StringComparison.Ordinal));
+		cache.Put(entityKey, [0xFF, 0xFE]);
+
+		Assert.Null(await cacheManager.GetAsync<MarkedEntity, Guid>(entity.Id, cancellationToken));
+	}
+
+	[Fact]
+	public async Task GetEntityVersionAsync_AfterVersionKeyEviction_MissesOldEntries()
+	{
+		var cancellationToken = TestContext.Current.CancellationToken;
+		var services = new ServiceCollection();
+		services.AddLogging();
+		services.AddEntityCacheProvider<MutableEntityCacheProvider>(options => options.Enabled = true);
+		using var provider = services.BuildServiceProvider();
+		var cacheManager = provider.GetRequiredService<IEntityCacheManager>();
+		var cache = (MutableEntityCacheProvider)provider.GetRequiredService<IEntityCacheProvider>();
+		var id = Guid.NewGuid();
+
+		var firstVersion = await cacheManager.GetEntityVersionAsync(typeof(MarkedEntity), cancellationToken);
+		await cacheManager.SetAsync(id, new MarkedEntity { Id = id, Name = "old" }, firstVersion!, cancellationToken);
+		Assert.NotNull(await cacheManager.GetAsync<MarkedEntity, Guid>(id, cancellationToken));
+
+		// 模拟版本键被 provider 淘汰。
+		foreach (var key in cache.Keys.Where(x => x.Contains("entity-version", StringComparison.Ordinal)).ToArray())
+		{
+			cache.Remove(key);
+		}
+
+		var secondVersion = await cacheManager.GetEntityVersionAsync(typeof(MarkedEntity), cancellationToken);
+
+		Assert.NotNull(secondVersion);
+		Assert.NotEqual(firstVersion, secondVersion);
+		Assert.Null(await cacheManager.GetAsync<MarkedEntity, Guid>(id, cancellationToken));
+	}
+
+	[Fact]
+	public async Task SetAsync_WithCyclicEntity_DoesNotThrow()
+	{
+		var cancellationToken = TestContext.Current.CancellationToken;
+		using var provider = CreateProvider();
+		var cacheManager = provider.GetRequiredService<IEntityCacheManager>();
+		var entity = new CyclicEntity { Id = Guid.NewGuid() };
+		entity.Parent = entity;
+		var version = await cacheManager.GetEntityVersionAsync(typeof(CyclicEntity), cancellationToken);
+
+		await cacheManager.SetAsync(entity.Id, entity, version!, cancellationToken);
+
+		Assert.Null(await cacheManager.GetAsync<CyclicEntity, Guid>(entity.Id, cancellationToken));
+	}
+
+	[Fact]
+	public async Task QueryPayload_AfterExpiration_ReturnsNull()
+	{
+		var cancellationToken = TestContext.Current.CancellationToken;
+		using var provider = CreateProvider(options => options.QueryCacheExpiration = TimeSpan.FromMilliseconds(100));
+		var cacheManager = provider.GetRequiredService<IEntityCacheManager>();
+		var version = await cacheManager.GetQueryVersionAsync(cancellationToken);
+		await cacheManager.SetQueryPayloadAsync("query", [1], version!, null, cancellationToken);
+
+		Assert.NotNull(await cacheManager.GetQueryPayloadAsync("query", cancellationToken));
+
+		await Task.Delay(TimeSpan.FromMilliseconds(400), cancellationToken);
+
+		Assert.Null(await cacheManager.GetQueryPayloadAsync("query", cancellationToken));
+	}
+
+	[Fact]
 	public void Options_ExposeExpectedValues()
 	{
 		using var provider = CreateProvider();
@@ -604,6 +749,48 @@ public class EntityCacheManagerTests
 	private sealed class PrefixingKeyProtector : IEntityCacheKeyProtector
 	{
 		public string Protect(string rawKey) => "protected:" + rawKey;
+	}
+
+	private sealed class ThrowingKeyProtector : IEntityCacheKeyProtector
+	{
+		public string Protect(string rawKey) => throw new InvalidOperationException("protect");
+	}
+
+	private sealed class CyclicEntity : IEntity<Guid>, IEntityCache
+	{
+		public Guid Id { get; set; }
+
+		public CyclicEntity? Parent { get; set; }
+
+		public object[] GetKeys() => [Id];
+	}
+
+	private sealed class MutableEntityCacheProvider : IEntityCacheProvider
+	{
+		private readonly ConcurrentDictionary<string, byte[]> _values = new(StringComparer.Ordinal);
+
+		public IReadOnlyCollection<string> Keys => _values.Keys.ToArray();
+
+		public void Put(string key, byte[] value) => _values[key] = value;
+
+		public void Remove(string key) => _values.TryRemove(key, out _);
+
+		public Task<byte[]?> GetAsync(string key, CancellationToken cancellationToken = default)
+		{
+			return Task.FromResult(_values.TryGetValue(key, out var value) ? value : null);
+		}
+
+		public Task SetAsync(string key, byte[] value, EntityCacheEntryOptions options, CancellationToken cancellationToken = default)
+		{
+			_values[key] = value;
+			return Task.CompletedTask;
+		}
+
+		public Task RemoveAsync(string key, CancellationToken cancellationToken = default)
+		{
+			_values.TryRemove(key, out _);
+			return Task.CompletedTask;
+		}
 	}
 
 	private sealed class ThrowingEntityCacheProvider : IEntityCacheProvider
