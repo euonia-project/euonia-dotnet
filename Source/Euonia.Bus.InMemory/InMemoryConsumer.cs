@@ -1,4 +1,5 @@
 ﻿using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 
 namespace Nerosoft.Euonia.Bus.InMemory;
 
@@ -13,8 +14,9 @@ public class InMemoryConsumer : InMemoryRecipient<InMemoryConsumer>, IConsumer
 	/// </summary>
 	/// <param name="handler">用于业务处理的消息处理器上下文。</param>
 	/// <param name="logger">用于创建类型化日志记录器的日志工厂。</param>
-	public InMemoryConsumer(IHandlerContext handler, ILoggerFactory logger)
-		: base(handler, logger)
+	/// <param name="options">内存总线选项；为 <c>null</c> 时使用默认待处理队列容量。</param>
+	public InMemoryConsumer(IHandlerContext handler, ILoggerFactory logger, IOptions<InMemoryBusOptions>? options = null)
+		: base(handler, logger, options)
 	{
 	}
 

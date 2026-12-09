@@ -692,11 +692,21 @@ public abstract class MongoDbContext : IEntityQueryCache
 	/// </summary>
 	/// <param name="cancellationToken">取消令牌。</param>
 	/// <returns>表示异步操作的任务。</returns>
-	protected Task InvalidateAllQueryCachesAsync(CancellationToken cancellationToken = default)
+	protected async Task InvalidateAllQueryCachesAsync(CancellationToken cancellationToken = default)
 	{
-		return _cacheManager == null
-			? Task.CompletedTask
-			: _cacheManager.InvalidateQueriesByEntityTypesAsync(Array.Empty<Type>(), cancellationToken);
+		if (_cacheManager == null)
+		{
+			return;
+		}
+
+		try
+		{
+			await _cacheManager.InvalidateQueriesByEntityTypesAsync(Array.Empty<Type>(), cancellationToken).ConfigureAwait(false);
+		}
+		catch
+		{
+			// 缓存失效失败不应影响已成功的写入。
+		}
 	}
 
 	private void InvalidateAllQueryCaches()
@@ -717,20 +727,20 @@ public abstract class MongoDbContext : IEntityQueryCache
 	/// <param name="entityType">实体类型。</param>
 	/// <param name="cancellationToken">取消令牌。</param>
 	/// <returns>表示异步操作的任务。</returns>
-	protected Task InvalidateQueryCacheAsync(Type entityType, CancellationToken cancellationToken)
+	protected async Task InvalidateQueryCacheAsync(Type entityType, CancellationToken cancellationToken)
 	{
 		if (_cacheManager == null)
 		{
-			return Task.CompletedTask;
+			return;
 		}
 
 		try
 		{
-			return _cacheManager.InvalidateQueriesByEntityTypesAsync(new[] { entityType }, cancellationToken);
+			await _cacheManager.InvalidateQueriesByEntityTypesAsync(new[] { entityType }, cancellationToken).ConfigureAwait(false);
 		}
 		catch
 		{
-			return Task.CompletedTask;
+			// 缓存失效失败不应影响已成功的写入。
 		}
 	}
 

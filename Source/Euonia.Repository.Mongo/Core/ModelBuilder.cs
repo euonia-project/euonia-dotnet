@@ -1,4 +1,6 @@
-﻿using MongoDB.Bson.Serialization;
+﻿using MongoDB.Bson;
+using MongoDB.Bson.Serialization;
+using MongoDB.Bson.Serialization.Serializers;
 
 namespace Nerosoft.Euonia.Repository.Mongo;
 
@@ -26,7 +28,11 @@ public class ModelBuilder
         OnConfigure(typeof(T), profile);
 
         var mapAction = profile.MapAction ?? DefaultMapAction;
-        BsonClassMap.RegisterClassMap(mapAction);
+        if (!BsonClassMap.IsClassMapRegistered(typeof(T)))
+        {
+            BsonClassMap.RegisterClassMap(mapAction);
+        }
+
         return this;
 
         void DefaultMapAction(BsonClassMap<T> map)
@@ -40,7 +46,17 @@ public class ModelBuilder
             if (!string.IsNullOrEmpty(profile.KeyName))
             {
                 var type = profile.KeyType ?? typeof(T).GetProperty(profile.KeyName)?.PropertyType;
-                var memberMap = map.MapIdProperty(profile.KeyName).SetSerializer(new ObjectIdSerializer(type!));
+                var memberMap = map.MapIdProperty(profile.KeyName);
+                if (type == typeof(Guid))
+                {
+                    // ObjectId 只有 12 字节，无法无损表示 16 字节的 Guid；Guid 键必须使用 BSON Guid 序列化。
+                    memberMap.SetSerializer(new GuidSerializer(GuidRepresentation.Standard));
+                }
+                else
+                {
+                    memberMap.SetSerializer(new ObjectIdSerializer(type!));
+                }
+
                 if (profile.IdGenerator != null)
                 {
                     memberMap.SetIdGenerator(profile.IdGenerator);

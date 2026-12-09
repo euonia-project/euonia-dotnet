@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using Microsoft.Extensions.Options;
 
 namespace Nerosoft.Euonia.Auditing;
 
@@ -7,8 +8,18 @@ namespace Nerosoft.Euonia.Auditing;
 /// </summary>
 public sealed partial class InMemoryAuditingStore : IAuditingStore
 {
+	private readonly Func<AuditingQuery, bool>? _crossTenantQueryAuthorizer;
 	private readonly ConcurrentDictionary<string, AuditingRecord> _records = new(StringComparer.Ordinal);
 	private readonly object _sync = new();
+
+	/// <summary>
+	/// 初始化 <see cref="InMemoryAuditingStore"/> 的新实例。
+	/// </summary>
+	/// <param name="options">审计选项；用于取得本容器配置的跨租户查询授权策略。</param>
+	public InMemoryAuditingStore(IOptions<AuditingOptions>? options = null)
+	{
+		_crossTenantQueryAuthorizer = options?.Value.CrossTenantQueryAuthorizer;
+	}
 
 	/// <summary>
 	/// 获取当前记录快照。

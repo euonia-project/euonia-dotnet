@@ -226,6 +226,85 @@ public class InboxOutboxRetryTests
 	}
 
 	/// <summary>
+	/// 验证首轮重投递仍在执行时，再次直接调用 <see cref="OutboxDispatcher.RetryAllAsync"/> 不会重复投递同一记录。
+	/// </summary>
+	[Fact]
+	public async Task OutboxDispatcher_ConcurrentRetry_DoesNotRedeliverInFlightMessage()
+	{
+		var transporter = new BlockingTransporter();
+		var services = new ServiceCollection();
+		services.AddLogging();
+		services.AddOptions();
+		services.Configure<MessageBusOptions>(options => options.DefaultTransporter = "test");
+		services.AddScoped<IServiceAccessor, ServiceAccessor>();
+		services.AddScoped<DefaultRequestContextAccessor>();
+		services.AddScoped<DelegateRequestContextAccessor>(_ => () => new RequestContext());
+		services.TryAddScoped<IRequestContextAccessor, RequestContextAccessor>();
+		services.AddEuoniaBus();
+		services.AddSingleton<IOutboxStore, InMemoryOutboxStore>();
+		services.AddKeyedSingleton<ITransporter>("test", (_, _) => transporter);
+		await using var provider = services.BuildServiceProvider();
+
+		IOutboxStore store = provider.GetRequiredService<IOutboxStore>();
+		var envelope = TestMessages.Envelope(new TestMessages.OrderPlacedEvent { OrderId = "orders/concurrent" }, "test.events", "outbox-concurrent-1");
+		store.Insert(envelope, ["test"]);
+		store.Get("outbox-concurrent-1")!.GetTransport("test")!.MarkAsFailed("first attempt failed");
+
+		var dispatcher = new OutboxDispatcher(provider, store, new OutboxOptions());
+
+		var firstRun = dispatcher.RetryAllAsync();
+		await transporter.Started.Task.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
+
+		// 首轮仍在投递：第二轮必须直接返回，不能把同一条失败记录再次投递。
+		await dispatcher.RetryAllAsync();
+
+		transporter.Release.TrySetResult();
+		await firstRun.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
+
+		Assert.Equal(1, transporter.Deliveries);
+		Assert.Equal(OutboxTransportStatus.Success, store.Get("outbox-concurrent-1")!.GetTransport("test")!.Status);
+	}
+
+	/// <summary>
+	/// 首次投递时阻塞、直到测试放行后才完成的传输器。
+	/// </summary>
+	private sealed class BlockingTransporter : ITransporter
+	{
+		private int _deliveries;
+
+		public string Name => "test";
+
+		public TaskCompletionSource Started { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+		public TaskCompletionSource Release { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+		public int Deliveries => Volatile.Read(ref _deliveries);
+
+		public event EventHandler<MessageDeliveredEventArgs> Delivered
+		{
+			add { }
+			remove { }
+		}
+
+		public async Task PublishAsync<TMessage>(IMessageEnvelope<TMessage> message, CancellationToken cancellationToken = default)
+		{
+			Interlocked.Increment(ref _deliveries);
+			Started.TrySetResult();
+			await Release.Task.WaitAsync(cancellationToken);
+		}
+
+		public Task<TResponse> SendAsync<TMessage, TResponse>(IMessageEnvelope<TMessage> message, CancellationToken cancellationToken = default)
+		{
+			throw new NotImplementedException();
+		}
+
+		public Task<TResponse> CallAsync<TRequest, TResponse>(IMessageEnvelope<TRequest> message, CancellationToken cancellationToken = default)
+		{
+			throw new NotImplementedException();
+		}
+	}
+
+	/// <summary>
 	/// 记录已投递消息标识符的测试传输器。
 	/// </summary>
 	private sealed class RecordingTransporter : ITransporter

@@ -1,4 +1,5 @@
 using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Options;
 using Nerosoft.Euonia.Bus.InMemory;
 
 namespace Nerosoft.Euonia.Bus.Tests;
@@ -60,6 +61,57 @@ public class InMemoryRecipientPumpTests
 		}
 
 		Assert.Equal(Enumerable.Range(0, 20), order);
+	}
+
+	/// <summary>
+	/// 待处理队列达到容量上限时拒绝新消息，并通知等待的发送方失败而不是让其永久挂起。
+	/// </summary>
+	[Fact]
+	public async Task Receive_WhenQueueFull_RejectsNewMessageAndSignalsFailure()
+	{
+		var gate = new TaskCompletionSource<object>(TaskCreationOptions.RunContinuationsAsynchronously);
+		var recipient = new InMemoryConsumer(
+			new GatedHandlerContext(gate.Task),
+			NullLoggerFactory.Instance,
+			Options.Create(new InMemoryBusOptions { PendingQueueCapacity = 1 }));
+
+		// 第一条消息占满容量并阻塞处理程序，使队列无法被泵腾空。
+		var first = CreatePack("full-1");
+		recipient.Receive(first);
+
+		var second = CreatePack("full-2", 1);
+		var failed = new TaskCompletionSource<Exception>(TaskCreationOptions.RunContinuationsAsynchronously);
+		second.Context.Failed += (_, exception) => failed.TrySetResult(exception);
+		recipient.Receive(second);
+
+		var exception = await failed.Task.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
+		Assert.IsType<InvalidOperationException>(exception);
+		Assert.Contains("full", exception.Message, StringComparison.OrdinalIgnoreCase);
+
+		gate.SetResult(null!);
+	}
+
+	/// <summary>
+	/// 已取消的消息不应再借用调用方作用域执行处理程序。
+	/// </summary>
+	[Fact]
+	public async Task Receive_WhenCancelled_DoesNotInvokeHandler()
+	{
+		var order = new List<int>();
+		var recipient = new InMemoryConsumer(new RecordingHandlerContext(order), NullLoggerFactory.Instance);
+		var pack = CreatePack("cancelled", 42);
+
+		using var source = new CancellationTokenSource();
+		await source.CancelAsync();
+		pack.Aborted = source.Token;
+
+		var disposed = new TaskCompletionSource<object>(TaskCreationOptions.RunContinuationsAsynchronously);
+		pack.Context.Completed += (_, _) => disposed.TrySetResult(null!);
+
+		recipient.Receive(pack);
+
+		await disposed.Task.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
+		Assert.Empty(order);
 	}
 
 	private static MessagePack CreatePack(string messageId, int payload = 0)

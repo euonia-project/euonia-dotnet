@@ -1,4 +1,5 @@
-﻿using Microsoft.Extensions.Options;
+﻿using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Options;
 using MongoDB.Driver;
 using Nerosoft.Euonia.Repository;
 using Nerosoft.Euonia.Repository.Mongo;
@@ -156,6 +157,9 @@ public static class ServiceCollectionExtensions
 
 		// 兼容直接解析 IMongoDatabase 的代码；多上下文时按最后注册者生效。
 		services.AddSingleton(_ => database.Value);
+
+		// Mongo 实体缓存需要能还原 ObjectId；默认 STJ 会把 ObjectId 序列化为 {} 并读回全零。
+		services.Replace(ServiceDescriptor.Singleton<IEntityCacheSerializer>(_ => new MongoEntityCacheSerializer()));
 
 		services.Add(new ServiceDescriptor(
 			typeof(TContextService),

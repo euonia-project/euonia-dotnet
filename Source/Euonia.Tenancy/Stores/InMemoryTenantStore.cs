@@ -36,6 +36,14 @@ public sealed class InMemoryTenantStore : ITenantStore
 		ArgumentNullException.ThrowIfNull(tenant);
 		TenantIdValidator.Validate(tenant.Id);
 
+		// 同一 Id 的租户标识可能被替换：先移除旧标识映射，避免过期 Identifier 继续命中该租户。
+		if (_byId.TryGetValue(tenant.Id, out var existing)
+		    && !string.IsNullOrWhiteSpace(existing.Identifier)
+		    && !string.Equals(existing.Identifier, tenant.Identifier, StringComparison.OrdinalIgnoreCase))
+		{
+			_byIdentifier.TryRemove(existing.Identifier, out _);
+		}
+
 		_byId[tenant.Id] = tenant;
 		if (!string.IsNullOrWhiteSpace(tenant.Identifier))
 		{

@@ -366,7 +366,7 @@ public sealed class UnitOfWork : UnitOfWorkBase, IUnitOfWork
 			//context.Dispose();
 		}
 
-		if (!IsCompleted || Exception != null)
+		if (disposing && (!IsCompleted || Exception != null))
 		{
 			OnFailed();
 		}

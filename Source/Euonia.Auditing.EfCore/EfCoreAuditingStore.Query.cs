@@ -11,7 +11,7 @@ public sealed partial class EfCoreAuditingStore<TContext> : IAuditingStoreQuery
 	/// <inheritdoc />
 	public async Task<IReadOnlyList<AuditingRecord>> QueryAsync(AuditingQuery query, CancellationToken cancellationToken = default)
 	{
-		query = AuditingQueryAuthorizer.Normalize(query);
+		query = AuditingQueryAuthorizer.Normalize(query, _crossTenantQueryAuthorizer);
 		ArgumentNullException.ThrowIfNull(query);
 
 		await using var context = await _factory.CreateDbContextAsync(cancellationToken).ConfigureAwait(false);

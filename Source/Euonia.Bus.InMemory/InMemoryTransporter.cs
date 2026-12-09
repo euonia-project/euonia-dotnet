@@ -69,6 +69,9 @@ public class InMemoryTransporter : DisposableObject, ITransporter
 	/// <returns>表示异步发布操作的任务。</returns>
 	public async Task PublishAsync<TMessage>(IMessageEnvelope<TMessage> message, CancellationToken cancellationToken = default)
 	{
+		// 已取消的发布不得再投递：否则会在调用方放弃后继续执行处理程序并占用其资源。
+		cancellationToken.ThrowIfCancellationRequested();
+
 		var context = CreateMessageContext(message, borrowCallerScope: false);
 		var pack = new MessagePack(message, context)
 		{
@@ -89,6 +92,9 @@ public class InMemoryTransporter : DisposableObject, ITransporter
 	/// <returns>表示异步发送操作的任务。</returns>
 	public async Task SendAsync<TMessage>(IMessageEnvelope<TMessage> message, CancellationToken cancellationToken = default)
 	{
+		// 已取消的调用不得再借用调用方作用域执行处理程序。
+		cancellationToken.ThrowIfCancellationRequested();
+
 		// 调用方会等待处理完成，发布方作用域在整条链路中存活，处理时直接复用。
 		using var context = CreateMessageContext(message, borrowCallerScope: true);
 		var pack = new MessagePack(message, context)
@@ -104,15 +110,8 @@ public class InMemoryTransporter : DisposableObject, ITransporter
 			cancellationRegistration = cancellationToken.Register(() => taskCompletion.TrySetCanceled(cancellationToken));
 		}
 
-		context.Failed += (_, exception) =>
-		{
-			taskCompletion.TrySetException(exception);
-		};
-
-		context.Completed += (_, _) =>
-		{
-			taskCompletion.TrySetResult();
-		};
+		context.Failed += OnFailed;
+		context.Completed += OnCompleted;
 
 		try
 		{
@@ -125,6 +124,18 @@ public class InMemoryTransporter : DisposableObject, ITransporter
 		finally
 		{
 			cancellationRegistration.Dispose();
+			context.Failed -= OnFailed;
+			context.Completed -= OnCompleted;
+		}
+
+		void OnFailed(object? sender, Exception exception)
+		{
+			taskCompletion.TrySetException(exception);
+		}
+
+		void OnCompleted(object? sender, MessageHandledEventArgs args)
+		{
+			taskCompletion.TrySetResult();
 		}
 	}
 
@@ -139,6 +150,9 @@ public class InMemoryTransporter : DisposableObject, ITransporter
 	/// <returns>包含响应结果的任务。</returns>
 	public async Task<TResponse> SendAsync<TMessage, TResponse>(IMessageEnvelope<TMessage> message, CancellationToken cancellationToken = default)
 	{
+		// 已取消的调用不得再借用调用方作用域执行处理程序。
+		cancellationToken.ThrowIfCancellationRequested();
+
 		// 调用方会等待处理完成，发布方作用域在整条链路中存活，处理时直接复用。
 		using var context = CreateMessageContext(message, borrowCallerScope: true);
 		var pack = new MessagePack(message, context)
@@ -204,6 +218,9 @@ public class InMemoryTransporter : DisposableObject, ITransporter
 	/// <returns>包含响应结果的任务。</returns>
 	public async Task<TResponse> CallAsync<TRequest, TResponse>(IMessageEnvelope<TRequest> message, CancellationToken cancellationToken = default)
 	{
+		// 已取消的调用不得再借用调用方作用域执行处理程序。
+		cancellationToken.ThrowIfCancellationRequested();
+
 		// 调用方会等待处理完成，发布方作用域在整条链路中存活，处理时直接复用。
 		using var context = CreateMessageContext(message, borrowCallerScope: true);
 		var pack = new MessagePack(message, context)

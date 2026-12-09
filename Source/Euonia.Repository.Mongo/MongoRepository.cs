@@ -85,9 +85,7 @@ public class MongoRepository<TContext, TEntity, TKey> : Repository<TContext, TEn
 	public override async Task<TEntity?> GetAsync(Expression<Func<TEntity, bool>> predicate, Func<IQueryable<TEntity>, IQueryable<TEntity>>? handle, CancellationToken cancellationToken = default)
 	{
 		ArgumentNullException.ThrowIfNull(predicate);
-		var options = new FindOptions<TEntity> { Limit = 1 };
-		var query = await Context.FindAsync(predicate, options, cancellationToken);
-		return await query.FirstOrDefaultAsync(cancellationToken);
+		return await BuildQuery(predicate, handle).FirstOrDefaultAsync(cancellationToken).ConfigureAwait(false);
 	}
 
 	/// <inheritdoc />

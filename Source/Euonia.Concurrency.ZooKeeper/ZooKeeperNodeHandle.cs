@@ -55,6 +55,23 @@ internal sealed class ZooKeeperNodeHandle : ISynchronizationHandle
                         }
                     }
                 }
+                catch (OperationCanceledException) when (disposalSource.IsCancellationRequested)
+                {
+                    // 主动释放：正常退出。
+                }
+                catch
+                {
+                    // 监视过程失败（如连接丢失）同样意味着句柄已丢失。
+                    // 必须在此消费异常，否则它会潜伏到 Dispose 时才被抛出。
+                    try
+                    {
+                        handleLostSource.Cancel();
+                    }
+                    catch (ObjectDisposedException)
+                    {
+                        // 令牌源已被释放，说明监视已结束。
+                    }
+                }
                 finally
                 {
                     handleLostSource.Dispose();
@@ -94,8 +111,15 @@ internal sealed class ZooKeeperNodeHandle : ISynchronizationHandle
         {
             try
             {
-                // 清理节点
-                await _connection.ZooKeeper.deleteAsync(_nodePath.ToString()).ConfigureAwait(false);
+                // 清理节点。节点可能已随会话过期或他人删除而消失，此时无需再删。
+                try
+                {
+                    await _connection.ZooKeeper.deleteAsync(_nodePath.ToString()).ConfigureAwait(false);
+                }
+                catch (KeeperException.NoNodeException)
+                {
+                    // 竞态：节点已被删除。
+                }
 
                 if (_shouldDeleteParent)
                 {

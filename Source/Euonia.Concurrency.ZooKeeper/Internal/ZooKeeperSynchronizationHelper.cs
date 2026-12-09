@@ -166,7 +166,14 @@ internal class ZooKeeperSynchronizationHelper
             {
                 if (!ephemeralNodeLost)
                 {
-                    await connection.ZooKeeper.deleteAsync(ephemeralNodePath).ConfigureAwait(false);
+                    try
+                    {
+                        await connection.ZooKeeper.deleteAsync(ephemeralNodePath).ConfigureAwait(false);
+                    }
+                    catch (KeeperException.NoNodeException)
+                    {
+                        // 竞态：节点已在清理前被删除。
+                    }
                 }
 
                 if (!_assumePathExists)
@@ -174,13 +181,36 @@ internal class ZooKeeperSynchronizationHelper
                     // 如果父节点应被清理，则尝试清理。此尝试几乎肯定会失败，因为其他人正持有锁。不过，我们可能遇到
                     // 一种竞态条件：另一个持有者在我们获取失败后立即释放，而我们的临时节点阻止了它们删除。因此，
                     // 我们以发后即忘的方式执行此删除，以覆盖该情形而不拖慢自身
-                    _ = connection.ZooKeeper.deleteAsync(Path.ToString());
+                    _ = DeleteParentBestEffortAsync(connection.ZooKeeper, Path.ToString());
                 }
             }
         }
         finally
         {
             connection.Dispose();
+        }
+    }
+
+    /// <summary>
+    /// 尽力删除父节点；忽略“不存在”与“仍非空”这类预期竞态，且不让异常逃逸到无人观察的后台任务。
+    /// </summary>
+    private static async Task DeleteParentBestEffortAsync(org.apache.zookeeper.ZooKeeper zooKeeper, string path)
+    {
+        try
+        {
+            await zooKeeper.deleteAsync(path).ConfigureAwait(false);
+        }
+        catch (KeeperException.NoNodeException)
+        {
+            // 其他持有者已删除父节点。
+        }
+        catch (KeeperException.NotEmptyException)
+        {
+            // 仍有其他子节点存在。
+        }
+        catch (KeeperException)
+        {
+            // 清理是尽力而为，连接/权限等异常不应产生未观察的任务异常。
         }
     }
 

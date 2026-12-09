@@ -1,4 +1,6 @@
-﻿namespace Nerosoft.Euonia.Domain;
+﻿using System.Reflection;
+
+namespace Nerosoft.Euonia.Domain;
 
 /// <summary>
 /// 值对象契约。
@@ -26,8 +28,8 @@ public class ValueObject<TValueObject> : IValueObject, IEquatable<TValueObject>
 			return true;
 		}
 
-		// 比较所有公共属性
-		var publicProperties = GetType().GetProperties();
+		// 比较所有公共实例属性（排除索引器与静态属性）
+		var publicProperties = GetComparableProperties();
 
 		if (publicProperties.Length > 0)
 		{
@@ -93,8 +95,8 @@ public class ValueObject<TValueObject> : IValueObject, IEquatable<TValueObject>
 		var changeMultiplier = false;
 		const int index = 1;
 
-		// 比较所有公共属性
-		var publicProperties = GetType().GetProperties();
+		// 比较所有公共实例属性（排除索引器与静态属性）
+		var publicProperties = GetComparableProperties();
 
 		if (publicProperties.Length == 0)
 		{
@@ -121,6 +123,17 @@ public class ValueObject<TValueObject> : IValueObject, IEquatable<TValueObject>
 	}
 
 	/// <summary>
+	/// 获取参与相等性/哈希/字符串表示的公共实例属性，排除索引器与静态属性。
+	/// </summary>
+	private PropertyInfo[] GetComparableProperties()
+	{
+		return GetType()
+		       .GetProperties(BindingFlags.Instance | BindingFlags.Public)
+		       .Where(property => property.GetIndexParameters().Length == 0)
+		       .ToArray();
+	}
+
+	/// <summary>
 	/// 计算单个属性值的哈希码；序列按元素逐个累加，与 <see cref="ValuesEqual(object, object)"/> 的序列语义保持一致。
 	/// </summary>
 	private static int GetValueHashCode(object value)
@@ -139,7 +152,7 @@ public class ValueObject<TValueObject> : IValueObject, IEquatable<TValueObject>
 	/// <returns>当前值的结构化表示。</returns>
 	public override string ToString()
 	{
-		var publicProperties = GetType().GetProperties();
+		var publicProperties = GetComparableProperties();
 
 		if (publicProperties.Length == 0)
 		{

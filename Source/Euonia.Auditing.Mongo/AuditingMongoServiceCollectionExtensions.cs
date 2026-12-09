@@ -1,5 +1,6 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Options;
 using MongoDB.Driver;
 using Nerosoft.Euonia.Auditing;
 using Nerosoft.Euonia.Auditing.Mongo;
@@ -27,7 +28,10 @@ public static class AuditingMongoServiceCollectionExtensions
 		ArgumentNullException.ThrowIfNull(services);
 		ArgumentNullException.ThrowIfNull(database);
 
-		services.TryAddSingleton<MongoAuditingStore>(_ => new MongoAuditingStore(database, collectionName));
+		services.TryAddSingleton<MongoAuditingStore>(provider => new MongoAuditingStore(
+			database,
+			collectionName,
+			provider.GetService<IOptions<AuditingOptions>>()));
 		if (!services.Any(descriptor => descriptor.ServiceType == typeof(IAuditingStore)))
 		{
 			services.AddSingleton<IAuditingStore>(provider => provider.GetRequiredService<MongoAuditingStore>());

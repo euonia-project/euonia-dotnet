@@ -1,5 +1,6 @@
 ﻿using System.Collections.Concurrent;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 
 namespace Nerosoft.Euonia.Bus.InMemory;
 
@@ -15,10 +16,12 @@ public abstract class InMemoryRecipient<TRecipient> : DisposableObject, IRecipie
 	/// </summary>
 	/// <param name="handler">用于业务处理的消息处理器上下文。</param>
 	/// <param name="factory">用于创建类型化日志记录器的日志工厂。</param>
-	protected InMemoryRecipient(IHandlerContext handler, ILoggerFactory factory)
+	/// <param name="options">内存总线选项；为 <c>null</c> 时使用默认待处理队列容量。</param>
+	protected InMemoryRecipient(IHandlerContext handler, ILoggerFactory factory, IOptions<InMemoryBusOptions>? options = null)
 	{
 		Handler = handler;
 		Logger = factory.CreateLogger<TRecipient>();
+		_pendingCapacity = options?.Value.PendingQueueCapacity ?? InMemoryBusOptions.DefaultPendingQueueCapacity;
 	}
 
 	/// <summary>
@@ -75,6 +78,20 @@ public abstract class InMemoryRecipient<TRecipient> : DisposableObject, IRecipie
 	{
 		MessageReceived?.Invoke(this, new MessageReceivedEventArgs(pack.Message, pack.Context));
 
+		// 待处理队列必须有界：内存总线是同步投递的 fire-and-forget 路径，若消费端落后于生产端，
+		// 无界队列会持续增长直至耗尽内存。队列满时拒绝新消息并显式失败，避免发送方永久等待。
+		if (_pendingCapacity > 0 && Interlocked.Increment(ref _pendingCount) > _pendingCapacity)
+		{
+			Interlocked.Decrement(ref _pendingCount);
+			Logger.LogWarning(
+				"In-memory pending queue for recipient {Recipient} is full (capacity {Capacity}); message {MessageId} was rejected.",
+				Name,
+				_pendingCapacity,
+				pack.Message.MessageId);
+			pack.Context?.Failure(new InvalidOperationException($"The in-memory pending queue for recipient '{Name}' is full (capacity {_pendingCapacity}); the message was rejected."));
+			return;
+		}
+
 		_pending.Enqueue(pack);
 		EnsurePumpRunning();
 	}
@@ -83,6 +100,16 @@ public abstract class InMemoryRecipient<TRecipient> : DisposableObject, IRecipie
 	/// 待处理的消息包，由 <see cref="PumpAsync"/> 按入队顺序逐个处理。
 	/// </summary>
 	private readonly ConcurrentQueue<MessagePack> _pending = new();
+
+	/// <summary>
+	/// 待处理消息数量，用于无锁地判断队列是否超出容量。
+	/// </summary>
+	private int _pendingCount;
+
+	/// <summary>
+	/// 待处理队列容量上限；<c>0</c> 或负数表示不限制。
+	/// </summary>
+	private readonly int _pendingCapacity;
 
 	/// <summary>
 	/// 泵的运行标志（0 = 空闲，1 = 运行中），用于保证同一接收者内只有一个泵在消费队列。
@@ -118,6 +145,15 @@ public abstract class InMemoryRecipient<TRecipient> : DisposableObject, IRecipie
 		{
 			while (_pending.TryDequeue(out var pack))
 			{
+				Interlocked.Decrement(ref _pendingCount);
+
+				// 调用方已取消：不再借用其作用域继续执行处理程序。
+				if (pack.Aborted.IsCancellationRequested)
+				{
+					pack.Context?.Dispose();
+					continue;
+				}
+
 				try
 				{
 					await HandleAsync(pack.Message.Channel, pack.Message.Payload, pack.Context, pack.Aborted).ConfigureAwait(false);

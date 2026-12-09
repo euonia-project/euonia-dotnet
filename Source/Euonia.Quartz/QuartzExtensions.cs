@@ -35,7 +35,7 @@ public static class QuartzExtensions
 	/// <exception cref="InvalidOperationException">当类型上的调度特性与选项均未提供任何触发器配置时抛出。</exception>
 	/// <remarks>
 	/// <para>未指定名称或组时，依次使用 <see cref="BackgroundJobAttribute"/> 的值、类型名称和 <c>default</c> 组。</para>
-	/// <para>作业键为 <c>{Name}.job</c>，触发器标识由 <see cref="BackgroundJobScheduleAttribute.Identity"/> 附加 <c>.trigger</c> 后缀构成。</para>
+	/// <para>作业键为 <c>{Name}.job</c>，触发器标识由作业键名称、<see cref="BackgroundJobScheduleAttribute.Identity"/> 与 <c>.trigger</c> 后缀构成，组与作业组一致。</para>
 	/// </remarks>
 	public static IQuartzBuilder AddJob(this IQuartzBuilder configurator, Type jobType, BackgroundJobOptions? options = null)
 	{
@@ -139,7 +139,9 @@ public static class QuartzExtensions
 	/// <remarks>当 <see cref="BackgroundJobScheduleAttribute.Delay"/> 大于 0 时，在延迟结束后的最近偶数秒启动；否则立即启动。</remarks>
 	public static ITriggerConfigurator<IJob> Configure(this ITriggerConfigurator<IJob> config, BackgroundJobScheduleAttribute attribute, JobKey jobKey)
 	{
-		config.WithIdentity($"{attribute.Identity}.trigger")
+		// 触发器标识必须包含作业键：不同作业可以使用相同的调度特性 Identity，
+		// 仅按 Identity 命名会在同一组内产生键冲突。
+		config.WithIdentity($"{jobKey.Name}.{attribute.Identity}.trigger", jobKey.Group)
 			  .ForJob(jobKey)
 			  .WithSchedule(attribute.Configure())
 			  .WithPriority(attribute.Priority)
@@ -168,7 +170,8 @@ public static class QuartzExtensions
 	public static ITriggerConfigurator<IJob> Configure<TSchedule>(this ITriggerConfigurator<IJob> config, TSchedule attribute, JobKey jobKey)
 		where TSchedule : BackgroundJobScheduleAttribute
 	{
-		config.WithIdentity($"{attribute.Identity}.trigger")
+		// 触发器标识必须包含作业键，避免不同作业使用相同调度特性 Identity 时键冲突。
+		config.WithIdentity($"{jobKey.Name}.{attribute.Identity}.trigger", jobKey.Group)
 			  .ForJob(jobKey)
 			  .WithSchedule(attribute.Configure())
 			  .WithPriority(attribute.Priority)

@@ -349,7 +349,7 @@ public sealed class EntityCacheCommandInterceptor : DbCommandInterceptor
 
 	private static string FormatParameterValue(object? value)
 	{
-		return value switch
+		var formatted = value switch
 		{
 			null or DBNull => "<null>",
 			byte[] bytes => Convert.ToHexString(bytes),
@@ -359,6 +359,9 @@ public sealed class EntityCacheCommandInterceptor : DbCommandInterceptor
 			IEnumerable enumerable => FormatEnumerable(enumerable),
 			_ => value.ToString() ?? string.Empty
 		};
+
+		// 统一编码后再拼接：参数值中的 '|'、换行、逗号等分隔符不再能与其他参数组合产生相同缓存键。
+		return Convert.ToBase64String(Encoding.UTF8.GetBytes(formatted));
 	}
 
 	private static string FormatEnumerable(IEnumerable enumerable)

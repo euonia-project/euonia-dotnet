@@ -1,5 +1,6 @@
 using System.Reflection;
 using System.Runtime.CompilerServices;
+using System.Runtime.ExceptionServices;
 
 namespace System;
 
@@ -71,7 +72,7 @@ public sealed class WeakEventManager
 
         foreach (var (subscriber, handler) in handlers)
         {
-            handler.Invoke(subscriber, new[] { sender, args });
+            InvokeUnwrapped(handler, subscriber, sender, args);
         }
     }
 
@@ -204,6 +205,21 @@ public sealed class WeakEventManager
     #region 扩展
 
     /// <summary>
+    /// 通过反射调用处理器，并还原被 <see cref="MethodInfo"/> 调用包装的原始异常。
+    /// </summary>
+    private static void InvokeUnwrapped(MethodInfo handler, object? subscriber, object sender, object args)
+    {
+        try
+        {
+            handler.Invoke(subscriber, new[] { sender, args });
+        }
+        catch (TargetInvocationException exception) when (exception.InnerException != null)
+        {
+            ExceptionDispatchInfo.Capture(exception.InnerException).Throw();
+        }
+    }
+
+    /// <summary>
     /// 获取指定事件的事件处理器。
     /// </summary>
     /// <param name="eventName">事件名称。</param>
@@ -267,7 +283,7 @@ public sealed class WeakEventManager
 
         foreach (var (subscriber, handler) in handlers)
         {
-            handler.Invoke(subscriber, new[] { sender, args });
+            InvokeUnwrapped(handler, subscriber, sender, args);
         }
     }
 
