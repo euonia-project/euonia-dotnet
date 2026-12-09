@@ -175,6 +175,26 @@ public class EntityQueryCacheTests
 	}
 
 	[Fact]
+	public async Task PolicyOverride_WithOnlyTtl_DoesNotEnableFilteredOutType()
+	{
+		var cancellationToken = TestContext.Current.CancellationToken;
+		await using var fixture = await Fixture.CreateAsync(cancellationToken, options =>
+		{
+			options.EntityFilter = type => type != typeof(CacheRecord);
+			options.EntityPolicies[typeof(CacheRecord)] = new EntityCachePolicyOverride
+			{
+				AbsoluteExpirationRelativeToNow = TimeSpan.FromMinutes(1)
+			};
+		});
+
+		_ = await fixture.Context.Set<CacheRecord>().AsNoTracking().ToListAsync(cancellationToken);
+		await fixture.ExecuteRawAsync("UPDATE CacheRecords SET Name = 'changed';", cancellationToken);
+
+		var second = await fixture.Context.Set<CacheRecord>().AsNoTracking().ToListAsync(cancellationToken);
+		Assert.Equal("changed", second[0].Name);
+	}
+
+	[Fact]
 	public async Task EntityFilter_CanEnableCachingWithoutEntityMarker()
 	{
 		var cancellationToken = TestContext.Current.CancellationToken;

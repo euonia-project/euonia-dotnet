@@ -62,8 +62,8 @@ internal sealed class TeeCachingDbDataReader : DbDataReader
 		}
 		else
 		{
-			CompleteResultSet();
 			_setEnded = true;
+			CompleteResultSet();
 			_completed = true;
 		}
 
@@ -80,8 +80,8 @@ internal sealed class TeeCachingDbDataReader : DbDataReader
 		}
 		else
 		{
-			CompleteResultSet();
 			_setEnded = true;
+			CompleteResultSet();
 			_completed = true;
 		}
 
@@ -90,6 +90,11 @@ internal sealed class TeeCachingDbDataReader : DbDataReader
 
 	public override bool NextResult()
 	{
+		if (_recording && !_setEnded)
+		{
+			StopRecording();
+		}
+
 		CompleteResultSet();
 		var hasNext = _inner.NextResult();
 		_completed = !hasNext;
@@ -100,6 +105,11 @@ internal sealed class TeeCachingDbDataReader : DbDataReader
 
 	public override async Task<bool> NextResultAsync(CancellationToken cancellationToken)
 	{
+		if (_recording && !_setEnded)
+		{
+			StopRecording();
+		}
+
 		CompleteResultSet();
 		var hasNext = await _inner.NextResultAsync(cancellationToken).ConfigureAwait(false);
 		_completed = !hasNext;
@@ -334,11 +344,20 @@ internal sealed class TeeCachingDbDataReader : DbDataReader
 			return;
 		}
 
-		if (_recording)
+		if (!_recording)
 		{
-			_payload.AddResultSet(_currentSet);
+			_currentSet = null;
+			return;
 		}
 
+		if (!_setEnded)
+		{
+			// 当前结果集未读完就进入下一个结果集：不缓存裁剪后的结果。
+			StopRecording();
+			return;
+		}
+
+		_payload.AddResultSet(_currentSet);
 		_currentSet = null;
 	}
 

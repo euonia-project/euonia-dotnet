@@ -26,7 +26,8 @@ public sealed class EntityCacheOptions
 	/// <summary>
 	/// 获取或设置默认绝对过期时间。
 	/// </summary>
-	public TimeSpan? AbsoluteExpirationRelativeToNow { get; set; }
+	/// <remarks>默认 30 分钟，避免无 TTL 的实体缓存长期占用内存；可按实体策略覆盖。</remarks>
+	public TimeSpan? AbsoluteExpirationRelativeToNow { get; set; } = TimeSpan.FromMinutes(30);
 
 	/// <summary>
 	/// 获取或设置默认滑动过期时间。
@@ -49,9 +50,10 @@ public sealed class EntityCacheOptions
 	public bool EnableForAttribute { get; set; } = true;
 
 	/// <summary>
-	/// 获取按实体类型配置的策略。
+	/// 获取按实体类型配置的策略覆盖值。
 	/// </summary>
-	public IDictionary<Type, EntityCachePolicy> EntityPolicies { get; } = new Dictionary<Type, EntityCachePolicy>();
+	/// <remarks>只覆盖显式设置的属性，未设置的属性沿用全局/标记解析结果。</remarks>
+	public IDictionary<Type, EntityCachePolicyOverride> EntityPolicies { get; } = new System.Collections.Concurrent.ConcurrentDictionary<Type, EntityCachePolicyOverride>();
 
 	/// <summary>
 	/// 获取或设置自定义实体筛选器。
@@ -100,4 +102,10 @@ public sealed class EntityCacheOptions
 	/// 会话相关查询结果跨作用域复用。未配置时仅依赖 SQL/参数与全局失效。
 	/// </remarks>
 	public Func<object, string?>? QueryCacheScope { get; set; }
+
+	/// <summary>
+	/// 获取或设置一个值，指示查询缓存是否必须配置 <see cref="QueryCacheScope"/> 才能生效。
+	/// </summary>
+	/// <remarks>多租户/RLS 场景建议开启，避免会话相关结果跨作用域复用。</remarks>
+	public bool RequireQueryCacheScope { get; set; }
 }

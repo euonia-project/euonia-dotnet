@@ -19,8 +19,8 @@ internal sealed class LocalEntityCacheProvider : IEntityCacheProvider
 			AbsoluteExpireAt = absoluteExpireAt;
 			SlidingExpiration = slidingExpiration;
 			Pinned = pinned;
-			LastAccessAtUtc = DateTimeOffset.UtcNow;
-			CreatedAtUtc = LastAccessAtUtc;
+			LastAccessTicks = DateTimeOffset.UtcNow.UtcTicks;
+			CreatedAtTicks = LastAccessTicks;
 		}
 
 		public byte[] Value { get; }
@@ -28,8 +28,8 @@ internal sealed class LocalEntityCacheProvider : IEntityCacheProvider
 		public bool Pinned { get; }
 		public DateTimeOffset? AbsoluteExpireAt { get; }
 		public TimeSpan? SlidingExpiration { get; }
-		public DateTimeOffset LastAccessAtUtc { get; set; }
-		public DateTimeOffset CreatedAtUtc { get; }
+		public long LastAccessTicks;
+		public long CreatedAtTicks { get; }
 
 		public bool IsExpired(DateTimeOffset now)
 		{
@@ -38,9 +38,13 @@ internal sealed class LocalEntityCacheProvider : IEntityCacheProvider
 				return true;
 			}
 
-			if (SlidingExpiration.HasValue && now - LastAccessAtUtc > SlidingExpiration.Value)
+			if (SlidingExpiration.HasValue)
 			{
-				return true;
+				var lastAccess = new DateTimeOffset(Interlocked.Read(ref LastAccessTicks), TimeSpan.Zero);
+				if (now - lastAccess > SlidingExpiration.Value)
+				{
+					return true;
+				}
 			}
 
 			return false;
@@ -84,12 +88,13 @@ internal sealed class LocalEntityCacheProvider : IEntityCacheProvider
 		var now = DateTimeOffset.UtcNow;
 		if (entry.IsExpired(now))
 		{
-			_store.TryRemove(key, out _);
+			_store.TryRemove(new KeyValuePair<string, CacheEntry>(key, entry));
 			return Task.FromResult<byte[]?>(null);
 		}
 
-		entry.LastAccessAtUtc = now;
-		return Task.FromResult<byte[]?>(entry.Value);
+		Interlocked.Exchange(ref entry.LastAccessTicks, now.UtcTicks);
+		// 返回副本，避免调用方修改内部缓存数据。
+		return Task.FromResult<byte[]?>(entry.Value.ToArray());
 	}
 
 	/// <inheritdoc />
@@ -115,10 +120,11 @@ internal sealed class LocalEntityCacheProvider : IEntityCacheProvider
 		var pinned = options?.Properties.ContainsKey("never-evict") == true;
 		lock (_gate)
 		{
-			_store[key] = new CacheEntry(value, absoluteExpireAt, sliding, pinned);
-			CompactIfNeeded(now);
+			_store[key] = new CacheEntry(value.ToArray(), absoluteExpireAt, sliding, pinned);
 		}
 
+		// 淘汰在锁外执行，避免持锁排序/扫描影响读路径。
+		CompactIfNeeded(now);
 		return Task.CompletedTask;
 	}
 
@@ -133,36 +139,52 @@ internal sealed class LocalEntityCacheProvider : IEntityCacheProvider
 
 	private void CompactIfNeeded(DateTimeOffset now)
 	{
+		var snapshot = _store.ToArray();
+
 		// Remove expired entries first.
-		foreach (var item in _store)
+		foreach (var item in snapshot)
 		{
 			if (item.Value.IsExpired(now))
 			{
-				_store.TryRemove(item.Key, out _);
+				_store.TryRemove(item);
 			}
 		}
 
 		var maxEntries = _options.MaxEntries;
-		if (maxEntries <= 0 || _store.Count <= maxEntries)
+		if (maxEntries <= 0)
 		{
 			return;
 		}
 
-		var overflow = _store.Count - maxEntries;
+		snapshot = _store.ToArray();
+		var pinnedCount = snapshot.Count(x => x.Value.Pinned);
+		var maxUnpinned = Math.Max(0, maxEntries - pinnedCount);
+		var unpinnedCount = snapshot.Length - pinnedCount;
+		if (unpinnedCount <= maxUnpinned)
+		{
+			return;
+		}
+
+		var overflow = unpinnedCount - maxUnpinned;
 		var extra = (int)Math.Ceiling(maxEntries * _compactionRatio);
 		var removeCount = Math.Max(1, overflow + extra);
 
 		var evictionPolicy = (_options.EvictionPolicy ?? "LRU").Trim();
 		IEnumerable<KeyValuePair<string, CacheEntry>> ordered = evictionPolicy.Equals("FIFO", StringComparison.OrdinalIgnoreCase)
-			? _store.Where(x => !x.Value.Pinned).OrderBy(x => x.Value.CreatedAtUtc)
-			: _store.Where(x => !x.Value.Pinned).OrderBy(x => x.Value.LastAccessAtUtc); // LRU default
+			? snapshot.Where(x => !x.Value.Pinned).OrderBy(x => x.Value.CreatedAtTicks)
+			: snapshot.Where(x => !x.Value.Pinned).OrderBy(x => Interlocked.Read(ref x.Value.LastAccessTicks));
 
-		foreach (var item in ordered.Take(removeCount))
+		var removed = 0;
+		foreach (var item in ordered)
 		{
-			_store.TryRemove(item.Key, out _);
-			if (_store.Count <= maxEntries)
+			if (removed >= removeCount)
 			{
 				break;
+			}
+
+			if (_store.TryRemove(item))
+			{
+				removed++;
 			}
 		}
 	}

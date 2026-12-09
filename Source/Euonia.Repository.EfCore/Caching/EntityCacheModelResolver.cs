@@ -34,7 +34,7 @@ internal static class EntityCacheModelResolver
 		List<Type>? matched = null;
 		foreach (var pair in map)
 		{
-			if (!commandText.Contains(pair.Key, StringComparison.OrdinalIgnoreCase))
+			if (!ContainsTableName(commandText, pair.Key))
 			{
 				continue;
 			}
@@ -55,6 +55,30 @@ internal static class EntityCacheModelResolver
 		}
 
 		return matched ?? (IReadOnlyList<Type>)Array.Empty<Type>();
+	}
+
+	private static bool ContainsTableName(string commandText, string tableName)
+	{
+		var index = 0;
+		while ((index = commandText.IndexOf(tableName, index, StringComparison.OrdinalIgnoreCase)) >= 0)
+		{
+			var before = index == 0 || !IsIdentifierChar(commandText[index - 1]);
+			var afterIndex = index + tableName.Length;
+			var after = afterIndex >= commandText.Length || !IsIdentifierChar(commandText[afterIndex]);
+			if (before && after)
+			{
+				return true;
+			}
+
+			index = afterIndex;
+		}
+
+		return false;
+	}
+
+	private static bool IsIdentifierChar(char value)
+	{
+		return char.IsLetterOrDigit(value) || value == '_';
 	}
 
 	private static Dictionary<string, Type[]> BuildMap(IModel model)

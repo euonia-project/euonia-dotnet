@@ -344,7 +344,52 @@ internal sealed class CachedDbDataReader : DbDataReader
 
 	public override Type GetProviderSpecificFieldType(int ordinal) => GetFieldType(ordinal);
 
-	public override DataTable? GetSchemaTable() => null;
+	public override DataTable? GetSchemaTable()
+	{
+		var set = CurrentSet;
+		if (set == null)
+		{
+			return null;
+		}
+
+		var table = new DataTable();
+		table.Columns.Add("ColumnName", typeof(string));
+		table.Columns.Add("ColumnOrdinal", typeof(int));
+		table.Columns.Add("ColumnSize", typeof(int));
+		table.Columns.Add("NumericPrecision", typeof(short));
+		table.Columns.Add("NumericScale", typeof(short));
+		table.Columns.Add("DataType", typeof(Type));
+		table.Columns.Add("ProviderType", typeof(int));
+		table.Columns.Add("IsLong", typeof(bool));
+		table.Columns.Add("AllowDBNull", typeof(bool));
+		table.Columns.Add("IsReadOnly", typeof(bool));
+		table.Columns.Add("IsRowVersion", typeof(bool));
+		table.Columns.Add("IsUnique", typeof(bool));
+		table.Columns.Add("IsKey", typeof(bool));
+		table.Columns.Add("IsAutoIncrement", typeof(bool));
+
+		for (var ordinal = 0; ordinal < set.Names.Length; ordinal++)
+		{
+			var row = table.NewRow();
+			row["ColumnName"] = set.Names[ordinal];
+			row["ColumnOrdinal"] = ordinal;
+			row["ColumnSize"] = -1;
+			row["NumericPrecision"] = (short)0;
+			row["NumericScale"] = (short)0;
+			row["DataType"] = GetFieldType(ordinal);
+			row["ProviderType"] = 0;
+			row["IsLong"] = false;
+			row["AllowDBNull"] = true;
+			row["IsReadOnly"] = true;
+			row["IsRowVersion"] = false;
+			row["IsUnique"] = false;
+			row["IsKey"] = false;
+			row["IsAutoIncrement"] = false;
+			table.Rows.Add(row);
+		}
+
+		return table;
+	}
 
 	public override Stream GetStream(int ordinal)
 	{

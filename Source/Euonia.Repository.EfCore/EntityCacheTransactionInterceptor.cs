@@ -27,31 +27,37 @@ public sealed class EntityCacheTransactionInterceptor : DbTransactionInterceptor
 	/// <inheritdoc />
 	public override void TransactionCommitted(DbTransaction transaction, TransactionEndEventData eventData)
 	{
-		Invalidate();
-		base.TransactionCommitted(transaction, eventData);
-	}
-
-	/// <inheritdoc />
-	public override Task TransactionCommittedAsync(DbTransaction transaction, TransactionEndEventData eventData, CancellationToken cancellationToken = default)
-	{
-		Invalidate();
-		return base.TransactionCommittedAsync(transaction, eventData, cancellationToken);
-	}
-
-	private void Invalidate()
-	{
 		try
 		{
-			if (!_cacheManager.IsEnabled)
+			if (_cacheManager.IsEnabled)
 			{
-				return;
+				_cacheManager.InvalidateQueriesByEntityTypesAsync(Array.Empty<Type>()).GetAwaiter().GetResult();
 			}
-
-			_cacheManager.InvalidateQueriesByEntityTypesAsync(Array.Empty<Type>()).GetAwaiter().GetResult();
 		}
 		catch
 		{
 			// 缓存失效失败不应影响事务结果。
 		}
+
+		base.TransactionCommitted(transaction, eventData);
+	}
+
+	/// <inheritdoc />
+	public override async Task TransactionCommittedAsync(DbTransaction transaction, TransactionEndEventData eventData, CancellationToken cancellationToken = default)
+	{
+		try
+		{
+			if (_cacheManager.IsEnabled)
+			{
+				// 异步路径避免同步阻塞。
+				await _cacheManager.InvalidateQueriesByEntityTypesAsync(Array.Empty<Type>(), cancellationToken).ConfigureAwait(false);
+			}
+		}
+		catch
+		{
+			// 缓存失效失败不应影响事务结果。
+		}
+
+		await base.TransactionCommittedAsync(transaction, eventData, cancellationToken).ConfigureAwait(false);
 	}
 }

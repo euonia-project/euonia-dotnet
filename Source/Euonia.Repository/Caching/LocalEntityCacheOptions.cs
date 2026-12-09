@@ -8,7 +8,7 @@ public sealed class LocalEntityCacheOptions
 	/// <summary>
 	/// 获取或设置最大缓存条目数。小于等于 0 表示不限制。
 	/// </summary>
-	public int MaxEntries { get; set; }
+	public int MaxEntries { get; set; } = 10_000;
 
 	/// <summary>
 	/// 获取或设置淘汰策略。默认 <c>LRU</c>。

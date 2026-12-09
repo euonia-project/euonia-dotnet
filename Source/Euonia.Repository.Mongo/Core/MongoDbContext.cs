@@ -339,6 +339,7 @@ public abstract class MongoDbContext : IEntityQueryCache
 	{
 		var collection = Database.GetCollection<BsonDocument>(collectionName, _collectionSettings);
 		collection.InsertOne(document);
+		InvalidateAllQueryCaches();
 		return document;
 	}
 
@@ -354,6 +355,7 @@ public abstract class MongoDbContext : IEntityQueryCache
 	{
 		var collection = Database.GetCollection<BsonDocument>(collectionName, _collectionSettings);
 		await collection.InsertOneAsync(document, new InsertOneOptions { BypassDocumentValidation = true }, cancellationToken);
+		await InvalidateAllQueryCachesAsync(cancellationToken).ConfigureAwait(false);
 		return document;
 	}
 
@@ -418,6 +420,7 @@ public abstract class MongoDbContext : IEntityQueryCache
 		var filter = Builders<BsonDocument>.Filter.Eq("_id", id);
 		document.Remove("_id");
 		var result = collection.UpdateOne(filter, new BsonDocument("$set", document));
+		InvalidateAllQueryCaches();
 		return (int)result.ModifiedCount;
 	}
 
@@ -436,6 +439,7 @@ public abstract class MongoDbContext : IEntityQueryCache
 		var filter = Builders<BsonDocument>.Filter.Eq("_id", id);
 		document.Remove("_id");
 		var result = await collection.UpdateOneAsync(filter, new BsonDocument("$set", document), cancellationToken: cancellationToken);
+		await InvalidateAllQueryCachesAsync(cancellationToken).ConfigureAwait(false);
 		return (int)result.ModifiedCount;
 	}
 
@@ -607,6 +611,18 @@ public abstract class MongoDbContext : IEntityQueryCache
 			: _cacheManager.InvalidateQueriesByEntityTypesAsync(Array.Empty<Type>(), cancellationToken);
 	}
 
+	private void InvalidateAllQueryCaches()
+	{
+		try
+		{
+			InvalidateAllQueryCachesAsync().GetAwaiter().GetResult();
+		}
+		catch
+		{
+			// 缓存失效失败不应影响已成功的写入。
+		}
+	}
+
 	/// <summary>
 	/// 使指定实体类型相关的查询缓存失效。
 	/// </summary>
@@ -649,7 +665,7 @@ public abstract class MongoDbContext : IEntityQueryCache
 			return;
 		}
 
-		var iface = entityType.GetInterfaces().FirstOrDefault(x => x.IsGenericType && x.GetGenericTypeDefinition() == typeof(IEntity<>));
+		var iface = TryGetEntityKeyInterface(entityType);
 		var keyType = iface?.GetGenericArguments()[0];
 		if (keyType == null)
 		{
@@ -729,7 +745,7 @@ public abstract class MongoDbContext : IEntityQueryCache
 			return;
 		}
 
-		var iface = entityType.GetInterfaces().FirstOrDefault(x => x.IsGenericType && x.GetGenericTypeDefinition() == typeof(IEntity<>));
+		var iface = TryGetEntityKeyInterface(entityType);
 		var keyType = iface?.GetGenericArguments()[0];
 		if (keyType == null)
 		{
@@ -833,9 +849,16 @@ public abstract class MongoDbContext : IEntityQueryCache
 
 	private static bool TryResolveEntityKeyType<T>(out Type? keyType)
 	{
-		var iface = typeof(T).GetInterfaces().FirstOrDefault(x => x.IsGenericType && x.GetGenericTypeDefinition() == typeof(IEntity<>));
+		var iface = TryGetEntityKeyInterface(typeof(T));
 		keyType = iface?.GetGenericArguments()[0];
 		return keyType != null;
+	}
+
+	private static Type? TryGetEntityKeyInterface(Type entityType)
+	{
+		return entityType.GetInterfaces().FirstOrDefault(x =>
+			x.IsGenericType
+			&& x.GetGenericTypeDefinition().FullName is "Nerosoft.Euonia.Repository.IEntity`1" or "Nerosoft.Euonia.Domain.IEntity`1");
 	}
 
 	private static bool TryConvertKey(string key, Type keyType, out object? typedKey)
@@ -851,6 +874,12 @@ public abstract class MongoDbContext : IEntityQueryCache
 			if (keyType == typeof(MongoDB.Bson.ObjectId))
 			{
 				typedKey = MongoDB.Bson.ObjectId.Parse(key);
+				return true;
+			}
+
+			if (keyType == typeof(Guid))
+			{
+				typedKey = Guid.Parse(key);
 				return true;
 			}
 
@@ -894,7 +923,14 @@ public abstract class MongoDbContext : IEntityQueryCache
 			return queryFactory(cancellationToken);
 		}
 
-		return _cacheManager.GetOrSetQueryAsync(cacheKey, new[] { typeof(TEntity) }, queryFactory, expiration, cancellationToken);
+		var scope = _cacheManager.ResolveQueryScope(this);
+		if (_cacheManager.RequireQueryCacheScope && string.IsNullOrEmpty(scope))
+		{
+			return queryFactory(cancellationToken);
+		}
+
+		var effectiveKey = string.IsNullOrEmpty(scope) ? cacheKey : $"{cacheKey}|scope:{scope}";
+		return _cacheManager.GetOrSetQueryAsync(effectiveKey, new[] { typeof(TEntity) }, queryFactory, expiration, cancellationToken);
 	}
 
 	/// <summary>
@@ -917,7 +953,14 @@ public abstract class MongoDbContext : IEntityQueryCache
 			return queryFactory(cancellationToken);
 		}
 
-		return _cacheManager.GetOrSetQueryAsync(cacheKey, dependencyEntityTypes ?? Array.Empty<Type>(), queryFactory, expiration, cancellationToken);
+		var scope = _cacheManager.ResolveQueryScope(this);
+		if (_cacheManager.RequireQueryCacheScope && string.IsNullOrEmpty(scope))
+		{
+			return queryFactory(cancellationToken);
+		}
+
+		var effectiveKey = string.IsNullOrEmpty(scope) ? cacheKey : $"{cacheKey}|scope:{scope}";
+		return _cacheManager.GetOrSetQueryAsync(effectiveKey, dependencyEntityTypes ?? Array.Empty<Type>(), queryFactory, expiration, cancellationToken);
 	}
 
 	/// <summary>
@@ -933,6 +976,8 @@ public abstract class MongoDbContext : IEntityQueryCache
 			return Task.CompletedTask;
 		}
 
-		return _cacheManager.RemoveQueryAsync(cacheKey, cancellationToken);
+		var scope = _cacheManager.ResolveQueryScope(this);
+		var effectiveKey = string.IsNullOrEmpty(scope) ? cacheKey : $"{cacheKey}|scope:{scope}";
+		return _cacheManager.RemoveQueryAsync(effectiveKey, cancellationToken);
 	}
 }

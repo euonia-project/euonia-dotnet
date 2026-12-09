@@ -268,6 +268,13 @@ public sealed class EntityCacheCommandInterceptor : DbCommandInterceptor
 			return false;
 		}
 
+		var scope = _cacheManager.ResolveQueryScope(eventData.Context!);
+		if (_cacheManager.RequireQueryCacheScope && string.IsNullOrEmpty(scope))
+		{
+			// 多租户/RLS 场景未提供作用域时默认不缓存，避免跨会话复用。
+			return false;
+		}
+
 		var builder = new StringBuilder();
 		builder.Append(eventData.Context?.GetType().FullName).Append('\n');
 		builder.Append(command.Connection?.ConnectionString).Append('\n');
@@ -282,7 +289,6 @@ public sealed class EntityCacheCommandInterceptor : DbCommandInterceptor
 			       .Append('\n');
 		}
 
-		var scope = _cacheManager.ResolveQueryScope(eventData.Context!);
 		if (!string.IsNullOrEmpty(scope))
 		{
 			builder.Append("scope:").Append(scope).Append('\n');
@@ -355,6 +361,10 @@ public sealed class EntityCacheCommandInterceptor : DbCommandInterceptor
 				case "ALTER":
 				case "DROP":
 				case "CREATE":
+				case "EXEC":
+				case "EXECUTE":
+				case "CALL":
+					// 存储过程可能写入；无法判断时按写入处理（代价是额外失效）。
 					return OperationKind.Write;
 				case "WITH":
 					// CTE 可能包裹写入（WITH ... DELETE/UPDATE ... RETURNING）。

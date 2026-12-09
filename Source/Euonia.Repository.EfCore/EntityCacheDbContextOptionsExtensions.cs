@@ -26,15 +26,13 @@ public static class EntityCacheDbContextOptionsExtensions
 		ArgumentNullException.ThrowIfNull(builder);
 		ArgumentNullException.ThrowIfNull(cacheManager);
 
-		if (!cacheManager.IsEnabled || HasEntityCacheInterceptors(builder))
+		if (!cacheManager.IsEnabled)
 		{
 			return builder;
 		}
 
-		return builder.AddInterceptors(
-			new EntityCacheCommandInterceptor(cacheManager),
-			new EntityCacheSaveChangesInterceptor(cacheManager),
-			new EntityCacheTransactionInterceptor(cacheManager));
+		var missing = GetMissingInterceptors(builder, cacheManager);
+		return missing.Length == 0 ? builder : builder.AddInterceptors(missing);
 	}
 
 	/// <summary>
@@ -50,12 +48,13 @@ public static class EntityCacheDbContextOptionsExtensions
 		ArgumentNullException.ThrowIfNull(builder);
 		ArgumentNullException.ThrowIfNull(cacheManager);
 
-		if (cacheManager.IsEnabled && !HasEntityCacheInterceptors(builder))
+		if (cacheManager.IsEnabled)
 		{
-			builder.AddInterceptors(
-				new EntityCacheCommandInterceptor(cacheManager),
-				new EntityCacheSaveChangesInterceptor(cacheManager),
-				new EntityCacheTransactionInterceptor(cacheManager));
+			var missing = GetMissingInterceptors(builder, cacheManager);
+			if (missing.Length > 0)
+			{
+				builder.AddInterceptors(missing);
+			}
 		}
 
 		return builder;
@@ -93,16 +92,29 @@ public static class EntityCacheDbContextOptionsExtensions
 		return cacheManager == null ? builder : builder.UseEntityCache(cacheManager);
 	}
 
-	private static bool HasEntityCacheInterceptors(DbContextOptionsBuilder builder)
+	private static IInterceptor[] GetMissingInterceptors(DbContextOptionsBuilder builder, IEntityCacheManager cacheManager)
 	{
-		foreach (var extension in builder.Options.Extensions.OfType<CoreOptionsExtension>())
+		var existing = builder.Options.Extensions
+		                     .OfType<CoreOptionsExtension>()
+		                     .SelectMany(extension => extension.Interceptors ?? Array.Empty<IInterceptor>())
+		                     .ToArray();
+
+		var missing = new List<IInterceptor>(3);
+		if (!existing.Any(x => x is EntityCacheCommandInterceptor))
 		{
-			if (extension.Interceptors?.Any(interceptor => interceptor is EntityCacheCommandInterceptor or EntityCacheSaveChangesInterceptor or EntityCacheTransactionInterceptor) == true)
-			{
-				return true;
-			}
+			missing.Add(new EntityCacheCommandInterceptor(cacheManager));
 		}
 
-		return false;
+		if (!existing.Any(x => x is EntityCacheSaveChangesInterceptor))
+		{
+			missing.Add(new EntityCacheSaveChangesInterceptor(cacheManager));
+		}
+
+		if (!existing.Any(x => x is EntityCacheTransactionInterceptor))
+		{
+			missing.Add(new EntityCacheTransactionInterceptor(cacheManager));
+		}
+
+		return missing.ToArray();
 	}
 }

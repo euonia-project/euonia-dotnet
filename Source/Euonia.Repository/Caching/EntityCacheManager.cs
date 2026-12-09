@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using System.Reflection;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
 namespace Nerosoft.Euonia.Repository;
@@ -25,19 +26,6 @@ public interface IEntityCacheManager
 	/// <param name="cancellationToken">取消令牌。</param>
 	/// <returns>缓存命中时返回实体；否则返回 <c>null</c>。</returns>
 	Task<TEntity?> GetAsync<TEntity, TKey>(TKey key, CancellationToken cancellationToken = default)
-		where TKey : IEquatable<TKey>
-		where TEntity : class, IEntity<TKey>;
-
-	/// <summary>
-	/// 异步设置实体缓存（仅读取穿透回填时使用）。
-	/// </summary>
-	/// <typeparam name="TEntity">实体类型。</typeparam>
-	/// <typeparam name="TKey">主键类型。</typeparam>
-	/// <param name="key">主键值。</param>
-	/// <param name="entity">实体实例。</param>
-	/// <param name="cancellationToken">取消令牌。</param>
-	/// <returns>表示异步操作的任务。</returns>
-	Task SetAsync<TEntity, TKey>(TKey key, TEntity entity, CancellationToken cancellationToken = default)
 		where TKey : IEquatable<TKey>
 		where TEntity : class, IEntity<TKey>;
 
@@ -146,16 +134,6 @@ public interface IEntityCacheManager
 	Task<string?> GetQueryVersionAsync(CancellationToken cancellationToken = default);
 
 	/// <summary>
-	/// 异步写入原始查询缓存负载（框架内部使用，供查询拦截器复用）。
-	/// </summary>
-	/// <param name="cacheKey">业务缓存键。</param>
-	/// <param name="payload">待编码的负载字节。</param>
-	/// <param name="expiration">可选过期时间。</param>
-	/// <param name="cancellationToken">取消令牌。</param>
-	/// <returns>表示异步操作的任务。</returns>
-	Task SetQueryPayloadAsync(string cacheKey, byte[] payload, TimeSpan? expiration = null, CancellationToken cancellationToken = default);
-
-	/// <summary>
 	/// 异步写入原始查询缓存负载到指定版本下（避免 TOCTOU）。
 	/// </summary>
 	/// <param name="cacheKey">业务缓存键。</param>
@@ -197,6 +175,11 @@ public interface IEntityCacheManager
 	int QueryCacheMaxRows { get; }
 
 	/// <summary>
+	/// 获取一个值，指示查询缓存是否必须配置会话作用域。
+	/// </summary>
+	bool RequireQueryCacheScope { get; }
+
+	/// <summary>
 	/// 使指定实体类型的实体缓存全部失效（用于无法解析具体主键的批量写操作）。
 	/// </summary>
 	/// <param name="entityType">实体类型。</param>
@@ -228,10 +211,12 @@ public interface IEntityCacheManager
 internal sealed class DefaultEntityCacheManager : IEntityCacheManager
 {
 	private readonly IEntityCacheProvider? _provider;
+	private readonly ILogger<DefaultEntityCacheManager>? _logger;
 	private readonly IEntityCacheKeyBuilder _keyBuilder;
 	private readonly IEntityCacheSerializer _serializer;
-	private readonly EntityCacheOptions _options;
-	private readonly ConcurrentDictionary<Type, EntityCachePolicy> _policies = new();
+	private readonly IOptionsMonitor<EntityCacheOptions> _optionsMonitor;
+	private EntityCacheOptions Options => _optionsMonitor.CurrentValue;
+	private readonly ConcurrentDictionary<Type, (EntityCacheOptions Snapshot, EntityCachePolicy Policy)> _policies = new();
 
 	/// <summary>
 	/// 初始化 <see cref="DefaultEntityCacheManager"/> 类的新实例。
@@ -240,16 +225,19 @@ internal sealed class DefaultEntityCacheManager : IEntityCacheManager
 	/// <param name="serializer">序列化器。</param>
 	/// <param name="options">缓存选项。</param>
 	/// <param name="provider">缓存提供程序。</param>
+	/// <param name="logger">可选的日志记录器。</param>
 	public DefaultEntityCacheManager(
 		IEntityCacheKeyBuilder keyBuilder,
 		IEntityCacheSerializer serializer,
-		IOptions<EntityCacheOptions> options,
-		IEntityCacheProvider? provider = null)
+		IOptionsMonitor<EntityCacheOptions> options,
+		IEntityCacheProvider? provider = null,
+		ILogger<DefaultEntityCacheManager>? logger = null)
 	{
 		_keyBuilder = keyBuilder;
 		_serializer = serializer;
-		_options = options?.Value ?? new EntityCacheOptions();
+		_optionsMonitor = options ?? throw new ArgumentNullException(nameof(options));
 		_provider = provider;
+		_logger = logger;
 	}
 
 	/// <inheritdoc />
@@ -259,10 +247,13 @@ internal sealed class DefaultEntityCacheManager : IEntityCacheManager
 	}
 
 	/// <inheritdoc />
-	public bool IsEnabled => _provider != null && _options.Enabled;
+	public bool IsEnabled => _provider != null && Options.Enabled;
 
 	/// <inheritdoc />
-	public int QueryCacheMaxRows => _options.QueryCacheMaxRows;
+	public int QueryCacheMaxRows => Options.QueryCacheMaxRows;
+
+	/// <inheritdoc />
+	public bool RequireQueryCacheScope => Options.RequireQueryCacheScope;
 
 	/// <inheritdoc />
 	public async Task<TEntity?> GetAsync<TEntity, TKey>(TKey key, CancellationToken cancellationToken = default)
@@ -270,7 +261,7 @@ internal sealed class DefaultEntityCacheManager : IEntityCacheManager
 		where TEntity : class, IEntity<TKey>
 	{
 		var policy = GetPolicy(typeof(TEntity));
-		if (_provider == null || !policy.Enabled)
+		if (_provider == null || !policy.Enabled || key == null)
 		{
 			return null;
 		}
@@ -287,8 +278,9 @@ internal sealed class DefaultEntityCacheManager : IEntityCacheManager
 		{
 			data = await _provider!.GetAsync(cacheKey, cancellationToken).ConfigureAwait(false);
 		}
-		catch
+		catch (Exception exception)
 		{
+			LogCacheFailure(exception, "get-entity");
 			return null;
 		}
 
@@ -299,22 +291,15 @@ internal sealed class DefaultEntityCacheManager : IEntityCacheManager
 
 		try
 		{
-			var payload = _options.ValueTransformer?.Decode(data) ?? data;
+			var payload = Options.ValueTransformer?.Decode(data) ?? data;
 			return _serializer.Deserialize<TEntity>(payload);
 		}
-		catch
+		catch (Exception exception)
 		{
 			// 负载损坏/转换器不匹配时按未命中处理，避免缓存故障影响查询。
+			LogCacheFailure(exception, "deserialize-entity");
 			return null;
 		}
-	}
-
-	/// <inheritdoc />
-	public Task SetAsync<TEntity, TKey>(TKey key, TEntity entity, CancellationToken cancellationToken = default)
-		where TKey : IEquatable<TKey>
-		where TEntity : class, IEntity<TKey>
-	{
-		return SetAsyncCore(key, entity, null, cancellationToken);
 	}
 
 	/// <inheritdoc />
@@ -337,18 +322,12 @@ internal sealed class DefaultEntityCacheManager : IEntityCacheManager
 		return await TryReadVersionAsync(EntityVersionKey(entityType), cancellationToken).ConfigureAwait(false);
 	}
 
-	private async Task SetAsyncCore<TEntity, TKey>(TKey key, TEntity entity, string? version, CancellationToken cancellationToken)
+	private async Task SetAsyncCore<TEntity, TKey>(TKey key, TEntity entity, string version, CancellationToken cancellationToken)
 		where TKey : IEquatable<TKey>
 		where TEntity : class, IEntity<TKey>
 	{
 		var policy = GetPolicy(typeof(TEntity));
-		if (_provider == null || !policy.Enabled || key == null || entity == null)
-		{
-			return;
-		}
-
-		version ??= await TryReadVersionAsync(EntityVersionKey(typeof(TEntity)), cancellationToken).ConfigureAwait(false);
-		if (version == null)
+		if (_provider == null || !policy.Enabled || key == null || entity == null || string.IsNullOrWhiteSpace(version))
 		{
 			return;
 		}
@@ -358,13 +337,14 @@ internal sealed class DefaultEntityCacheManager : IEntityCacheManager
 		try
 		{
 			payload = _serializer.Serialize(entity);
-			if (_options.ValueTransformer != null)
+			if (Options.ValueTransformer != null)
 			{
-				payload = _options.ValueTransformer.Encode(payload);
+				payload = Options.ValueTransformer.Encode(payload);
 			}
 		}
-		catch
+		catch (Exception exception)
 		{
+			LogCacheFailure(exception, "serialize-entity");
 			return;
 		}
 
@@ -372,9 +352,10 @@ internal sealed class DefaultEntityCacheManager : IEntityCacheManager
 		{
 			await _provider.SetAsync(cacheKey, payload, CreateEntryOptions(policy), cancellationToken).ConfigureAwait(false);
 		}
-		catch
+		catch (Exception exception)
 		{
 			// 缓存写入失败不应影响业务流程。
+			LogCacheFailure(exception, "set-entity");
 		}
 	}
 
@@ -384,7 +365,7 @@ internal sealed class DefaultEntityCacheManager : IEntityCacheManager
 		where TEntity : class, IEntity<TKey>
 	{
 		var policy = GetPolicy(typeof(TEntity));
-		if (_provider == null || !policy.Enabled)
+		if (_provider == null || !policy.Enabled || key == null)
 		{
 			return;
 		}
@@ -420,7 +401,7 @@ internal sealed class DefaultEntityCacheManager : IEntityCacheManager
 		ArgumentNullException.ThrowIfNull(keyType);
 
 		var policy = GetPolicy(entityType);
-		if (_provider == null || !policy.Enabled)
+		if (_provider == null || !policy.Enabled || key == null)
 		{
 			return;
 		}
@@ -436,16 +417,36 @@ internal sealed class DefaultEntityCacheManager : IEntityCacheManager
 		{
 			await _provider!.RemoveAsync(cacheKey, cancellationToken).ConfigureAwait(false);
 		}
-		catch
+		catch (Exception exception)
 		{
 			// 缓存失效失败不应影响业务流程。
+			LogCacheFailure(exception, "remove-entity");
 		}
 	}
 
 	/// <inheritdoc />
 	public Task RemoveByEntityAsync(object entity, CancellationToken cancellationToken = default)
 	{
-		return RemoveByEntityAsync(entity, entity.GetType(), cancellationToken);
+		if (entity == null)
+		{
+			return Task.CompletedTask;
+		}
+
+		return RemoveByEntityAsync(entity, ResolveEntityType(entity), cancellationToken);
+	}
+
+	private Type ResolveEntityType(object entity)
+	{
+		var runtimeType = entity.GetType();
+		for (var current = runtimeType; current != null && current != typeof(object); current = current.BaseType)
+		{
+			if (current != runtimeType && TryGetEntityKeyInterface(current) != null && IsEnabledFor(current))
+			{
+				return current;
+			}
+		}
+
+		return runtimeType;
 	}
 
 	/// <inheritdoc />
@@ -550,7 +551,7 @@ internal sealed class DefaultEntityCacheManager : IEntityCacheManager
 
 		try
 		{
-			return (_options.ValueTransformer?.Decode(data) ?? data, version);
+			return (Options.ValueTransformer?.Decode(data) ?? data, version);
 		}
 		catch
 		{
@@ -567,22 +568,6 @@ internal sealed class DefaultEntityCacheManager : IEntityCacheManager
 	}
 
 	/// <inheritdoc />
-	public async Task SetQueryPayloadAsync(string cacheKey, byte[] payload, TimeSpan? expiration = null, CancellationToken cancellationToken = default)
-	{
-		if (!IsEnabled)
-		{
-			return;
-		}
-
-		var version = await TryReadVersionAsync(QueryVersionKey, cancellationToken).ConfigureAwait(false);
-		if (version == null)
-		{
-			return;
-		}
-
-		await SetQueryPayloadCoreAsync(cacheKey, payload, version, expiration, cancellationToken).ConfigureAwait(false);
-	}
-
 	/// <inheritdoc />
 	public Task SetQueryPayloadAsync(string cacheKey, byte[] payload, string version, TimeSpan? expiration = null, CancellationToken cancellationToken = default)
 	{
@@ -603,9 +588,9 @@ internal sealed class DefaultEntityCacheManager : IEntityCacheManager
 		var key = BuildQueryCacheKey(cacheKey, version);
 		try
 		{
-			if (_options.ValueTransformer != null)
+			if (Options.ValueTransformer != null)
 			{
-				payload = _options.ValueTransformer.Encode(payload);
+				payload = Options.ValueTransformer.Encode(payload);
 			}
 		}
 		catch
@@ -617,15 +602,16 @@ internal sealed class DefaultEntityCacheManager : IEntityCacheManager
 		{
 			await _provider!.SetAsync(key, payload, new EntityCacheEntryOptions
 			{
-				AbsoluteExpirationRelativeToNow = expiration ?? _options.QueryCacheExpiration ?? _options.AbsoluteExpirationRelativeToNow,
-				SlidingExpiration = _options.SlidingExpiration,
-				EvictionPolicy = _options.EvictionPolicy,
+				AbsoluteExpirationRelativeToNow = expiration ?? Options.QueryCacheExpiration ?? Options.AbsoluteExpirationRelativeToNow,
+				SlidingExpiration = Options.SlidingExpiration,
+				EvictionPolicy = Options.EvictionPolicy,
 				Group = "query"
 			}, cancellationToken).ConfigureAwait(false);
 		}
-		catch
+		catch (Exception exception)
 		{
 			// 缓存写入失败不应影响业务流程。
+			LogCacheFailure(exception, "set-query-payload");
 		}
 	}
 
@@ -700,7 +686,7 @@ internal sealed class DefaultEntityCacheManager : IEntityCacheManager
 			}
 		}
 
-		return expiration ?? _options.QueryCacheExpiration ?? _options.AbsoluteExpirationRelativeToNow;
+		return expiration ?? Options.QueryCacheExpiration ?? Options.AbsoluteExpirationRelativeToNow;
 	}
 
 	/// <summary>
@@ -718,9 +704,10 @@ internal sealed class DefaultEntityCacheManager : IEntityCacheManager
 		{
 			data = await _provider.GetAsync(key, cancellationToken).ConfigureAwait(false);
 		}
-		catch
+		catch (Exception exception)
 		{
 			// 读取失败不能假定版本为 0，否则可能导致版本回退。
+			LogCacheFailure(exception, "read-version");
 			return null;
 		}
 
@@ -739,9 +726,10 @@ internal sealed class DefaultEntityCacheManager : IEntityCacheManager
 		{
 			await _provider.SetAsync(key, System.Text.Encoding.UTF8.GetBytes(token), CreateVersionEntryOptions(), cancellationToken).ConfigureAwait(false);
 		}
-		catch
+		catch (Exception exception)
 		{
 			// 写入失败仍返回新令牌，保证本次会话不会命中旧代。
+			LogCacheFailure(exception, "initialize-version");
 		}
 
 		return token;
@@ -759,9 +747,10 @@ internal sealed class DefaultEntityCacheManager : IEntityCacheManager
 		{
 			await _provider.SetAsync(key, System.Text.Encoding.UTF8.GetBytes(CreateVersionToken()), CreateVersionEntryOptions(), cancellationToken).ConfigureAwait(false);
 		}
-		catch
+		catch (Exception exception)
 		{
 			// 版本写入失败不应影响业务流程（缓存可能短暂过期，但不会污染新代）。
+			LogCacheFailure(exception, "bump-version");
 		}
 	}
 
@@ -781,14 +770,14 @@ internal sealed class DefaultEntityCacheManager : IEntityCacheManager
 	/// <inheritdoc />
 	public string? ResolveQueryScope(object context)
 	{
-		if (_options.QueryCacheScope == null || context == null)
+		if (Options.QueryCacheScope == null || context == null)
 		{
 			return null;
 		}
 
 		try
 		{
-			return _options.QueryCacheScope(context);
+			return Options.QueryCacheScope(context);
 		}
 		catch
 		{
@@ -796,7 +785,7 @@ internal sealed class DefaultEntityCacheManager : IEntityCacheManager
 		}
 	}
 
-	private string NormalizedPrefix => string.IsNullOrWhiteSpace(_options.KeyPrefix) ? "entity-cache" : _options.KeyPrefix.TrimEnd(':');
+	private string NormalizedPrefix => string.IsNullOrWhiteSpace(Options.KeyPrefix) ? "entity-cache" : Options.KeyPrefix.TrimEnd(':');
 
 	private string QueryVersionKey => $"{NormalizedPrefix}:query-version";
 
@@ -812,19 +801,19 @@ internal sealed class DefaultEntityCacheManager : IEntityCacheManager
 		var context = new EntityCacheKeyContext(entityType, keyType, key)
 		{
 			Prefix = policy.KeyPrefix,
-			Separator = _options.KeySeparator,
+			Separator = Options.KeySeparator,
 			Group = policy.Group
 		};
 
-		var rawKey = _options.KeyFactory?.Invoke(context) ?? _keyBuilder.Build(context);
-		var protectedKey = _options.KeyProtector?.Protect(rawKey) ?? rawKey;
-		var separator = string.IsNullOrEmpty(_options.KeySeparator) ? ":" : _options.KeySeparator;
+		var rawKey = Options.KeyFactory?.Invoke(context) ?? _keyBuilder.Build(context);
+		var protectedKey = Options.KeyProtector?.Protect(rawKey) ?? rawKey;
+		var separator = string.IsNullOrEmpty(Options.KeySeparator) ? ":" : Options.KeySeparator;
 		return $"{protectedKey}{separator}v={version}";
 	}
 
 	private static object? TryGetEntityKey(object entity, Type entityType, out Type? keyType)
 	{
-		var iface = entityType.GetInterfaces().FirstOrDefault(x => x.IsGenericType && x.GetGenericTypeDefinition() == typeof(IEntity<>));
+		var iface = TryGetEntityKeyInterface(entityType);
 		if (iface != null)
 		{
 			keyType = iface.GetGenericArguments()[0];
@@ -837,6 +826,13 @@ internal sealed class DefaultEntityCacheManager : IEntityCacheManager
 
 		keyType = null;
 		return null;
+	}
+
+	private static Type? TryGetEntityKeyInterface(Type entityType)
+	{
+		return entityType.GetInterfaces().FirstOrDefault(x =>
+			x.IsGenericType
+			&& x.GetGenericTypeDefinition().FullName is "Nerosoft.Euonia.Repository.IEntity`1" or "Nerosoft.Euonia.Domain.IEntity`1");
 	}
 
 	private static EntityCacheEntryOptions CreateEntryOptions(EntityCachePolicy policy)
@@ -857,31 +853,44 @@ internal sealed class DefaultEntityCacheManager : IEntityCacheManager
 		return options;
 	}
 
-	private EntityCachePolicy GetPolicy(Type entityType)
+	private void LogCacheFailure(Exception exception, string operation)
 	{
-		return _policies.GetOrAdd(entityType, ResolvePolicy);
+		_logger?.LogWarning(exception, "Entity cache operation '{Operation}' failed.", operation);
 	}
 
-	private EntityCachePolicy ResolvePolicy(Type entityType)
+	private EntityCachePolicy GetPolicy(Type entityType)
+	{
+		var snapshot = Options;
+		if (_policies.TryGetValue(entityType, out var entry) && ReferenceEquals(entry.Snapshot, snapshot))
+		{
+			return entry.Policy;
+		}
+
+		var policy = ResolvePolicy(entityType, snapshot);
+		_policies[entityType] = (snapshot, policy);
+		return policy;
+	}
+
+	private EntityCachePolicy ResolvePolicy(Type entityType, EntityCacheOptions options)
 	{
 		var attribute = entityType.GetCustomAttribute<EntityCacheAttribute>(false);
 		var hasMarker = typeof(IEntityCache).IsAssignableFrom(entityType);
 
-		var enabled = _options.Enabled;
+		var enabled = options.Enabled;
 		if (enabled)
 		{
-			var filterResult = _options.EntityFilter?.Invoke(entityType);
+			var filterResult = options.EntityFilter?.Invoke(entityType);
 			if (filterResult.HasValue)
 			{
 				enabled = filterResult.Value;
 			}
 			else if (attribute != null)
 			{
-				enabled = attribute.Enabled && _options.EnableForAttribute;
+				enabled = attribute.Enabled && options.EnableForAttribute;
 			}
 			else if (hasMarker)
 			{
-				enabled = _options.EnableForEntityCacheInterface;
+				enabled = options.EnableForEntityCacheInterface;
 			}
 			else
 			{
@@ -892,21 +901,16 @@ internal sealed class DefaultEntityCacheManager : IEntityCacheManager
 		var policy = new EntityCachePolicy
 		{
 			Enabled = enabled,
-			KeyPrefix = _options.KeyPrefix,
-			Group = _options.GroupResolver?.Invoke(entityType),
-			AbsoluteExpirationRelativeToNow = _options.AbsoluteExpirationRelativeToNow,
-			SlidingExpiration = _options.SlidingExpiration,
-			EvictionPolicy = _options.EvictionPolicy
+			KeyPrefix = options.KeyPrefix,
+			Group = options.GroupResolver?.Invoke(entityType),
+			AbsoluteExpirationRelativeToNow = options.AbsoluteExpirationRelativeToNow,
+			SlidingExpiration = options.SlidingExpiration,
+			EvictionPolicy = options.EvictionPolicy
 		};
-
-		if (_options.EntityPolicies.TryGetValue(entityType, out var entityPolicy))
-		{
-			ApplyPolicyOverride(policy, entityPolicy);
-		}
 
 		if (attribute != null)
 		{
-			policy.Enabled = _options.Enabled && attribute.Enabled && _options.EnableForAttribute;
+			policy.Enabled = options.Enabled && attribute.Enabled && options.EnableForAttribute;
 			if (!string.IsNullOrWhiteSpace(attribute.Group))
 			{
 				policy.Group = attribute.Group;
@@ -923,8 +927,14 @@ internal sealed class DefaultEntityCacheManager : IEntityCacheManager
 			}
 		}
 
+		// 实体级覆盖最后应用，确保显式配置优先于特性/全局默认值。
+		if (options.EntityPolicies.TryGetValue(entityType, out var entityPolicy))
+		{
+			ApplyPolicyOverride(policy, entityPolicy);
+		}
+
 		// Explicit entity policy can enable a specific entity even when global default is off? No: global Enabled is master switch.
-		if (!_options.Enabled)
+		if (!options.Enabled)
 		{
 			policy.Enabled = false;
 		}
@@ -932,9 +942,13 @@ internal sealed class DefaultEntityCacheManager : IEntityCacheManager
 		return policy;
 	}
 
-	private static void ApplyPolicyOverride(EntityCachePolicy target, EntityCachePolicy source)
+	private static void ApplyPolicyOverride(EntityCachePolicy target, EntityCachePolicyOverride source)
 	{
-		target.Enabled = source.Enabled;
+		if (source.Enabled.HasValue)
+		{
+			target.Enabled = source.Enabled.Value;
+		}
+
 		if (!string.IsNullOrWhiteSpace(source.KeyPrefix))
 		{
 			target.KeyPrefix = source.KeyPrefix;

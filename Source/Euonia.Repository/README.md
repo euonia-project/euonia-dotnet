@@ -177,10 +177,11 @@ services.AddLocalEntityCache(options =>
     options.Enabled = true;
     // 方式一：按命名空间/基类等规则启用
     options.EntityFilter = type => type.Namespace == "MyApp.Domain";
-    // 方式二：仅对某个类型覆盖策略（Enabled 默认 true）
-    options.EntityPolicies[typeof(Order)] = new EntityCachePolicy
+    // 方式二：仅对某个类型覆盖部分策略（未赋值字段保持全局/标记结果）
+    options.EntityPolicies[typeof(Order)] = new EntityCachePolicyOverride
     {
         AbsoluteExpirationRelativeToNow = TimeSpan.FromSeconds(30)
+        // Enabled = true 仅在需要显式覆盖筛选结果时设置
     };
 });
 ```
@@ -196,7 +197,7 @@ services.AddLocalEntityCache(
     },
     memory =>
     {
-        memory.MaxEntries = 10_000;      // 容量限制（<=0 表示不限制）
+        memory.MaxEntries = 10_000;      // 容量限制（<=0 表示不限制，默认 10_000）
         memory.EvictionPolicy = "LRU";   // LRU / FIFO
         memory.CompactionRatio = 0.1;    // 超限时额外淘汰比例
         memory.EnableCompression = true; // 可选：GZip 压缩缓存值
@@ -243,11 +244,13 @@ services.AddLocalEntityCache(options =>
 {
     options.Enabled = true;
     options.QueryCacheScope = context => ((MyDbContext)context).TenantId;
+    options.RequireQueryCacheScope = true; // 未提供作用域时不缓存
 });
 ```
 
 - **类型安全**：只缓存已知标量类型（数值/字符串/布尔/时间/Guid/byte[]/DateOnly/TimeOnly 等）；provider 私有类型或复杂对象会让该查询放弃缓存，避免反序列化后类型错误。
-- **流式读取**：未命中时不会预先物化全部结果；框架在读取过程中按 `QueryCacheMaxRows` 限量录制，超限或未完整读取则不写缓存，查询仍保持流式语义。
+- **流式读取**：未命中时不会预先物化全部结果；框架在读取过程中按 `QueryCacheMaxRows` 限量录制，超限、未完整读取或中途切换结果集则不写缓存，查询仍保持流式语义。
+- **可缓存查询形态**：完整读取（如 `ToList`/`ToArray`）的查询才会回填缓存；`First`/`Any` 等提前停止的查询通常不缓存（避免缓存截断结果）。
 - **手动注册拦截器**：不使用上述注册方式时，可显式添加：
 
 ```csharp
@@ -263,6 +266,8 @@ optionsBuilder.AddInterceptors(
 
 - 未启用缓存的实体类型不会被查询缓存；这是“只缓存需要缓存的类型”的默认行为。
 - 内置 `LocalEntityCacheProvider` 为进程内缓存，不具备分布式一致性；多实例部署建议替换为分布式 provider。
+- 默认 `LocalEntityCacheOptions.MaxEntries = 10_000`、`EntityCacheOptions.AbsoluteExpirationRelativeToNow = 30 分钟`，避免旧代条目长期占用内存；可按需覆盖。
+- `EntityPolicies` 的值类型是 `EntityCachePolicyOverride`：只覆盖显式赋值的字段，不会把未赋值的前缀/启用状态当成配置。
 - 批量/表达式写操作（如 `ExecuteUpdate`/`ExecuteDelete`）会通过命令拦截器使查询缓存失效；直接执行原生 SQL 写入时需自行调用 `IEntityCacheManager.InvalidateQueriesByEntityTypesAsync(...)`。
 - 查询缓存是**全局版本失效**（任一实体写入都会使全部查询缓存失效），以换取跨 provider 的正确性与实现简单性；可通过较短的 `QueryCacheExpiration` 控制缓存收益与失效频率。
 
