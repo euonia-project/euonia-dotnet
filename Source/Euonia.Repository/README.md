@@ -250,7 +250,7 @@ services.AddLocalEntityCache(options =>
 });
 ```
 
-- **类型安全**：只缓存已知标量类型（数值/字符串/布尔/时间/Guid/byte[]/DateOnly/TimeOnly 等）；provider 私有类型或复杂对象会让该查询放弃缓存，避免反序列化后类型错误。
+- **类型安全**：只缓存已知标量类型（数值/字符串/布尔/时间/Guid/byte[]/DateOnly/TimeOnly 等）；provider 私有类型、复杂对象，或 `GetProviderSpecificValue/GetProviderSpecificFieldType` 与通用值不一致的查询会放弃缓存，避免命中时类型退化。
 - **流式读取**：未命中时不会预先物化全部结果；框架在读取过程中按 `QueryCacheMaxRows` 限量录制，超限、未完整读取或中途切换结果集则不写缓存，查询仍保持流式语义。
 - **可缓存查询形态**：完整读取（如 `ToList`/`ToArray`）的查询才会回填缓存；`First`/`Any` 等提前停止的查询通常不缓存（避免缓存截断结果）。
 - **手动注册拦截器**：不使用上述注册方式时，可显式添加：
