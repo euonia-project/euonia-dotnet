@@ -237,8 +237,8 @@ public class AuditingCoreTests
 	{
 		var store = new InMemoryAuditingStore();
 		var now = DateTime.UtcNow;
-		await store.SaveAsync(new AuditingRecord { Id = Guid.CreateVersion7(), ScopeId = "t1:req:old", TenantId = "t1", ExecutionTime = now.AddHours(-2), RecordedAt = now });
-		await store.SaveAsync(new AuditingRecord { Id = Guid.CreateVersion7(), ScopeId = "t2:req:old", TenantId = "t2", ExecutionTime = now.AddHours(-2), RecordedAt = now });
+		await store.SaveAsync(new AuditingRecord { Id = Guid.CreateVersion7(), ScopeId = "t1:req:old", TenantId = "t1", ExecutionTime = now.AddHours(-2), RecordedAt = now }, TestContext.Current.CancellationToken);
+		await store.SaveAsync(new AuditingRecord { Id = Guid.CreateVersion7(), ScopeId = "t2:req:old", TenantId = "t2", ExecutionTime = now.AddHours(-2), RecordedAt = now }, TestContext.Current.CancellationToken);
 
 		using (new TenantScopeFactory(new MultiTenancyOptions { CrossTenantScopeAuthorizer = _ => true }).BeginCrossTenant("retention", "t1"))
 		{

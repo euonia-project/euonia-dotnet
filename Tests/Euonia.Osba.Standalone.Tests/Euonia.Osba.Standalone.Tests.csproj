@@ -2,6 +2,11 @@
 
     <Import Project="..\common.props" />
 
+    <PropertyGroup>
+        <!-- 本项目验证不接引擎时的权限兼容行为，需要引用标记为 Obsolete 的成员。 -->
+        <NoWarn>$(NoWarn);CS0618</NoWarn>
+    </PropertyGroup>
+
     <!--
       **本项目的引用图就是守卫**：只引用 Euonia.Osba，不引用 Euonia.Security，也不引用适配包。
       它一旦编译通过，就证明「不接策略引擎也能用 Osba 的权限」是真的；有人给 Osba 加回引擎引用，
