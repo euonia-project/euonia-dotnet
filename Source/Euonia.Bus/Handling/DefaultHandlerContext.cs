@@ -32,7 +32,7 @@ internal sealed class DefaultHandlerContext : IHandlerContext, IDisposable
 
 	private bool _disposed;
 
-	private IMessageConvention Convention => field ??= _configurator?.Convention ?? new BaseMessageConvention();
+	private IMessageConvention Convention => field ??= _configurator.Convention;
 
 	/// <summary>
 	/// 初始化 <see cref="DefaultHandlerContext"/> 类的新实例。
@@ -46,7 +46,7 @@ internal sealed class DefaultHandlerContext : IHandlerContext, IDisposable
 		_execution = new MessageExecutionEnvironment(provider, _logger);
 		_configurator.ChannelRegistered += OnChannelRegistered;
 
-		_inboxOptions = provider.GetService<IOptions<MessageBusOptions>>()?.Value?.Inbox ?? new InboxOptions();
+		_inboxOptions = provider.GetService<IOptions<MessageBusOptions>>()?.Value.Inbox ?? new InboxOptions();
 		// 收件箱存储按轮询/处理作用域解析；单例构造期不捕获可能为 scoped 的存储。
 		_inboxDispatcher = new InboxDispatcher(provider, null, _inboxOptions, _handlerContainer);
 		_inboxDispatcher.Start();
@@ -214,7 +214,7 @@ internal sealed class DefaultHandlerContext : IHandlerContext, IDisposable
 		HandlerRegistration? registration;
 		lock (_registrationLock)
 		{
-			if (!_handlerContainer.TryGetValue(channel, out var registrations) || registrations == null)
+			if (!_handlerContainer.TryGetValue(channel, out var registrations))
 			{
 				throw new InvalidOperationException(string.Format(Resources.IDS_NO_HANDLER_REGISTERED, context.MessageId, channel));
 			}
@@ -278,7 +278,7 @@ internal sealed class DefaultHandlerContext : IHandlerContext, IDisposable
 		List<HandlerRegistration> registrations;
 		lock (_registrationLock)
 		{
-			if (!_handlerContainer.TryGetValue(channel, out var registered) || registered == null || registered.Count == 0)
+			if (!_handlerContainer.TryGetValue(channel, out var registered) || registered.Count == 0)
 			{
 				throw new InvalidOperationException(string.Format(Resources.IDS_NO_HANDLER_REGISTERED, context.MessageId, channel));
 			}
@@ -415,12 +415,8 @@ internal sealed class DefaultHandlerContext : IHandlerContext, IDisposable
 
 		// 构造时订阅了配置器的通道注册事件；不退订的话，容器重建（测试/宿主重启）
 		// 后配置器仍会向已释放的上下文投递注册，处理器被登记到无效的容器里。
-		if (_configurator != null)
-		{
-			_configurator.ChannelRegistered -= OnChannelRegistered;
-		}
-
-		_inboxDispatcher?.Dispose();
+		_configurator.ChannelRegistered -= OnChannelRegistered;_configurator.ChannelRegistered -= OnChannelRegistered;
+		_inboxDispatcher.Dispose();
 		GC.SuppressFinalize(this);
 	}
 
