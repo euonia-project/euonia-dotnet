@@ -23,7 +23,7 @@ namespace Nerosoft.Euonia.Application;
 /// <item><description>无返回值方法写印记、有返回值方法写结果，均带超时；返回 <c>null</c> 的结果不写缓存（与缓存行为一致）；</description></item>
 /// <item><description>缓存实现经容器中的 <see cref="ICacheService"/> 解析；未注册缓存服务时退化为直接执行。</description></item>
 /// </list>
-/// 支持同步方法、<see cref="Task"/> 与 <see cref="Task{TResult}"/> 异步方法。
+/// 支持同步方法、<see cref="Task"/>/<see cref="ValueTask"/> 与 <see cref="Task{TResult}"/>/<see cref="ValueTask{TResult}"/> 异步方法。
 /// </remarks>
 public class IdempotentInterceptor : IInterceptor
 {
@@ -37,6 +37,11 @@ public class IdempotentInterceptor : IInterceptor
 	                                                      ?? throw new InvalidOperationException(string.Format(Resources.IDS_INTERCEPTOR_MEMBER_NOT_FOUND, nameof(IdempotentInterceptor), nameof(InterceptTypedAsync)));
 
 	private static readonly ConcurrentDictionary<Type, MethodInfo> _wrapAsyncMethods = new();
+
+	private static readonly MethodInfo _wrapValueTaskMethod = typeof(IdempotentInterceptor).GetMethod(nameof(WrapValueTask), BindingFlags.NonPublic | BindingFlags.Static)
+	                                                      ?? throw new InvalidOperationException(string.Format(Resources.IDS_INTERCEPTOR_MEMBER_NOT_FOUND, nameof(IdempotentInterceptor), nameof(WrapValueTask)));
+
+	private static readonly ConcurrentDictionary<Type, MethodInfo> _wrapValueTaskMethods = new();
 
 	private const byte DONE_MARKER = 1;
 
@@ -84,18 +89,23 @@ public class IdempotentInterceptor : IInterceptor
 		var timeout = attribute.TimeoutSeconds > 0 ? (TimeSpan?)TimeSpan.FromSeconds(attribute.TimeoutSeconds) : null;
 		var lockWait = attribute.TimeoutSeconds >= 1 ? TimeSpan.FromSeconds(attribute.TimeoutSeconds) : TimeSpan.FromSeconds(1);
 
-		if (IsTaskMethod(invocation.Method, out var resultType))
+		if (IsTaskMethod(invocation.Method, out var resultType, out var isValueTask))
 		{
 			// 必须在拦截器链展开前同步捕获 Proceed 信息，避免异步续延中重新派发整个拦截器链。
 			var proceedInfo = invocation.CaptureProceedInfo();
 			if (resultType == null)
 			{
-				invocation.ReturnValue = InterceptTaskAsync(invocation, proceedInfo, cache, key, timeout, lockWait);
+				var task = InterceptTaskAsync(invocation, proceedInfo, cache, key, timeout, lockWait, isValueTask);
+				invocation.ReturnValue = isValueTask ? new ValueTask(task) : task;
 			}
 			else
 			{
-				invocation.ReturnValue = _wrapAsyncMethods.GetOrAdd(resultType, type => _wrapAsyncMethod.MakeGenericMethod(type))
-				                                          .Invoke(this, [invocation, proceedInfo, cache, key, timeout, lockWait]);
+				var task = _wrapAsyncMethods.GetOrAdd(resultType, type => _wrapAsyncMethod.MakeGenericMethod(type))
+					.Invoke(this, [invocation, proceedInfo, cache, key, timeout, lockWait, isValueTask]);
+
+				invocation.ReturnValue = isValueTask
+					                         ? _wrapValueTaskMethods.GetOrAdd(resultType, type => _wrapValueTaskMethod.MakeGenericMethod(type)).Invoke(null, [task])
+					                         : task;
 			}
 
 			return;
@@ -126,7 +136,7 @@ public class IdempotentInterceptor : IInterceptor
 		                .Invoke(null, [invocation.ReturnValue, cache, key, timeout]);
 	}
 
-	private async Task InterceptTaskAsync(IInvocation invocation, IInvocationProceedInfo proceedInfo, ICacheService cache, string key, TimeSpan? timeout, TimeSpan lockWait)
+	private async Task InterceptTaskAsync(IInvocation invocation, IInvocationProceedInfo proceedInfo, ICacheService cache, string key, TimeSpan? timeout, TimeSpan lockWait, bool isValueTask)
 	{
 		using var lease = await AcquireLockAsync(key, lockWait).ConfigureAwait(false);
 		if (cache.TryGet(key, out byte _))
@@ -135,12 +145,20 @@ public class IdempotentInterceptor : IInterceptor
 		}
 
 		proceedInfo.Invoke();
-		// Proceed 之后返回 Task 的方法其 ReturnValue 必为任务实例。
-		await ((Task)invocation.ReturnValue!).ConfigureAwait(false);
+		// Proceed 之后 ReturnValue 必为任务实例；ValueTask 需要先转为可等待形态。
+		if (isValueTask)
+		{
+			await ((ValueTask)invocation.ReturnValue!).ConfigureAwait(false);
+		}
+		else
+		{
+			await ((Task)invocation.ReturnValue!).ConfigureAwait(false);
+		}
+
 		cache.AddOrUpdate(key, DONE_MARKER, timeout);
 	}
 
-	private async Task<T> InterceptTypedAsync<T>(IInvocation invocation, IInvocationProceedInfo proceedInfo, ICacheService cache, string key, TimeSpan? timeout, TimeSpan lockWait)
+	private async Task<T> InterceptTypedAsync<T>(IInvocation invocation, IInvocationProceedInfo proceedInfo, ICacheService cache, string key, TimeSpan? timeout, TimeSpan lockWait, bool isValueTask)
 	{
 		using var lease = await AcquireLockAsync(key, lockWait).ConfigureAwait(false);
 		if (cache.TryGet(key, out T value))
@@ -149,7 +167,9 @@ public class IdempotentInterceptor : IInterceptor
 		}
 
 		proceedInfo.Invoke();
-		var result = await ((Task<T>)invocation.ReturnValue!).ConfigureAwait(false);
+		var result = isValueTask
+			             ? await ((ValueTask<T>)invocation.ReturnValue!).ConfigureAwait(false)
+			             : await ((Task<T>)invocation.ReturnValue!).ConfigureAwait(false);
 		if (result != null)
 		{
 			cache.AddOrUpdate(key, result, timeout);
@@ -157,6 +177,11 @@ public class IdempotentInterceptor : IInterceptor
 
 		return result;
 	}
+
+	/// <summary>
+	/// 把内部已完成的 <see cref="Task{T}"/> 包装为 <see cref="ValueTask{T}"/>。
+	/// </summary>
+	private static ValueTask<T> WrapValueTask<T>(Task<T> task) => new(task);
 
 	private static bool TryServeCached<T>(IInvocation invocation, ICacheService cache, string key)
 	{
@@ -199,23 +224,35 @@ public class IdempotentInterceptor : IInterceptor
 		}
 	}
 
-	private static bool IsTaskMethod(MethodInfo method, out Type? resultType)
+	private static bool IsTaskMethod(MethodInfo method, out Type? resultType, out bool isValueTask)
 	{
 		if (method.ReturnType == typeof(Task))
 		{
 			resultType = null;
+			isValueTask = false;
 			return true;
 		}
 
-		if (method.ReturnType.IsGenericType
-		    && !method.ReturnType.IsGenericTypeDefinition
-		    && method.ReturnType.GetGenericTypeDefinition() == typeof(Task<>))
+		if (method.ReturnType == typeof(ValueTask))
 		{
-			resultType = method.ReturnType.GetGenericArguments()[0];
+			resultType = null;
+			isValueTask = true;
 			return true;
+		}
+
+		if (method.ReturnType.IsGenericType && !method.ReturnType.IsGenericTypeDefinition)
+		{
+			var definition = method.ReturnType.GetGenericTypeDefinition();
+			if (definition == typeof(Task<>) || definition == typeof(ValueTask<>))
+			{
+				resultType = method.ReturnType.GetGenericArguments()[0];
+				isValueTask = definition == typeof(ValueTask<>);
+				return true;
+			}
 		}
 
 		resultType = null;
+		isValueTask = false;
 		return false;
 	}
 

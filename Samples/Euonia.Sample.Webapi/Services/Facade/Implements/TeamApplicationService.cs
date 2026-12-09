@@ -21,7 +21,7 @@ internal class TeamApplicationService(IObjectFactory factory)
 	/// <inheritdoc/>
 	public Task<PagedResult<TeamDto>> FindAsync(string? keyword, string? sortBy, int page, int pageSize, CancellationToken cancellationToken = default)
 	{
-		return Bus.CallAsync(new TeamListQueryRequest(keyword, sortBy, page, pageSize), cancellationToken);
+		return Bus!.CallAsync(new TeamListQueryRequest(keyword, sortBy, page, pageSize), cancellationToken);
 	}
 
 	/// <inheritdoc/>
@@ -38,7 +38,7 @@ internal class TeamApplicationService(IObjectFactory factory)
 		return await CallAsync(command, cancellationToken);
 	}
 
-	// 命令类不归类为请求类型，无法用 Bus.CallAsync 直接取回结果；与 User 切片一致，
+	// 命令类不归类为请求类型，无法用 Bus!.CallAsync 直接取回结果；与 User 切片一致，
 	// 用 SendAsync(command, Subject<T>) 感知命令完成并回收处理器返回值。
 	private async Task<string> CallAsync(CreateTeamCommand command, CancellationToken cancellationToken)
 	{
@@ -46,31 +46,31 @@ internal class TeamApplicationService(IObjectFactory factory)
 		var subject = new Subject<string>();
 		subject.Subscribe(tcs.SetResult, tcs.SetException, () => tcs.TrySetResult(null!));
 
-		await Bus.SendAsync(command, subject, cancellationToken);
+		await Bus!.SendAsync(command, subject, cancellationToken);
 		return await tcs.Task;
 	}
 
 	/// <inheritdoc/>
 	public Task UpdateAsync(string id, TeamUpdateInput input, CancellationToken cancellationToken = default)
 	{
-		return Bus.SendAsync(new UpdateTeamCommand { Id = id, Name = input.Name }, cancellationToken);
+		return Bus!.SendAsync(new UpdateTeamCommand { Id = id, Name = input.Name }, cancellationToken);
 	}
 
 	/// <inheritdoc/>
 	public Task DeleteAsync(string id, CancellationToken cancellationToken = default)
 	{
-		return Bus.SendAsync(new DeleteTeamCommand { Id = id }, cancellationToken);
+		return Bus!.SendAsync(new DeleteTeamCommand { Id = id }, cancellationToken);
 	}
 
 	/// <inheritdoc/>
 	public Task AddMemberAsync(string teamId, string userId, CancellationToken cancellationToken = default)
 	{
-		return Bus.SendAsync(new AddTeamMemberCommand { TeamId = teamId, UserId = userId }, cancellationToken);
+		return Bus!.SendAsync(new AddTeamMemberCommand { TeamId = teamId, UserId = userId }, cancellationToken);
 	}
 
 	/// <inheritdoc/>
 	public Task RemoveMemberAsync(string teamId, string userId, CancellationToken cancellationToken = default)
 	{
-		return Bus.SendAsync(new RemoveTeamMemberCommand { TeamId = teamId, UserId = userId }, cancellationToken);
+		return Bus!.SendAsync(new RemoveTeamMemberCommand { TeamId = teamId, UserId = userId }, cancellationToken);
 	}
 }

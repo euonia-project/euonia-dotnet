@@ -17,6 +17,13 @@ public static class PropertyAccessorCache<T> where T : class
         var parameter = Expression.Parameter(t, "p");
         foreach (var property in t.GetProperties(BindingFlags.Public | BindingFlags.Instance))
         {
+            // 索引器需要索引参数，无法用单个参数构造成员访问表达式；
+            // 这类属性必须在静态构造阶段跳过，否则异常会被 CLR 缓存为 TypeInitializationException。
+            if (property.GetIndexParameters().Length > 0 || property.GetMethod is not { IsPublic: true })
+            {
+                continue;
+            }
+
             var propertyAccess = Expression.MakeMemberAccess(parameter, property);
             var lambdaExpression = Expression.Lambda(propertyAccess, parameter);
             _cache[property.Name] = lambdaExpression;

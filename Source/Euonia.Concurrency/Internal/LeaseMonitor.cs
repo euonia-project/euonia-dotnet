@@ -37,7 +37,10 @@ internal sealed class LeaseMonitor : IDisposable, IAsyncDisposable
         Invariant.Require(leaseHandle.LeaseDuration.CompareTo(leaseHandle.MonitoringCadence) >= 0);
 
         _leaseHandle = leaseHandle;
-        _monitoringTask = CreateMonitoringLoopTask(new WeakReference<LeaseMonitor>(this), leaseHandle.MonitoringCadence, _disposalSource.Token);
+        // 生命周期从构造监视器时开始计时：若在后台任务内部才启动，任务排队/线程调度延迟
+        // 会被错误地排除在租约寿命之外，使租约在本地看起来比实际存活更久。
+        var leaseLifetime = Stopwatch.StartNew();
+        _monitoringTask = CreateMonitoringLoopTask(new WeakReference<LeaseMonitor>(this), leaseHandle.MonitoringCadence, _disposalSource.Token, leaseLifetime);
     }
 
     /// <summary>
@@ -87,8 +90,9 @@ internal sealed class LeaseMonitor : IDisposable, IAsyncDisposable
     /// <param name="weakMonitor">监视器的弱引用，用于避免循环引用。</param>
     /// <param name="monitoringCadence">两次监视检查之间的间隔。</param>
     /// <param name="disposalToken">用于停止监控循环的取消令牌。</param>
+    /// <param name="leaseLifetime">在监视器构造时启动的租约生命周期计时器。</param>
     /// <returns>表示后台监控循环的任务。</returns>
-    private static Task CreateMonitoringLoopTask(WeakReference<LeaseMonitor> weakMonitor, TimeoutValue monitoringCadence, CancellationToken disposalToken)
+    private static Task CreateMonitoringLoopTask(WeakReference<LeaseMonitor> weakMonitor, TimeoutValue monitoringCadence, CancellationToken disposalToken, Stopwatch leaseLifetime)
     {
         // 不能把 disposalToken 传给 Task.Run：若在委托入队前就被取消，任务直接变为 Canceled，
         // DisposeAsync 等待时会抛 TaskCanceledException。循环内部会自行观察该令牌。
@@ -96,7 +100,6 @@ internal sealed class LeaseMonitor : IDisposable, IAsyncDisposable
 
         async Task MonitoringLoop()
         {
-            var leaseLifetime = Stopwatch.StartNew();
             do
             {
                 // 等待下一次监视检查

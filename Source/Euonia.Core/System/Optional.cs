@@ -284,7 +284,7 @@ public sealed class Optional<T>
     {
         if (left is null || right is null)
         {
-            return false;
+            return ReferenceEquals(left, right);
         }
 
         return left.Equals(right);

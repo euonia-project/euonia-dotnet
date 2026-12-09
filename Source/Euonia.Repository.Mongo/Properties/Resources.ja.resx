@@ -120,4 +120,7 @@
   <data name="IDS_KEY_NOT_REPRESENTABLE_AS_OBJECT_ID" xml:space="preserve">
     <value>型 '{1}' のキー値 '{0}' は MongoDB ObjectId として表現できません。MongoDB.Bson.ObjectId、24 文字の 16 進文字列、または 12 バイトの配列を使用するか、このモデルに別のキー型を構成してください。</value>
   </data>
+  <data name="IDS_ENTITY_KEY_REQUIRED" xml:space="preserve">
+    <value>エンティティ '{0}' の主キーを解決できません。モデルに HasKey を構成し、エンティティを保存または削除する前に空でないキーを設定してください。</value>
+  </data>
 </root>

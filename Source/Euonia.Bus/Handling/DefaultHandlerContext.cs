@@ -32,7 +32,7 @@ internal sealed class DefaultHandlerContext : IHandlerContext, IDisposable
 
 	private bool _disposed;
 
-	private IMessageConvention Convention => field ??= _configurator?.Convention ?? new BaseMessageConvention();
+	private IMessageConvention Convention => field ??= _configurator.Convention;
 
 	/// <summary>
 	/// 初始化 <see cref="DefaultHandlerContext"/> 类的新实例。
@@ -46,7 +46,7 @@ internal sealed class DefaultHandlerContext : IHandlerContext, IDisposable
 		_execution = new MessageExecutionEnvironment(provider, _logger);
 		_configurator.ChannelRegistered += OnChannelRegistered;
 
-		_inboxOptions = provider.GetService<IOptions<MessageBusOptions>>()?.Value?.Inbox ?? new InboxOptions();
+		_inboxOptions = provider.GetService<IOptions<MessageBusOptions>>()?.Value.Inbox ?? new InboxOptions();
 		// 收件箱存储按轮询/处理作用域解析；单例构造期不捕获可能为 scoped 的存储。
 		_inboxDispatcher = new InboxDispatcher(provider, null, _inboxOptions, _handlerContainer);
 		_inboxDispatcher.Start();
@@ -214,7 +214,7 @@ internal sealed class DefaultHandlerContext : IHandlerContext, IDisposable
 		HandlerRegistration? registration;
 		lock (_registrationLock)
 		{
-			if (!_handlerContainer.TryGetValue(channel, out var registrations) || registrations == null)
+			if (!_handlerContainer.TryGetValue(channel, out var registrations))
 			{
 				throw new InvalidOperationException(string.Format(Resources.IDS_NO_HANDLER_REGISTERED, context.MessageId, channel));
 			}
@@ -278,7 +278,7 @@ internal sealed class DefaultHandlerContext : IHandlerContext, IDisposable
 		List<HandlerRegistration> registrations;
 		lock (_registrationLock)
 		{
-			if (!_handlerContainer.TryGetValue(channel, out var registered) || registered == null || registered.Count == 0)
+			if (!_handlerContainer.TryGetValue(channel, out var registered) || registered.Count == 0)
 			{
 				throw new InvalidOperationException(string.Format(Resources.IDS_NO_HANDLER_REGISTERED, context.MessageId, channel));
 			}
@@ -298,29 +298,29 @@ internal sealed class DefaultHandlerContext : IHandlerContext, IDisposable
 
 		object result;
 
-		var handlers = registrations.Select(registration => (Name: registration.Name, Handler: registration.Factory(provider))).ToList();
-
 		if (!Convention.IsMulticast(channel, message.GetType()))
 		{
 			// 单播语义只允许一个处理程序，但注册侧并不阻止在同一个通道上注册多个。
 			// 静默丢弃多余的处理器会让"注册了却没生效"极难排查，因此显式告警。
-			if (handlers.Count > 1)
+			if (registrations.Count > 1)
 			{
-				_logger.LogWarning("Channel {Channel} is a unicast channel but has {Count} handlers registered; only the first one ({Handler}) will be invoked. Ignored handlers: {Ignored}", channel, handlers.Count, handlers[0].Name, string.Join(", ", handlers.Skip(1).Select(item => item.Name)));
+				_logger.LogWarning("Channel {Channel} is a unicast channel but has {Count} handlers registered; only the first one ({Handler}) will be invoked. Ignored handlers: {Ignored}", channel, registrations.Count, registrations[0].Name, string.Join(", ", registrations.Skip(1).Select(item => item.Name)));
 			}
 
 			// 单播：执行第一个处理程序；启用收件箱时标记执行结果（不做去重跳过 —— 与 Java 版本保持一致）。
-			var (name, handler) = handlers[0];
+			var registration = registrations[0];
+			var handler = registration.Factory(provider);
+
 			if (inboxStore != null)
 			{
 				try
 				{
 					result = await handler(message, context, cancellationToken);
-					inboxStore.MarkAsSuccess(context.MessageId, name);
+					inboxStore.MarkAsSuccess(context.MessageId, registration.Name);
 				}
 				catch (Exception exception)
 				{
-					inboxStore.MarkAsFailed(context.MessageId, name, exception.Message);
+					inboxStore.MarkAsFailed(context.MessageId, registration.Name, exception.Message);
 					throw;
 				}
 			}
@@ -333,7 +333,7 @@ internal sealed class DefaultHandlerContext : IHandlerContext, IDisposable
 		{
 			// 多播：启用收件箱时先写入去重记录；若记录已存在（消息被重复投递）则直接跳过；
 			// 否则并行执行所有处理程序，并逐处理程序标记执行结果。
-			var names = handlers.Select(handler => handler.Name).ToArray();
+			var names = registrations.Select(registration => registration.Name).ToArray();
 
 			if (inboxStore != null && !inboxStore.Insert(channel, new InboundEnvelope(context, channel, message), names))
 			{
@@ -342,27 +342,59 @@ internal sealed class DefaultHandlerContext : IHandlerContext, IDisposable
 			}
 			else
 			{
-				result = await Parallel.ForEachAsync(handlers, cancellationToken, async (handler, token) =>
+				if (registrations.Count == 1)
 				{
+					// 单个处理程序不存在并发：沿用当前执行作用域（含借用/复用的请求作用域），
+					// 保持 RemoteInboundBorrowed 等场景下 scoped 服务与调用方一致。
+					var registration = registrations[0];
+					var handler = registration.Factory(provider);
+
 					try
 					{
-						await handler.Handler(message, context, token);
-						if (inboxStore != null)
-						{
-							inboxStore.MarkAsSuccess(context.MessageId, handler.Name);
-						}
+						await handler(message, context, cancellationToken);
+						inboxStore?.MarkAsSuccess(context.MessageId, registration.Name);
 					}
 					catch (Exception exception)
 					{
-						if (inboxStore != null)
-						{
-							inboxStore.MarkAsFailed(context.MessageId, handler.Name, exception.Message);
-						}
+						inboxStore?.MarkAsFailed(context.MessageId, registration.Name, exception.Message);
 
-						// 多播不因单个处理器失败而中断，但必须留下日志，否则失败会被完全吞掉。
-						_logger.LogError(exception, "Handler {Handler} failed while handling message {Id} on channel {Channel}", handler.Name, context.MessageId, channel);
+						// 与多播语义一致：单个处理器失败同样不中断，但必须留下日志。
+						_logger.LogError(exception, "Handler {Handler} failed while handling message {Id} on channel {Channel}", registration.Name, context.MessageId, channel);
 					}
-				}).ContinueWith(_ => Unit.Value, cancellationToken);
+				}
+				else
+				{
+					// 每个处理程序独占一个作用域：并行处理器若共用同一作用域，会并发使用同一个
+					// DbContext/工作单元/仓储实例并触发请求上下文并发错误；收件箱状态也各自落在
+					// 本作用域的存储实例上，避免并发更新同一个对象。
+					// 请求与租户上下文由 AsyncLocal 沿当前执行流传播，子作用域仍能读取。
+					var scopeFactory = provider.GetRequiredService<IServiceScopeFactory>();
+					var inboxEnabled = inboxStore != null;
+
+					await Parallel.ForEachAsync(registrations, cancellationToken, async (registration, token) =>
+					{
+						await using var scope = scopeFactory.CreateAsyncScope();
+						IInboxStore? scopedInboxStore = null;
+
+						try
+						{
+							scopedInboxStore = inboxEnabled ? scope.ServiceProvider.GetService<IInboxStore>() : null;
+							var handler = registration.Factory(scope.ServiceProvider);
+
+							await handler(message, context, token);
+							scopedInboxStore?.MarkAsSuccess(context.MessageId, registration.Name);
+						}
+						catch (Exception exception)
+						{
+							scopedInboxStore?.MarkAsFailed(context.MessageId, registration.Name, exception.Message);
+
+							// 多播不因单个处理器失败而中断，但必须留下日志，否则失败会被完全吞掉。
+							_logger.LogError(exception, "Handler {Handler} failed while handling message {Id} on channel {Channel}", registration.Name, context.MessageId, channel);
+						}
+					}).ContinueWith(_ => Unit.Value, cancellationToken);
+				}
+
+				result = Unit.Value;
 			}
 		}
 
@@ -383,12 +415,8 @@ internal sealed class DefaultHandlerContext : IHandlerContext, IDisposable
 
 		// 构造时订阅了配置器的通道注册事件；不退订的话，容器重建（测试/宿主重启）
 		// 后配置器仍会向已释放的上下文投递注册，处理器被登记到无效的容器里。
-		if (_configurator != null)
-		{
-			_configurator.ChannelRegistered -= OnChannelRegistered;
-		}
-
-		_inboxDispatcher?.Dispose();
+		_configurator.ChannelRegistered -= OnChannelRegistered;
+		_inboxDispatcher.Dispose();
 		GC.SuppressFinalize(this);
 	}
 

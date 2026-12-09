@@ -55,6 +55,13 @@ public static class DataContextExtensions
     {
         foreach (var entityType in modelBuilder.Model.GetEntityTypes())
         {
+            // EF Core 不允许在 TPH 派生类型上单独定义查询过滤器（会抛 BadFilterDerivedType）；
+            // 派生类型继承基类型的过滤器，因此只对根类型设置。
+            if (entityType.BaseType != null)
+            {
+                continue;
+            }
+
             // 其他自动化配置已省略
             if (typeof(ITombstone).IsAssignableFrom(entityType.ClrType))
             {

@@ -125,8 +125,17 @@ public sealed class AuditingRecorder : IAuditingRecorder, IAsyncDisposable
 		{
 			record.UserId ??= context.UserId;
 			record.UserName ??= context.UserName;
-			record.TenantId ??= context.ActorTenantId ?? context.TenantId;
-			record.TenantName ??= context.TenantName;
+			var tenantId = context.ActorTenantId ?? context.TenantId;
+			record.TenantId ??= tenantId;
+
+			// TenantName 必须与最终采用的 TenantId 对应；ActorTenantId 与当前 TenantId 不同（跨租户）时
+			// 当前上下文只持有目标租户名称，不能把它写到操作人租户记录上。
+			var nameTenantId = context.TenantId ?? context.ActorTenantId;
+			if (string.Equals(tenantId, nameTenantId, StringComparison.Ordinal))
+			{
+				record.TenantName ??= context.TenantName;
+			}
+
 			record.TargetTenantId ??= context.TargetTenantId;
 			record.IsCrossTenant = record.IsCrossTenant || context.IsCrossTenant;
 			record.CrossTenantReason ??= context.CrossTenantReason;

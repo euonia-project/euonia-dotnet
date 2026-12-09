@@ -1,4 +1,5 @@
 using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Options;
 using Nerosoft.Euonia.Bus.InMemory;
 
 namespace Nerosoft.Euonia.Bus.Tests;
@@ -62,6 +63,63 @@ public class InMemoryRecipientPumpTests
 		Assert.Equal(Enumerable.Range(0, 20), order);
 	}
 
+	/// <summary>
+	/// 待处理队列达到容量上限时拒绝新消息，并通知等待的发送方失败而不是让其永久挂起。
+	/// </summary>
+	[Fact]
+	public async Task Receive_WhenQueueFull_RejectsNewMessageAndSignalsFailure()
+	{
+		var gate = new TaskCompletionSource<object>(TaskCreationOptions.RunContinuationsAsynchronously);
+		var entered = new TaskCompletionSource<object>(TaskCreationOptions.RunContinuationsAsynchronously);
+		var recipient = new InMemoryConsumer(
+			new GatedHandlerContext(gate.Task, entered),
+			NullLoggerFactory.Instance,
+			Options.Create(new InMemoryBusOptions { PendingQueueCapacity = 1 }));
+
+		// 等泵确实出队并阻塞在第一条消息的处理器中：此时第一条处于“在途”，不占队列容量。
+		var first = CreatePack("full-1");
+		recipient.Receive(first);
+		await entered.Task.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
+
+		// 第二条占满容量；第三条必须被拒绝。
+		var second = CreatePack("full-2", 1);
+		recipient.Receive(second);
+
+		var third = CreatePack("full-3", 2);
+		var failed = new TaskCompletionSource<Exception>(TaskCreationOptions.RunContinuationsAsynchronously);
+		third.Context.Failed += (_, exception) => failed.TrySetResult(exception);
+		recipient.Receive(third);
+
+		var exception = await failed.Task.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
+		Assert.IsType<InvalidOperationException>(exception);
+		Assert.Contains("full", exception.Message, StringComparison.OrdinalIgnoreCase);
+
+		gate.SetResult(null!);
+	}
+
+	/// <summary>
+	/// 已取消的消息不应再借用调用方作用域执行处理程序。
+	/// </summary>
+	[Fact]
+	public async Task Receive_WhenCancelled_DoesNotInvokeHandler()
+	{
+		var order = new List<int>();
+		var recipient = new InMemoryConsumer(new RecordingHandlerContext(order), NullLoggerFactory.Instance);
+		var pack = CreatePack("cancelled", 42);
+
+		using var source = new CancellationTokenSource();
+		await source.CancelAsync();
+		pack.Aborted = source.Token;
+
+		var disposed = new TaskCompletionSource<object>(TaskCreationOptions.RunContinuationsAsynchronously);
+		pack.Context.Completed += (_, _) => disposed.TrySetResult(null!);
+
+		recipient.Receive(pack);
+
+		await disposed.Task.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
+		Assert.Empty(order);
+	}
+
 	private static MessagePack CreatePack(string messageId, int payload = 0)
 	{
 		var envelope = new RoutedMessage<int>(payload, "test.channel") { MessageId = messageId };
@@ -71,7 +129,7 @@ public class InMemoryRecipientPumpTests
 	/// <summary>
 	/// 处理程序被 <see cref="TaskCompletionSource{TResult}"/> 挡住，直到测试显式放行。
 	/// </summary>
-	private sealed class GatedHandlerContext(Task gate) : IHandlerContext
+	private sealed class GatedHandlerContext(Task gate, TaskCompletionSource<object>? entered = null) : IHandlerContext
 	{
 		public event EventHandler<MessageSubscribedEventArgs> MessageSubscribed
 		{
@@ -81,6 +139,7 @@ public class InMemoryRecipientPumpTests
 
 		public async Task<object> HandleAsync(string channel, object message, MessageContext context, CancellationToken cancellationToken = default)
 		{
+			entered?.TrySetResult(null!);
 			await gate;
 			return message;
 		}

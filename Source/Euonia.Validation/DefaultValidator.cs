@@ -8,15 +8,24 @@ namespace Nerosoft.Euonia.Validation;
 /// </summary>
 public class DefaultValidator : IValidator
 {
-	private readonly IServiceProvider _provider;
+	private readonly IServiceScopeFactory _scopeFactory;
 
 	/// <summary>
 	/// 初始化 <see cref="DefaultValidator"/> 类的新实例。
 	/// </summary>
 	/// <param name="provider">用于解析 FluentValidation 验证器的服务提供程序。</param>
 	public DefaultValidator(IServiceProvider provider)
+		: this(provider.GetRequiredService<IServiceScopeFactory>())
 	{
-		_provider = provider;
+	}
+
+	/// <summary>
+	/// 使用作用域工厂初始化 <see cref="DefaultValidator"/>，避免持有根服务提供程序。
+	/// </summary>
+	/// <param name="scopeFactory">每次验证时用于创建独立作用域的工厂。</param>
+	internal DefaultValidator(IServiceScopeFactory scopeFactory)
+	{
+		_scopeFactory = scopeFactory;
 	}
 
 	/// <summary>
@@ -27,7 +36,8 @@ public class DefaultValidator : IValidator
 	/// <exception cref="ValidationException">找到对应的 FluentValidation 验证器且验证失败时抛出，包含各字段的错误信息。</exception>
 	public void Validate<T>(T item) where T : class
 	{
-		var validator = _provider.GetService<IValidator<T>>();
+		using var scope = _scopeFactory.CreateScope();
+		var validator = scope.ServiceProvider.GetService<IValidator<T>>();
 		var result = validator?.Validate(item);
 		if (result == null)
 		{
@@ -50,25 +60,24 @@ public class DefaultValidator : IValidator
 	/// <param name="item">要验证的实例。</param>
 	/// <returns>表示异步验证过程的任务。</returns>
 	/// <exception cref="ValidationException">找到对应的 FluentValidation 验证器且验证失败时抛出，包含各字段的错误信息。</exception>
-	public Task ValidateAsync<T>(T item) where T : class
+	public async Task ValidateAsync<T>(T item) where T : class
 	{
-		var validator = _provider.GetService<IValidator<T>>();
+		using var scope = _scopeFactory.CreateScope();
+		var validator = scope.ServiceProvider.GetService<IValidator<T>>();
 
 		if (validator == null)
 		{
-			return Task.CompletedTask;
+			return;
 		}
 
-		return validator.ValidateAsync(item)
-		                .ContinueWith(task =>
-		                {
-			                if (task.Result.IsValid)
-			                {
-				                return;
-			                }
+		// 直接 await，避免 ContinueWith + Result 把原始异常包成 AggregateException。
+		var result = await validator.ValidateAsync(item).ConfigureAwait(false);
+		if (result.IsValid)
+		{
+			return;
+		}
 
-			                var errors = task.Result.Errors.Select(error => new ValidationResult(error.PropertyName, error.ErrorMessage));
-			                throw new ValidationException(string.Empty, errors);
-		                });
+		var errors = result.Errors.Select(error => new ValidationResult(error.PropertyName, error.ErrorMessage));
+		throw new ValidationException(string.Empty, errors);
 	}
 }

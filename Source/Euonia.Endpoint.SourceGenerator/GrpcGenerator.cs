@@ -1,8 +1,4 @@
-using System;
-using System.Collections.Generic;
 using System.Collections.Immutable;
-using System.Linq;
-using System.Text;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 
@@ -14,7 +10,7 @@ namespace Nerosoft.Euonia.Endpoint.SourceGenerator;
 [Generator]
 public sealed class GrpcGenerator : IIncrementalGenerator
 {
-	private const string AttributeName = "Nerosoft.Euonia.Endpoint.ExposeGrpcAttribute";
+	private const string ATTRIBUTE_NAME = "Nerosoft.Euonia.Endpoint.ExposeGrpcAttribute";
 
 	private static readonly DiagnosticDescriptor _methodKindMismatch = new(
 		"EUONIA001",
@@ -32,11 +28,19 @@ public sealed class GrpcGenerator : IIncrementalGenerator
 		DiagnosticSeverity.Warning,
 		isEnabledByDefault: true);
 
+	private static readonly DiagnosticDescriptor _unsupportedGeneric = new(
+		"EUONIA003",
+		"gRPC generic type or method is not supported",
+		"'{0}' is generic and cannot be exposed as a gRPC contract",
+		"Euonia.Endpoint",
+		DiagnosticSeverity.Warning,
+		isEnabledByDefault: true);
+
 	/// <inheritdoc/>
 	public void Initialize(IncrementalGeneratorInitializationContext context)
 	{
 		var methods = context.SyntaxProvider.ForAttributeWithMetadataName(
-				AttributeName,
+				ATTRIBUTE_NAME,
 				static (node, _) => node is MethodDeclarationSyntax,
 				static (ctx, _) => (IMethodSymbol)ctx.TargetSymbol)
 			.Where(static method => method.ContainingType is { TypeKind: TypeKind.Interface })
@@ -79,16 +83,28 @@ public sealed class GrpcGenerator : IIncrementalGenerator
 		builder.AppendLine();
 
 		var contracts = new List<(string Contract, string Adapter, string ServiceName, string ServiceType)>();
-		var authorizations = new List<(string MethodPath, string ServiceType, string MethodName)>();
+		var authorizations = new List<(string MethodPath, string ServiceType, string MethodName, string ParameterTypes)>();
 		var serviceNames = new HashSet<string>(StringComparer.Ordinal);
 		var index = 0;
 
 		foreach (var group in methods.GroupBy(method => method.ContainingType, SymbolEqualityComparer.Default))
 		{
 			var serviceType = (INamedTypeSymbol)group.Key!;
+			if (IsGenericTypeOrContaining(serviceType))
+			{
+				context.ReportDiagnostic(Diagnostic.Create(_unsupportedGeneric, serviceType.Locations.FirstOrDefault(), serviceType.Name));
+				continue;
+			}
+
 			var entries = new List<Entry>();
 			foreach (var method in group)
 			{
+				if (method.IsGenericMethod)
+				{
+					context.ReportDiagnostic(Diagnostic.Create(_unsupportedGeneric, method.Locations.FirstOrDefault(), method.Name));
+					continue;
+				}
+
 				foreach (var attribute in method.GetAttributes().Where(IsExposeGrpcAttribute))
 				{
 					var prefix = GetString(attribute, "Prefix");
@@ -147,7 +163,11 @@ public sealed class GrpcGenerator : IIncrementalGenerator
 				contracts.Add((contractName, adapterName, serviceName, serviceTypeName));
 				foreach (var plan in plans)
 				{
-					authorizations.Add(("/" + serviceName + "/" + plan.Route, serviceTypeName, plan.Method.Name));
+					// 同名重载必须携带参数类型，否则授权元数据只能按方法名任意匹配。
+					var parameterTypes = plan.Method.Parameters.Length == 0
+						? "global::System.Array.Empty<global::System.Type>()"
+						: "new global::System.Type[] { " + string.Join(", ", plan.Method.Parameters.Select(parameter => "typeof(" + parameter.Type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat) + ")")) + " }";
+					authorizations.Add(("/" + serviceName + "/" + plan.Route, serviceTypeName, plan.Method.Name, parameterTypes));
 				}
 			}
 		}
@@ -210,25 +230,29 @@ public sealed class GrpcGenerator : IIncrementalGenerator
 	{
 		var method = plan.Method;
 		var arguments = new List<string>();
-		if (plan.RequestIsStream)
-		{
-			arguments.Add("request");
-		}
-		else if (plan.RequestParameters.Count == 0)
-		{
-			// no request arguments
-		}
-		else
-		{
-			foreach (var parameter in plan.RequestParameters)
-			{
-				arguments.Add("request." + parameter.PropertyName);
-			}
-		}
 
-		if (plan.AppHasCancellationToken)
+		// 按原始方法的参数顺序重建实参：请求参数映射到包装属性，取消令牌保持原有位置
+		// （不一定在末尾），否则参数顺序错位的调用无法编译或语义错误。
+		var requestIndex = 0;
+		foreach (var parameter in method.Parameters)
 		{
-			arguments.Add("context.CancellationToken");
+			if (IsCancellationToken(parameter.Type))
+			{
+				arguments.Add("context.CancellationToken");
+				continue;
+			}
+
+			if (plan.RequestIsStream)
+			{
+				arguments.Add("request");
+				continue;
+			}
+
+			if (requestIndex < plan.RequestParameters.Count)
+			{
+				arguments.Add("request." + plan.RequestParameters[requestIndex].PropertyName);
+				requestIndex++;
+			}
 		}
 
 		var call = "_service." + method.Name + "(" + string.Join(", ", arguments) + ")";
@@ -251,7 +275,7 @@ public sealed class GrpcGenerator : IIncrementalGenerator
 		builder.AppendLine("	}");
 	}
 
-	private static void EmitRegistration(StringBuilder builder, List<(string Contract, string Adapter, string ServiceName, string ServiceType)> contracts, List<(string MethodPath, string ServiceType, string MethodName)> authorizations)
+	private static void EmitRegistration(StringBuilder builder, List<(string Contract, string Adapter, string ServiceName, string ServiceType)> contracts, List<(string MethodPath, string ServiceType, string MethodName, string ParameterTypes)> authorizations)
 	{
 		builder.AppendLine("internal static class GrpcMappings");
 		builder.AppendLine("{");
@@ -271,7 +295,7 @@ public sealed class GrpcGenerator : IIncrementalGenerator
 		}
 		foreach (var authorization in authorizations)
 		{
-			builder.AppendLine("		services.AddSingleton(new global::Nerosoft.Euonia.Endpoint.Grpc.GrpcMethodAuthorizationDescriptor(" + Quote(authorization.MethodPath) + ", typeof(" + authorization.ServiceType + "), " + Quote(authorization.MethodName) + "));");
+			builder.AppendLine("		services.AddSingleton(new global::Nerosoft.Euonia.Endpoint.Grpc.GrpcMethodAuthorizationDescriptor(" + Quote(authorization.MethodPath) + ", typeof(" + authorization.ServiceType + "), " + Quote(authorization.MethodName) + ", " + authorization.ParameterTypes + "));");
 		}
 		builder.AppendLine("	}");
 		builder.AppendLine();
@@ -335,7 +359,6 @@ public sealed class GrpcGenerator : IIncrementalGenerator
 			? GetGenericArgument(returnType)!
 			: taskResult ?? "global::Nerosoft.Euonia.Endpoint.EndpointEmpty";
 
-		var appHasCancellationToken = method.Parameters.Any(parameter => IsCancellationToken(parameter.Type));
 		var requestParameters = new List<ParameterInfo>();
 		string? requestWrapperName = null;
 		string requestType;
@@ -354,8 +377,10 @@ public sealed class GrpcGenerator : IIncrementalGenerator
 			requestWrapperName = contractName + "_" + Sanitize(entry.Route) + "Request";
 			for (var i = 0; i < parameters.Length; i++)
 			{
+				// FullyQualifiedFormat 对 int/string 等特殊类型直接输出关键字（如 "int"），
+				// 不能再手动拼 "global::"，否则会生成非法的 "global::int"；普通类型本身已带 global::。
 				requestParameters.Add(new ParameterInfo(
-					"global::" + parameters[i].Type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat).Replace("global::", string.Empty),
+					parameters[i].Type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat),
 					ToPascal(parameters[i].Name)));
 			}
 			requestType = requestWrapperName;
@@ -389,8 +414,7 @@ public sealed class GrpcGenerator : IIncrementalGenerator
 			RequestParameters = requestParameters,
 			RequestIsStream = requestIsStream,
 			ResponseIsStream = responseIsStream,
-			IsVoid = isVoid,
-			AppHasCancellationToken = appHasCancellationToken
+			IsVoid = isVoid
 		};
 	}
 
@@ -421,7 +445,7 @@ public sealed class GrpcGenerator : IIncrementalGenerator
 
 	private static bool IsExposeGrpcAttribute(AttributeData attribute)
 	{
-		return attribute.AttributeClass?.ToDisplayString() == AttributeName;
+		return attribute.AttributeClass?.ToDisplayString() == ATTRIBUTE_NAME;
 	}
 
 	private static string GetString(AttributeData attribute, string name)
@@ -539,6 +563,19 @@ public sealed class GrpcGenerator : IIncrementalGenerator
 		return builder.ToString();
 	}
 
+	private static bool IsGenericTypeOrContaining(INamedTypeSymbol type)
+	{
+		for (INamedTypeSymbol? current = type; current != null; current = current.ContainingType)
+		{
+			if (current.IsGenericType)
+			{
+				return true;
+			}
+		}
+
+		return false;
+	}
+
 	private sealed class Entry
 	{
 		public Entry(IMethodSymbol method, string prefix, string route, int methodKind)
@@ -568,7 +605,6 @@ public sealed class GrpcGenerator : IIncrementalGenerator
 		public bool RequestIsStream { get; set; }
 		public bool ResponseIsStream { get; set; }
 		public bool IsVoid { get; set; }
-		public bool AppHasCancellationToken { get; set; }
 	}
 
 	private sealed class ParameterInfo

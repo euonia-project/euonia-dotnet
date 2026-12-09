@@ -10,6 +10,11 @@ namespace Nerosoft.Euonia.Caching.Memory;
 /// <typeparam name="TCacheValue">缓存值的类型。</typeparam>
 public class MemoryCacheHandle<TCacheValue> : BaseCacheHandle<TCacheValue>
 {
+	/// <summary>
+	/// 区域 token 的专用键类型：避免与普通字符串键共享命名空间而互相覆盖。
+	/// </summary>
+	private readonly record struct RegionTokenKey(string Region);
+
 	private volatile MemoryCache _cache;
 
 	/// <summary>
@@ -49,14 +54,23 @@ public class MemoryCacheHandle<TCacheValue> : BaseCacheHandle<TCacheValue>
 	{
 		// 存储为多句柄共享，因此只能清空内容，不能替换实例（替换并释放会让其他句柄失去存储）。
 		// 这也修正了语义：文档承诺「清空本缓存及其所有区域」，而此前只清空了当前 TCacheValue 的那一份。
-		_cache.Clear();
+		lock (MemoryCacheStoreRegistry.GetAddLock(_cache))
+		{
+			_cache.Clear();
+			MemoryCacheStoreRegistry.ClearTracked(_cache);
+		}
 	}
 
 	/// <inheritdoc/>
 	public override void ClearRegion(string region)
 	{
-		_cache.RemoveChildren(region);
-		_cache.Remove(region);
+		var token = new RegionTokenKey(region);
+		lock (MemoryCacheStoreRegistry.GetAddLock(_cache))
+		{
+			_cache.RemoveChildren(token);
+			_cache.Remove(token);
+			MemoryCacheStoreRegistry.UntrackByPrefix(_cache, region + ":");
+		}
 	}
 
 	/// <inheritdoc />
@@ -98,8 +112,9 @@ public class MemoryCacheHandle<TCacheValue> : BaseCacheHandle<TCacheValue>
 
 		if (item.ExpirationMode == CacheExpirationMode.Sliding)
 		{
-			// item = this.GetItemExpiration(item);
-			_cache.Set(fullKey, item, GetOptions(item));
+			// 底层 MemoryCache 在读取时已刷新滑动过期；只需同步项的最后访问时间。
+			// 绝不能把刚读出的旧项重新 Set 回去：并发写入的新值会被这个旧值覆盖。
+			item.LastAccessedUtc = DateTime.UtcNow;
 		}
 
 		return item;
@@ -129,19 +144,24 @@ public class MemoryCacheHandle<TCacheValue> : BaseCacheHandle<TCacheValue>
 	protected override bool AddInternalPrepared(CacheItem<TCacheValue> item)
 	{
 		var key = GetItemKey(item);
+		var token = item.Region == null ? default : new RegionTokenKey(item.Region);
 
-		if (_cache.Contains(key))
+		// MemoryCache 没有原子 Add；在共享存储级锁内完成「检查 + 写入」，避免并发 Add 同时成功。
+		lock (MemoryCacheStoreRegistry.GetAddLock(_cache))
 		{
-			return false;
-		}
+			if (_cache.Contains(key))
+			{
+				return false;
+			}
 
-		var options = GetOptions(item);
-		_cache.Set(key, item, options);
-		MemoryCacheStoreRegistry.Track(_cache, key);
+			var options = GetOptions(item);
+			_cache.Set(key, item, options);
+			MemoryCacheStoreRegistry.Track(_cache, key);
 
-		if (item.Region != null)
-		{
-			_cache.RegisterChild(item.Region, key);
+			if (item.Region != null)
+			{
+				_cache.RegisterChild(token, key);
+			}
 		}
 
 		return true;
@@ -158,7 +178,7 @@ public class MemoryCacheHandle<TCacheValue> : BaseCacheHandle<TCacheValue>
 
 		if (item.Region != null)
 		{
-			_cache.RegisterChild(item.Region, key);
+			_cache.RegisterChild(new RegionTokenKey(item.Region), key);
 		}
 	}
 
@@ -187,9 +207,10 @@ public class MemoryCacheHandle<TCacheValue> : BaseCacheHandle<TCacheValue>
 	{
 		if (item.Region != null)
 		{
-			if (!_cache.Contains(item.Region))
+			var token = new RegionTokenKey(item.Region);
+			if (!_cache.Contains(token))
 			{
-				CreateRegionToken(item.Region);
+				CreateRegionToken(token);
 			}
 		}
 
@@ -198,7 +219,9 @@ public class MemoryCacheHandle<TCacheValue> : BaseCacheHandle<TCacheValue>
 
 		if (item.ExpirationMode == CacheExpirationMode.Absolute)
 		{
-			options.SetAbsoluteExpiration(item.ExpirationTimeout);
+			// 用创建时间推算剩余有效期；直接使用完整超时会让缓存提升后的条目重新计时。
+			var remaining = item.CreatedUtc.Add(item.ExpirationTimeout) - DateTime.UtcNow;
+			options.SetAbsoluteExpiration(remaining > TimeSpan.Zero ? remaining : TimeSpan.FromMilliseconds(1));
 			options.RegisterPostEvictionCallback(ItemRemoved, Tuple.Create(item.Key, item.Region));
 		}
 
@@ -213,7 +236,7 @@ public class MemoryCacheHandle<TCacheValue> : BaseCacheHandle<TCacheValue>
 		return options;
 	}
 
-	private void CreateRegionToken(string region)
+	private void CreateRegionToken(object token)
 	{
 		var options = new MemoryCacheEntryOptions
 		{
@@ -222,7 +245,7 @@ public class MemoryCacheHandle<TCacheValue> : BaseCacheHandle<TCacheValue>
 			SlidingExpiration = TimeSpan.MaxValue,
 		};
 
-		_cache.Set(region, new ConcurrentDictionary<object, bool>(), options);
+		_cache.Set(token, new ConcurrentDictionary<object, bool>(), options);
 	}
 
 	private void ItemRemoved(object key, object? value, EvictionReason reason, object? state)
@@ -237,6 +260,12 @@ public class MemoryCacheHandle<TCacheValue> : BaseCacheHandle<TCacheValue>
 		if (reason == EvictionReason.Removed)
 		{
 			return;
+		}
+
+		// 过期/逐出后同步回收键记录，避免共享存储的键集合随使用时间无界增长。
+		if (reason is EvictionReason.Expired or EvictionReason.Capacity or EvictionReason.TokenExpired)
+		{
+			MemoryCacheStoreRegistry.Untrack(_cache, strKey);
 		}
 
 		if (state is Tuple<string, string> tuple)

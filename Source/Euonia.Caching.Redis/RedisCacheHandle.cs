@@ -73,6 +73,7 @@ return result";
 	private readonly bool _isLuaAllowed;
 	private bool _canPreloadScripts;
 	private readonly RedisConfiguration _redisConfiguration;
+	private readonly string? _keyPrefix;
 
 	// 标记脚本是否已初始加载到服务器
 	private bool _scriptsLoaded;
@@ -85,7 +86,8 @@ return result";
 	/// <param name="managerConfiguration">管理器配置。</param>
 	/// <param name="configuration">缓存句柄配置。</param>
 	/// <param name="connectionString">Redis 连接字符串，不能为 <see langword="null"/> 或空白。</param>
-	public RedisCacheHandle(CacheManagerConfiguration managerConfiguration, CacheHandleConfiguration configuration, string connectionString)
+	/// <param name="keyPrefix">缓存服务使用的键前缀；用于过滤本缓存不相关的 keyspace 事件，可为 <see langword="null"/>。</param>
+	public RedisCacheHandle(CacheManagerConfiguration managerConfiguration, CacheHandleConfiguration configuration, string connectionString, RedisCacheKeyPrefix? keyPrefix = null)
 		: base(managerConfiguration, configuration)
 	{
 		Check.EnsureNotNull(managerConfiguration, nameof(managerConfiguration));
@@ -97,6 +99,9 @@ return result";
 		_redisConfiguration = RedisConfigurations.GetConfiguration(configuration.Key, connectionString);
 		_connection = new RedisConnectionManager(_redisConfiguration);
 		_isLuaAllowed = _connection.Features.Scripting;
+
+		// 与 BaseCacheService.RewriteKey 的键格式保持一致："{KeyPrefix}.Cache.{key}"。
+		_keyPrefix = string.IsNullOrWhiteSpace(keyPrefix?.Prefix) ? null : keyPrefix.Prefix + ".Cache.";
 
 		// 如果处于 twemproxy 模式，立即禁用预加载，因为该模式不支持预加载。
 		_canPreloadScripts = !_redisConfiguration.TwemproxyEnabled;
@@ -681,7 +686,13 @@ return result";
 			new RedisChannel($"__keyevent@{_redisConfiguration.Database}__:expired", RedisChannel.PatternMode.Auto),
 			(_, key) =>
 			{
-				var tuple = ParseKey(key);
+				var keyValue = key.ToString();
+				if (!IsOwnedKey(keyValue))
+				{
+					return;
+				}
+
+				var tuple = ParseKey(keyValue);
 				// 我们无法在此返回原始值，因为拿不到它
 				TriggerCacheSpecificRemove(tuple.Item1!, tuple.Item2, CacheItemRemovedReason.Expired, null);
 			});
@@ -690,7 +701,13 @@ return result";
 			new RedisChannel($"__keyevent@{_redisConfiguration.Database}__:evicted", RedisChannel.PatternMode.Auto),
 			(_, key) =>
 			{
-				var tuple = ParseKey(key);
+				var keyValue = key.ToString();
+				if (!IsOwnedKey(keyValue))
+				{
+					return;
+				}
+
+				var tuple = ParseKey(keyValue);
 
 				// 我们无法在此返回原始值，因为拿不到它
 				TriggerCacheSpecificRemove(tuple.Item1!, tuple.Item2, CacheItemRemovedReason.Evicted, null);
@@ -700,11 +717,23 @@ return result";
 			new RedisChannel($"__keyevent@{_redisConfiguration.Database}__:del", RedisChannel.PatternMode.Auto),
 			(_, key) =>
 			{
-				var tuple = ParseKey(key);
+				var keyValue = key.ToString();
+				if (!IsOwnedKey(keyValue))
+				{
+					return;
+				}
+
+				var tuple = ParseKey(keyValue);
 
 				// 我们无法在此返回原始值，因为拿不到它
 				TriggerCacheSpecificRemove(tuple.Item1!, tuple.Item2, CacheItemRemovedReason.ExternalDelete, null);
 			});
+	}
+
+	private bool IsOwnedKey(string? key)
+	{
+		// 与 BaseCacheService.RewriteKey 使用不区分大小写的键前缀比较，保持过滤规则一致。
+		return _keyPrefix == null || (!string.IsNullOrEmpty(key) && key.StartsWith(_keyPrefix, StringComparison.OrdinalIgnoreCase));
 	}
 
 	private static Tuple<string?, string?> ParseKey(string? value)
@@ -951,42 +980,54 @@ return result";
 
 	private RedisResult Eval(ScriptType scriptType, RedisKey redisKey, RedisValue[]? values = null, CommandFlags flags = CommandFlags.None)
 	{
-		if (!_scriptsLoaded)
-		{
-			lock (_lockObject)
-			{
-				if (!_scriptsLoaded)
-				{
-					LoadScripts();
-					_scriptsLoaded = true;
-				}
-			}
-		}
-
+		LuaScript luaScript;
 		LoadedLuaScript? script = null;
-		if (!_luaScripts.TryGetValue(scriptType, out LuaScript? luaScript)
-		    || (_canPreloadScripts && !_shaScripts.TryGetValue(scriptType, out script)))
+		bool preload;
+
+		// 脚本字典会在 NOSCRIPT 路径上被 Clear + 重填；读取必须在同一把锁内完成，
+		// 否则并发读写普通 Dictionary 会破坏其内部状态（死循环/越界）。
+		lock (_lockObject)
 		{
-			_scriptsLoaded = false;
-			throw new InvalidOperationException(Resources.IDS_LUA_SCRIPTS_NOT_LOADED);
+			if (!_scriptsLoaded)
+			{
+				LoadScripts();
+				_scriptsLoaded = true;
+			}
+
+			preload = _canPreloadScripts;
+
+			if (!_luaScripts.TryGetValue(scriptType, out luaScript!))
+			{
+				_scriptsLoaded = false;
+				throw new InvalidOperationException(Resources.IDS_LUA_SCRIPTS_NOT_LOADED);
+			}
+
+			if (preload && !_shaScripts.TryGetValue(scriptType, out script))
+			{
+				_scriptsLoaded = false;
+				throw new InvalidOperationException(Resources.IDS_LUA_SCRIPTS_NOT_LOADED);
+			}
 		}
 
 		try
 		{
-			if (_canPreloadScripts && script != null)
+			if (preload && script != null)
 			{
 				return _connection.Database.ScriptEvaluate(script.Hash, new[] { redisKey }, values, flags);
 			}
-			else
-			{
-				return _connection.Database.ScriptEvaluate(luaScript.ExecutableScript, new[] { redisKey }, values, flags);
-			}
+
+			return _connection.Database.ScriptEvaluate(luaScript.ExecutableScript, new[] { redisKey }, values, flags);
 		}
 		catch (RedisServerException ex) when (ex.Message.StartsWith("NOSCRIPT", StringComparison.OrdinalIgnoreCase))
 		{
-			LoadScripts();
+			// 在锁内重载，保证下一次 Eval 读到的是完整的脚本字典。
+			lock (_lockObject)
+			{
+				LoadScripts();
+				_scriptsLoaded = true;
+			}
 
-			// 重试
+			// 重试：调用方（Retry）会重新进入 Eval 并使用刷新后的脚本。
 			throw;
 		}
 	}

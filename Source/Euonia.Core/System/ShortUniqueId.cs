@@ -586,7 +586,7 @@ public sealed class ShortUniqueId
 		// 从数字重新生成哈希并与给定的哈希进行比较，以确保使用了正确的参数
 		// 确保缓冲区足够大，基于生成的内容
 		var bufferSize = Math.Max(_minBufferSize, guardedHash.Length);
-		Span<char> resultBuffer = stackalloc char[bufferSize];
+		Span<char> resultBuffer = bufferSize < MAX_STACKALLOC_SIZE ? stackalloc char[bufferSize] : new char[bufferSize];
 		var hashLength = GenerateHashFrom(result, ref resultBuffer);
 		ReadOnlySpan<char> rehash = resultBuffer.Slice(0, hashLength);
 		if (guardedHash.Equals(rehash, StringComparison.Ordinal))

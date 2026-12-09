@@ -1,4 +1,5 @@
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 using Nerosoft.Euonia.Auditing;
 using Nerosoft.Euonia.Execution;
 using Nerosoft.Euonia.Tenancy;
@@ -180,9 +181,9 @@ public class AuditingCoreTests
 	[Fact]
 	public async Task Query_ShouldEnforceTenantScope()
 	{
-		AuditingQueryAuthorizer.ConfigureCrossTenantAuthorization(_ => true);
+		var options = Options.Create(new AuditingOptions { CrossTenantQueryAuthorizer = _ => true });
 		AmbientExecutionContext.Reset();
-		var store = new InMemoryAuditingStore();
+		var store = new InMemoryAuditingStore(options);
 		await store.SaveAsync(new AuditingRecord
 		{
 			Id = Guid.CreateVersion7(),
@@ -237,8 +238,8 @@ public class AuditingCoreTests
 	{
 		var store = new InMemoryAuditingStore();
 		var now = DateTime.UtcNow;
-		await store.SaveAsync(new AuditingRecord { Id = Guid.CreateVersion7(), ScopeId = "t1:req:old", TenantId = "t1", ExecutionTime = now.AddHours(-2), RecordedAt = now });
-		await store.SaveAsync(new AuditingRecord { Id = Guid.CreateVersion7(), ScopeId = "t2:req:old", TenantId = "t2", ExecutionTime = now.AddHours(-2), RecordedAt = now });
+		await store.SaveAsync(new AuditingRecord { Id = Guid.CreateVersion7(), ScopeId = "t1:req:old", TenantId = "t1", ExecutionTime = now.AddHours(-2), RecordedAt = now }, TestContext.Current.CancellationToken);
+		await store.SaveAsync(new AuditingRecord { Id = Guid.CreateVersion7(), ScopeId = "t2:req:old", TenantId = "t2", ExecutionTime = now.AddHours(-2), RecordedAt = now }, TestContext.Current.CancellationToken);
 
 		using (new TenantScopeFactory(new MultiTenancyOptions { CrossTenantScopeAuthorizer = _ => true }).BeginCrossTenant("retention", "t1"))
 		{
@@ -285,8 +286,8 @@ public class AuditingCoreTests
 	[Fact]
 	public async Task Store_ShouldQueryAndDeleteBefore()
 	{
-		AuditingQueryAuthorizer.ConfigureCrossTenantAuthorization(_ => true);
-		var store = new InMemoryAuditingStore();
+		var options = Options.Create(new AuditingOptions { CrossTenantQueryAuthorizer = _ => true });
+		var store = new InMemoryAuditingStore(options);
 		var now = DateTime.UtcNow;
 
 		await store.SaveAsync(new AuditingRecord

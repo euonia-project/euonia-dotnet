@@ -143,15 +143,24 @@ public sealed class DualWindowRateLimiter : ReplenishingRateLimiter
 			return minuteLease;
 		}
 
-		var hourlyLease = await _hourly.AcquireAsync(permitCount, cancellationToken);
-
-		if (!hourlyLease.IsAcquired)
+		try
 		{
-			minuteLease.Dispose();
-			return hourlyLease;
-		}
+			var hourlyLease = await _hourly.AcquireAsync(permitCount, cancellationToken);
 
-		return new DualLease(minuteLease, hourlyLease);
+			if (!hourlyLease.IsAcquired)
+			{
+				minuteLease.Dispose();
+				return hourlyLease;
+			}
+
+			return new DualLease(minuteLease, hourlyLease);
+		}
+		catch
+		{
+			// 小时窗口等待期间取消/异常时，必须归还已获取的分钟窗口 permit。
+			minuteLease.Dispose();
+			throw;
+		}
 	}
 
 	/// <inheritdoc />

@@ -29,6 +29,16 @@ internal static class MemoryCacheStoreRegistry
 	private static readonly ConditionalWeakTable<MemoryCache, ConcurrentDictionary<string, byte>> _keys = new();
 
 	/// <summary>
+	/// 每个共享存储一把变更锁，用于实现原子的「不存在才添加」。
+	/// </summary>
+	private static readonly ConditionalWeakTable<MemoryCache, object> _addLocks = new();
+
+	/// <summary>
+	/// 获取指定共享存储的添加锁。
+	/// </summary>
+	public static object GetAddLock(MemoryCache cache) => _addLocks.GetOrCreateValue(cache);
+
+	/// <summary>
 	/// 记录已写入共享存储的键，供前缀删除使用。
 	/// </summary>
 	public static void Track(MemoryCache cache, string key)
@@ -44,6 +54,25 @@ internal static class MemoryCacheStoreRegistry
 		if (_keys.TryGetValue(cache, out var keys))
 		{
 			keys.TryRemove(key, out _);
+		}
+	}
+
+	/// <summary>
+	/// 移除前缀匹配的键记录。
+	/// </summary>
+	public static void UntrackByPrefix(MemoryCache cache, string prefix)
+	{
+		if (!_keys.TryGetValue(cache, out var keys))
+		{
+			return;
+		}
+
+		foreach (var key in keys.Keys)
+		{
+			if (key.StartsWith(prefix, StringComparison.Ordinal))
+			{
+				keys.TryRemove(key, out _);
+			}
 		}
 	}
 

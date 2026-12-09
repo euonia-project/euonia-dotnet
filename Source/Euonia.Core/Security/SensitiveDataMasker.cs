@@ -190,6 +190,19 @@ public static class SensitiveDataMasker
 
 	private static MemberDescriptor[] ResolveMembers(Type type)
 	{
+		// 接口成员上的 [SensitiveData] 也需要生效：实现类的属性不会继承接口特性的元数据。
+		var interfaceAttributes = new Dictionary<string, SensitiveDataAttribute>(StringComparer.Ordinal);
+		foreach (var contract in type.GetInterfaces())
+		{
+			foreach (var property in contract.GetProperties(BindingFlags.Instance | BindingFlags.Public))
+			{
+				if (property.GetCustomAttribute<SensitiveDataAttribute>() is { } attribute)
+				{
+					interfaceAttributes.TryAdd(property.Name, attribute);
+				}
+			}
+		}
+
 		var descriptors = new List<MemberDescriptor>();
 		foreach (var property in type.GetProperties(BindingFlags.Instance | BindingFlags.Public))
 		{
@@ -198,7 +211,8 @@ public static class SensitiveDataMasker
 				continue;
 			}
 
-			var attribute = property.GetCustomAttribute<SensitiveDataAttribute>();
+			var attribute = property.GetCustomAttribute<SensitiveDataAttribute>()
+			                ?? interfaceAttributes.GetValueOrDefault(property.Name);
 			descriptors.Add(new MemberDescriptor(property.Name, property.GetValue, attribute));
 		}
 

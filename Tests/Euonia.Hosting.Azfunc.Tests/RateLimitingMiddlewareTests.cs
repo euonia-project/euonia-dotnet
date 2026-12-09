@@ -15,6 +15,27 @@ namespace Nerosoft.Euonia.Hosting.Azfunc.Tests;
 public class RateLimitingMiddlewareTests
 {
 	/// <summary>
+	/// 未配置 <see cref="EuoniaFunctionsOptions.RateLimiting"/> 时中间件应为无操作，而不是抛出空引用异常。
+	/// </summary>
+	[Fact]
+	public async Task MissingRateLimitingOptions_PassesThrough()
+	{
+		using var middleware = new RateLimitingMiddleware(new EuoniaFunctionsOptions(), NullLogger<RateLimitingMiddleware>.Instance);
+		var httpContext = CreateHttpContext("10.1.0.6");
+		var context = TestFunctionContext.Create(httpContext, new ServiceCollection().BuildServiceProvider(), TestFunctionContext.CreateDefinition("NoLimitFunction", "Ns.NoLimitFunction.Run"));
+
+		var called = false;
+		await middleware.Invoke(context, _ =>
+		{
+			called = true;
+			return Task.CompletedTask;
+		});
+
+		Assert.True(called);
+		Assert.Equal(StatusCodes.Status200OK, httpContext.Response.StatusCode);
+	}
+
+	/// <summary>
 	/// 并发请求同一分区应共享唯一限流器：许可为 1 时只放行一个请求。
 	/// </summary>
 	[Fact]

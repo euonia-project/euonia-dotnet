@@ -41,7 +41,7 @@ public sealed class CheckResult<TValue>
     {
         if (left is null || right is null)
         {
-            return false;
+            return ReferenceEquals(left, right);
         }
 
         return EqualityComparer<TValue>.Default.Equals(left.Value, right.Value);

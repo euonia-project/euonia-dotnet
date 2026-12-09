@@ -8,7 +8,7 @@ public sealed partial class InMemoryAuditingStore : IAuditingStoreQuery
 	/// <inheritdoc />
 	public Task<IReadOnlyList<AuditingRecord>> QueryAsync(AuditingQuery query, CancellationToken cancellationToken = default)
 	{
-		query = AuditingQueryAuthorizer.Normalize(query);
+		query = AuditingQueryAuthorizer.Normalize(query, _crossTenantQueryAuthorizer);
 		ArgumentNullException.ThrowIfNull(query);
 
 		lock (_sync)

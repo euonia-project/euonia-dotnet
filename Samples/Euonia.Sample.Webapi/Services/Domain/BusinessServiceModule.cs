@@ -32,7 +32,9 @@ public class BusinessServiceModule : ModuleContextBase
 		context.Services.AddPermission(permission =>
 		{
 			permission.Scan(typeof(BusinessServiceModule).Assembly);
+#pragma warning disable CS0618 // 兼容入口：示例沿用 Osba 工厂来源。
 			permission.Source(ObjectPermissionCodeSource.Instance);
+#pragma warning restore CS0618
 		});
 		context.Services.AddScoped<Nerosoft.Euonia.Sample.Domain.Repositories.IRepositoryStore, Nerosoft.Euonia.Sample.Persist.Repositories.RepositoryStore>();
 		context.Services.AddScoped<Nerosoft.Euonia.Sample.Domain.Repositories.ITeamStore, Nerosoft.Euonia.Sample.Persist.Repositories.TeamStore>();

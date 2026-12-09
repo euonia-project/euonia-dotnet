@@ -62,7 +62,18 @@ public class CircuitBreakerInterceptor : IInterceptor
 
 		if (returnType == typeof(Task) || returnType == typeof(ValueTask))
 		{
-			invocation.Proceed();
+			try
+			{
+				invocation.Proceed();
+			}
+			catch (Exception)
+			{
+				// Proceed 可能在返回任务前同步抛出（参数校验、代理目标内部同步异常等）：
+				// 必须记录失败并释放半开探测配额，否则 _inFlightProbes 会永久占用。
+				entry.OnFailure(attribute, CircuitStateStore.GetUtcNow());
+				throw;
+			}
+
 			HandleUntypedTask(entry, attribute, invocation.ReturnValue, returnType == typeof(ValueTask));
 			return;
 		}
@@ -72,7 +83,18 @@ public class CircuitBreakerInterceptor : IInterceptor
 		{
 			var resultType = returnType.GetGenericArguments()[0];
 			var isValueTask = returnType.GetGenericTypeDefinition() == typeof(ValueTask<>);
-			invocation.Proceed();
+
+			try
+			{
+				invocation.Proceed();
+			}
+			catch (Exception)
+			{
+				// 同无结果任务分支：同步抛出时也要记录失败并释放探测配额。
+				entry.OnFailure(attribute, CircuitStateStore.GetUtcNow());
+				throw;
+			}
+
 			_handleTypedMethods.GetOrAdd(resultType, type => _handleTypedMethod.MakeGenericMethod(type))
 			                   .Invoke(null, [entry, attribute, invocation.ReturnValue, isValueTask]);
 			return;
@@ -144,6 +166,13 @@ public class CircuitBreakerInterceptor : IInterceptor
 		if (returnType.IsGenericType && !returnType.IsGenericTypeDefinition)
 		{
 			var definition = returnType.GetGenericTypeDefinition();
+			if (definition != typeof(Task<>) && definition != typeof(ValueTask<>))
+			{
+				// 非任务泛型返回值（如 List<T>、IEnumerable<T>）无法用 Task<T> 表示，
+				// 否则赋给 invocation.ReturnValue 会在代理层产生 InvalidCastException。
+				throw exception;
+			}
+
 			var resultType = returnType.GetGenericArguments()[0];
 			var task = _failFastTypedMethods.GetOrAdd(resultType, type => _failFastTypedMethod.MakeGenericMethod(type))
 			                                .Invoke(null, [message]);

@@ -197,6 +197,28 @@ public class GrpcGenerationTests
 	}
 
 	/// <summary>
+	/// 验证同名重载按参数类型精确匹配授权元数据，而不是按方法名任取一个。
+	/// </summary>
+	[Fact]
+	public void MetadataRegistry_MatchesOverloadByParameterTypes()
+	{
+		var registry = new GrpcMetadataRegistry();
+		registry.Build([typeof(OverloadedMetadataService).Assembly]);
+
+		var intMetadata = registry.GetMethodMetadata(typeof(IOverloadedMetadataService), nameof(IOverloadedMetadataService.RunAsync), [typeof(int)]);
+		Assert.Contains(intMetadata.OfType<AuthorizeAttribute>(), attribute => attribute.Policy == "int-policy");
+		Assert.False(intMetadata.OfType<AllowAnonymousAttribute>().Any());
+
+		var stringMetadata = registry.GetMethodMetadata(typeof(IOverloadedMetadataService), nameof(IOverloadedMetadataService.RunAsync), [typeof(string)]);
+		Assert.True(stringMetadata.OfType<AllowAnonymousAttribute>().Any());
+		Assert.False(stringMetadata.OfType<AuthorizeAttribute>().Any());
+
+		// 未提供参数类型时必须明确失败，避免任意套用一个重载的授权特性。
+		Assert.Throws<InvalidOperationException>(() =>
+			registry.GetMethodMetadata(typeof(IOverloadedMetadataService), nameof(IOverloadedMetadataService.RunAsync)));
+	}
+
+	/// <summary>
 	/// 验证 gRPC 元数据注册表读取实现类授权特性。
 	/// </summary>
 	[Fact]
@@ -232,3 +254,71 @@ public class GrpcGenerationTests
 		}
 	}
 }
+
+/// <summary>
+/// 用于验证同名重载授权元数据匹配的服务契约。
+/// </summary>
+public interface IOverloadedMetadataService
+{
+	/// <summary>
+	/// 整数重载。
+	/// </summary>
+	/// <param name="value">整数值。</param>
+	/// <returns>处理结果。</returns>
+	[Authorize(Policy = "int-policy")]
+	Task<int> RunAsync(int value);
+
+	/// <summary>
+	/// 字符串重载。
+	/// </summary>
+	/// <param name="value">字符串值。</param>
+	/// <returns>处理结果。</returns>
+	[AllowAnonymous]
+	Task<int> RunAsync(string value);
+}
+
+/// <summary>
+/// <see cref="IOverloadedMetadataService"/> 的测试实现。
+/// </summary>
+public sealed class OverloadedMetadataService : IOverloadedMetadataService
+{
+	/// <inheritdoc/>
+	public Task<int> RunAsync(int value) => Task.FromResult(value);
+
+	/// <inheritdoc/>
+	public Task<int> RunAsync(string value) => Task.FromResult(value.Length);
+}
+
+#pragma warning disable EUONIA003 // 测试泛型类型会被生成器拒绝，警告是预期行为。
+
+/// <summary>
+/// 泛型服务契约：生成器必须拒绝而不是生成无法编译的代码。
+/// </summary>
+/// <typeparam name="T">消息类型。</typeparam>
+public interface IGenericEchoService<T>
+{
+	/// <summary>
+	/// 泛型回显。
+	/// </summary>
+	/// <param name="value">输入值。</param>
+	/// <returns>原值。</returns>
+	[ExposeGrpc(Prefix = "test.Generic", Route = "Echo")]
+	Task<T> EchoAsync(T value);
+}
+
+/// <summary>
+/// 包含泛型方法的非泛型服务契约：生成器必须拒绝该方法。
+/// </summary>
+public interface IGenericMethodEchoService
+{
+	/// <summary>
+	/// 泛型方法回显。
+	/// </summary>
+	/// <typeparam name="T">消息类型。</typeparam>
+	/// <param name="value">输入值。</param>
+	/// <returns>原值。</returns>
+	[ExposeGrpc(Prefix = "test.GenericMethod", Route = "Echo")]
+	Task<T> EchoAsync<T>(T value);
+}
+
+#pragma warning restore EUONIA003

@@ -46,7 +46,9 @@ public sealed class HttpContextAccessorMiddleware : IFunctionsWorkerMiddleware
 			{
 				requestContextAccessor.Context = new RequestContext
 				{
-					Headers = httpContext.Request.Headers.ToDictionary(item => item.Key, item => item.Value.ToString()),
+					// 请求头名不区分大小写（HTTP/2 中一律小写），字典必须忽略大小写，
+					// 否则按 "Authorization"、"User-Agent" 等规范大小写查找会全部 miss。
+					Headers = httpContext.Request.Headers.ToDictionary(item => item.Key, item => item.Value.ToString(), StringComparer.OrdinalIgnoreCase),
 					ConnectionId = httpContext.Connection.Id,
 					User = new ClaimsPrincipal(httpContext.User),
 					RemotePort = httpContext.Connection.RemotePort,
@@ -56,10 +58,18 @@ public sealed class HttpContextAccessorMiddleware : IFunctionsWorkerMiddleware
 					RequestServices = httpContext.RequestServices
 				};
 
-				var ipAddress = httpContext.GetRemoteIpAddress();
+				var ipAddress = httpContext.GetRemoteIpAddress()?.Trim();
 				if (!string.IsNullOrWhiteSpace(ipAddress))
 				{
-					requestContextAccessor.Context.RemoteIpAddress = IPAddress.Parse(ipAddress);
+					if (IPAddress.TryParse(ipAddress, out var parsedIpAddress))
+					{
+						requestContextAccessor.Context.RemoteIpAddress = parsedIpAddress;
+					}
+					else
+					{
+						// 多级代理的 X-Forwarded-For 可能是 "1.2.3.4, 5.6.7.8"，无法解析时回退到连接地址。
+						requestContextAccessor.Context.RemoteIpAddress = httpContext.Connection.RemoteIpAddress;
+					}
 				}
 			}
 

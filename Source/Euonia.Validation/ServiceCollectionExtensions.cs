@@ -45,7 +45,10 @@ public static class ServiceCollectionExtensions
 				}
 
 				var interfaceType = typeof(FluentValidation.IValidator<>).MakeGenericType(objectType);
-				services.AddSingleton(interfaceType, validatorType);
+
+				// 验证器按请求作用域解析（DefaultValidator 每次验证都会创建独立作用域）。
+				// 注册为单例会让其 Scoped 依赖被根作用域捕获，开发环境直接报错、生产环境跨请求共享。
+				services.AddTransient(interfaceType, validatorType);
 			}
 
 			services.AddSingleton<IValidatorFactory, DefaultValidatorFactory>();

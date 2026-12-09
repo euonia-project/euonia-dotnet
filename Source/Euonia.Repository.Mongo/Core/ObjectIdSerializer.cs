@@ -20,8 +20,24 @@ public class ObjectIdSerializer : IBsonSerializer
     /// <inheritdoc />
     public object Deserialize(BsonDeserializationContext context, BsonDeserializationArgs args)
     {
-        var id = context.Reader.ReadObjectId().ToString();
-        return TypeDescriptor.GetConverter(ValueType).ConvertFrom(id)!;
+        var objectId = context.Reader.ReadObjectId();
+        if (ValueType == typeof(MongoDB.Bson.ObjectId))
+        {
+            return objectId;
+        }
+
+        if (ValueType == typeof(string))
+        {
+            return objectId.ToString();
+        }
+
+        if (ValueType == typeof(Guid))
+        {
+            // ObjectId 是 12 字节，无法无损还原 16 字节 Guid；Guid 键应使用 GuidSerializer。
+            throw new NotSupportedException("ObjectId cannot be converted to Guid losslessly; use GuidSerializer for Guid keys.");
+        }
+
+        return TypeDescriptor.GetConverter(ValueType).ConvertFrom(objectId.ToString())!;
     }
 
     /// <inheritdoc />

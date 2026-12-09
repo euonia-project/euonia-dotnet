@@ -1,7 +1,9 @@
-using System.ComponentModel.DataAnnotations;
 using System.Net;
 using System.Reflection;
 using System.Security.Authentication;
+using SystemValidationException = System.ComponentModel.DataAnnotations.ValidationException;
+using FluentValidationException = FluentValidation.ValidationException;
+using EuoniaValidationException = Nerosoft.Euonia.Validation.ValidationException;
 
 namespace Nerosoft.Euonia.Hosting;
 
@@ -29,8 +31,7 @@ public static class ExceptionExtensions
 				                        ?? ex.GetType().GetCustomAttribute<HttpStatusCodeAttribute>()?.StatusCode
 				                        ?? HttpStatusCode.BadRequest,
 				ArgumentException => HttpStatusCode.BadRequest,
-				ValidationException => HttpStatusCode.BadRequest,
-				Validation.ValidationException => HttpStatusCode.BadRequest,
+				SystemValidationException or FluentValidationException or EuoniaValidationException => HttpStatusCode.BadRequest,
 				AuthenticationException => HttpStatusCode.Unauthorized,
 				UnauthorizedAccessException => HttpStatusCode.Forbidden,
 				NotImplementedException => HttpStatusCode.NotImplemented,
@@ -52,29 +53,34 @@ public static class ExceptionExtensions
 			{
 				switch (ex)
 				{
-					case AggregateException { InnerException: not null } aggregateException:
-						ex = aggregateException.InnerException;
+					case AggregateException { InnerException: not null } inner:
+						ex = inner.InnerException;
 						continue;
 					case TargetInvocationException { InnerException: not null } targetInvocationException:
 						ex = targetInvocationException.InnerException;
 						continue;
-					case BusinessException businessException when businessException.Details.Count > 0:
-						return businessException.Details.ToDictionary(item => item.Key, item => new string?[] { item.Value });
-					case Nerosoft.Euonia.Validation.ValidationException euoniaValidationException:
-						return euoniaValidationException.Errors
-						                                 .Where(result => !string.IsNullOrWhiteSpace(result.PropertyName))
-						                                 .GroupBy(result => result.PropertyName)
-						                                 .ToDictionary(group => group.Key, group => group.Select(result => (string?)result.ErrorMessage).ToArray());
-					case ValidationException validationException:
+					case BusinessException { Details.Count: > 0 } inner:
+						return inner.Details.ToDictionary(item => item.Key, item => new[] { item.Value })!;
+					case EuoniaValidationException inner:
+						return inner.Errors
+						            .Where(result => !string.IsNullOrWhiteSpace(result.PropertyName))
+						            .GroupBy(result => result.PropertyName)
+						            .ToDictionary(group => group.Key, group => group.Select(result => result.ErrorMessage).ToArray())!;
+					case SystemValidationException inner:
 						// MemberNames 可能含重复或空白键，直接 ToDictionary 会在异常处理器内再次抛异常。
-						return validationException.ValidationResult
-						                          .MemberNames
-						                          .Where(name => !string.IsNullOrWhiteSpace(name))
-						                          .GroupBy(name => name!)
-						                          .ToDictionary(group => group.Key, _ => new[]
-						                          {
-							                          validationException.ValidationResult.ErrorMessage
-						                          });
+						return inner.ValidationResult
+						            .MemberNames
+						            .Where(name => !string.IsNullOrWhiteSpace(name))
+						            .GroupBy(name => name)
+						            .ToDictionary(group => group.Key, _ => new[]
+						            {
+							            inner.ValidationResult.ErrorMessage
+						            });
+					case FluentValidationException inner:
+						return inner.Errors
+						            .Where(result => !string.IsNullOrWhiteSpace(result.PropertyName))
+						            .GroupBy(result => result.PropertyName)
+						            .ToDictionary(group => group.Key, group => group.Select(result => result.ErrorMessage).ToArray())!;
 					default:
 						return null;
 				}

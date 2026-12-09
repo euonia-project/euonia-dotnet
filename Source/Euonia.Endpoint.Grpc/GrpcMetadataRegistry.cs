@@ -91,9 +91,32 @@ public sealed class GrpcMetadataRegistry
 	/// <param name="serviceType">服务接口类型。</param>
 	/// <param name="methodName">方法名称。</param>
 	/// <returns>去重后的认证元数据。</returns>
+	/// <exception cref="InvalidOperationException">方法存在重载且未提供参数类型，无法唯一确定要读取的方法。</exception>
 	public IReadOnlyList<object> GetMethodMetadata(Type serviceType, string methodName)
 	{
-		var key = $"{serviceType.FullName}|{methodName}";
+		return GetMethodMetadata(serviceType, methodName, parameterTypes: null);
+	}
+
+	/// <summary>
+	/// 按方法名称与参数类型获取接口/实现方法上的认证元数据。
+	/// </summary>
+	/// <param name="serviceType">服务接口类型。</param>
+	/// <param name="methodName">方法名称。</param>
+	/// <param name="parameterTypes">
+	/// 参数类型顺序列表；为 <c>null</c> 时仅允许唯一同名方法，
+	/// 存在重载会抛出异常以避免套用任意一个重载的授权特性。
+	/// </param>
+	/// <returns>去重后的认证元数据。</returns>
+	/// <exception cref="InvalidOperationException">重载无法唯一匹配，或给定参数类型无法匹配任何方法。</exception>
+	public IReadOnlyList<object> GetMethodMetadata(Type serviceType, string methodName, IReadOnlyList<Type>? parameterTypes)
+	{
+		ArgumentNullException.ThrowIfNull(serviceType);
+		ArgumentException.ThrowIfNullOrWhiteSpace(methodName);
+
+		var signature = parameterTypes == null
+			? "*"
+			: string.Join(",", parameterTypes.Select(type => type.FullName ?? type.Name));
+		var key = $"{serviceType.FullName}|{methodName}|{signature}";
 		lock (_gate)
 		{
 			if (_methodCache.TryGetValue(key, out var cached))
@@ -103,7 +126,7 @@ public sealed class GrpcMetadataRegistry
 
 			var metadata = new List<object>();
 			AddMetadata(metadata, serviceType);
-			var interfaceMethod = serviceType.GetMethods().FirstOrDefault(method => method.Name == methodName);
+			var interfaceMethod = FindInterfaceMethod(serviceType, methodName, parameterTypes);
 			if (interfaceMethod != null)
 			{
 				AddMethodMetadata(metadata, interfaceMethod);
@@ -126,6 +149,34 @@ public sealed class GrpcMetadataRegistry
 			_methodCache[key] = result;
 			return result;
 		}
+	}
+
+	private static System.Reflection.MethodInfo? FindInterfaceMethod(Type serviceType, string methodName, IReadOnlyList<Type>? parameterTypes)
+	{
+		var candidates = serviceType.GetMethods()
+		                            .Where(method => method.Name == methodName)
+		                            .ToArray();
+		if (candidates.Length == 0)
+		{
+			return null;
+		}
+
+		if (parameterTypes == null)
+		{
+			if (candidates.Length > 1)
+			{
+				throw new InvalidOperationException(
+					$"Method '{serviceType.FullName}.{methodName}' is overloaded; parameter types are required to resolve authorization metadata.");
+			}
+
+			return candidates[0];
+		}
+
+		var match = candidates.FirstOrDefault(method => method.GetParameters()
+		                                                      .Select(parameter => parameter.ParameterType)
+		                                                      .SequenceEqual(parameterTypes));
+		return match ?? throw new InvalidOperationException(
+			$"No overload of '{serviceType.FullName}.{methodName}' matches the specified parameter types.");
 	}
 
 	private static void AddMetadata(List<object> metadata, Type type)

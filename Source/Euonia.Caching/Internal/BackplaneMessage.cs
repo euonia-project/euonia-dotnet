@@ -86,6 +86,9 @@ public sealed class BackplaneMessage
 			case ClearRegion:
 				return $"{Action} {Region}";
 
+			case RemoveByPrefix:
+				return $"{Action} {Key}";
+
 			case Clear:
 				return $"{Action}";
 			case Invalid:
@@ -201,6 +204,15 @@ public sealed class BackplaneMessage
         new(owner, Removed, key, region);
 
     /// <summary>
+    /// 为按前缀移除操作创建新的 <see cref="BackplaneMessage"/>。
+    /// </summary>
+    /// <param name="owner">所有者。</param>
+    /// <param name="prefix">键前缀。</param>
+    /// <returns>新的 <see cref="BackplaneMessage"/> 实例。</returns>
+    public static BackplaneMessage ForRemovedByPrefix(byte[] owner, string prefix) =>
+        new(owner, RemoveByPrefix, prefix);
+
+    /// <summary>
     /// 序列化此实例。
     /// </summary>
     /// <returns>表示此消息的字符串。</returns>
@@ -267,6 +279,10 @@ public sealed class BackplaneMessage
 
             case ClearRegion:
                 writer.WriteString(message.Region!);
+                break;
+
+            case RemoveByPrefix:
+                writer.WriteString(message.Key!);
                 break;
 
             case Clear:
@@ -339,6 +355,9 @@ public sealed class BackplaneMessage
 
             case ClearRegion:
                 return ForClearRegion(owner, reader.ReadString());
+
+            case RemoveByPrefix:
+                return ForRemovedByPrefix(owner, reader.ReadString());
 
             case Clear:
                 return ForClear(owner);

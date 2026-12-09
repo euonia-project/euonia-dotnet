@@ -2,7 +2,6 @@ using System.Linq.Expressions;
 using System.Reflection;
 using System.Runtime.ExceptionServices;
 using System.Security.Claims;
-using Nerosoft.Euonia.Threading;
 
 namespace Nerosoft.Euonia.Security;
 
@@ -42,7 +41,7 @@ public sealed class ScopeGuard : IScopeGuard, IDisposable
 	/// 两个字典就会随不同名字无限增长（Scoped 生命周期只能约束到请求边界，约束不了单请求内的高频调用）。
 	/// 超过上限就只算不缓：结论仍然正确，代价是多编译几次，换来内存有界。
 	/// </remarks>
-	private const int MaxCacheEntries = 512;
+	private const int MAX_CACHE_ENTRIES = 512;
 
 	private ScopeSubjectSet? _subjects;
 	private bool _resolved;
@@ -162,7 +161,7 @@ public sealed class ScopeGuard : IScopeGuard, IDisposable
 			// 代数已变：本次编译基于陈旧授权数据，只返回给调用方本次使用、不进缓存。
 			// 下一次调用会重新走这条路径并拿到新的授权数据。
 			// subjects 为 null 表示快照落在失效与重新解析之间，不能缓存（否则 deny-all 会长期驻留）。
-			if (version == _version && subjects != null && _compiledPolicies.Count < MaxCacheEntries)
+			if (version == _version && subjects != null && _compiledPolicies.Count < MAX_CACHE_ENTRIES)
 			{
 				_compiledPolicies[(typeof(T), key)] = compiled;
 			}
@@ -206,10 +205,11 @@ public sealed class ScopeGuard : IScopeGuard, IDisposable
 			return ScopeFilter.Allows(resource, policy);
 		}
 
-		// T 本身未注册，但可能沿基类链有注册（实体框架的代理类型是派生类）。
-		// 此时必须按声明类型判定——回落到 AllowsObject 而不是直接放行，
-		// 否则声明了数据权限的类型在代理实例上会全部通过。
-		return !_registry.IsDeclared(typeof(T)) || AllowsObject(resource, resolved);
+		// T 本身未注册（可能是比实参更宽的 object、接口或基类），但实例的实际类型
+		// 可能沿基类链有注册（实体框架的代理类型是派生类）。此时必须按实例的声明类型
+		// 判定——回落到 AllowsObject 而不是因为 typeof(T) 未声明就放行，
+		// 否则声明了数据权限的类型经宽类型入口会全部通过。
+		return AllowsObject(resource, resolved);
 	}
 
 	/// <inheritdoc />
@@ -296,9 +296,14 @@ public sealed class ScopeGuard : IScopeGuard, IDisposable
 
 			// 未认证 ⇒ 授权数据一律视为空。fail-closed：解析器一旦返回了授予集合，
 			// 而调用方其实并无身份，就会退化成「匿名即放行」。
-			var subjects = User?.Identity?.IsAuthenticated == true
-				? await resolver!.ResolveAsync(User, cancellationToken).ConfigureAwait(false) ?? ScopeSubjectSet.Empty
-				: ScopeSubjectSet.Empty;
+			// 解析器运行期返回 null 时也归为空集合，避免把 null 作为非空快照发布给公共 API。
+			ScopeSubjectSet? resolved = null;
+			if (User?.Identity?.IsAuthenticated == true)
+			{
+				resolved = await resolver!.ResolveAsync(User, cancellationToken).ConfigureAwait(false);
+			}
+
+			var subjects = resolved ?? ScopeSubjectSet.Empty;
 
 			lock (_sync)
 			{
@@ -471,7 +476,7 @@ public sealed class ScopeGuard : IScopeGuard, IDisposable
 		lock (_sync)
 		{
 			// 同 GetPolicy：超过上限就不进缓存，保证内存有界（求值委托本身无状态，重编译无副作用）
-			if (_evaluators.Count < MaxCacheEntries)
+			if (_evaluators.Count < MAX_CACHE_ENTRIES)
 			{
 				_evaluators[cacheKey] = evaluator;
 			}

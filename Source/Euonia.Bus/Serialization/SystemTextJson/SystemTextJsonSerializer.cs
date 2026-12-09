@@ -167,6 +167,60 @@ public class SystemTextJsonSerializer : IMessageSerializer
 	public IMessageEnvelope DeserializeEnvelope(string source, Type payloadType)
 	{
 		var type = typeof(RoutedMessage<>).MakeGenericType(payloadType);
-		return (IMessageEnvelope)JsonSerializer.Deserialize(source, type, _options)!;
+		var envelope = (IMessageEnvelope)JsonSerializer.Deserialize(source, type, _options)!;
+
+		NormalizeMetadata(envelope.Metadata);
+
+		return envelope;
+	}
+
+	/// <summary>
+	/// 把反序列化后仍为 <see cref="JsonElement"/> 的元数据值还原为 CLR 基础类型。
+	/// </summary>
+	/// <remarks>
+	/// <see cref="MessageMetadata"/> 的值类型是 <see cref="object"/>，System.Text.Json 默认会把
+	/// JSON 值保留为 <see cref="JsonElement"/>。租户、用户、traceparent 等下游消费者按
+	/// <c>value is string</c>（或 bool）读取，若不还原，跨进程序列化后的上下文会全部丢失。
+	/// </remarks>
+	private static void NormalizeMetadata(MessageMetadata? metadata)
+	{
+		if (metadata == null)
+		{
+			return;
+		}
+
+		foreach (var key in metadata.Keys.ToArray())
+		{
+			if (metadata.TryGetValue(key, out var value) && value is JsonElement element)
+			{
+				var converted = ConvertElement(element);
+				if (converted != null)
+				{
+					metadata[key] = converted;
+				}
+			}
+		}
+	}
+
+	/// <summary>
+	/// 将 <see cref="JsonElement"/> 递归还原为对应的 CLR 值。
+	/// </summary>
+	private static object? ConvertElement(JsonElement element)
+	{
+		return element.ValueKind switch
+		{
+			JsonValueKind.String => element.GetString(),
+			JsonValueKind.True => true,
+			JsonValueKind.False => false,
+			JsonValueKind.Number => element.TryGetInt64(out var integer)
+				? integer
+				: element.TryGetDouble(out var number)
+					? number
+					: element.GetRawText(),
+			JsonValueKind.Null or JsonValueKind.Undefined => null,
+			JsonValueKind.Array => element.EnumerateArray().Select(ConvertElement).ToArray(),
+			JsonValueKind.Object => element.EnumerateObject().ToDictionary(property => property.Name, property => ConvertElement(property.Value)),
+			_ => element.Clone(),
+		};
 	}
 }

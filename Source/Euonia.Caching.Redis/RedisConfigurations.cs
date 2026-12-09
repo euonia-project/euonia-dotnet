@@ -9,24 +9,11 @@
 /// </summary>
 public static class RedisConfigurations
 {
-    private static Dictionary<string, RedisConfiguration> _config = null!;
+    // 所有对字典的访问都必须在 _configLock 内进行：Dictionary 不支持并发读写。
+    private static readonly Dictionary<string, RedisConfiguration> _config = new();
     private static readonly object _configLock = new();
 
-    private static Dictionary<string, RedisConfiguration> Configurations
-    {
-        get
-        {
-            if (_config == null)
-            {
-                lock (_configLock)
-                {
-                    _config ??= new Dictionary<string, RedisConfiguration>();
-                }
-            }
-
-            return _config;
-        }
-    }
+    private static Dictionary<string, RedisConfiguration> Configurations => _config;
 
     /// <summary>
     /// 添加配置。
@@ -58,16 +45,19 @@ public static class RedisConfigurations
     {
         Check.EnsureNotNullOrWhiteSpace(configurationName, nameof(configurationName));
 
-        if (!Configurations.ContainsKey(configurationName))
+        lock (_configLock)
         {
-            Check.EnsureNotNullOrWhiteSpace(connectionString, nameof(connectionString));
+            if (!Configurations.TryGetValue(configurationName, out var configuration))
+            {
+                Check.EnsureNotNullOrWhiteSpace(connectionString, nameof(connectionString));
 
-            // 默认使用数据库 0，目前无法通过连接字符串设置。
-            var configuration = new RedisConfiguration(configurationName, connectionString);
-            AddConfiguration(configuration);
+                // 默认使用数据库 0，目前无法通过连接字符串设置。
+                configuration = new RedisConfiguration(configurationName, connectionString);
+                Configurations.Add(configurationName, configuration);
+            }
+
+            return configuration;
         }
-
-        return Configurations[configurationName];
     }
 
     /// <summary>
@@ -84,6 +74,9 @@ public static class RedisConfigurations
     {
         Check.EnsureNotNullOrWhiteSpace(configurationName, nameof(configurationName));
 
-        return Configurations.TryGetValue(configurationName, out var configuration) ? configuration : null;
+        lock (_configLock)
+        {
+            return Configurations.TryGetValue(configurationName, out var configuration) ? configuration : null;
+        }
     }
 }

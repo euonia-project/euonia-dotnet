@@ -31,6 +31,11 @@ internal sealed class OutboxDispatcher : IDisposable
 	private readonly MessageExecutionEnvironment _execution;
 	private readonly IServiceProviderIsService? _serviceProbe;
 
+	/// <summary>
+	/// 本调度器正在重投递的记录；回收遗留 Pending 时必须跳过，避免重复发送仍在进行的记录。
+	/// </summary>
+	private readonly ConcurrentDictionary<(string MessageId, string Transport), byte> _inFlight = new();
+
 	private Timer? _timer;
 	private int _running;
 
@@ -80,11 +85,7 @@ internal sealed class OutboxDispatcher : IDisposable
 
 	private void OnTimerTick(object? state)
 	{
-		if (Interlocked.Exchange(ref _running, 1) == 1)
-		{
-			return;
-		}
-
+		// 互斥由 RetryAllAsync 自身保证：直接调用与定时器调用不会并发扫描同一批记录。
 		BackgroundExecution.Run(RetryAllAsync);
 	}
 
@@ -93,6 +94,11 @@ internal sealed class OutboxDispatcher : IDisposable
 	/// </summary>
 	public async Task RetryAllAsync()
 	{
+		if (Interlocked.CompareExchange(ref _running, 1, 0) != 0)
+		{
+			return;
+		}
+
 		IServiceScope? scope = null;
 		IOutboxStore? store = null;
 
@@ -167,6 +173,12 @@ internal sealed class OutboxDispatcher : IDisposable
 	{
 		BusTelemetry.OutboxRetries.Add(1, new TagList { { "messaging.destination.name", item.Name } });
 
+		var key = (item.MessageId, item.Name);
+		if (!_inFlight.TryAdd(key, 0))
+		{
+			return;
+		}
+
 		try
 		{
 			await RedeliverAsync(envelope, item.Name);
@@ -174,6 +186,10 @@ internal sealed class OutboxDispatcher : IDisposable
 		catch (Exception exception)
 		{
 			_logger?.LogWarning(exception, "Failed to redeliver outbox message {MessageId} on transport {Transport}.", item.MessageId, item.Name);
+		}
+		finally
+		{
+			_inFlight.TryRemove(key, out _);
 		}
 	}
 
@@ -198,6 +214,12 @@ internal sealed class OutboxDispatcher : IDisposable
 
 		foreach (var item in pending)
 		{
+			// 仍在进行中的重投递不能被当作“遗留 Pending”回收并再次发送。
+			if (_inFlight.ContainsKey((item.MessageId, item.Name)))
+			{
+				continue;
+			}
+
 			store.MarkAsFailed(item.MessageId, item.Name, "Pending dispatch was abandoned before the dispatcher started; reclaimed for retry.");
 			_logger?.LogWarning("Reclaimed abandoned pending outbox message {MessageId} on transport {Transport}.", item.MessageId, item.Name);
 		}

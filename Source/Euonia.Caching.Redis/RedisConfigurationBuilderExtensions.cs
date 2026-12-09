@@ -157,9 +157,12 @@ public static class RedisConfigurationBuilderExtensions
     /// 如果此缓存句柄应作为背板源，请将其设置为 true。
     /// 如果未配置背板，此设置将被忽略。
     /// </param>
+    /// <param name="keyPrefix">
+    /// 缓存服务使用的键前缀；用于过滤本缓存不相关的 keyspace 事件，可为 <see langword="null"/>。
+    /// </param>
     /// <returns>构建器实例。</returns>
     /// <exception cref="ArgumentNullException">当 <paramref name="redisConfigurationKey"/> 为 null 时抛出。</exception>
-    public static ConfigurationBuilderCacheHandlePart WithRedisCacheHandle(this ConfigurationBuilderCachePart part, string redisConfigurationKey, bool isBackplaneSource = true)
+    public static ConfigurationBuilderCacheHandlePart WithRedisCacheHandle(this ConfigurationBuilderCachePart part, string redisConfigurationKey, bool isBackplaneSource = true, string? keyPrefix = null)
     {
         Check.EnsureNotNull(part, nameof(part));
 
@@ -171,6 +174,8 @@ public static class RedisConfigurationBuilderExtensions
         var configuration = RedisConfigurations.GetConfiguration(redisConfigurationKey)
             ?? throw new InvalidOperationException(string.Format(Resources.IDS_NO_REDIS_CONFIG_FOR_CACHE_HANDLE, redisConfigurationKey));
 
-        return part.WithHandle(typeof(RedisCacheHandle<>), redisConfigurationKey, isBackplaneSource, configuration.ConnectionString);
+        return keyPrefix == null
+                   ? part.WithHandle(typeof(RedisCacheHandle<>), redisConfigurationKey, isBackplaneSource, configuration.ConnectionString)
+                   : part.WithHandle(typeof(RedisCacheHandle<>), redisConfigurationKey, isBackplaneSource, configuration.ConnectionString, new RedisCacheKeyPrefix(keyPrefix));
     }
 }

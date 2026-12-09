@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Options;
 using MongoDB.Driver;
 
 namespace Nerosoft.Euonia.Auditing.Mongo;
@@ -13,6 +14,7 @@ public sealed partial class MongoAuditingStore : IAuditingStore, IAuditingStoreQ
 	public const string DefaultCollectionName = "euonia_audit_log";
 
 	private readonly IMongoCollection<AuditingRecord> _collection;
+	private readonly Func<AuditingQuery, bool>? _crossTenantQueryAuthorizer;
 	private readonly SemaphoreSlim _indexLock = new(1, 1);
 	private Task? _ensureIndexesTask;
 
@@ -21,12 +23,14 @@ public sealed partial class MongoAuditingStore : IAuditingStore, IAuditingStoreQ
 	/// </summary>
 	/// <param name="database">审计库。</param>
 	/// <param name="collectionName">集合名称。</param>
-	public MongoAuditingStore(IMongoDatabase database, string collectionName = DefaultCollectionName)
+	/// <param name="options">审计选项；用于取得本容器配置的跨租户查询授权策略。</param>
+	public MongoAuditingStore(IMongoDatabase database, string collectionName = DefaultCollectionName, IOptions<AuditingOptions>? options = null)
 	{
 		ArgumentNullException.ThrowIfNull(database);
 		ArgumentException.ThrowIfNullOrWhiteSpace(collectionName);
 
 		_collection = database.GetCollection<AuditingRecord>(collectionName);
+		_crossTenantQueryAuthorizer = options?.Value.CrossTenantQueryAuthorizer;
 	}
 
 	/// <summary>

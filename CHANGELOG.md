@@ -7,6 +7,38 @@
 
 <!-- 在此累积下一个版本的变更，发布时改写为正式版本号与日期 -->
 
+## [2026.6.0] - 2026-12-09
+
+### 核心（Euonia.Core）
+
+- **新增**：`HttpStatusException` 增加接受 `int` 状态码的构造函数重载，无需先转换为 `HttpStatusCode`。
+- **调整**：`UserPrincipal` / `ClaimsPrincipal` 扩展方法改用 C# 14 extension 块；实例调用语法不变，直接以静态类名 `Extensions.XXX(user)` 调用的代码需改为扩展方法语法。
+
+### 数据访问（Euonia.Repository / Euonia.Repository.EfCore / Euonia.Repository.Mongo）
+
+- **新增**：实体缓存能力：`EntityCacheAttribute` / `IEntityCache`、`EntityCacheOptions` / `EntityCachePolicy`、`IEntityCacheManager`、`IEntityCacheProvider`，以及键构建、键保护、值序列化/转换等扩展点；提供 `AddEntityCache` / `AddEntityCacheProvider<TProvider>()` / `AddLocalEntityCache()` 注册方法。
+- **新增**：进程内 `LocalEntityCacheProvider` 支持容量限制、LRU/FIFO 淘汰与可选 GZip 压缩。
+- **新增**：EF Core `DataContextBase.SaveChanges/SaveChangesAsync` 在持久化成功后失效受影响实体的缓存，并提供可选的 `EntityCacheSaveChangesInterceptor`（默认不注册）；Mongo `MongoDbContext` 在实体写入/删除成功后失效缓存。
+- **行为说明**：缓存读取下沉到数据上下文层，仓储不直接处理缓存；写入路径只失效、不更新缓存，避免缓存未提交数据或数据库生成值。
+- **新增**：MongoDB 数据上下文实现变更跟踪：仓储登记插入、更新、删除后由 `SaveChangesAsync` 统一写入，`GetTrackedEntries()` 返回当前跟踪的实体。
+- **调整**：`MongoRepository` 的 `autoSave` 参数生效；`autoSave: false` 只登记变更，交由工作单元提交或显式保存，`autoSave: true` 立即写入。
+- **调整**：`GetAsync(key)` 默认跟踪读取的实体，保存前对属性的直接修改会被识别为更新；`tracking: false` 可关闭跟踪。
+- **修复**：插入返回传入的同一个实体实例，不再返回反序列化副本；驱动生成的主键会在保存后回写到该实例。
+- **修复**：`SaveChangesAsync` 返回实际受影响的文档数，并在写入成功后刷新跟踪快照，避免重复写入。
+- **测试**：新增 MongoDB 变更跟踪测试。
+
+### 宿主（Euonia.Hosting）
+
+- **调整**：统一异常明细提取新增 FluentValidation `ValidationException` 支持，并将 System / FluentValidation / Euonia 三种校验异常统一映射为 400。
+
+### 破坏性变更
+
+- `EntityCacheAttribute` 与 `IEntityCache` 由 `Nerosoft.Euonia.Domain` 迁移至 `Nerosoft.Euonia.Repository`，命名空间变更，需更新 `using`。
+
+### 依赖
+
+- **升级**：Refit 16.4.0 → 17.1.0（主版本）、Autofac 9.3.4 → 9.3.5、Autofac.Extensions.DependencyInjection 11.0.2 → 11.0.3、Autofac.Extras.DynamicProxy 8.1.0 → 8.1.1、Serilog.AspNetCore 11.0.0 → 11.0.1、Serilog.Sinks.File 7.0.0 → 8.0.0、Microsoft.NET.Test.Sdk 18.11.0 → 18.12.0、xunit.v3 4.0.3 → 4.0.4、xunit.runner.visualstudio 4.0.1 → 4.0.2。
+
 ## [2026.5.6] - 2026-12-07
 
 ### 宿主（Euonia.Hosting）
@@ -968,7 +1000,9 @@ Actuator 支持任意业务对象类型，小幅重构。
 - 新增 `ScopePolicy` 单元测试、缓存分组失效测试、缓存类型无关性测试、Redis 缓存服务测试、
   重试组合测试、熔断半开探测测试、UoW 作用域回归测试等。
 
-[未发布]: https://github.com/Nerosoft/Euonia/compare/v2026.5.5...HEAD
+[未发布]: https://github.com/Nerosoft/Euonia/compare/v2026.6.0...HEAD
+[2026.6.0]: https://github.com/Nerosoft/Euonia/compare/v2026.5.6...v2026.6.0
+[2026.5.6]: https://github.com/Nerosoft/Euonia/compare/v2026.5.5...v2026.5.6
 [2026.5.5]: https://github.com/Nerosoft/Euonia/compare/v2026.5.4...v2026.5.5
 [2026.5.4]: https://github.com/Nerosoft/Euonia/compare/v2026.5.3...v2026.5.4
 [2026.5.3]: https://github.com/Nerosoft/Euonia/compare/v2026.5.2...v2026.5.3

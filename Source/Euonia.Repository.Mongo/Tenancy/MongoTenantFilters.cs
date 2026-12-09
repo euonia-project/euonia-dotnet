@@ -21,6 +21,18 @@ public static class MongoTenantFilters
 	public static FilterDefinition<TEntity> For<TEntity>(string? tenantId, bool ignore)
 		where TEntity : IMultiTenant
 	{
+		return ForEntity<TEntity>(tenantId, ignore);
+	}
+
+	/// <summary>
+	/// 构造租户过滤器，不要求实体在编译期实现 <see cref="IMultiTenant"/>；供运行时类型判定后调用。
+	/// </summary>
+	/// <typeparam name="TEntity">实体类型。</typeparam>
+	/// <param name="tenantId">数据作用域租户标识。</param>
+	/// <param name="ignore">是否跳过租户过滤（仅全租户只读模式）。</param>
+	/// <returns>租户过滤器。</returns>
+	internal static FilterDefinition<TEntity> ForEntity<TEntity>(string? tenantId, bool ignore)
+	{
 		if (ignore)
 		{
 			return FilterDefinition<TEntity>.Empty;

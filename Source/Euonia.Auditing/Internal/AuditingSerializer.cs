@@ -46,7 +46,10 @@ internal static class AuditingSerializer
 			return message;
 		}
 
-		var masked = SensitivePattern.Replace(message, "$1=***");
+		var masked = BearerTokenPattern.Replace(message, "$1 ***");
+		masked = JsonSensitivePattern.Replace(masked, "$1\"***\"");
+		masked = UriUserInfoPattern.Replace(masked, "$1***@");
+		masked = SensitivePattern.Replace(masked, "$1=***");
 		masked = BareTokenPattern.Replace(masked, "$1=***");
 		masked = ConnectionStringPattern.Replace(masked, "$1=***");
 		if (masked.Length <= 2000)
@@ -97,5 +100,26 @@ internal static class AuditingSerializer
 
 	private static readonly Regex BareTokenPattern = new(
 		"""(?i)\b(password|pwd|token|secret|api[_-]?key)\s+([^\s,;]+)""",
+		RegexOptions.Compiled);
+
+	/// <summary>
+	/// 认证方案后的令牌：Authorization 头的值通常不是“token=xxx”或“Authorization: xxx”形式，单独匹配。
+	/// </summary>
+	private static readonly Regex BearerTokenPattern = new(
+		"""(?i)\b(Bearer|Basic|Digest)\s+[A-Za-z0-9._~+/=-]+""",
+		RegexOptions.Compiled);
+
+	/// <summary>
+	/// JSON 中的敏感键值：<c>"password":"..."</c>。
+	/// </summary>
+	private static readonly Regex JsonSensitivePattern = new(
+		@"(?i)(""(?:password|pwd|token|secret|api[_-]?key|authorization|cookie|client_secret)""\s*:\s*)""(?:[^""\\]|\\.)*""",
+		RegexOptions.Compiled);
+
+	/// <summary>
+	/// URI userinfo：<c>https://user:password@host</c>。
+	/// </summary>
+	private static readonly Regex UriUserInfoPattern = new(
+		"""(?i)\b([a-z][a-z0-9+.-]*://)[^/\s@]+@""",
 		RegexOptions.Compiled);
 }

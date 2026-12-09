@@ -95,7 +95,7 @@ public interface ILoggerProbeService : IApplicationService
 	/// </summary>
 	public sealed class ExecutorProbeService : BaseApplicationService, IExecutorProbeService
 	{
-		IUseCaseExecutor IExecutorProbeService.Executor => Executor;
+		IUseCaseExecutor IExecutorProbeService.Executor => Executor ?? throw new InvalidOperationException("用例执行器未注册。");
 	}
 
 /// <summary>

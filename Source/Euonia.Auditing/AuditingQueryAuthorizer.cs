@@ -7,18 +7,6 @@ namespace Nerosoft.Euonia.Auditing;
 /// </summary>
 public static class AuditingQueryAuthorizer
 {
-	private static Func<AuditingQuery, bool>? _crossTenantAuthorization;
-
-	/// <summary>
-	/// 配置跨租户查询授权回调；未配置时一律拒绝 <c>AllowCrossTenant</c> 查询。
-	/// </summary>
-	/// <remarks>仅供宿主启动/AddAuditing 使用；业务代码不应在运行期修改全局授权策略。</remarks>
-	/// <param name="authorization">返回 <c>true</c> 表示允许；<c>null</c> 表示拒绝全部跨租户查询。</param>
-	[System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
-	public static void ConfigureCrossTenantAuthorization(Func<AuditingQuery, bool>? authorization)
-	{
-		_crossTenantAuthorization = authorization;
-	}
 	/// <summary>
 	/// 校验查询的租户范围。
 	/// </summary>
@@ -26,6 +14,18 @@ public static class AuditingQueryAuthorizer
 	/// <exception cref="UnauthorizedAccessException">查询其他租户但未声明跨租户。</exception>
 	/// <exception cref="ArgumentException">声明跨租户但未给出原因。</exception>
 	public static void Authorize(AuditingQuery query)
+	{
+		Authorize(query, null);
+	}
+
+	/// <summary>
+	/// 使用指定授权策略校验查询的租户范围。
+	/// </summary>
+	/// <param name="query">查询条件。</param>
+	/// <param name="crossTenantAuthorization">跨租户授权回调；为 <c>null</c> 时拒绝跨租户查询。</param>
+	/// <exception cref="UnauthorizedAccessException">查询其他租户但未声明跨租户。</exception>
+	/// <exception cref="ArgumentException">声明跨租户但未给出原因。</exception>
+	public static void Authorize(AuditingQuery query, Func<AuditingQuery, bool>? crossTenantAuthorization)
 	{
 		ArgumentNullException.ThrowIfNull(query);
 
@@ -40,7 +40,7 @@ public static class AuditingQueryAuthorizer
 		}
 
 		// 调用方不能仅靠自设 bool 越过租户隔离：必须由宿主注册显式授权策略。
-		if (_crossTenantAuthorization?.Invoke(query) != true)
+		if (crossTenantAuthorization?.Invoke(query) != true)
 		{
 			throw new UnauthorizedAccessException("Cross-tenant auditing query is not authorized by the host policy.");
 		}
@@ -107,8 +107,20 @@ public static class AuditingQueryAuthorizer
 	/// <exception cref="UnauthorizedAccessException">请求的租户超出操作人范围。</exception>
 	public static AuditingQuery Normalize(AuditingQuery query)
 	{
+		return Normalize(query, null);
+	}
+
+	/// <summary>
+	/// 使用指定跨租户授权策略校验并返回规范化后的查询副本（不修改调用方对象）。
+	/// </summary>
+	/// <param name="query">查询条件。</param>
+	/// <param name="crossTenantAuthorization">跨租户授权回调；为 <c>null</c> 时拒绝跨租户查询。</param>
+	/// <returns>规范化副本。</returns>
+	/// <exception cref="UnauthorizedAccessException">请求的租户超出操作人范围。</exception>
+	public static AuditingQuery Normalize(AuditingQuery query, Func<AuditingQuery, bool>? crossTenantAuthorization)
+	{
 		ArgumentNullException.ThrowIfNull(query);
-		Authorize(query);
+		Authorize(query, crossTenantAuthorization);
 
 		var normalized = new AuditingQuery
 		{

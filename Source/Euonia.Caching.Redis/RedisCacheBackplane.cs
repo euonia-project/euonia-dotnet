@@ -26,7 +26,7 @@ public sealed class RedisCacheBackplane : CacheBackplane
     private readonly HashSet<BackplaneMessage> _messages = new();
     private readonly object _messageLock = new();
     private int _skippedMessages;
-    private bool _sending;
+    private int _sending;
     private readonly CancellationTokenSource _source = new();
     private bool _loggedLimitWarningOnce;
 
@@ -110,6 +110,15 @@ public sealed class RedisCacheBackplane : CacheBackplane
     }
 
     /// <summary>
+    /// 通知其他缓存客户端按前缀移除缓存项。
+    /// </summary>
+    /// <param name="prefix">键前缀。</param>
+    public override void NotifyRemoveByPrefix(string prefix)
+    {
+        PublishMessage(BackplaneMessage.ForRemovedByPrefix(_identifier, prefix));
+    }
+
+    /// <summary>
     /// 释放非托管资源，并可选地释放托管资源。
     /// </summary>
     /// <param name="managed">
@@ -167,58 +176,77 @@ public sealed class RedisCacheBackplane : CacheBackplane
 
     private void SendMessages(object? state)
     {
-        if (_sending || _messages == null || _messages.Count == 0)
+        lock (_messageLock)
+        {
+            if (_messages.Count == 0)
+            {
+                return;
+            }
+        }
+
+        if (Interlocked.CompareExchange(ref _sending, 1, 0) != 0)
         {
             return;
         }
 
-        Task.Factory.StartNew(
-            async _ =>
-            {
-                if (_sending || _messages == null || _messages.Count == 0)
-                {
-                    return;
-                }
+        // 显式观察后台发送任务：内部异常已记录，且 finally 一定会复位 _sending，
+        // 避免异常路径让 _sending 永久保持为 1、后续发送全部被跳过。
+        _ = SendMessagesCoreAsync();
+    }
 
-                _sending = true;
-                await Task.Delay(10).ConfigureAwait(false);
-                byte[] msgs;
+    private async Task SendMessagesCoreAsync()
+    {
+        try
+        {
+            await Task.Delay(10).ConfigureAwait(false);
+
+            byte[]? msgs = null;
+            BackplaneMessage[]? snapshot = null;
+            lock (_messageLock)
+            {
+                if (_messages.Count > 0)
+                {
+                    // 发送前快照本次要发送的集合：序列化与 Publish 之间新加入的消息
+                    // 不能被发送成功后的清理一并移除，否则会永久丢失。
+                    snapshot = _messages.ToArray();
+                    msgs = BackplaneMessage.Serialize(snapshot);
+                }
+            }
+
+            if (msgs == null || snapshot == null)
+            {
+                return;
+            }
+
+            try
+            {
+                Publish(msgs);
+                Interlocked.Increment(ref SentChunks);
                 lock (_messageLock)
                 {
-                    if (_messages is { Count: > 0 })
-                    {
-                        msgs = BackplaneMessage.Serialize(_messages.ToArray());
+                    Interlocked.Add(ref MessagesSent, snapshot.Length);
+                    _skippedMessages = 0;
 
-                        try
-                        {
-                            if (msgs != null)
-                            {
-                                Publish(msgs);
-                                Interlocked.Increment(ref SentChunks);
-                                Interlocked.Add(ref MessagesSent, _messages.Count);
-                                _skippedMessages = 0;
+                    // 仅移除本次已成功发送的条目；Publish 期间加入的新消息保留到下一轮发送。
+                    _messages.ExceptWith(snapshot);
 
-                                // 仅在成功发送后才清空。本质上就是重试……
-                                _messages.Clear();
-
-                                // 重置日志限制器，因为刚刚发送了内容
-                                _loggedLimitWarningOnce = false;
-                            }
-                        }
-                        catch (Exception ex)
-                        {
-                            Debug.WriteLine(ex, "Error occurred sending backplane messages.");
-                        }
-                    }
-
-                    _sending = false;
+                    // 重置日志限制器，因为刚刚发送了内容
+                    _loggedLimitWarningOnce = false;
                 }
-            },
-            this,
-            _source.Token,
-            TaskCreationOptions.DenyChildAttach,
-            TaskScheduler.Default)
-            .ConfigureAwait(false);
+            }
+            catch (Exception ex)
+            {
+                Debug.WriteLine(ex, "Error occurred sending backplane messages.");
+            }
+        }
+        catch (Exception ex)
+        {
+            Debug.WriteLine(ex, "Error occurred sending backplane messages.");
+        }
+        finally
+        {
+            Volatile.Write(ref _sending, 0);
+        }
     }
 
     private void Subscribe()
@@ -274,6 +302,10 @@ public sealed class RedisCacheBackplane : CacheBackplane
                                 {
                                     TriggerRemoved(message.Key!, message.Region);
                                 }
+                                break;
+
+                            case BackplaneAction.RemoveByPrefix:
+                                TriggerRemovedByPrefix(message.Key!);
                                 break;
                         }
                     }

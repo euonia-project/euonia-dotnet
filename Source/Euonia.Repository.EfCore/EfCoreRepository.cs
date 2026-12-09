@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Linq.Expressions;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata;
 using Nerosoft.Euonia.Linq;
 
 namespace Nerosoft.Euonia.Repository.EfCore;
@@ -253,7 +254,7 @@ public class EfCoreRepository<TContext, TEntity, TKey> : Repository<TContext, TE
 		try
 		{
 			ArgumentNullException.ThrowIfNull(entity);
-			var _ = Context.Update(entity);
+			MarkForUpdate(entity);
 			if (autoSave)
 			{
 				await SaveChangesAsync(cancellationToken);
@@ -271,11 +272,85 @@ public class EfCoreRepository<TContext, TEntity, TKey> : Repository<TContext, TE
 	public override async Task UpdateAsync(IEnumerable<TEntity> entities, bool autoSave = true, CancellationToken cancellationToken = default)
 	{
 		ArgumentNullException.ThrowIfNull(entities);
-		Context.UpdateRange(entities);
+		foreach (var entity in entities)
+		{
+			ArgumentNullException.ThrowIfNull(entity);
+			MarkForUpdate(entity);
+		}
+
 		if (autoSave)
 		{
 			await SaveChangesAsync(cancellationToken);
 		}
+	}
+
+	/// <summary>
+	/// 为更新登记实体，避免把分离实体的未加载列写回数据库。
+	/// </summary>
+	/// <param name="entity">待更新实体。</param>
+	/// <remarks>
+	/// <see cref="DbContext.Update{TEntity}(TEntity)"/> 会把所有标量列标记为 Modified：分离的部分实体中
+	/// 未加载的列仍是 CLR 默认值，保存时会把数据库中的真实值覆盖为默认值。
+	/// 已跟踪实体沿用 EF 自身的变更跟踪（只写真正修改过的列）；分离实体先附加，再仅把非默认值的
+	/// 标量属性标记为修改。代价是无法通过本方法把某列显式改回默认值。
+	/// </remarks>
+	private void MarkForUpdate(TEntity entity)
+	{
+		var entry = Context.Entry(entity);
+
+		// 已跟踪实体：EF 已记录真实改动，再调用 Update 反而会把全部列标记为 Modified。
+		if (entry.State != EntityState.Detached)
+		{
+			return;
+		}
+
+		Context.Attach(entity);
+
+		foreach (var property in entry.Properties)
+		{
+			// 主键不参与 UPDATE；并发令牌与数据库生成列由 EF 维护，不能当作普通列写入。
+			if (property.Metadata.IsPrimaryKey()
+			    || property.Metadata.IsConcurrencyToken
+			    || property.Metadata.ValueGenerated != ValueGenerated.Never)
+			{
+				continue;
+			}
+
+			// 未加载列在分离实体上表现为 CLR 默认值，跳过以免用默认值覆盖数据库中的真实值。
+			if (IsDefaultValue(property.CurrentValue, property.Metadata.ClrType))
+			{
+				continue;
+			}
+
+			property.IsModified = true;
+		}
+	}
+
+	/// <summary>
+	/// 判断值是否为指定类型的 CLR 默认值。
+	/// </summary>
+	/// <param name="value">当前值。</param>
+	/// <param name="type">属性类型。</param>
+	/// <returns>值等于该类型的默认值时为 <see langword="true"/>。</returns>
+	private static bool IsDefaultValue(object? value, Type type)
+	{
+		if (value is null)
+		{
+			return true;
+		}
+
+		// 字符串属性的默认值既可能是 null，也可能是 string.Empty；两者都不应覆盖数据库中的真实值。
+		if (value is string text)
+		{
+			return text.Length == 0;
+		}
+
+		if (!type.IsValueType)
+		{
+			return false;
+		}
+
+		return value.Equals(Activator.CreateInstance(type));
 	}
 
 	/// <inheritdoc />

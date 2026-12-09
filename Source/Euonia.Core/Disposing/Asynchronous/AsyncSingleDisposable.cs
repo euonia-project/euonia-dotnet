@@ -57,17 +57,20 @@ public abstract class AsyncSingleDisposable<T> : IAsyncDisposable
         var context = _context.TryGetAndUnset();
         if (context == null)
         {
+            // 后续释放者等待首次释放；首次失败时把同一异常传播给它们，而不是静默返回成功。
             await _tcs.Task.ConfigureAwait(false);
             return;
         }
+
         try
         {
-            await context.InvokeAsync();
-        }
-        finally
-        {
-            // TODO: 文档化异常仅由一个释放者观察，而非所有释放者。
+            await context.InvokeAsync().ConfigureAwait(false);
             _tcs.TrySetResult(null);
+        }
+        catch (Exception exception)
+        {
+            _tcs.TrySetException(exception);
+            throw;
         }
     }
 

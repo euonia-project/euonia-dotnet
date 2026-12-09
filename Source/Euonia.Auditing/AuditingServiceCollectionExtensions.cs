@@ -39,8 +39,11 @@ public static class AuditingServiceCollectionExtensions
 			builder.Configure(configure);
 		}
 
-		// 无 Host 场景也能在首次解析 Options 时安装授权策略。
-		builder.PostConfigure(options => AuditingQueryAuthorizer.ConfigureCrossTenantAuthorization(options.CrossTenantQueryAuthorizer));
+		// 拦截器等组件按具体类型构造 AuditingOptions；IOptions<T> 不能直接注入到具体类型参数。
+		services.TryAddSingleton(provider => provider.GetRequiredService<IOptions<AuditingOptions>>().Value);
+
+		// 跨租户授权策略按容器保存在 AuditingOptions 中，由各审计存储查询时读取；
+		// 不再写入进程级静态字段，避免多容器/多租户互相覆盖。
 
 		if (alreadyRegistered)
 		{

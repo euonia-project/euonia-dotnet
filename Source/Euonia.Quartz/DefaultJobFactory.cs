@@ -10,15 +10,15 @@ namespace Nerosoft.Euonia.Quartz;
 /// </summary>
 public class DefaultJobFactory : IJobFactory
 {
-    private readonly IServiceProvider _provider;
+    private readonly IServiceScopeFactory _scopeFactory;
 
     /// <summary>
     /// 初始化 <see cref="DefaultJobFactory"/> 的新实例。
     /// </summary>
-    /// <param name="provider">用于创建或解析作业实例的服务提供程序。</param>
+    /// <param name="provider">根服务提供程序，用于取得创建每作业作用域的工厂。</param>
     public DefaultJobFactory(IServiceProvider provider)
     {
-        _provider = provider;
+        _scopeFactory = Check.EnsureNotNull(provider, nameof(provider)).GetRequiredService<IServiceScopeFactory>();
     }
 
     /// <inheritdoc />
@@ -30,23 +30,47 @@ public class DefaultJobFactory : IJobFactory
             throw new NullReferenceException();
         }
 
-        var job = (IJob)ActivatorUtilities.GetServiceOrCreateInstance(_provider, type);
+        // 每次触发都使用独立作用域：作业依赖的 scoped 服务（DbContext/UoW/仓储等）
+        // 既不能从根容器解析（启用作用域校验时会抛异常），也不能被并发触发共享。
+        var scope = _scopeFactory.CreateAsyncScope();
 
-        // 作业数据里的租户标识来自调度方；租户在工厂阶段解析，但作用域必须在作业执行体内安装：
-        // Quartz 在独立的异步流中调用 Execute，工厂方法里设置的 AsyncLocal 不会流向执行阶段。
-        var tenant = await TenantJobScope.ResolveAsync(bundle.JobDetail, _provider, cancellationToken).ConfigureAwait(false);
-        if (tenant != null)
+        try
         {
-            var scopeFactory = _provider.GetRequiredService<ITenantScopeFactory>();
-            job = new TenantScopedJob(job, tenant, scopeFactory);
-        }
+            var provider = scope.ServiceProvider;
 
-        return new JobScope(job);
+            var job = (IJob)ActivatorUtilities.GetServiceOrCreateInstance(provider, type);
+
+            // 容器注册的作业由作用域负责释放；ActivatorUtilities 创建的作业不由容器跟踪，
+            // 必须由本工厂在 ReturnJob 时释放，否则两者会重复释放或泄漏。
+            var ownedByFactory = provider.GetService<IServiceProviderIsService>()?.IsService(type) != true;
+            var innerJob = job;
+
+            // 作业数据里的租户标识来自调度方；租户在工厂阶段解析，但作用域必须在作业执行体内安装：
+            // Quartz 在独立的异步流中调用 Execute，工厂方法里设置的 AsyncLocal 不会流向执行阶段。
+            var tenant = await TenantJobScope.ResolveAsync(bundle.JobDetail, provider, cancellationToken).ConfigureAwait(false);
+            if (tenant != null)
+            {
+                var tenantScopeFactory = provider.GetRequiredService<ITenantScopeFactory>();
+                job = new TenantScopedJob(job, tenant, tenantScopeFactory);
+            }
+
+            return new JobScope(job, new JobScopeState(scope, innerJob, ownedByFactory));
+        }
+        catch
+        {
+            await scope.DisposeAsync().ConfigureAwait(false);
+            throw;
+        }
     }
 
     /// <inheritdoc />
     public ValueTask ReturnJob(JobScope scope, CancellationToken cancellationToken)
     {
+        if (scope.State is JobScopeState state)
+        {
+            return state.DisposeAsync();
+        }
+
         if (scope.State is IAsyncDisposable asyncDisposable)
         {
             return DisposeStateAsync(scope, asyncDisposable);
@@ -71,6 +95,32 @@ public class DefaultJobFactory : IJobFactory
         if (scope.Job is IDisposable job)
         {
             job.Dispose();
+        }
+    }
+
+    /// <summary>
+    /// 每作业状态：持有本次触发的作用域，并记录作业实例是否由本工厂创建。
+    /// </summary>
+    private sealed class JobScopeState(AsyncServiceScope scope, IJob job, bool ownsJob) : IAsyncDisposable
+    {
+        public async ValueTask DisposeAsync()
+        {
+            await scope.DisposeAsync().ConfigureAwait(false);
+
+            if (!ownsJob)
+            {
+                // 容器注册的作业由作用域释放。
+                return;
+            }
+
+            if (job is IAsyncDisposable asyncDisposable)
+            {
+                await asyncDisposable.DisposeAsync().ConfigureAwait(false);
+            }
+            else
+            {
+                (job as IDisposable)?.Dispose();
+            }
         }
     }
 }

@@ -7,7 +7,7 @@ public sealed partial class MongoAuditingStore
 	/// <inheritdoc />
 	public async Task<IReadOnlyList<AuditingRecord>> QueryAsync(AuditingQuery query, CancellationToken cancellationToken = default)
 	{
-		query = AuditingQueryAuthorizer.Normalize(query);
+		query = AuditingQueryAuthorizer.Normalize(query, _crossTenantQueryAuthorizer);
 
 		var filters = new List<FilterDefinition<AuditingRecord>>();
 		var builder = Builders<AuditingRecord>.Filter;

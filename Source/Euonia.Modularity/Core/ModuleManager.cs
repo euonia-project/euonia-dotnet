@@ -11,7 +11,7 @@ public class ModuleManager : IModuleManager, ISingletonDependency
     private readonly IModuleContainer _moduleContainer;
     private readonly Type[] _lifecycleTypes;
 
-    private int _initialized;
+    private int _state; // 0 = 未初始化，1 = 初始化中，2 = 已初始化
 
     /// <summary>
     /// 初始化 <see cref="ModuleManager"/> 类的新实例。
@@ -27,7 +27,7 @@ public class ModuleManager : IModuleManager, ISingletonDependency
     /// <summary>
     /// 获取一个值，指示模块是否已经初始化。
     /// </summary>
-    public bool IsInitialized => Volatile.Read(ref _initialized) != 0;
+    public bool IsInitialized => Volatile.Read(ref _state) == 2;
 
     /// <summary>
     /// 初始化模块。
@@ -49,25 +49,37 @@ public class ModuleManager : IModuleManager, ISingletonDependency
 
         var lifecycleContributors = ResolveLifecycleContributors(context.ServiceProvider);
 
-        if (Interlocked.CompareExchange(ref _initialized, 1, 0) != 0)
+        if (Interlocked.CompareExchange(ref _state, 1, 0) != 0)
         {
             return;
         }
 
-        foreach (var contributor in lifecycleContributors)
+        try
         {
-            foreach (var module in _moduleContainer.Modules)
+            foreach (var contributor in lifecycleContributors)
             {
-                try
+                foreach (var module in _moduleContainer.Modules)
                 {
-                    contributor.Initialize(context, module.Instance);
-                }
-                catch (Exception exception)
-                {
-                    throw CreateInitializeException(contributor, module, exception);
+                    try
+                    {
+                        contributor.Initialize(context, module.Instance);
+                    }
+                    catch (Exception exception)
+                    {
+                        throw CreateInitializeException(contributor, module, exception);
+                    }
                 }
             }
         }
+        catch
+        {
+            // 初始化失败：恢复到未初始化状态，避免关闭流程对从未完成初始化的模块执行 Finalize，
+            // 同时确保原始启动异常不被关闭阶段掩盖。
+            Volatile.Write(ref _state, 0);
+            throw;
+        }
+
+        Volatile.Write(ref _state, 2);
     }
 
     /// <inheritdoc />
@@ -82,31 +94,42 @@ public class ModuleManager : IModuleManager, ISingletonDependency
 
         var lifecycleContributors = ResolveLifecycleContributors(context.ServiceProvider);
 
-        if (Interlocked.CompareExchange(ref _initialized, 1, 0) != 0)
+        if (Interlocked.CompareExchange(ref _state, 1, 0) != 0)
         {
             return;
         }
 
-        foreach (var contributor in lifecycleContributors)
+        try
         {
-            foreach (var module in _moduleContainer.Modules)
+            foreach (var contributor in lifecycleContributors)
             {
-                cancellationToken.ThrowIfCancellationRequested();
+                foreach (var module in _moduleContainer.Modules)
+                {
+                    cancellationToken.ThrowIfCancellationRequested();
 
-                try
-                {
-                    await contributor.InitializeAsync(context, module.Instance).ConfigureAwait(false);
-                }
-                catch (OperationCanceledException)
-                {
-                    throw;
-                }
-                catch (Exception exception)
-                {
-                    throw CreateInitializeException(contributor, module, exception);
+                    try
+                    {
+                        await contributor.InitializeAsync(context, module.Instance).ConfigureAwait(false);
+                    }
+                    catch (OperationCanceledException)
+                    {
+                        throw;
+                    }
+                    catch (Exception exception)
+                    {
+                        throw CreateInitializeException(contributor, module, exception);
+                    }
                 }
             }
         }
+        catch
+        {
+            // 初始化（含取消）失败：恢复到未初始化状态，关闭流程不再执行 Finalize。
+            Volatile.Write(ref _state, 0);
+            throw;
+        }
+
+        Volatile.Write(ref _state, 2);
     }
 
     /// <summary>
@@ -128,7 +151,7 @@ public class ModuleManager : IModuleManager, ISingletonDependency
 
         var lifecycleContributors = ResolveLifecycleContributors(context.ServiceProvider);
 
-        if (Interlocked.Exchange(ref _initialized, 0) == 0)
+        if (Interlocked.CompareExchange(ref _state, 0, 2) != 2)
         {
             return;
         }
@@ -163,7 +186,7 @@ public class ModuleManager : IModuleManager, ISingletonDependency
 
         var lifecycleContributors = ResolveLifecycleContributors(context.ServiceProvider);
 
-        if (Interlocked.Exchange(ref _initialized, 0) == 0)
+        if (Interlocked.CompareExchange(ref _state, 0, 2) != 2)
         {
             return;
         }

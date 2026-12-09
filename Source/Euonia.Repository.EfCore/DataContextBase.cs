@@ -4,7 +4,6 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.ChangeTracking;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Storage;
-using Nerosoft.Euonia.Repository;
 
 namespace Nerosoft.Euonia.Repository.EfCore;
 
@@ -44,14 +43,13 @@ public abstract class DataContextBase<TContext> : DbContext, IRepositoryContext
 	/// <inheritdoc />
 	public override int SaveChanges(bool acceptAllChangesOnSuccess)
 	{
-		var entries = ChangeTracker.Entries();
+		var entries = ChangeTracker.Entries().ToList();
 		if (AutoSetEntryValues)
 		{
 			SetEntryValues(entries);
 		}
 
-		var result = base.SaveChanges(acceptAllChangesOnSuccess);
-		return result;
+		return base.SaveChanges(acceptAllChangesOnSuccess);
 	}
 
 	#region Implementation of IRepositoryContext
@@ -124,14 +122,13 @@ public abstract class DataContextBase<TContext> : DbContext, IRepositoryContext
 	/// <inheritdoc />
 	public override async Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess, CancellationToken cancellationToken = default)
 	{
-		var entries = ChangeTracker.Entries();
+		var entries = ChangeTracker.Entries().ToList();
 		if (AutoSetEntryValues)
 		{
 			SetEntryValues(entries);
 		}
 
-		var result = await base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
-		return result;
+		return await base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken).ConfigureAwait(false);
 	}
 
 	/// <summary>
@@ -296,4 +293,5 @@ public abstract class DataContextBase<TContext> : DbContext, IRepositoryContext
 		ConfigureModel(modelBuilder);
 		base.OnModelCreating(modelBuilder);
 	}
+
 }

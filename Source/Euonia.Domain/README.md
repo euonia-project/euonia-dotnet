@@ -20,7 +20,6 @@ dotnet add package Euonia.Domain
 - **领域事件**：`DomainEvent` 可挂载聚合、生成 `EventAggregate` 快照，并携带序列号、意图与来源。
 - **命令**：`Command<TData>` 自动生成 `CommandId`，并提供可扩展的 `Properties` 字典。
 - **审计契约**：`AuditedAttribute`、`AuditingRecord`、`IAuditingStore` 与 `AuditingOptions`（旧版占位，见注意事项）。
-- **缓存标记**：`EntityCacheAttribute`、`IEntityCache` 供上层缓存组件识别实体。
 
 ## 快速开始
 
@@ -99,7 +98,6 @@ public sealed class Address : ValueObject<Address>
 | `Command` / `Command<TData>` | 命令基类，自动生成 `CommandId` |
 | `CommandStatus` | 命令执行状态（`Succeed`、`Failure`、`Canceled`） |
 | `IAggregateRoot<TKey>` / `IHasDomainEvents` / `IDomainService` | 聚合根、事件载体与领域服务契约 |
-| `EntityCacheAttribute` / `IEntityCache` | 实体缓存标记 |
 | `AuditedAttribute` / `AuditingRecord` / `IAuditingStore` | 旧版审计契约，与 `Euonia.Auditing` 同名不同命名空间 |
 
 ## 选项（代码配置）

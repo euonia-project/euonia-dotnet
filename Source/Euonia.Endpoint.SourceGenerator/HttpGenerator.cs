@@ -139,7 +139,7 @@ public sealed class HttpGenerator : IIncrementalGenerator
 			}
 		}
 
-		var bodyParameters = parameters.Where(parameter => !IsSimpleType(parameter.Type) && !IsCancellationToken(parameter.Type)).ToArray();
+		var bodyParameters = parameters.Where(parameter => !IsSimpleType(parameter.Type) && !IsSimpleCollection(parameter.Type) && !IsCancellationToken(parameter.Type)).ToArray();
 		if (bodyParameters.Length > 1)
 		{
 			return null;
@@ -168,10 +168,27 @@ public sealed class HttpGenerator : IIncrementalGenerator
 			}
 
 			var typeName = parameter.Type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
-			var fromQuery = IsSimpleCollection(parameter.Type) ? "[global::Microsoft.AspNetCore.Mvc.FromQuery] " : string.Empty;
 			var parameterName = GetSafeParameterName(parameter.Name);
+			var fromQuery = string.Empty;
+			var argument = "@" + parameterName;
+			if (IsSimpleCollection(parameter.Type))
+			{
+				fromQuery = "[global::Microsoft.AspNetCore.Mvc.FromQuery] ";
+
+				// Minimal API 只对简单元素数组做 query 绑定；List<T>/HashSet<T> 等需要
+				// 先绑定为元素数组，再在调用前转换成目标集合类型。
+				if (parameter.Type is INamedTypeSymbol collection)
+				{
+					var elementType = collection.TypeArguments[0].ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
+					typeName = elementType + "[]";
+					argument = IsSetCollection(parameter.Type)
+						? "global::System.Linq.Enumerable.ToHashSet(@" + parameterName + ")"
+						: "global::System.Linq.Enumerable.ToList(@" + parameterName + ")";
+				}
+			}
+
 			parameterTexts.Add(fromQuery + typeName + " @" + parameterName);
-			argumentTexts.Add("@" + parameterName);
+			argumentTexts.Add(argument);
 		}
 
 		if (bodyParameter != null)
@@ -215,6 +232,11 @@ public sealed class HttpGenerator : IIncrementalGenerator
 			}
 
 			lambda = "async (" + string.Join(", ", parameterTexts) + ") => { " + string.Join(" ", statements) + " }";
+		}
+		else if (returnType.SpecialType == SpecialType.System_Void)
+		{
+			// 同步 void 方法：执行调用后返回 204；不能把 void 表达式传给 Results.Ok。
+			lambda = "(" + string.Join(", ", parameterTexts) + ") => { " + call + "; return global::Microsoft.AspNetCore.Http.Results.NoContent(); }";
 		}
 		else if (IsResult(returnType.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat)))
 		{
@@ -306,16 +328,31 @@ public sealed class HttpGenerator : IIncrementalGenerator
 		}
 
 		var definition = named.OriginalDefinition.ToDisplayString();
-		return (definition is "System.Collections.Generic.IEnumerable<T>"
-			        or "System.Collections.Generic.ICollection<T>"
-			        or "System.Collections.Generic.IList<T>"
-			        or "System.Collections.Generic.IReadOnlyCollection<T>"
-			        or "System.Collections.Generic.IReadOnlyList<T>"
-			        or "System.Collections.Generic.List<T>"
-			        or "System.Collections.Generic.HashSet<T>"
-			        or "System.Collections.Generic.ISet<T>"
-			        or "System.Collections.Generic.IReadOnlySet<T>")
-		       && IsSimpleType(named.TypeArguments[0]);
+		var elementType = named.TypeArguments[0];
+		return elementType.SpecialType != SpecialType.System_Byte
+		       && (definition is "System.Collections.Generic.IEnumerable<T>"
+			       or "System.Collections.Generic.ICollection<T>"
+			       or "System.Collections.Generic.IList<T>"
+			       or "System.Collections.Generic.IReadOnlyCollection<T>"
+			       or "System.Collections.Generic.IReadOnlyList<T>"
+			       or "System.Collections.Generic.List<T>"
+			       or "System.Collections.Generic.HashSet<T>"
+			       or "System.Collections.Generic.ISet<T>"
+			       or "System.Collections.Generic.IReadOnlySet<T>")
+		       && IsSimpleType(elementType);
+	}
+
+	private static bool IsSetCollection(ITypeSymbol type)
+	{
+		if (type is not INamedTypeSymbol named || !named.IsGenericType)
+		{
+			return false;
+		}
+
+		var definition = named.OriginalDefinition.ToDisplayString();
+		return definition is "System.Collections.Generic.HashSet<T>"
+			or "System.Collections.Generic.ISet<T>"
+			or "System.Collections.Generic.IReadOnlySet<T>";
 	}
 
 	private static bool IsSimpleType(ITypeSymbol type)

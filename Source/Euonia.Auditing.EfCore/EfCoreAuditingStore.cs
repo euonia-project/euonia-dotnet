@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 
 namespace Nerosoft.Euonia.Auditing.EfCore;
 
@@ -10,14 +11,17 @@ public sealed partial class EfCoreAuditingStore<TContext> : IAuditingStore
 	where TContext : DbContext
 {
 	private readonly IDbContextFactory<TContext> _factory;
+	private readonly Func<AuditingQuery, bool>? _crossTenantQueryAuthorizer;
 
 	/// <summary>
 	/// 初始化 <see cref="EfCoreAuditingStore{TContext}"/> 的新实例。
 	/// </summary>
 	/// <param name="factory">独立上下文工厂；不得复用业务上下文。</param>
-	public EfCoreAuditingStore(IDbContextFactory<TContext> factory)
+	/// <param name="options">审计选项；用于取得本容器配置的跨租户查询授权策略。</param>
+	public EfCoreAuditingStore(IDbContextFactory<TContext> factory, IOptions<AuditingOptions>? options = null)
 	{
 		_factory = factory;
+		_crossTenantQueryAuthorizer = options?.Value.CrossTenantQueryAuthorizer;
 	}
 
 	/// <inheritdoc />

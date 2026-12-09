@@ -49,6 +49,11 @@ internal class ChildUnitOfWork : UnitOfWorkBase, IUnitOfWork
 
 	private readonly IUnitOfWork _parent;
 
+	private readonly EventHandler<UnitOfWorkFailedEventArgs> _failedHandler;
+	private readonly EventHandler<UnitOfWorkEventArgs> _completedHandler;
+	private readonly EventHandler<DisposedEventArgs> _disposedHandler;
+	private int _disposed;
+
 	/// <summary>
 	/// 初始化 <see cref="ChildUnitOfWork"/> 类的新实例，并订阅父工作单元的事件以进行转发。
 	/// </summary>
@@ -60,15 +65,14 @@ internal class ChildUnitOfWork : UnitOfWorkBase, IUnitOfWork
 
 		_parent = parent;
 
-		_parent.Failed += (sender, args) =>
-		{
-			Failed?.Invoke(sender, args);
-		};
-		_parent.Disposed += (sender, args) => InvokeDisposedEvent(sender!, args);
-		_parent.Completed += (sender, args) =>
-		{
-			Completed?.Invoke(sender, args);
-		};
+		// 必须持有委托实例：匿名 lambda 无法从父事件上退订，长生命周期父工作单元会无限累积子对象。
+		_failedHandler = (sender, args) => Failed?.Invoke(sender, args);
+		_completedHandler = (sender, args) => Completed?.Invoke(sender, args);
+		_disposedHandler = (sender, args) => InvokeDisposedEvent(sender!, args);
+
+		_parent.Failed += _failedHandler;
+		_parent.Completed += _completedHandler;
+		_parent.Disposed += _disposedHandler;
 	}
 
 	/// <inheritdoc />
@@ -137,8 +141,19 @@ internal class ChildUnitOfWork : UnitOfWorkBase, IUnitOfWork
 	}
 
 	/// <inheritdoc />
-	/// <remarks>不执行任何释放操作，上下文的释放由父工作单元（及其所属的依赖注入作用域）负责。</remarks>
+	/// <remarks>
+	/// 不执行任何父级释放操作，上下文的释放由父工作单元（及其所属的依赖注入作用域）负责；
+	/// 但必须退订父工作单元的事件，避免长生命周期父级一直持有已释放的子工作单元。
+	/// </remarks>
 	protected override void Dispose(bool disposing)
 	{
+		if (!disposing || Interlocked.Exchange(ref _disposed, 1) != 0)
+		{
+			return;
+		}
+
+		_parent.Failed -= _failedHandler;
+		_parent.Completed -= _completedHandler;
+		_parent.Disposed -= _disposedHandler;
 	}
 }

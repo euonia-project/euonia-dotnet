@@ -1,5 +1,6 @@
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 using Nerosoft.Euonia.Auditing;
 using Nerosoft.Euonia.Auditing.EfCore;
 using Nerosoft.Euonia.Tenancy;
@@ -79,8 +80,8 @@ public sealed class EfCoreAuditingStoreTests : IDisposable
 	[Fact]
 	public async Task QueryAndDelete_ShouldWork()
 	{
-		AuditingQueryAuthorizer.ConfigureCrossTenantAuthorization(_ => true);
-		var store = new EfCoreAuditingStore<AuditingDbContext>(new TestFactory(_options));
+		var options = Options.Create(new AuditingOptions { CrossTenantQueryAuthorizer = _ => true });
+		var store = new EfCoreAuditingStore<AuditingDbContext>(new TestFactory(_options), options);
 		var now = DateTime.UtcNow;
 
 		await store.SaveAsync(new AuditingRecord

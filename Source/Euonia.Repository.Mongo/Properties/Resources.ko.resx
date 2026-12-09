@@ -120,4 +120,7 @@
   <data name="IDS_KEY_NOT_REPRESENTABLE_AS_OBJECT_ID" xml:space="preserve">
     <value>형식 '{1}'의 키 값 '{0}'은(는) MongoDB ObjectId로 표현할 수 없습니다. MongoDB.Bson.ObjectId, 24자리의 16진수 문자열 또는 12바이트 배열을 사용하거나 이 모델에 다른 키 형식을 구성하십시오.</value>
   </data>
+  <data name="IDS_ENTITY_KEY_REQUIRED" xml:space="preserve">
+    <value>엔터티 '{0}'의 기본 키를 확인할 수 없습니다. 모델에 HasKey를 구성하고 엔터티를 저장하거나 삭제하기 전에 비어 있지 않은 키를 지정하세요.</value>
+  </data>
 </root>

@@ -165,9 +165,14 @@ public class RuntimeCacheHandle<TValue> : BaseCacheHandle<TValue>
 
 		if (item.ExpirationMode == CacheExpirationMode.Sliding)
 		{
-			// 由于多线程问题，我们不使用 UpdateCallback，改为通过重新设置该项来重置它。
-			// item = this.GetItemExpiration(item); // 由基础缓存句柄完成
-			_cache.Set(fullKey, item, GetPolicy(item));
+			// System.Runtime.Caching 不会在读取时刷新滑动过期，必须重新 Set 才能重置窗口。
+			// 但若并发写入已替换该键，绝不能把刚读出的旧 item 写回去覆盖新值：
+			// 仅当缓存中仍是同一实例时才刷新（把覆盖窗口缩到最小）。
+			item.LastAccessedUtc = DateTime.UtcNow;
+			if (ReferenceEquals(_cache.Get(fullKey), item))
+			{
+				_cache.Set(fullKey, item, GetPolicy(item));
+			}
 		}
 
 		return item;
@@ -289,7 +294,11 @@ public class RuntimeCacheHandle<TValue> : BaseCacheHandle<TValue>
 		switch (item.ExpirationMode)
 		{
 			case CacheExpirationMode.Absolute:
-				policy.AbsoluteExpiration = new DateTimeOffset(DateTime.UtcNow.Add(item.ExpirationTimeout));
+				// 用创建时间推算绝对过期时刻；直接用 UtcNow + 超时会让缓存提升后的条目重新计时。
+				var absoluteExpiration = item.CreatedUtc.Add(item.ExpirationTimeout);
+				policy.AbsoluteExpiration = absoluteExpiration > DateTime.UtcNow
+					                            ? new DateTimeOffset(absoluteExpiration)
+					                            : new DateTimeOffset(DateTime.UtcNow.AddMilliseconds(1));
 				policy.RemovedCallback = ItemRemoved;
 				break;
 			case CacheExpirationMode.Sliding:

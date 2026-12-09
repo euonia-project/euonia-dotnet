@@ -62,7 +62,7 @@ public sealed class FileAuditingSpool : IAuditingSpool
 		ArgumentNullException.ThrowIfNull(record);
 
 		var key = CreateKey(record);
-		var path = Path.Combine(_directory, key + ".json");
+		var path = GetFilePath(key);
 		// 唯一临时名：同一 key 的并发写入不会互相覆盖/删除对方的临时文件。
 		var temp = $"{path}.{Guid.NewGuid():N}.tmp";
 
@@ -76,7 +76,7 @@ public sealed class FileAuditingSpool : IAuditingSpool
 	{
 		ArgumentException.ThrowIfNullOrWhiteSpace(key);
 
-		var path = Path.Combine(_directory, key + ".json");
+		var path = GetFilePath(key);
 		if (File.Exists(path))
 		{
 			File.Delete(path);
@@ -131,6 +131,31 @@ public sealed class FileAuditingSpool : IAuditingSpool
 		}
 
 		return result;
+	}
+
+	/// <summary>
+	/// 将暂存键解析为受目录约束的完整文件路径，拒绝路径穿越。
+	/// </summary>
+	private string GetFilePath(string key)
+	{
+		ArgumentException.ThrowIfNullOrWhiteSpace(key);
+
+		if (key is "." or ".."
+		    || key.IndexOfAny([Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar, Path.VolumeSeparatorChar]) >= 0)
+		{
+			throw new ArgumentException("Auditing spool key must be a single file name.", nameof(key));
+		}
+
+		var path = Path.GetFullPath(Path.Combine(_directory, key + ".json"));
+		var root = Path.GetFullPath(_directory);
+		var prefix = root.EndsWith(Path.DirectorySeparatorChar) ? root : root + Path.DirectorySeparatorChar;
+
+		if (!path.StartsWith(prefix, StringComparison.Ordinal))
+		{
+			throw new ArgumentException("Auditing spool key escapes the spool directory.", nameof(key));
+		}
+
+		return path;
 	}
 
 	private static string CreateKey(AuditingRecord record)

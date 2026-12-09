@@ -19,7 +19,7 @@ public static class HttpContextExtensions
 		/// <remarks>
 		/// 默认请求头顺序为 <c>X-Forwarded-For</c>、<c>x-client-ip</c>、<c>CF-Connecting-IP</c>、
 		/// <c>X-Forwarded-Client-Ip</c>、<c>X-Real-IP</c> 和 <c>CLIENT-IP</c>。请求头值按原样返回，不进行 IP 格式校验。
-		/// 当结果为 IPv6 回环地址 <c>::1</c> 时，将返回 <c>127.0.0,1</c>。
+		/// 当结果为 IPv6 回环地址 <c>::1</c> 时，将返回 <c>127.0.0.1</c>。
 		/// </remarks>
 		public string? GetRemoteIpAddress(params string[] keys)
 		{
@@ -36,7 +36,7 @@ public static class HttpContextExtensions
 
 			if (string.Equals(result, "::1"))
 			{
-				result = "127.0.0,1";
+				result = "127.0.0.1";
 			}
 
 			return result;

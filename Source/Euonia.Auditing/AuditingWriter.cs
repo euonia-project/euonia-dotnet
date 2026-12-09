@@ -309,6 +309,7 @@ public sealed class AuditingWriter : IAuditingWriter, IHostedService, IAsyncDisp
 	private async Task ProcessAsync(CancellationToken cancellationToken, Channel<PendingRecord> channel)
 	{
 		var buffer = new List<PendingRecord>();
+		DateTime? batchDeadline = null;
 
 		try
 		{
@@ -320,6 +321,8 @@ public sealed class AuditingWriter : IAuditingWriter, IHostedService, IAsyncDisp
 					{
 						break;
 					}
+
+					batchDeadline = DateTime.UtcNow + _batchInterval;
 				}
 
 				while (buffer.Count < _batchSize && channel.Reader.TryRead(out var item))
@@ -330,13 +333,23 @@ public sealed class AuditingWriter : IAuditingWriter, IHostedService, IAsyncDisp
 				if (buffer.Count >= _batchSize)
 				{
 					await FlushBufferAsync(buffer, cancellationToken).ConfigureAwait(false);
+					batchDeadline = null;
 					continue;
 				}
 
-				// 批窗口内继续等待新记录；窗口到期才刷写已到达的部分批次。
+				// 同一批使用固定截止时间：批窗口内到达的新记录只填充批次，不再重置 BatchInterval。
+				var deadline = batchDeadline ?? (batchDeadline = DateTime.UtcNow + _batchInterval).Value;
+				var remaining = deadline - DateTime.UtcNow;
+				if (remaining <= TimeSpan.Zero)
+				{
+					await FlushBufferAsync(buffer, cancellationToken).ConfigureAwait(false);
+					batchDeadline = null;
+					continue;
+				}
+
 				using var delayCancellation = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
 				var waitTask = channel.Reader.WaitToReadAsync(cancellationToken).AsTask();
-				var completed = await Task.WhenAny(waitTask, Task.Delay(_batchInterval, delayCancellation.Token)).ConfigureAwait(false);
+				var completed = await Task.WhenAny(waitTask, Task.Delay(remaining, delayCancellation.Token)).ConfigureAwait(false);
 
 				if (completed == waitTask)
 				{
@@ -351,11 +364,14 @@ public sealed class AuditingWriter : IAuditingWriter, IHostedService, IAsyncDisp
 
 						break;
 					}
+
+					// 有新记录：继续填充，但保留本批固定的截止时间。
 				}
 				else
 				{
 					// 批窗口到期。
 					await FlushBufferAsync(buffer, cancellationToken).ConfigureAwait(false);
+					batchDeadline = null;
 				}
 			}
 		}
