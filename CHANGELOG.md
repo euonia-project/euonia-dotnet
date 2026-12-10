@@ -7,33 +7,101 @@
 
 <!-- 在此累积下一个版本的变更，发布时改写为正式版本号与日期 -->
 
-## [2026.6.0] - 2026-12-09
+## [2026.6.0] - 2026-12-10
 
 ### 核心（Euonia.Core）
 
 - **新增**：`HttpStatusException` 增加接受 `int` 状态码的构造函数重载，无需先转换为 `HttpStatusCode`。
 - **调整**：`UserPrincipal` / `ClaimsPrincipal` 扩展方法改用 C# 14 extension 块；实例调用语法不变，直接以静态类名 `Extensions.XXX(user)` 调用的代码需改为扩展方法语法。
+- **修复**：`PropertyAccessorCache` 构建表达式时跳过索引器与非公共 getter 属性，避免类型静态构造抛 `TypeInitializationException`。
+- **修复**：`ShortUniqueId` 所需缓冲区超过堆栈分配上限时改用动态数组，避免大字符集场景的堆栈溢出。
+
+### 应用层（Euonia.Application）
+
+- **新增**：`AuthorizationInterceptor` 支持 `[AllowAnonymous]`，在方法、接口、实现方法与实现类型任一层级声明均优先于 `[Authorize]` 放行，并缓存判定结果。
+- **新增**：`IdempotentInterceptor`、`LockInterceptor` 支持 `ValueTask` / `ValueTask<T>` 返回值。
+- **修复**：`CircuitBreakerInterceptor` 在 `Proceed` 同步抛出时记录失败并释放半开探测配额；非任务泛型返回值不再错误包装为 `Task<T>`。
 
 ### 数据访问（Euonia.Repository / Euonia.Repository.EfCore / Euonia.Repository.Mongo）
 
 - **新增**：实体缓存能力：`EntityCacheAttribute` / `IEntityCache`、`EntityCacheOptions` / `EntityCachePolicy`、`IEntityCacheManager`、`IEntityCacheProvider`，以及键构建、键保护、值序列化/转换等扩展点；提供 `AddEntityCache` / `AddEntityCacheProvider<TProvider>()` / `AddLocalEntityCache()` 注册方法。
 - **新增**：进程内 `LocalEntityCacheProvider` 支持容量限制、LRU/FIFO 淘汰与可选 GZip 压缩。
-- **新增**：EF Core `DataContextBase.SaveChanges/SaveChangesAsync` 在持久化成功后失效受影响实体的缓存，并提供可选的 `EntityCacheSaveChangesInterceptor`（默认不注册）；Mongo `MongoDbContext` 在实体写入/删除成功后失效缓存。
+- **新增**：EF Core `DataContextBase.SaveChanges/SaveChangesAsync` 在持久化成功后失效受影响实体的缓存，并提供 `EntityCacheSaveChangesInterceptor`；Mongo `MongoDbContext` 在实体写入/删除成功后失效缓存。
 - **行为说明**：缓存读取下沉到数据上下文层，仓储不直接处理缓存；写入路径只失效、不更新缓存，避免缓存未提交数据或数据库生成值。
+- **新增**：实体缓存演进为“实体缓存 + 查询结果缓存”：EF Core 通过 `EntityCacheCommandInterceptor` 在 `DbCommand` 读取层透明缓存查询结果，Mongo 通过 `MongoDbContext.CacheQueryAsync` 提供读穿透能力，业务查询代码无需改动；`EntityCacheSaveChangesInterceptor`、`EntityCacheTransactionInterceptor` 随注册自动接入。
+- **新增**：查询缓存支持 `NoCache()` 绕过，以及 `QueryCacheExpiration` / `QueryCacheMaxRows` / `QueryCacheScope` / `RequireQueryCacheScope` 配置；事务中、非确定性/会话相关函数、锁定读、流式未完整读取的结果不缓存。
+- **新增**：查询缓存按全局版本令牌整体失效（写入成功后换用新令牌），实体缓存按主键精确失效；事务提交后再次失效，避免缓存未提交数据。
+- **新增**：`EntityCachePolicyOverride` 支持按类型仅覆盖显式设置的策略；`IEntityCacheProvider` 增加同步 `Get` / `Set` / `Remove` 默认实现。
+- **调整**：实体缓存默认绝对过期时间改为 30 分钟，`QueryCacheExpiration` 默认 5 分钟；`EntityCachePolicy.Enabled` 默认 `true`；查询缓存默认要求配置 `QueryCacheScope`。
 - **新增**：MongoDB 数据上下文实现变更跟踪：仓储登记插入、更新、删除后由 `SaveChangesAsync` 统一写入，`GetTrackedEntries()` 返回当前跟踪的实体。
 - **调整**：`MongoRepository` 的 `autoSave` 参数生效；`autoSave: false` 只登记变更，交由工作单元提交或显式保存，`autoSave: true` 立即写入。
 - **调整**：`GetAsync(key)` 默认跟踪读取的实体，保存前对属性的直接修改会被识别为更新；`tracking: false` 可关闭跟踪。
 - **修复**：插入返回传入的同一个实体实例，不再返回反序列化副本；驱动生成的主键会在保存后回写到该实例。
 - **修复**：`SaveChangesAsync` 返回实际受影响的文档数，并在写入成功后刷新跟踪快照，避免重复写入。
-- **测试**：新增 MongoDB 变更跟踪测试。
+- **修复**：`EfCoreRepository.UpdateAsync` 不再用分离实体中未加载列的默认值覆盖数据库真实值：已跟踪实体沿用 EF 变更跟踪，分离实体仅标记非默认值的标量属性（主键、并发令牌与数据库生成列除外）。
+- **新增**：Mongo 多租户读取自动合并租户过滤器，写入前校验并打标 `TenantId`；租户实体必须实现 `IMultiTenantEntity`，否则写入直接拒绝。
+- **修复**：Mongo `ModelBuilder` 在类型已有 BSON 映射且存在显式配置时抛出明确异常，避免 `KeyName` / `IdGenerator` / 属性映射被静默忽略。
+- **测试**：新增 MongoDB 变更跟踪、实体/查询缓存、键构建与本地 provider 测试。
 
-### 宿主（Euonia.Hosting）
+### 宿主（Euonia.Hosting / Euonia.Hosting.Webapi / Euonia.Hosting.Azfunc）
 
 - **调整**：统一异常明细提取新增 FluentValidation `ValidationException` 支持，并将 System / FluentValidation / Euonia 三种校验异常统一映射为 400。
+- **修复**：Azfunc `HttpContextAccessorMiddleware` 请求头字典改为不区分大小写；远程 IP 先裁剪再 `TryParse`，解析失败回退到连接地址。
+- **修复**：Azfunc JWT 中间件改用 `ReflectedType` 解析授权/匿名特性，派生函数类上的类级特性不再遗漏。
+- **修复**：Azfunc 限流中间件未配置限流时直接放行；`DualWindowRateLimiter` 在小时窗口取消/异常时归还已获取的分钟窗口配额；`DualWindowRateLimiterStore.TryGet` 增加空值检查。
+
+### 总线（Euonia.Bus / Euonia.Bus.InMemory）
+
+- **新增**：`InMemoryBusOptions.PendingQueueCapacity`（默认 10000）限制每个接收者的待处理队列；队列满时拒绝新消息并记录警告，避免无限堆积。
+- **调整**：System.Text.Json 反序列化信封后把元数据中的 `JsonElement` 还原为 CLR 基础类型，修复跨进程消息的租户、用户、`traceparent` 等上下文丢失。
+- **修复**：重构单播/多播处理器执行：多播并行处理器各自创建独立作用域，避免共享 `DbContext`/工作单元；单播与多播的收件箱标记、异常日志、未注册处理器空值检查保持一致；`DefaultHandlerContext` 释放时退订通道注册事件。
+
+### 缓存（Euonia.Caching / Euonia.Caching.Memory / Euonia.Caching.Redis / Euonia.Caching.Runtime）
+
+- **新增**：`RemoveByPrefixAsync` 支持按前缀移除缓存项，Memory/Redis 句柄实现并同步本地与远程节点；Redis 键事件按缓存键前缀过滤，避免处理其他实例的键。
+- **修复**：绝对过期按条目创建时间计算剩余 TTL，缓存提升后不再重新计时；滑动过期读取时不再把旧项写回覆盖并发写入的新值。
+- **修复**：Redis Lua 脚本加载与执行统一在锁内完成，`NOSCRIPT` 时重新加载；`RedisConfigurations` 的字典访问加锁，`RedisCacheManager` 使用实例唯一配置键，避免多实例/多容器串用配置。
+- **修复**：Redis backplane 发送时对消息取快照并按快照清理，发送期间新加入的消息不再丢失。
+
+### 审计（Euonia.Auditing / Euonia.Auditing.EfCore / Euonia.Auditing.Mongo）
+
+- **调整**：跨租户查询授权从进程级静态回调改为按容器保存在 `AuditingOptions`，审计存储构造时读取，避免多容器/多租户互相覆盖；新增 `AuditingQueryAuthorizer.Authorize` / `Normalize` 授权器重载。
+- **修复**：审计记录仅在最终 `TenantId` 与上下文租户一致时写入 `TenantName`，避免把目标租户名称写到操作人租户。
+- **修复**：敏感数据脱敏补充 Bearer/Basic/Digest 令牌、JSON 敏感键与 URI userinfo 规则。
+- **修复**：文件审计暂存拒绝包含路径分隔符/穿越的键，并校验最终路径位于暂存目录内。
+- **修复**：审计批量写入使用固定批截止时间，批窗口内新记录不再无限重置 `BatchInterval`。
+
+### 工作单元（Euonia.Uow）
+
+- **新增**：`[UnitOfWork]` 支持 `IAsyncEnumerable<T>`：工作单元与作用域覆盖整个枚举过程，正常结束提交、提前中断或异常回滚。
+- **修复**：`ChildUnitOfWork` 释放时退订父工作单元事件，避免长生命周期父级累积已释放子对象。
+- **修复**：`UnitOfWork.RollbackAsync` 跳过已提交上下文并汇总回滚异常；`Dispose` 不再完全吞掉回滚失败。
+
+### 模块化与并发
+
+- **修复**：`ModuleManager` 初始化失败时恢复到未初始化状态，避免关闭流程对未完成初始化的模块执行 `Finalize`。
+- **修复**：`AzureLockProvider` 获取租约后元数据读取/句柄构造失败时归还或删除租约，避免锁长期占用。
+
+### Quartz
+
+- **修复**：`DefaultJobFactory` 为每次触发创建独立异步作用域，容器注册作业与工厂创建作业分别按正确方式释放，修复从根容器解析 scoped 服务与重复释放/泄漏。
+
+### 端点（Euonia.Endpoint.*）
+
+- **新增**：gRPC 授权元数据支持按参数类型解析重载；Source Generator 为每个方法生成参数类型列表，泛型类型/方法以 `EUONIA003` 诊断跳过。
+- **修复**：HTTP 生成器对 `List<T>` / `HashSet<T>` 等简单集合先按元素数组绑定 query 再转换，`byte[]` 不再当作简单集合；同步 `void` 方法生成 204 响应。
+
+### 验证、安全与多租户
+
+- **修复**：FluentValidation 验证器改为 `Transient` 注册，`DefaultValidator` / `DefaultValidatorFactory` 只持有 `IServiceScopeFactory`，避免 scoped 依赖被根容器捕获。
+- **修复**：`ScopeGuard` 在授权解析器返回 `null` 时按空主体集合处理，保持 fail-closed。
+- **修复**：`InMemoryTenantStore` 移除标识映射时仅删除仍指向该租户的映射，修复共享标识的租户互相覆盖。
 
 ### 破坏性变更
 
 - `EntityCacheAttribute` 与 `IEntityCache` 由 `Nerosoft.Euonia.Domain` 迁移至 `Nerosoft.Euonia.Repository`，命名空间变更，需更新 `using`。
+- `EntityCacheOptions.EntityPolicies` 的值类型由 `EntityCachePolicy` 改为 `EntityCachePolicyOverride`；移除 `EntityCacheOptions.CacheOnUncommittedSave` 与 `EntityCachePolicy.CacheOnUncommittedSave`（写入路径始终只失效、不回填）。
+- 移除 `AuditingQueryAuthorizer.ConfigureCrossTenantAuthorization`；跨租户授权改由 `AuditingOptions.CrossTenantQueryAuthorizer` 按容器配置。
 
 ### 依赖
 
