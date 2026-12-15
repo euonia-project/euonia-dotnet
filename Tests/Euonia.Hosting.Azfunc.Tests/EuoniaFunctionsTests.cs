@@ -124,7 +124,7 @@ public class EuoniaFunctionsTests
 	}
 
 	/// <summary>
-	/// 启用 JWT 但未配置签名密钥时应失败。
+	/// 启用 JWT 但未配置签名密钥且没有 Authority 时应失败。
 	/// </summary>
 	[Fact]
 	public void AddFunctions_JwtWithoutSigningKey_Throws()
@@ -133,6 +133,42 @@ public class EuoniaFunctionsTests
 
 		Assert.ThrowsAny<ArgumentException>(() =>
 			services.AddFunctions(options => options.JwtAuthentication = new JwtAuthenticationOptions()));
+	}
+
+	/// <summary>
+	/// 配置 Authority 时不再要求对称签名密钥。
+	/// </summary>
+	[Fact]
+	public void AddFunctions_JwtWithAuthority_DoesNotRequireSigningKey()
+	{
+		var services = new ServiceCollection();
+
+		services.AddFunctions(options => options.JwtAuthentication = new JwtAuthenticationOptions
+		{
+			Authority = "https://identity.example.com",
+			Audience = "test-audience"
+		});
+
+		using var provider = services.BuildServiceProvider();
+		var options = provider.GetRequiredService<EuoniaFunctionsOptions>();
+
+		Assert.Equal("https://identity.example.com", options.JwtAuthentication!.Authority);
+	}
+
+	/// <summary>
+	/// Authority 不是绝对地址时应失败。
+	/// </summary>
+	[Fact]
+	public void AddFunctions_JwtWithInvalidAuthority_Throws()
+	{
+		var services = new ServiceCollection();
+
+		Assert.Throws<ArgumentException>(() =>
+			services.AddFunctions(options => options.JwtAuthentication = new JwtAuthenticationOptions
+			{
+				Authority = "not-a-url",
+				Audience = "test-audience"
+			}));
 	}
 
 	/// <summary>
@@ -155,12 +191,12 @@ public class EuoniaFunctionsTests
 	/// 有效令牌应通过校验并保留角色声明。
 	/// </summary>
 	[Fact]
-	public void JwtTokenValidator_ValidToken_ReturnsPrincipal()
+	public async Task JwtTokenValidator_ValidToken_ReturnsPrincipal()
 	{
 		var options = CreateJwtOptions();
 		var token = CreateToken(options, "user-1");
 
-		var principal = JwtTokenValidator.Validate(token, options);
+		var principal = await JwtTokenValidator.ValidateAsync(token, options);
 
 		Assert.True(principal.Identity?.IsAuthenticated);
 		Assert.Equal("user-1", principal.FindFirst(ClaimTypes.NameIdentifier)?.Value);
@@ -171,13 +207,13 @@ public class EuoniaFunctionsTests
 	/// 签名不匹配的令牌应被拒绝。
 	/// </summary>
 	[Fact]
-	public void JwtTokenValidator_InvalidSignature_Throws()
+	public async Task JwtTokenValidator_InvalidSignature_Throws()
 	{
 		var options = CreateJwtOptions();
 		var token = CreateToken(options, "user-1");
 		options.SigningKey = "ffffffffffffffffffffffffffffffff";
 
-		Assert.Throws<AuthenticationException>(() => JwtTokenValidator.Validate(token, options));
+		await Assert.ThrowsAsync<AuthenticationException>(() => JwtTokenValidator.ValidateAsync(token, options));
 	}
 
 	private static JwtAuthenticationOptions CreateJwtOptions()

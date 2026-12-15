@@ -66,17 +66,29 @@ public static class ServiceCollectionExtensions
 				return;
 			}
 
-			ArgumentNullException.ThrowIfNull(options.JwtAuthentication);
-			ArgumentException.ThrowIfNullOrWhiteSpace(options.JwtAuthentication.SigningKey);
+			var jwt = options.JwtAuthentication;
 
-			if (options.JwtAuthentication.ValidateIssuer
-			    && (options.JwtAuthentication.Issuer is null || !options.JwtAuthentication.Issuer.Any()))
+			if (string.IsNullOrWhiteSpace(jwt.Authority))
+			{
+				// 对称密钥模式：必须提供签名密钥。
+				ArgumentException.ThrowIfNullOrWhiteSpace(jwt.SigningKey);
+			}
+			else if (!Uri.TryCreate(jwt.Authority, UriKind.Absolute, out var authority)
+			         || (authority.Scheme != Uri.UriSchemeHttps && authority.Scheme != Uri.UriSchemeHttp))
+			{
+				throw new ArgumentException("Authority 必须是 http 或 https 绝对地址。", nameof(options));
+			}
+
+			// Authority 模式下颁发者来自发现文档；其余情况启用颁发者校验时必须显式配置。
+			if (jwt.ValidateIssuer
+			    && string.IsNullOrWhiteSpace(jwt.Authority)
+			    && (jwt.Issuer is null || !jwt.Issuer.Any()))
 			{
 				throw new ArgumentException("启用 JWT 颁发者校验时必须配置 Issuer。", nameof(options));
 			}
 
-			if (options.JwtAuthentication.ValidateAudience
-			    && string.IsNullOrWhiteSpace(options.JwtAuthentication.Audience))
+			if (jwt.ValidateAudience
+			    && string.IsNullOrWhiteSpace(jwt.Audience))
 			{
 				throw new ArgumentException("启用 JWT 受众校验时必须配置 Audience。", nameof(options));
 			}

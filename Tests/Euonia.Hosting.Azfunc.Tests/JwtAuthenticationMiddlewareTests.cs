@@ -13,7 +13,8 @@ namespace Nerosoft.Euonia.Hosting.Azfunc.Tests;
 /// <summary>
 /// 针对 JWT 认证中间件授权特性解析顺序的测试。
 /// </summary>
-public class JwtAuthenticationMiddlewareTests
+/// <param name="authority">本地 OIDC 元数据服务，用于 Authority 模式的测试。</param>
+public class JwtAuthenticationMiddlewareTests(TestOidcServer authority) : IClassFixture<TestOidcServer>
 {
 	/// <summary>
 	/// 无授权特性的匿名函数携带过期令牌仍应放行。
@@ -110,11 +111,71 @@ public class JwtAuthenticationMiddlewareTests
 		Assert.True(nextCalled);
 	}
 
-	private static async Task<(bool NextCalled, DefaultHttpContext HttpContext)> InvokeAsync(string methodName, string? token)
+	/// <summary>
+	/// Authority 模式下，使用发现文档中的 JWKS 公钥校验通过的令牌应放行。
+	/// </summary>
+	[Fact]
+	public async Task Protected_AuthorityToken_ValidSignature_CallsNext()
+	{
+		var token = authority.CreateToken("test-audience");
+		var (nextCalled, httpContext) = await InvokeAsync(nameof(AuthFunctions.Protected), token, CreateAuthorityOptions());
+
+		Assert.True(nextCalled);
+		Assert.True(httpContext.User.Identity?.IsAuthenticated);
+	}
+
+	/// <summary>
+	/// Authority 模式下，匿名函数携带有效令牌应设置 User。
+	/// </summary>
+	[Fact]
+	public async Task NoAttributes_AuthorityToken_SetsUser()
+	{
+		var token = authority.CreateToken("test-audience");
+		var (nextCalled, httpContext) = await InvokeAsync(nameof(AuthFunctions.NoAttributes), token, CreateAuthorityOptions());
+
+		Assert.True(nextCalled);
+		Assert.True(httpContext.User.Identity?.IsAuthenticated);
+	}
+
+	/// <summary>
+	/// Authority 模式下，受众不匹配的令牌应被拒绝。
+	/// </summary>
+	[Fact]
+	public async Task Protected_AuthorityToken_WrongAudience_Throws()
+	{
+		var token = authority.CreateToken("other-audience");
+
+		await Assert.ThrowsAsync<AuthenticationException>(() => InvokeAsync(nameof(AuthFunctions.Protected), token, CreateAuthorityOptions()));
+	}
+
+	/// <summary>
+	/// Authority 模式下，过期令牌应被拒绝。
+	/// </summary>
+	[Fact]
+	public async Task Protected_AuthorityToken_Expired_Throws()
+	{
+		var token = authority.CreateToken("test-audience", expired: true);
+
+		await Assert.ThrowsAsync<AuthenticationException>(() => InvokeAsync(nameof(AuthFunctions.Protected), token, CreateAuthorityOptions()));
+	}
+
+	private JwtAuthenticationOptions CreateAuthorityOptions()
+	{
+		return new JwtAuthenticationOptions
+		{
+			Authority = authority.Address,
+			RequireHttpsMetadata = false,
+			Audience = "test-audience",
+			NameClaimType = ClaimTypes.Name,
+			RoleClaimType = ClaimTypes.Role
+		};
+	}
+
+	private static async Task<(bool NextCalled, DefaultHttpContext HttpContext)> InvokeAsync(string methodName, string? token, JwtAuthenticationOptions? jwtAuthentication = null)
 	{
 		var options = new EuoniaFunctionsOptions
 		{
-			JwtAuthentication = CreateJwtOptions()
+			JwtAuthentication = jwtAuthentication ?? CreateJwtOptions()
 		};
 		var services = new ServiceCollection().AddSingleton(options).BuildServiceProvider();
 

@@ -58,7 +58,9 @@ await builder.Build().RunAsync();
 
 ## JWT 认证
 
-配置 JWT：
+配置 JWT 支持两种模式。
+
+对称密钥（本地自签令牌）：
 
 ```csharp
 using Microsoft.AspNetCore.Authentication;
@@ -74,13 +76,30 @@ builder.Services.AddFunctions(options =>
 });
 ```
 
+OIDC 发现 + JWKS（如 Clavis、IdentityServer、Entra ID 等）：
+
+```csharp
+builder.Services.AddFunctions(options =>
+{
+    options.JwtAuthentication = new JwtAuthenticationOptions
+    {
+        Authority = "https://identity.example.com",
+        RequireHttpsMetadata = true,
+        Audience = "orders-api"
+    };
+});
+```
+
 注册时会校验：
 
-- `SigningKey` 必须非空白。
-- `ValidateIssuer` 默认为 `true`，此时 `Issuer` 必须非空。
+- 未配置 `Authority` 时，`SigningKey` 必须非空白；配置 `Authority` 后使用 JWKS 公钥，无需签名密钥。
+- `ValidateIssuer` 默认为 `true`：配置 `Authority` 时颁发者取自发现文档，否则 `Issuer` 必须非空。
 - `ValidateAudience` 默认为 `true`，此时 `Audience` 必须非空白。
 
-令牌校验固定开启签名与生命周期校验，要求包含 `exp`，时钟偏差为 `1 分钟`。Azfunc 当前不使用 `Authority`、`RequireHttpsMetadata`、`Scheme` 或 `UsePolicy`，也不执行 OIDC 发现或 JWKS 拉取。
+令牌校验固定开启签名与生命周期校验，要求包含 `exp`，时钟偏差为 `1 分钟`。
+`Authority` 模式的元数据（发现文档与 JWKS）按 authority 缓存并支持密钥轮换，
+`RequireHttpsMetadata` 控制是否只允许通过 HTTPS 拉取元数据（生产环境应为 `true`）。
+Azfunc 的认证中间件目前不使用 `Scheme` 与 `UsePolicy`。
 
 受保护函数使用 `[Authorize]` / `[AllowAnonymous]`：
 
