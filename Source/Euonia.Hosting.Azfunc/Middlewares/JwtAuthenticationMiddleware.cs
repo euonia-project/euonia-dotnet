@@ -54,7 +54,7 @@ public sealed class JwtAuthenticationMiddleware(ILogger<JwtAuthenticationMiddlew
 		// 成功则设置 User，失败静默放行，避免匿名函数因携带过期或无效令牌被 401。
 		if (authorizeAttributes.Length == 0 || IsAllowAnonymous(method))
 		{
-			var anonymousPrincipal = TryAuthenticate(httpContext.Request.Headers[HeaderNames.Authorization].ToString(), options.JwtAuthentication);
+			var anonymousPrincipal = await TryAuthenticateAsync(httpContext.Request.Headers[HeaderNames.Authorization].ToString(), options.JwtAuthentication, context.CancellationToken);
 
 			if (anonymousPrincipal is not null)
 			{
@@ -65,7 +65,7 @@ public sealed class JwtAuthenticationMiddleware(ILogger<JwtAuthenticationMiddlew
 			return;
 		}
 
-		var principal = Authenticate(httpContext.Request.Headers[HeaderNames.Authorization].ToString(), options.JwtAuthentication);
+		var principal = await AuthenticateAsync(httpContext.Request.Headers[HeaderNames.Authorization].ToString(), options.JwtAuthentication, context.CancellationToken);
 
 		if (principal is not null)
 		{
@@ -100,11 +100,11 @@ public sealed class JwtAuthenticationMiddleware(ILogger<JwtAuthenticationMiddlew
 		await next(context);
 	}
 
-	private static System.Security.Claims.ClaimsPrincipal? TryAuthenticate(string authorization, Microsoft.AspNetCore.Authentication.JwtAuthenticationOptions options)
+	private static async Task<System.Security.Claims.ClaimsPrincipal?> TryAuthenticateAsync(string authorization, Microsoft.AspNetCore.Authentication.JwtAuthenticationOptions options, CancellationToken cancellationToken)
 	{
 		try
 		{
-			return Authenticate(authorization, options);
+			return await AuthenticateAsync(authorization, options, cancellationToken);
 		}
 		catch (AuthenticationException)
 		{
@@ -113,7 +113,7 @@ public sealed class JwtAuthenticationMiddleware(ILogger<JwtAuthenticationMiddlew
 		}
 	}
 
-	private static System.Security.Claims.ClaimsPrincipal? Authenticate(string authorization, Microsoft.AspNetCore.Authentication.JwtAuthenticationOptions options)
+	private static async Task<System.Security.Claims.ClaimsPrincipal?> AuthenticateAsync(string authorization, Microsoft.AspNetCore.Authentication.JwtAuthenticationOptions options, CancellationToken cancellationToken)
 	{
 		if (string.IsNullOrWhiteSpace(authorization))
 		{
@@ -127,7 +127,7 @@ public sealed class JwtAuthenticationMiddleware(ILogger<JwtAuthenticationMiddlew
 			throw new AuthenticationException("Authorization 头不是有效的 Bearer 令牌。");
 		}
 
-		return JwtTokenValidator.Validate(header.Parameter, options);
+		return await JwtTokenValidator.ValidateAsync(header.Parameter, options, cancellationToken);
 	}
 
 	private static bool IsAllowAnonymous(MethodInfo method)

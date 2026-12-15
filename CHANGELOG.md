@@ -3,9 +3,15 @@
 本文件记录 Euonia 各版本的更新内容，格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，
 版本号遵循 `年份.主版本.修订号`（如 `2026.4.3`）。
 
-## [未发布]
+## [2026.6.1] - 2026-12-15
 
-<!-- 在此累积下一个版本的变更，发布时改写为正式版本号与日期 -->
+### 核心（Euonia.Core）
+
+- **新增**：`ResourceLockedException`（映射 HTTP 423 Locked）与 `UnprocessableContentException`（映射 HTTP 422 Unprocessable Entity）异常类。
+
+### 宿主（Euonia.Hosting.Azfunc）
+
+- **新增**：`JwtAuthenticationMiddleware` 支持 `JwtAuthenticationOptions.Authority`：从 OIDC 发现文档获取签发者与 JWKS 公钥（按 authority 缓存、支持密钥轮换），此时不再要求配置对称 `SigningKey`；`RequireHttpsMetadata` 控制元数据拉取是否要求 HTTPS。
 
 ## [2026.6.0] - 2026-12-10
 
@@ -1068,7 +1074,8 @@ Actuator 支持任意业务对象类型，小幅重构。
 - 新增 `ScopePolicy` 单元测试、缓存分组失效测试、缓存类型无关性测试、Redis 缓存服务测试、
   重试组合测试、熔断半开探测测试、UoW 作用域回归测试等。
 
-[未发布]: https://github.com/Nerosoft/Euonia/compare/v2026.6.0...HEAD
+[未发布]: https://github.com/Nerosoft/Euonia/compare/v2026.6.1...HEAD
+[2026.6.1]: https://github.com/Nerosoft/Euonia/compare/v2026.6.0...v2026.6.1
 [2026.6.0]: https://github.com/Nerosoft/Euonia/compare/v2026.5.6...v2026.6.0
 [2026.5.6]: https://github.com/Nerosoft/Euonia/compare/v2026.5.5...v2026.5.6
 [2026.5.5]: https://github.com/Nerosoft/Euonia/compare/v2026.5.4...v2026.5.5
