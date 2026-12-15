@@ -76,7 +76,7 @@ builder.Services.AddFunctions(options =>
 });
 ```
 
-OIDC 发现 + JWKS（如 Clavis、IdentityServer、Entra ID 等）：
+OIDC 发现 + JWKS（如 IdentityServer、Entra ID 等）：
 
 ```csharp
 builder.Services.AddFunctions(options =>
