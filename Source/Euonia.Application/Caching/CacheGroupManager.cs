@@ -16,6 +16,11 @@ public class CacheGroupManager : ICacheGroupManager
 
 	private readonly ConcurrentDictionary<string, ConcurrentDictionary<string, byte>> _index = new(StringComparer.Ordinal);
 	private readonly ConcurrentQueue<(string Group, string Key)> _insertionOrder = new();
+
+	/// <summary>
+	/// 保护 bucket 的增删：桶在“判空”与“移除”之间不能被并发登记复用，否则新键会随桶一起丢失。
+	/// </summary>
+	private readonly object _sync = new();
 	private readonly IServiceProvider _serviceProvider;
 	private readonly int _maxEntries;
 	private int _count;
@@ -46,8 +51,14 @@ public class CacheGroupManager : ICacheGroupManager
 				continue;
 			}
 
-			var bucket = _index.GetOrAdd(group, _ => new ConcurrentDictionary<string, byte>(StringComparer.Ordinal));
-			if (bucket.TryAdd(key, 0))
+			bool added;
+			lock (_sync)
+			{
+				var bucket = _index.GetOrAdd(group, _ => new ConcurrentDictionary<string, byte>(StringComparer.Ordinal));
+				added = bucket.TryAdd(key, 0);
+			}
+
+			if (added)
 			{
 				Interlocked.Increment(ref _count);
 				_insertionOrder.Enqueue((group, key));
@@ -62,14 +73,18 @@ public class CacheGroupManager : ICacheGroupManager
 	/// </summary>
 	private void Trim()
 	{
-		while (_maxEntries > 0 && Volatile.Read(ref _count) > _maxEntries && _insertionOrder.TryDequeue(out var entry))
+		lock (_sync)
 		{
-			if (_index.TryGetValue(entry.Group, out var bucket) && bucket.TryRemove(entry.Key, out _))
+			while (_maxEntries > 0 && Volatile.Read(ref _count) > _maxEntries && _insertionOrder.TryDequeue(out var entry))
 			{
-				Interlocked.Decrement(ref _count);
-				if (bucket.IsEmpty)
+				if (_index.TryGetValue(entry.Group, out var bucket) && bucket.TryRemove(entry.Key, out _))
 				{
-					_index.TryRemove(entry.Group, out _);
+					Interlocked.Decrement(ref _count);
+					if (bucket.IsEmpty)
+					{
+						// 只移除当前仍映射到该组的同一个桶：引用不同说明桶已被替换，不能误删新桶。
+						_index.TryRemove(new KeyValuePair<string, ConcurrentDictionary<string, byte>>(entry.Group, bucket));
+					}
 				}
 			}
 		}
@@ -113,20 +128,40 @@ public class CacheGroupManager : ICacheGroupManager
 			// 先失效条目，再移除索引。
 			// 反过来的话，等待"索引被清空"的调用方会在条目仍然存活时就开始读取，
 			// 命中本应失效的缓存；中途失败时索引也仍保留这些键，便于重试。
+			var invalidated = new HashSet<string>(StringComparer.Ordinal);
 			foreach (var key in bucket.Keys)
 			{
-				if (cache != null)
-				{
-					cache.Remove<object>(key);
-				}
-
+				cache?.Remove<object>(key);
+				invalidated.Add(key);
 				removed++;
 			}
 
-			_index.TryRemove(group, out var removedBucket);
-			if (removedBucket != null)
+			// 失效期间若有新键登记到同一个桶，必须一并失效后再移除桶，否则它的缓存条目会脱离组索引。
+			string[] late;
+			lock (_sync)
 			{
-				Interlocked.Add(ref _count, -removedBucket.Count);
+				if (!_index.TryGetValue(group, out var current) || !ReferenceEquals(current, bucket))
+				{
+					continue;
+				}
+
+				late = current.Keys.Where(key => !invalidated.Contains(key)).ToArray();
+				foreach (var key in current.Keys)
+				{
+					// 逐个移除并按实际成功数扣减，避免与并发 Remove(key) 重复计数。
+					if (current.TryRemove(key, out _))
+					{
+						Interlocked.Decrement(ref _count);
+					}
+				}
+
+				_index.TryRemove(new KeyValuePair<string, ConcurrentDictionary<string, byte>>(group, current));
+			}
+
+			foreach (var key in late)
+			{
+				cache?.Remove<object>(key);
+				removed++;
 			}
 		}
 

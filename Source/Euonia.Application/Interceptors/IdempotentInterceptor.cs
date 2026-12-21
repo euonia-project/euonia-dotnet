@@ -275,7 +275,8 @@ public class IdempotentInterceptor : IInterceptor, IOrderedInterceptor
 				template = template.Replace("{" + index + "}", RenderArgument(args[index]));
 			}
 
-			return template;
+			// 自定义幂等键同样必须绑定调用方身份，否则他人可命中或屏蔽本用户的结果。
+			return $"idem:{ResolveIdentity(attribute)}:{template}";
 		}
 
 		var requestKey = ResolveRequestKey(attribute);
@@ -283,10 +284,10 @@ public class IdempotentInterceptor : IInterceptor, IOrderedInterceptor
 		{
 			// 必须包含服务标识：不同服务可能暴露同名方法，仅用方法名会让请求键互相覆盖/误判为重复。
 			// 还必须包含调用方身份：Idempotency-Key 由客户端提供，不绑定用户会让他人复用/猜测的键命中本用户结果。
-			return $"idem:{CacheIdentity.Resolve(_serviceProvider)}:{serviceType?.FullName}.{methodName}:{requestKey}";
+			return $"idem:{ResolveIdentity(attribute)}:{serviceType?.FullName}.{methodName}:{requestKey}";
 		}
 
-		var builder = new StringBuilder($"{CacheIdentity.Resolve(_serviceProvider)}:{serviceType?.FullName}.{methodName}:");
+		var builder = new StringBuilder($"{ResolveIdentity(attribute)}:{serviceType?.FullName}.{methodName}:");
 		var arguments = invocation.Arguments;
 		for (var index = 0; index < arguments.Length; index++)
 		{
@@ -299,6 +300,11 @@ public class IdempotentInterceptor : IInterceptor, IOrderedInterceptor
 		}
 
 		return builder.ToString();
+	}
+
+	private string ResolveIdentity(IdempotentAttribute attribute)
+	{
+		return attribute.Shared ? CacheIdentity.SHARED : CacheIdentity.Resolve(_serviceProvider);
 	}
 
 	private string? ResolveRequestKey(IdempotentAttribute attribute)

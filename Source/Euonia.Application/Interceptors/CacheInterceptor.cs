@@ -258,7 +258,7 @@ public class CacheInterceptor : IInterceptor, IOrderedInterceptor
 		if (string.IsNullOrWhiteSpace(attribute.Key))
 		{
 			// 默认键必须绑定调用方身份：共享缓存下同一方法+参数的调用可能来自不同用户/租户。
-			var prefix = $"{CacheIdentity.Resolve(_serviceProvider)}:{serviceType?.FullName}.{methodName}:";
+			var prefix = $"{ResolveIdentity(attribute)}:{serviceType?.FullName}.{methodName}:";
 			var builder = new StringBuilder(prefix);
 			var args = invocation.Arguments;
 			for (var index = 0; index < args.Length; index++)
@@ -281,7 +281,13 @@ public class CacheInterceptor : IInterceptor, IOrderedInterceptor
 			template = template.Replace("{" + index + "}", RenderArgument(args2[index]));
 		}
 
-		return template;
+		// 自定义模板同样必须绑定调用方身份，除非显式声明共享。
+		return $"{ResolveIdentity(attribute)}:{template}";
+	}
+
+	private string ResolveIdentity(CacheAttribute attribute)
+	{
+		return attribute.Shared ? CacheIdentity.SHARED : CacheIdentity.Resolve(_serviceProvider);
 	}
 
 	private static string RenderArgument(object? argument)

@@ -14,6 +14,11 @@ namespace Nerosoft.Euonia.Application;
 internal static class CacheIdentity
 {
     /// <summary>
+    /// 显式声明共享时使用的身份片段。
+    /// </summary>
+    internal const string SHARED = "shared";
+
+    /// <summary>
     /// 解析当前调用方的身份片段；无法确定时返回 <c>anonymous</c>。
     /// </summary>
     /// <param name="provider">当前请求的服务提供程序。</param>

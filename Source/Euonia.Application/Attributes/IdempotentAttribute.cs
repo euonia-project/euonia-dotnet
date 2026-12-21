@@ -21,6 +21,15 @@ public sealed class IdempotentAttribute : Attribute
 	public string? Key { get; set; }
 
 	/// <summary>
+	/// 获取或设置幂等键是否跨调用方共享（默认 false）。
+	/// </summary>
+	/// <remarks>
+	/// 为 false 时键会加上租户与用户身份前缀，他人无法命中或屏蔽本用户的幂等结果；
+	/// 仅当所有调用方必须共享同一幂等结果时才设为 true。
+	/// </remarks>
+	public bool Shared { get; set; }
+
+	/// <summary>
 	/// 获取或设置幂等窗口秒数；窗口内相同键的重复调用去重，默认 60 秒。
 	/// </summary>
 	/// <remarks>

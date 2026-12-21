@@ -115,7 +115,7 @@ public class IdempotentInterceptorTests
 
 		proxy.SendCoupon("u-7", "XMAS");
 
-		Assert.True(cache.TryGet("coupon-u-7-XMAS", out byte _));
+		Assert.True(cache.TryGet("idem:anonymous:coupon-u-7-XMAS", out byte _));
 		Assert.Equal(1, probe.SyncCalls);
 	}
 
