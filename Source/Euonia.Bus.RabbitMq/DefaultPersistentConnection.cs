@@ -135,6 +135,7 @@ internal class DefaultPersistentConnection : DisposableObject, IPersistentConnec
 	/// <exception cref="ObjectDisposedException">当连接对象已被释放时抛出。</exception>
 	public async Task<IChannel> CreateChannelAsync(CreateChannelOptions? options)
 	{
+		var waited = TimeSpan.Zero;
 		while (true)
 		{
 			ObjectDisposedException.ThrowIf(IsDisposed, this);
@@ -154,9 +155,20 @@ internal class DefaultPersistentConnection : DisposableObject, IPersistentConnec
 
 			// 连接对象存在但暂时不可用：交给客户端自动恢复机制。
 			// 绝不能在这里销毁并重建连接——那会取消自动恢复，且已启动的消费者不会重新创建。
+			// 但有界等待：连接永久关闭（broker 消失、自动恢复关闭）时不能无限挂起调用方。
 			await Task.Delay(TimeSpan.FromSeconds(1));
+			waited += TimeSpan.FromSeconds(1);
+			if (waited >= ConnectionRecoveryTimeout)
+			{
+				throw new TimeoutException($"The RabbitMQ connection did not recover within {ConnectionRecoveryTimeout}.");
+			}
 		}
 	}
+
+	/// <summary>
+	/// 等待连接自动恢复的最长时间；超时后 <see cref="CreateChannelAsync(CreateChannelOptions?)"/> 抛出 <see cref="TimeoutException"/>。
+	/// </summary>
+	private static readonly TimeSpan ConnectionRecoveryTimeout = TimeSpan.FromSeconds(30);
 
 	/// <summary>
 	/// 处理连接被阻塞的事件，尝试重新连接。

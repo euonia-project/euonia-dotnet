@@ -68,6 +68,16 @@ public class InMemoryInboxStore : IInboxStore
 	}
 
 	/// <inheritdoc/>
+	public IReadOnlyList<InboxHandler> GetPendingMessages(DateTime cutoff)
+	{
+		return _entries.Values
+		               .Where(entry => entry.CreatedAt < cutoff)
+		               .SelectMany(entry => entry.Handlers)
+		               .Where(handler => handler.Status == InboxHandlerStatus.Pending)
+		               .ToList();
+	}
+
+	/// <inheritdoc/>
 	public void Cleanup(DateTime cutoff)
 	{
 		// 只清理已终结的条目：任何处理记录仍为 Pending / Failed 的条目都要保留，否则会丢失待重试的消息。

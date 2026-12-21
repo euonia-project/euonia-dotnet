@@ -75,7 +75,9 @@ public class InMemoryTransporter : DisposableObject, ITransporter
 		var context = CreateMessageContext(message, borrowCallerScope: false);
 		var pack = new MessagePack(message, context)
 		{
-			Aborted = cancellationToken
+			// 已成功入队/投递的发布是 fire-and-forget：调用方（如 HTTP 请求）随后取消令牌
+			// 不应让消息在泵出队前被静默丢弃。取消只在投递前生效（上面的 ThrowIfCancellationRequested）。
+			Aborted = CancellationToken.None
 		};
 		_weakMessenger.Send(pack, message.Channel);
 		Delivered?.Invoke(this, new MessageDeliveredEventArgs(message.Payload!, context));

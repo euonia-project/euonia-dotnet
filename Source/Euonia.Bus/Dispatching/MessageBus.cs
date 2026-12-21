@@ -35,6 +35,12 @@ namespace Nerosoft.Euonia.Bus;
 /// </remarks>
 internal sealed class MessageBus : IBus
 {
+
+	/// <summary>
+	/// 请求-应答的默认超时：未显式指定 <see cref="ExtendableOptions.Timeout"/> 时使用，
+	/// 避免丢失的回复让调用永久挂起。
+	/// </summary>
+	private static readonly TimeSpan DefaultCallTimeout = TimeSpan.FromSeconds(30);
 	/// <summary>
 	/// 负责确定给定消息类型应使用哪些传输器的分发器。
 	/// </summary>
@@ -248,12 +254,27 @@ internal sealed class MessageBus : IBus
 
 		var terminalEventRaised = false;
 
+		// SendOptions.Timeout 此前完全未生效：显式设置时应约束整个发送过程。
+		using var timeoutSource = options.Timeout > 0 ? CancellationTokenSource.CreateLinkedTokenSource(cancellationToken) : null;
+		if (timeoutSource != null)
+		{
+			timeoutSource.CancelAfter(TimeSpan.FromMilliseconds(options.Timeout));
+		}
+
+		var operationToken = timeoutSource?.Token ?? cancellationToken;
+
 		try
 		{
-			await DelayDispatchAsync(options.Delay, cancellationToken).ConfigureAwait(false);
+			await DelayDispatchAsync(options.Delay, operationToken).ConfigureAwait(false);
 
-			var result = await RunWithPipelineAsync(pack, behavior, (transport, envelope) => transport.SendAsync<TMessage, TResult>(envelope, cancellationToken), transportName);
+			var result = await RunWithPipelineAsync(pack, behavior, (transport, envelope) => transport.SendAsync<TMessage, TResult>(envelope, operationToken), transportName);
 			callback?.OnNext(result);
+		}
+		catch (OperationCanceledException) when (timeoutSource != null && !cancellationToken.IsCancellationRequested)
+		{
+			BusTelemetry.Failed.Add(1, BusTelemetry.Tags(channel, messageType, transportName));
+			activity?.SetStatus(ActivityStatusCode.Error, string.Format(Resources.IDS_CALL_TIMEOUT, options.Timeout));
+			throw new TimeoutException(string.Format(Resources.IDS_CALL_TIMEOUT, options.Timeout));
 		}
 		catch (Exception exception)
 		{
@@ -389,17 +410,15 @@ internal sealed class MessageBus : IBus
 		var startTimestamp = Stopwatch.GetTimestamp();
 		BusTelemetry.Called.Add(1, BusTelemetry.Tags(channel, messageType, transportName));
 
-		using var timeoutSource = options.Timeout > 0
-			                          ? CancellationTokenSource.CreateLinkedTokenSource(cancellationToken)
-			                          : null;
-		if (timeoutSource != null)
-		{
-			timeoutSource.CancelAfter(TimeSpan.FromMilliseconds(options.Timeout));
-		}
+		// 请求-应答必须有超时：否则丢失的回复会让调用永久挂起并占住通道与回复队列。
+		// 显式 Timeout > 0 时使用该值，否则使用默认值。
+		var callTimeout = options.Timeout > 0 ? TimeSpan.FromMilliseconds(options.Timeout) : DefaultCallTimeout;
+		using var timeoutSource = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+		timeoutSource.CancelAfter(callTimeout);
 
 		// 超时令牌必须传给传输器本身，而不只是取消 WaitAsync 的等待；
 		// 否则超时后底层调用仍会继续执行并占用连接、作用域等资源。
-		var operationToken = timeoutSource?.Token ?? cancellationToken;
+		var operationToken = timeoutSource.Token;
 		Task<TResponse>? callTask = null;
 
 		try
@@ -412,12 +431,12 @@ internal sealed class MessageBus : IBus
 			callTask = RunWithPipelineAsync(pack, behavior, (transport, envelope) => transport.CallAsync<TRequest, TResponse>(envelope, operationToken), transportName);
 			return await callTask.WaitAsync(operationToken).ConfigureAwait(false);
 		}
-		catch (OperationCanceledException) when (timeoutSource != null && !cancellationToken.IsCancellationRequested)
+		catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
 		{
 			ObserveAbandonedCall(callTask);
 			BusTelemetry.Failed.Add(1, BusTelemetry.Tags(channel, messageType, transportName));
-			activity?.SetStatus(ActivityStatusCode.Error, string.Format(Resources.IDS_CALL_TIMEOUT, options.Timeout));
-			throw new TimeoutException(string.Format(Resources.IDS_CALL_TIMEOUT, options.Timeout));
+			activity?.SetStatus(ActivityStatusCode.Error, string.Format(Resources.IDS_CALL_TIMEOUT, (int)callTimeout.TotalMilliseconds));
+			throw new TimeoutException(string.Format(Resources.IDS_CALL_TIMEOUT, (int)callTimeout.TotalMilliseconds));
 		}
 		catch (Exception exception)
 		{

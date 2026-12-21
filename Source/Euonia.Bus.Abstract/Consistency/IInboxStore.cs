@@ -119,6 +119,18 @@ public interface IInboxStore
 	IReadOnlyList<InboxHandler> GetFailedMessages();
 
 	/// <summary>
+	/// 获取超过宽限期仍处于 <see cref="InboxHandlerStatus.Pending"/> 的处理程序记录。
+	/// </summary>
+	/// <param name="cutoff">创建时间早于该值的条目视为遗留（通常为“当前时间 - 宽限期”）。</param>
+	/// <returns>遗留的待处理记录集合。</returns>
+	/// <remarks>
+	/// 进程在处理程序执行期间崩溃时，收件箱记录会永远停留在 Pending：重复投递因去重被丢弃，
+	/// 调度器又只扫描 Failed。调度器据此把这些记录标记为失败后进入正常重试流程。
+	/// 默认实现返回空集合（兼容自定义存储）；持久化实现应覆写。
+	/// </remarks>
+	IReadOnlyList<InboxHandler> GetPendingMessages(DateTime cutoff) => [];
+
+	/// <summary>
 	/// 清理早于 <paramref name="cutoff"/> 且已终结（全部处理程序记录均为
 	/// <see cref="InboxHandlerStatus.Success"/> 或 <see cref="InboxHandlerStatus.DeadLettered"/>）的条目。
 	/// </summary>

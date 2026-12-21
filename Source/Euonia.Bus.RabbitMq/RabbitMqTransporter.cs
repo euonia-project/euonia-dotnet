@@ -59,13 +59,23 @@ internal class RabbitMqTransporter : ITransporter
 	public async Task PublishAsync<TMessage>(IMessageEnvelope<TMessage> message, CancellationToken cancellationToken = default)
 	{
 		await using var channel = await _connection.CreateChannelAsync(new CreateChannelOptions(publisherConfirmationsEnabled: true, publisherConfirmationTrackingEnabled: true));
-		channel.BasicReturnAsync += OnBasicReturnAsync;
+
+		// 通道是本次发布专用的：用局部 TCS 精确捕获本消息的 BasicReturn（不可路由），
+		// 避免把“被退回”误报为投递成功。
+		var returned = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+		channel.BasicReturnAsync += (_, args) =>
+		{
+			_logger.LogWarning("Message {MessageId} was returned by RabbitMQ as unroutable: exchange '{Exchange}', routing key '{RoutingKey}', reply {ReplyCode} {ReplyText}", args.BasicProperties?.MessageId, args.Exchange, args.RoutingKey, args.ReplyCode, args.ReplyText);
+			returned.TrySetResult(true);
+			return Task.CompletedTask;
+		};
 
 		var props = BuildProperties(message);
 		var exchangeName = RabbitMqDelivery.ResolveExchangeName(_options, message.Channel);
 
+		// 只重试能确定“消息未被接受”的错误：TimeoutException 时 broker 可能已经收下消息，
+		// 重试会造成重复投递。
 		await Policy.Handle<SocketException>()
-		            .Or<TimeoutException>()
 		            .Or<BrokerUnreachableException>()
 		            .WaitAndRetryAsync(_options.MaxFailureRetries, _ => TimeSpan.FromSeconds(3), (exception, _, retryCount, _) =>
 		            {
@@ -78,17 +88,14 @@ internal class RabbitMqTransporter : ITransporter
 			            await channel.ExchangeDeclareAsync(exchangeName, ExchangeType.Fanout, cancellationToken: cancellationToken);
 			            await channel.BasicPublishAsync(exchangeName, $"{exchangeName}@{_options.RoutingKey}", _options.Mandatory, props, messageBody, cancellationToken: cancellationToken);
 
+			            // AMQP 保证 basic.return 先于 basic.ack；确认完成时若已收到退回，则不能报告成功。
+			            if (returned.Task.IsCompleted)
+			            {
+				            throw new MessageDeliverException($"The message '{message.MessageId}' was returned by RabbitMQ as unroutable.");
+			            }
+
 			            Delivered?.Invoke(this, new MessageDeliveredEventArgs(message.Payload!, null!));
 		            });
-	}
-
-	/// <summary>
-	/// 记录 broker 退回的不可路由消息。
-	/// </summary>
-	private Task OnBasicReturnAsync(object sender, BasicReturnEventArgs args)
-	{
-		_logger.LogWarning("Message {MessageId} was returned by RabbitMQ as unroutable: exchange '{Exchange}', routing key '{RoutingKey}', reply {ReplyCode} {ReplyText}", args.BasicProperties?.MessageId, args.Exchange, args.RoutingKey, args.ReplyCode, args.ReplyText);
-		return Task.CompletedTask;
 	}
 
 	/// <summary>

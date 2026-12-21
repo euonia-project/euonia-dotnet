@@ -92,6 +92,9 @@ internal sealed class InboxDispatcher : IDisposable
 
 			var deadLetterStore = scope.ServiceProvider.GetService<IDeadLetterStore>();
 
+			// 回收崩溃遗留的 Pending 记录，否则重复投递会被去重丢弃、消息永久丢失。
+			ReclaimAbandonedPending(store);
+
 			// 每轮顺带按保留策略清理已终结的旧条目，避免内存实现无界增长。
 			CleanupExpired(store);
 
@@ -170,6 +173,31 @@ internal sealed class InboxDispatcher : IDisposable
 		catch (Exception exception)
 		{
 			_logger?.LogWarning(exception, "Failed to redeliver inbox message {MessageId} for handler {Handler}.", item.MessageId, item.Name);
+		}
+	}
+
+	/// <summary>
+	/// 把超过宽限期仍为 Pending 的处理程序标记为失败，使其进入正常重试流程。
+	/// </summary>
+	private void ReclaimAbandonedPending(IInboxStore store)
+	{
+		var grace = _options.PendingReclaimGracePeriod;
+		if (grace <= TimeSpan.Zero)
+		{
+			return;
+		}
+
+		try
+		{
+			foreach (var item in store.GetPendingMessages(DateTime.Now - grace))
+			{
+				store.MarkAsFailed(item.MessageId, item.Name, "Pending handler was abandoned (process restart); reclaimed for retry.");
+				_logger?.LogWarning("Reclaimed abandoned inbox handler {Handler} for message {MessageId}.", item.Name, item.MessageId);
+			}
+		}
+		catch (Exception exception)
+		{
+			_logger?.LogWarning(exception, "Failed to reclaim abandoned inbox entries.");
 		}
 	}
 

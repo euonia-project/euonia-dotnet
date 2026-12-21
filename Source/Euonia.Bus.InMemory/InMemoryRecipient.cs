@@ -59,6 +59,17 @@ public abstract class InMemoryRecipient<TRecipient> : DisposableObject, IRecipie
 	#endregion
 
 	/// <summary>
+	/// 当前执行流是否正处在消息处理器内部。
+	/// </summary>
+	/// <remarks>
+	/// 处理器内部再次发送消息（嵌套 <c>SendAsync</c> / <c>CallAsync</c>）时，若把消息排入同一个串行泵，
+	/// 泵正等待外层处理器完成、外层处理器又在等待嵌套消息，必然死锁。标记为 <see langword="true"/> 时
+	/// 嵌套消息改为在当前线程内联执行，从而与外层处理器串行复用同一作用域，避免并发访问 scoped 服务。
+	/// 使用 <see cref="AsyncLocal{T}"/> 以便随 await 传播到处理器内部。
+	/// </remarks>
+	private static readonly AsyncLocal<bool> _inHandler = new();
+
+	/// <summary>
 	/// 接收消息包，触发 <see cref="MessageReceived"/> 事件后交由后台泵异步处理，
 	/// 处理完成后再触发 <see cref="MessageAcknowledged"/> 事件。
 	/// </summary>
@@ -73,10 +84,22 @@ public abstract class InMemoryRecipient<TRecipient> : DisposableObject, IRecipie
 	/// 但 <c>PublishAsync</c> 不再等待处理完成。请求-响应（<c>SendAsync</c> / <c>CallAsync</c>）
 	/// 仍然会等待，因为它们 await 的是处理程序写入结果的 <see cref="System.Threading.Tasks.TaskCompletionSource"/>。
 	/// </para>
+	/// <para>
+	/// 处理器内部的嵌套发送不进入队列（否则自等待死锁），而是在当前调用栈内联执行。
+	/// </para>
 	/// </remarks>
 	public void Receive(MessagePack pack)
 	{
 		MessageReceived?.Invoke(this, new MessageReceivedEventArgs(pack.Message, pack.Context));
+
+		if (_inHandler.Value)
+		{
+			// 嵌套发送：串行泵正等待外层处理器，而外层处理器正在等待这条消息。
+			// 内联同步执行可保持与外层处理器串行（同一 scoped 作用域同一时刻只有一个处理器在跑），
+			// 且嵌套消息完成后外层等待才会解除。
+			ProcessAsync(pack).GetAwaiter().GetResult();
+			return;
+		}
 
 		// 待处理队列必须有界：内存总线是同步投递的 fire-and-forget 路径，若消费端落后于生产端，
 		// 无界队列会持续增长直至耗尽内存。队列满时拒绝新消息并显式失败，避免发送方永久等待。
@@ -146,34 +169,7 @@ public abstract class InMemoryRecipient<TRecipient> : DisposableObject, IRecipie
 			while (_pending.TryDequeue(out var pack))
 			{
 				Interlocked.Decrement(ref _pendingCount);
-
-				// 调用方已取消：不再借用其作用域继续执行处理程序。
-				if (pack.Aborted.IsCancellationRequested)
-				{
-					pack.Context?.Dispose();
-					continue;
-				}
-
-				try
-				{
-					await HandleAsync(pack.Message.Channel, pack.Message.Payload, pack.Context, pack.Aborted).ConfigureAwait(false);
-				}
-				catch (Exception exception)
-				{
-					// HandleAsync 自身已捕获处理程序异常并转为 context.Failure；
-					// 这里仅兜底，避免后台任务出现未被观察到的异常。
-					var context = pack.Context;
-					Logger.LogError(exception, "Message '{Id}' pump error: {Message}", context?.MessageId, exception.Message);
-				}
-
-				try
-				{
-					MessageAcknowledged?.Invoke(this, new MessageAcknowledgedEventArgs(pack.Message, pack.Context));
-				}
-				finally
-				{
-					pack.Context?.Dispose();
-				}
+				await ProcessAsync(pack).ConfigureAwait(false);
 			}
 		}
 		finally
@@ -186,6 +182,50 @@ public abstract class InMemoryRecipient<TRecipient> : DisposableObject, IRecipie
 			{
 				EnsurePumpRunning();
 			}
+		}
+	}
+
+	/// <summary>
+	/// 处理单个消息包：标记处理器执行流、调用 <see cref="HandleAsync"/>，并触发确认事件与释放上下文。
+	/// </summary>
+	private async Task ProcessAsync(MessagePack pack)
+	{
+		// 调用方已取消：不再借用其作用域继续执行处理程序。
+		if (pack.Aborted.IsCancellationRequested)
+		{
+			pack.Context?.Dispose();
+			return;
+		}
+
+		var previous = _inHandler.Value;
+		_inHandler.Value = true;
+
+		try
+		{
+			try
+			{
+				await HandleAsync(pack.Message.Channel, pack.Message.Payload, pack.Context, pack.Aborted).ConfigureAwait(false);
+			}
+			catch (Exception exception)
+			{
+				// HandleAsync 自身已捕获处理程序异常并转为 context.Failure；
+				// 这里仅兜底，避免后台任务出现未被观察到的异常。
+				var context = pack.Context;
+				Logger.LogError(exception, "Message '{Id}' pump error: {Message}", context?.MessageId, exception.Message);
+			}
+
+			try
+			{
+				MessageAcknowledged?.Invoke(this, new MessageAcknowledgedEventArgs(pack.Message, pack.Context));
+			}
+			finally
+			{
+				pack.Context?.Dispose();
+			}
+		}
+		finally
+		{
+			_inHandler.Value = previous;
 		}
 	}
 
