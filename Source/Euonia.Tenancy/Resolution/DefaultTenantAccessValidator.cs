@@ -41,6 +41,18 @@ public sealed class DefaultTenantAccessValidator : ITenantAccessValidator
 			return ValueTask.FromResult(true);
 		}
 
+		// 单租户兼容模式：普通令牌没有租户声明时，请求会解析到默认租户，
+		// 此时应允许访问默认租户，而不是把每个请求都拒绝。
+		if (string.IsNullOrEmpty(principal.Tenant))
+		{
+			var defaultTenantId = _options.CurrentValue.DefaultTenantId;
+			if (!string.IsNullOrEmpty(defaultTenantId)
+			    && string.Equals(defaultTenantId, tenant.Id, StringComparison.Ordinal))
+			{
+				return ValueTask.FromResult(true);
+			}
+		}
+
 		var roles = _options.CurrentValue.CrossTenantRoles;
 		return ValueTask.FromResult(roles.Length > 0 && principal.IsInRoles(roles));
 	}

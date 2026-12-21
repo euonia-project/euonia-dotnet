@@ -32,7 +32,7 @@ public sealed class TenantResolver : ITenantResolver
 	{
 		ArgumentNullException.ThrowIfNull(context);
 
-		var candidates = new List<(int Order, string Value, string Source)>();
+		var candidates = new List<(int Order, string Value, string Source, bool IdOnly)>();
 
 		foreach (var contributor in _contributors.OrderBy(x => x.Order))
 		{
@@ -53,7 +53,7 @@ public sealed class TenantResolver : ITenantResolver
 					return Fail(TenantFailureCodes.Invalid, candidates);
 				}
 
-				candidates.Add((contributor.Order, value, contributor.GetType().Name));
+				candidates.Add((contributor.Order, value, contributor.GetType().Name, contributor is ITenantClaimResolveContributor));
 			}
 		}
 
@@ -65,7 +65,7 @@ public sealed class TenantResolver : ITenantResolver
 				throw new ConfigurationException("Euonia:MultiTenancy:DefaultTenantId is not a valid tenant identifier.");
 			}
 
-			candidates.Add((int.MaxValue, options.DefaultTenantId, nameof(MultiTenancyOptions.DefaultTenantId)));
+			candidates.Add((int.MaxValue, options.DefaultTenantId, nameof(MultiTenancyOptions.DefaultTenantId), false));
 		}
 
 		if (candidates.Count == 0)
@@ -79,7 +79,7 @@ public sealed class TenantResolver : ITenantResolver
 		var resolved = new List<ITenantInfo>(candidates.Count);
 		foreach (var candidate in candidates)
 		{
-			var tenant = await FindAsync(candidate.Value, cancellationToken).ConfigureAwait(false);
+			var tenant = await FindAsync(candidate.Value, allowIdentifier: !candidate.IdOnly, cancellationToken).ConfigureAwait(false);
 			if (tenant == null)
 			{
 				return Fail(TenantFailureCodes.NotFound, candidates);
@@ -115,12 +115,12 @@ public sealed class TenantResolver : ITenantResolver
 		};
 	}
 
-	private async ValueTask<ITenantInfo?> FindAsync(string value, CancellationToken cancellationToken)
+	private async ValueTask<ITenantInfo?> FindAsync(string value, bool allowIdentifier, CancellationToken cancellationToken)
 	{
 		try
 		{
 			return await _store.FindByIdAsync(value, cancellationToken).ConfigureAwait(false)
-			       ?? await _store.FindByIdentifierAsync(value, cancellationToken).ConfigureAwait(false);
+			       ?? (allowIdentifier ? await _store.FindByIdentifierAsync(value, cancellationToken).ConfigureAwait(false) : null);
 		}
 		catch (Exception exception) when (exception is not OperationCanceledException)
 		{
@@ -128,7 +128,7 @@ public sealed class TenantResolver : ITenantResolver
 		}
 	}
 
-	private static TenantResolutionResult Fail(string code, List<(int Order, string Value, string Source)> candidates)
+	private static TenantResolutionResult Fail(string code, List<(int Order, string Value, string Source, bool IdOnly)> candidates)
 	{
 		return new TenantResolutionResult
 		{

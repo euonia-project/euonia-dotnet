@@ -24,3 +24,14 @@ public interface ITenantResolveContributor
 	/// <returns>候选值；当前来源不可用时为 <c>null</c>。</returns>
 	ValueTask<string?> ResolveAsync(TenantResolveContext context, CancellationToken cancellationToken = default);
 }
+
+/// <summary>
+/// 标记“候选值来自已认证用户的租户声明”的来源。
+/// </summary>
+/// <remarks>
+/// 租户声明的值是租户 <b>Id</b>，不应按可变的 <c>Identifier</c> 解析：
+/// 否则一个可改名的标识符恰好等于另一个租户的 Id 时，会把人带进别人的租户。
+/// </remarks>
+public interface ITenantClaimResolveContributor : ITenantResolveContributor
+{
+}
