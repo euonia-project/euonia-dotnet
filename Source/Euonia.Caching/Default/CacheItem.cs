@@ -21,11 +21,18 @@ internal class CacheItem<TKey, TResult> where TKey : notnull
     private readonly ConcurrentDictionary<TKey, CacheEntry> _entries;
 
     /// <summary>
-    /// 字典上的 `GetOrAdd` 调用不是线程安全的，可能会导致多次创建同一个 SemaphoreSlim。
-    /// 为避免此问题，这里使用 Lazy`1。最坏情况下，多个线程会创建多个 Lazy`1 对象，
-    /// 但由于使用了 Lazy`1.Value，最终只有一个对象能成功创建 SemaphoreSlim。
+    /// 固定数量的条带信号量，用于同一键的并发 miss 去重。
     /// </summary>
-    private readonly ConcurrentDictionary<TKey, Lazy<SemaphoreSlim>> _semaphoreSlims = new();
+    /// <remarks>
+    /// 不能按每个键各建一个信号量（旧实现）：键基数无界，信号量字典只增不减。
+    /// 条带化后内存恒定；不同键偶尔落到同一条带只会多一次短暂串行，不影响正确性。
+    /// </remarks>
+    private const int SEMAPHORE_STRIPE_COUNT = 64;
+
+    /// <summary>
+    /// 条带信号量数组。
+    /// </summary>
+    private readonly SemaphoreSlim[] _semaphoreStripes = CreateSemaphoreStripes();
 
     /// <summary>
     /// 初始化 <see cref="CacheItem{TKey, TResult}"/> 类的新实例。
@@ -267,8 +274,22 @@ internal class CacheItem<TKey, TResult> where TKey : notnull
     /// <returns>与该键唯一关联的信号量，保证同一键的加载操作串行执行。</returns>
     private SemaphoreSlim GetSemaphoreSlim(TKey key)
     {
-        var semaphoreSlim = _semaphoreSlims.GetOrAdd(key, _ => new Lazy<SemaphoreSlim>(() => new SemaphoreSlim(1, 1)));
-        return semaphoreSlim.Value;
+        var hash = key is null ? 0 : key.GetHashCode();
+        return _semaphoreStripes[(hash & int.MaxValue) % SEMAPHORE_STRIPE_COUNT];
+    }
+
+    /// <summary>
+    /// 创建条带信号量。
+    /// </summary>
+    private static SemaphoreSlim[] CreateSemaphoreStripes()
+    {
+        var stripes = new SemaphoreSlim[SEMAPHORE_STRIPE_COUNT];
+        for (var index = 0; index < stripes.Length; index++)
+        {
+            stripes[index] = new SemaphoreSlim(1, 1);
+        }
+
+        return stripes;
     }
 
     /// <summary>

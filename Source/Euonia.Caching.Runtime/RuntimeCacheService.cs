@@ -7,6 +7,11 @@ namespace Nerosoft.Euonia.Caching.Runtime;
 /// </summary>
 public class RuntimeCacheService : BaseCacheService, ICacheService
 {
+
+	/// <summary>
+	/// 同一键的并发未命中共享一次工厂执行（缓存击穿保护）。
+	/// </summary>
+	private readonly AsyncSingleFlight<(string Key, Type ValueType), object?> _getOrAddFlights = new();
 	private readonly RuntimeCacheManager _manager;
 
 	/// <summary>
@@ -133,7 +138,9 @@ public class RuntimeCacheService : BaseCacheService, ICacheService
 			return existing.Value;
 		}
 
-		var value = await factory();
+		var value = (TValue)(await _getOrAddFlights.RunAsync(
+			(key, typeof(TValue)),
+			async () => (object?)await factory().ConfigureAwait(false)).ConfigureAwait(false))!;
 		var result = manager.GetOrAdd(key, _ => GetCacheItem(key, value, timeout));
 		return result.Value;
 	}

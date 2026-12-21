@@ -629,7 +629,20 @@ public partial class BaseCacheManager<TValue> : BaseCache<TValue>, ICacheManager
 			backplane.RemovedByPrefix += (_, args) =>
 			{
 				// 远程前缀移除：清理本地句柄中同前缀的条目。
-				AsyncContext.Run(() => Task.WhenAll(handles(true).Select(handle => handle.RemoveByPrefixAsync(args.Key))));
+				// 不能在 pub/sub 回调线程上同步等待（AsyncContext.Run）：Redis 句柄的前缀枚举是同步 SCAN，
+				// 会阻塞该多路复用器上的所有订阅。改为后台执行，异常只记录不抛出。
+				var targets = handles(true).ToArray();
+				_ = Task.Run(async () =>
+				{
+					try
+					{
+						await Task.WhenAll(targets.Select(handle => handle.RemoveByPrefixAsync(args.Key))).ConfigureAwait(false);
+					}
+					catch (Exception exception)
+					{
+						System.Diagnostics.Debug.WriteLine(exception);
+					}
+				});
 			};
 
 			backplane.Cleared += (_, _) =>
