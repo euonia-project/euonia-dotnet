@@ -17,8 +17,13 @@ namespace Nerosoft.Euonia.Application;
 /// 参数元数据与泛型验证方法句柄均做了缓存，避免每次调用重复反射；缓存基于 <see cref="ConcurrentDictionary{TKey,TValue}"/>，
 /// 因此本拦截器可被多个线程安全地并发使用。
 /// </remarks>
-public class ValidationInterceptor : IInterceptor
+public class ValidationInterceptor : IInterceptor, IOrderedInterceptor
 {
+
+	/// <summary>
+	/// 获取执行顺序：数字越小越靠外层。
+	/// </summary>
+	public int Order => Nerosoft.Euonia.Modularity.InterceptorOrders.Validation;
 	// 缓存每个方法的参数验证信息，避免每次调用都通过反射重新枚举参数与特性。
 	private static readonly ConcurrentDictionary<MethodInfo, ParameterValidationInfo[]> _parameterCache = new();
 

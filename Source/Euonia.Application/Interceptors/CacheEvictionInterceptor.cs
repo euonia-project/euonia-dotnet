@@ -12,8 +12,13 @@ namespace Nerosoft.Euonia.Application;
 /// <see cref="Task{TResult}"/>、<see cref="ValueTask"/>、<see cref="ValueTask{TResult}"/>）在任务成功完成后
 /// 经 continuation 失效，避免任务失败时误删缓存。未注册 <see cref="ICacheGroupManager"/> 时退化为直接执行。
 /// </remarks>
-public class CacheEvictionInterceptor : IInterceptor
+public class CacheEvictionInterceptor : IInterceptor, IOrderedInterceptor
 {
+
+	/// <summary>
+	/// 获取执行顺序：数字越小越靠外层。
+	/// </summary>
+	public int Order => Nerosoft.Euonia.Modularity.InterceptorOrders.CacheEviction;
 	private static readonly MethodInfo _attachGenericMethod = typeof(CacheEvictionInterceptor).GetMethod(nameof(AttachGenericContinuation), BindingFlags.NonPublic | BindingFlags.Static)
 	                                                         ?? throw new InvalidOperationException(string.Format(Resources.IDS_INTERCEPTOR_MEMBER_NOT_FOUND, nameof(CacheEvictionInterceptor), nameof(AttachGenericContinuation)));
 

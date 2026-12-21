@@ -19,8 +19,13 @@ namespace Nerosoft.Euonia.Application;
 /// 或参数标注了 <see cref="SensitiveDataAttribute"/> 时，其实参一律替换为 <c>***</c>（可配置掩码文本）。
 /// </para>
 /// </remarks>
-public class LoggingInterceptor : IInterceptor
+public class LoggingInterceptor : IInterceptor, IOrderedInterceptor
 {
+
+	/// <summary>
+	/// 获取执行顺序：数字越小越靠外层。
+	/// </summary>
+	public int Order => Nerosoft.Euonia.Modularity.InterceptorOrders.Logging;
 	/// <summary>
 	/// 视为敏感的默认参数名关键字（不区分大小写）。
 	/// </summary>

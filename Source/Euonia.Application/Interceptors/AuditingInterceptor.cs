@@ -60,7 +60,7 @@ public class AuditingInterceptor : IInterceptor, IOrderedInterceptor
 	}
 
 	/// <inheritdoc />
-	public int Order => -1000;
+	public int Order => Nerosoft.Euonia.Modularity.InterceptorOrders.Auditing;
 
 	/// <inheritdoc />
 	public void Intercept(IInvocation invocation)

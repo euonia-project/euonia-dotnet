@@ -19,8 +19,13 @@ namespace Nerosoft.Euonia.Application;
 /// 探测成功达到 <see cref="CircuitBreakerAttribute.SuccessThreshold"/> 关闭熔断，探测失败立即重新打开。</description></item>
 /// </list>
 /// </remarks>
-public class CircuitBreakerInterceptor : IInterceptor
+public class CircuitBreakerInterceptor : IInterceptor, IOrderedInterceptor
 {
+
+	/// <summary>
+	/// 获取执行顺序：数字越小越靠外层。
+	/// </summary>
+	public int Order => Nerosoft.Euonia.Modularity.InterceptorOrders.CircuitBreaker;
 	private static readonly MethodInfo _handleTypedMethod = typeof(CircuitBreakerInterceptor).GetMethod(nameof(HandleTypedAsync), BindingFlags.NonPublic | BindingFlags.Static)
 	                                                        ?? throw new InvalidOperationException(string.Format(Resources.IDS_INTERCEPTOR_MEMBER_NOT_FOUND, nameof(CircuitBreakerInterceptor), nameof(HandleTypedAsync)));
 

@@ -18,8 +18,13 @@ namespace Nerosoft.Euonia.Application;
 /// </list>
 /// 缓存实现经容器中的 <see cref="ICacheService"/> 解析；未注册缓存服务时拦截器退化为直接执行方法。
 /// </remarks>
-public class CacheInterceptor : IInterceptor
+public class CacheInterceptor : IInterceptor, IOrderedInterceptor
 {
+
+	/// <summary>
+	/// 获取执行顺序：数字越小越靠外层。
+	/// </summary>
+	public int Order => Nerosoft.Euonia.Modularity.InterceptorOrders.Cache;
 	private static readonly MethodInfo _tryServeMethod = typeof(CacheInterceptor).GetMethod(nameof(TryServeFromCache), BindingFlags.NonPublic | BindingFlags.Static)
 	                                                     ?? throw new InvalidOperationException(string.Format(Resources.IDS_INTERCEPTOR_MEMBER_NOT_FOUND, nameof(CacheInterceptor), nameof(TryServeFromCache)));
 
@@ -245,14 +250,15 @@ public class CacheInterceptor : IInterceptor
 		       ?? invocation.MethodInvocationTarget?.GetCustomAttribute<CacheAttribute>();
 	}
 
-	private static string BuildKey(IInvocation invocation, CacheAttribute attribute)
+	private string BuildKey(IInvocation invocation, CacheAttribute attribute)
 	{
 		var serviceType = invocation.TargetType ?? invocation.InvocationTarget?.GetType() ?? invocation.Method.DeclaringType;
 		var methodName = invocation.Method.Name;
 
 		if (string.IsNullOrWhiteSpace(attribute.Key))
 		{
-			var prefix = $"{serviceType?.FullName}.{methodName}:";
+			// 默认键必须绑定调用方身份：共享缓存下同一方法+参数的调用可能来自不同用户/租户。
+			var prefix = $"{CacheIdentity.Resolve(_serviceProvider)}:{serviceType?.FullName}.{methodName}:";
 			var builder = new StringBuilder(prefix);
 			var args = invocation.Arguments;
 			for (var index = 0; index < args.Length; index++)

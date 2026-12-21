@@ -14,8 +14,13 @@ namespace Nerosoft.Euonia.Application;
 /// 耗时大于等于 <see cref="TimingAttribute.ThresholdMs"/> 时以 Information 级别记录，
 /// 大于等于 <see cref="TimingAttribute.WarningThresholdMs"/> 时升级为 Warning 级别，否则不输出。
 /// </remarks>
-public class TimingInterceptor : IInterceptor
+public class TimingInterceptor : IInterceptor, IOrderedInterceptor
 {
+
+	/// <summary>
+	/// 获取执行顺序：数字越小越靠外层。
+	/// </summary>
+	public int Order => Nerosoft.Euonia.Modularity.InterceptorOrders.Timing;
 	private static readonly MethodInfo _attachValueTaskMethod = typeof(TimingInterceptor).GetMethod(nameof(AttachValueTask), BindingFlags.NonPublic | BindingFlags.Static)
 	                                                             ?? throw new InvalidOperationException(string.Format(Resources.IDS_INTERCEPTOR_MEMBER_NOT_FOUND, nameof(TimingInterceptor), nameof(AttachValueTask)));
 
