@@ -15,6 +15,11 @@ public partial class CommonRule
 		private readonly Regex _regex;
 
 		/// <summary>
+		/// 正则匹配超时：防止灾难性回溯（ReDoS）在属性校验的热路径上无限占用线程。
+		/// </summary>
+		private static readonly TimeSpan RegexRuleTimeout = TimeSpan.FromSeconds(1);
+
+		/// <summary>
 		/// 获取用于匹配属性值的正则表达式模式。
 		/// </summary>
 		public string Expression { get; }
@@ -35,7 +40,7 @@ public partial class CommonRule
 		{
 			EnsureStringProperty(property);
 			Expression = expression;
-			_regex = new Regex(Expression);
+			_regex = new Regex(Expression, RegexOptions.None, RegexRuleTimeout);
 		}
 
 		/// <summary>
@@ -50,7 +55,7 @@ public partial class CommonRule
 		{
 			EnsureStringProperty(property);
 			Expression = expression;
-			_regex = new Regex(Expression);
+			_regex = new Regex(Expression, RegexOptions.None, RegexRuleTimeout);
 		}
 
 		/// <summary>

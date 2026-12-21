@@ -436,7 +436,20 @@ public abstract class ObjectBase : IOsbaObject, IHasRuleCheck, IObjectLifecycle,
 			}
 			catch (Exception)
 			{
-				RuleManager.CleanRules(GetType());
+				// 清理当前实际使用的注册表（可能是容器级 IRuleRegistry，而不是进程级默认表），
+				// 并丢弃半初始化的管理器：否则下次会在同一个半初始化实例上重复执行 AddDataAnnotations/AddRules，
+				// 造成规则与通知重复。
+				var registry = BusinessContext?.GetService<IRuleRegistry>();
+				if (registry != null)
+				{
+					registry.CleanRules(GetType());
+				}
+				else
+				{
+					RuleManager.CleanRules(GetType());
+				}
+
+				Interlocked.Exchange(ref _ruleManager, null);
 				throw;
 			}
 		}

@@ -75,7 +75,7 @@ public class Rules : IRules
 	/// <summary>
 	/// 获取违规集合；首次访问时创建。
 	/// </summary>
-	internal BrokenRuleCollection BrokenRules => _brokenRules ??= new();
+	internal BrokenRuleCollection BrokenRules => LazyInitializer.EnsureInitialized(ref _brokenRules, static () => new BrokenRuleCollection());
 
 	/// <summary>
 	/// 获取或设置一个值，指示是否抑制规则检查。
