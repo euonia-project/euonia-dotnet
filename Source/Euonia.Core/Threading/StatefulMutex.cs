@@ -25,8 +25,17 @@ public class StatefulMutex : IDisposable
     /// <remarks>可能在未持有互斥体时被调用，因此状态发布使用原子写；获取锁的一方在持有互斥体后读取。</remarks>
     public State InvalidateState()
     {
-        var next = _state.GetNextState();
-        Volatile.Write(ref _state, next);
+        // 比较交换循环：每次推进都基于刚读到的当前状态生成下一状态，并且只有在状态未被其他调用方推进时才写回，
+        // 避免并发调用基于同一旧状态推进而丢失状态变化。State 每次推进都是新对象，因此按引用比较即可识别竞争。
+        State current;
+        State next;
+        do
+        {
+            current = Volatile.Read(ref _state);
+            next = current.GetNextState();
+        }
+        while (!ReferenceEquals(Interlocked.CompareExchange(ref _state, next, current), current));
+
         return next;
     }
 
