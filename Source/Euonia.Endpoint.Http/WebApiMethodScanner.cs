@@ -56,7 +56,7 @@ internal sealed class WebApiMethodScanner
 					continue;
 				}
 
-				var key = $"{type.FullName}|{GetMethodKey(method)}";
+				var key = $"{method.DeclaringType?.FullName}|{GetMethodKey(method)}";
 				if (!seen.Add(key))
 				{
 					continue;

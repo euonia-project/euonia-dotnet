@@ -282,7 +282,7 @@ public static partial class Extensions
 		// 填充数组并附加延续任务。
 		for (var i = 0; i != numTasks; ++i)
         {
-            tcs[i] = new TaskCompletionSource<T>();
+            tcs[i] = new TaskCompletionSource<T>(TaskCreationOptions.RunContinuationsAsynchronously);
             ret.Add(tcs[i].Task);
             taskArray[i].ContinueWith(Continuation, CancellationToken.None, TaskContinuationOptions.ExecuteSynchronously | TaskContinuationOptions.DenyChildAttach, TaskScheduler.Default);
         }
@@ -321,7 +321,7 @@ public static partial class Extensions
 		// 填充数组并附加延续任务。
 		for (var i = 0; i != numTasks; ++i)
         {
-            tcs[i] = new TaskCompletionSource<object?>();
+            tcs[i] = new TaskCompletionSource<object?>(TaskCreationOptions.RunContinuationsAsynchronously);
             ret.Add(tcs[i].Task);
             taskArray[i].ContinueWith(Continuation, CancellationToken.None, TaskContinuationOptions.ExecuteSynchronously | TaskContinuationOptions.DenyChildAttach, TaskScheduler.Default);
         }

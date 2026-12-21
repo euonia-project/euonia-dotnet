@@ -248,15 +248,30 @@ public static class ServiceCollectionExtensions
 		}
 
 		/// <summary>
-		/// 按 <see cref="IOrderedInterceptor.Order"/> 稳定排序拦截器；数字小的在外层。
+		/// 按拦截器顺序稳定排序；数字小的在外层。
 		/// </summary>
+		/// <remarks>
+		/// 同时识别共享顺序接口（<see cref="Nerosoft.Euonia.Modularity.IOrderedInterceptor"/>，
+		/// 供 <c>Euonia.Uow</c> 等不依赖应用层的拦截器使用）和旧的
+		/// <see cref="IOrderedInterceptor"/> 兼容接口。
+		/// </remarks>
 		private static IInterceptor[] OrderInterceptors(IServiceProvider provider)
 		{
 			return
 			[
 				.. provider.GetServices<IInterceptor>()
-				           .OrderBy(interceptor => interceptor is IOrderedInterceptor ordered ? ordered.Order : 0)
+				           .OrderBy(GetOrder)
 			];
+		}
+
+		private static int GetOrder(IInterceptor interceptor)
+		{
+			return interceptor switch
+			{
+				Nerosoft.Euonia.Modularity.IOrderedInterceptor shared => shared.Order,
+				IOrderedInterceptor legacy => legacy.Order,
+				_ => 0
+			};
 		}
 
 		/// <summary>

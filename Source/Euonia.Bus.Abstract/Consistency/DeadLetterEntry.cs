@@ -65,6 +65,16 @@ public class DeadLetterEntry
 	public string Id => $"{MessageId}\u001F{Source}\u001F{Target}";
 
 	/// <summary>
+	/// 获取或设置重放处理权的代数（fencing token）。每次成功认领重放都会递增。
+	/// </summary>
+	public long ReplayFence { get; set; }
+
+	/// <summary>
+	/// 获取或设置重放租约的到期时间（本地时间）；为 <c>null</c> 表示当前没有进行中的重放。
+	/// </summary>
+	public DateTime? ReplayLeaseExpiresAt { get; set; }
+
+	/// <summary>
 	/// 返回当前实例的字符串表示形式。
 	/// </summary>
 	/// <returns>包含消息标识符、来源与目标的字符串。</returns>

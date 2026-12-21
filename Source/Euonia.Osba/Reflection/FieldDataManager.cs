@@ -108,8 +108,8 @@ public class FieldDataManager
 		var index = GetIndex(property);
 		if (index >= 0)
 		{
-			var fields = _fields;
-			return fields != null && index < fields.Length ? fields[index] : null;
+			var fields = Volatile.Read(ref _fields);
+			return fields != null && index < fields.Length ? Volatile.Read(ref fields[index]) : null;
 		}
 
 		return GetUnindexed(property.Name);
@@ -125,8 +125,8 @@ public class FieldDataManager
 		var index = _metadata.IndexOf(propertyName);
 		if (index >= 0)
 		{
-			var fields = _fields;
-			return fields != null && index < fields.Length ? fields[index] : null;
+			var fields = Volatile.Read(ref _fields);
+			return fields != null && index < fields.Length ? Volatile.Read(ref fields[index]) : null;
 		}
 
 		return GetUnindexed(propertyName);
@@ -175,8 +175,23 @@ public class FieldDataManager
 		var index = GetIndex(property);
 		if (index >= 0)
 		{
-			var fields = _fields ??= new IFieldData[_metadata.Count];
-			return fields[index] ??= property.NewFieldData(property.Name);
+			// 规则引擎会并发执行同一对象上的多条规则：数组与槽位都必须以原子方式发布，
+			// 否则并发创建会丢掉另一方写入的字段值/变更历史。
+			var fields = Volatile.Read(ref _fields);
+			if (fields == null)
+			{
+				var created = new IFieldData[_metadata.Count];
+				fields = Interlocked.CompareExchange(ref _fields, created, null) ?? created;
+			}
+
+			var field = Volatile.Read(ref fields[index]);
+			if (field == null)
+			{
+				var created = property.NewFieldData(property.Name);
+				field = Interlocked.CompareExchange(ref fields[index], created, null) ?? created;
+			}
+
+			return field;
 		}
 
 		_unindexed ??= new ConcurrentDictionary<string, IFieldData>(StringComparer.Ordinal);
@@ -388,9 +403,10 @@ public class FieldDataManager
 	/// <returns>如果有项繁忙，则为 <c>true</c>。</returns>
 	internal bool IsBusy()
 	{
-		if (_fields != null)
+		var fields = Volatile.Read(ref _fields);
+		if (fields != null)
 		{
-			foreach (var field in _fields)
+			foreach (var field in fields)
 			{
 				if (field != null && field.IsBusy)
 				{
@@ -421,9 +437,10 @@ public class FieldDataManager
 	/// </remarks>
 	internal void MarkAllAsUnchanged()
 	{
-		if (_fields != null)
+		var fields = Volatile.Read(ref _fields);
+		if (fields != null)
 		{
-			foreach (var field in _fields)
+			foreach (var field in fields)
 			{
 				field?.MarkAsUnchanged();
 			}

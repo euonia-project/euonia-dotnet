@@ -75,6 +75,11 @@ return result";
 	private readonly RedisConfiguration _redisConfiguration;
 	private readonly string? _keyPrefix;
 
+	/// <summary>
+	/// 本句柄注册的 keyspace 通知订阅，释放时取消，避免进程级多路复用器长期持有句柄。
+	/// </summary>
+	private readonly List<(RedisChannel Channel, Action<RedisChannel, RedisValue> Handler)> _keyspaceSubscriptions = [];
+
 	// 标记脚本是否已初始加载到服务器
 	private bool _scriptsLoaded;
 
@@ -178,6 +183,23 @@ return result";
 		long removed = 0;
 		var batch = new List<RedisKey>(256);
 
+		async Task<long> DeleteBatchAsync()
+		{
+			// 逐键删除：Redis Cluster 下批量 DEL 的多个键可能落在不同槽位，会以 CROSSSLOT 失败
+			// （与 ClearRegion 的处理一致）。非集群场景只是多了少量往返。
+			long count = 0;
+			foreach (var key in batch)
+			{
+				if (await _connection.Database.KeyDeleteAsync(key).ConfigureAwait(false))
+				{
+					count++;
+				}
+			}
+
+			batch.Clear();
+			return count;
+		}
+
 		foreach (var server in Servers.Where(p => p.IsConnected))
 		{
 			foreach (var key in server.Keys(_redisConfiguration.Database, $"{prefix}*", 250))
@@ -190,14 +212,13 @@ return result";
 					continue;
 				}
 
-				removed += await _connection.Database.KeyDeleteAsync(batch.ToArray()).ConfigureAwait(false);
-				batch.Clear();
+				removed += await DeleteBatchAsync().ConfigureAwait(false);
 			}
 		}
 
 		if (batch.Count > 0)
 		{
-			removed += await _connection.Database.KeyDeleteAsync(batch.ToArray()).ConfigureAwait(false);
+			removed += await DeleteBatchAsync().ConfigureAwait(false);
 		}
 
 		return removed;
@@ -451,6 +472,20 @@ return result";
 		base.Dispose(disposeManaged);
 		if (disposeManaged)
 		{
+			foreach (var (channel, handler) in _keyspaceSubscriptions)
+			{
+				try
+				{
+					_connection.Subscriber.Unsubscribe(channel, handler);
+				}
+				catch
+				{
+					// 连接可能已关闭：取消订阅是尽力而为，不应让释放失败。
+				}
+			}
+
+			_keyspaceSubscriptions.Clear();
+
 			// this.connection.RemoveConnection();
 		}
 	}
@@ -682,7 +717,14 @@ return result";
 
 	private void SubscribeKeyspaceNotifications()
 	{
-		_connection.Subscriber.Subscribe(
+		// 记录本句柄注册的 keyspace 订阅：多路复用器是进程级静态实例，
+		// 不取消订阅会让回调一直捕获本句柄，导致句柄无法被回收。
+		void Subscribe(RedisChannel channel, Action<RedisChannel, RedisValue> handler)
+		{
+			_connection.Subscriber.Subscribe(channel, handler);
+			_keyspaceSubscriptions.Add((channel, handler));
+		}
+		Subscribe(
 			new RedisChannel($"__keyevent@{_redisConfiguration.Database}__:expired", RedisChannel.PatternMode.Auto),
 			(_, key) =>
 			{
@@ -697,7 +739,7 @@ return result";
 				TriggerCacheSpecificRemove(tuple.Item1!, tuple.Item2, CacheItemRemovedReason.Expired, null);
 			});
 
-		_connection.Subscriber.Subscribe(
+		Subscribe(
 			new RedisChannel($"__keyevent@{_redisConfiguration.Database}__:evicted", RedisChannel.PatternMode.Auto),
 			(_, key) =>
 			{
@@ -713,7 +755,7 @@ return result";
 				TriggerCacheSpecificRemove(tuple.Item1!, tuple.Item2, CacheItemRemovedReason.Evicted, null);
 			});
 
-		_connection.Subscriber.Subscribe(
+		Subscribe(
 			new RedisChannel($"__keyevent@{_redisConfiguration.Database}__:del", RedisChannel.PatternMode.Auto),
 			(_, key) =>
 			{

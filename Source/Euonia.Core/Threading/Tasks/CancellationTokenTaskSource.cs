@@ -21,7 +21,7 @@ public sealed class CancellationTokenTaskSource<T> : IDisposable
             Task = System.Threading.Tasks.Task.FromCanceled<T>(cancellationToken);
             return;
         }
-        var tcs = new TaskCompletionSource<T>();
+        var tcs = new TaskCompletionSource<T>(TaskCreationOptions.RunContinuationsAsynchronously);
         _registration = cancellationToken.Register(() => tcs.TrySetCanceled(cancellationToken), useSynchronizationContext: false);
         Task = tcs.Task;
     }

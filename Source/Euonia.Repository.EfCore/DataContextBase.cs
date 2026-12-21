@@ -108,7 +108,8 @@ public abstract class DataContextBase<TContext> : DbContext, IRepositoryContext
 	{
 		var entries = ChangeTracker.Entries();
 
-		return entries;
+		// 契约要求返回被跟踪的实体对象本身（与 Mongo 实现一致），而不是 EF 的 EntityEntry 包装。
+		return entries.Select(entry => (object)entry.Entity);
 	}
 
 	#endregion

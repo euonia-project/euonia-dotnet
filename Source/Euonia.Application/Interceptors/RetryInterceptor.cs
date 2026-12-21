@@ -19,8 +19,13 @@ namespace Nerosoft.Euonia.Application;
 /// <item><description>启用 <see cref="RetryAttribute.Jitter"/> 时，实际间隔在 [0, 计算值] 内随机化，避免分布式节点同步唤醒（惊群）。</description></item>
 /// </list>
 /// </remarks>
-public class RetryInterceptor : IInterceptor
+public class RetryInterceptor : IInterceptor, IOrderedInterceptor
 {
+
+	/// <summary>
+	/// 获取执行顺序：数字越小越靠外层。
+	/// </summary>
+	public int Order => Nerosoft.Euonia.Modularity.InterceptorOrders.Retry;
 	private static readonly MethodInfo _retryTypedMethod = typeof(RetryInterceptor).GetMethod(nameof(RetryTypedAsync), BindingFlags.Instance | BindingFlags.NonPublic)
 	                                                        ?? throw new InvalidOperationException(string.Format(Resources.IDS_INTERCEPTOR_MEMBER_NOT_FOUND, nameof(RetryInterceptor), nameof(RetryTypedAsync)));
 

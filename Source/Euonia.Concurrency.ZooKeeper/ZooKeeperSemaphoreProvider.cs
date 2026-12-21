@@ -134,9 +134,18 @@ public sealed partial class ZooKeeperSemaphoreProvider
 
                                                              // 否则，我们只监视排在我们前面的节点，等待其数据变为已获取标记。虽然在这种情况下我们也可以
                                                              // 监视所有子节点，但那种方式效率较低，因为它会产生羊群效应，每个新的等待者或刚释放的等待者都会唤醒其他所有人。
-                                                             var nextLowestChildData = await zooKeeper.getDataAsync(state.SortedChildren[ephemeralNodeIndex - 1].Path, watcher).ConfigureAwait(false);
+                                                             byte[] nextLowestChildData;
+                                                             try
+                                                             {
+                                                                 nextLowestChildData = (await zooKeeper.getDataAsync(state.SortedChildren[ephemeralNodeIndex - 1].Path, watcher).ConfigureAwait(false)).Data;
+                                                             }
+                                                             catch (org.apache.zookeeper.KeeperException.NoNodeException)
+                                                             {
+                                                                 // 前一个节点在读取前被释放：属于正常竞态，视为状态已变化并重新检查。
+                                                                 return true;
+                                                             }
                                                              // 如果它已被获取，则等待结束。否则，监视器会在任何数据变化或该节点被删除时通知我们
-                                                             return nextLowestChildData.Data.SequenceEqual(ZooKeeperSynchronizationHelper.AcquiredMarker);
+                                                             return nextLowestChildData.SequenceEqual(ZooKeeperSynchronizationHelper.AcquiredMarker);
                                                          },
                                                          timeout,
                                                          cancellationToken,

@@ -3,6 +3,100 @@
 本文件记录 Euonia 各版本的更新内容，格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，
 版本号遵循 `年份.主版本.修订号`（如 `2026.4.3`）。
 
+## [未发布]
+
+<!-- 在此累积下一个版本的变更，发布时改写为正式版本号与日期 -->
+
+## [2026.6.2] - 2026-12-22
+
+### 破坏性变更
+
+- 缓存与幂等键默认绑定调用方身份：`CacheAttribute` / `IdempotentAttribute` 的自定义 `Key` 模板现在与默认键一样加上 `租户:用户` 前缀；结果确实对所有调用方共享时需显式设置 `Shared = true`。已有自定义键的缓存/幂等数据在升级后键名变化。
+- 收件箱（Inbox）处理记录新增处理租约与处理权代数（`InboxHandler.LeaseExpiresAt`、`InboxHandler.Fence`），`InboxOptions.PendingReclaimGracePeriod` 语义改为租约时长（默认 5 分钟，拒绝 0 到 1 秒之间的值，`0` 表示禁用回收）。
+- 重启回收不再按记录创建时间判断：仍在运行的处理程序会持续续租，只有租约过期的 Pending 记录才会被回收为 Failed。
+
+### 核心（Euonia.Core）
+
+- **修复**：`DequeCollection`、集合/枚举/字符串扩展、`TimeoutTask`、`WeakEventManager`、`Singleton` 等多处边界与并发缺陷。
+- **修复**：`StatefulMutex.InvalidateState` 改为比较交换循环，并发推进不再丢失状态变化。
+- **新增**：`IPermissionChecker` 的 `EnsureGrantedAsync(permission, cancellationToken)` 扩展方法，未授权时抛出 `ForbiddenException`，供无法使用策略授权的宿主路径（如 Azure Functions 函数内）直接判定权限码。
+
+### 管道与模块化（Euonia.Pipeline / Euonia.Modularity）
+
+- **性能**：`Pipeline` 缓存编译后的委托并严格校验处理方法签名。
+- **修复**：模块初始化串行化，避免并发初始化竞态；修正惰性服务（`LazyServiceProvider`）的缓存键，并支持 keyed 服务。
+
+### 领域与查询（Euonia.Domain / Euonia.Linq）
+
+- **性能**：值对象比较属性缓存，`Equals` / `GetHashCode` 不再每次反射。
+- **修复**：`Euonia.Linq` 使用不变文化转换；过滤表达式构建失败时不再静默返回全量数据。
+
+### 应用层（Euonia.Application）
+
+- **修复**：拦截器按显式顺序执行；授权拦截器按策略评估而非仅检查是否声明；缓存与幂等键绑定用户/租户身份。
+- **新增**：`IOrderedInterceptor`，拦截器可声明显式执行顺序。
+- **新增**：`CacheAttribute.Shared` / `IdempotentAttribute.Shared`，显式声明跨调用方共享键的 opt-out。
+- **修复**：`CacheGroupManager` 的 `Trim` / `Remove` / `Evict` 在桶增删时加锁并使用引用比较移除，避免并发注册的键随桶整体丢失、计数失准。
+- **修复**：`CacheInterceptor` / `IdempotentInterceptor` 的默认键、请求键与自定义模板键统一使用身份前缀。
+
+### 安全（Euonia.Security）
+
+- **修复**：scope 键写入与查询统一 `Trim` 口径，避免带空白键的权限边界不一致。
+
+### 总线（Euonia.Bus / Euonia.Bus.Abstract / Euonia.Bus.InMemory / RabbitMQ / ActiveMQ）
+
+- **修复**：内存总线处理器内嵌套发送不再死锁；嵌套标记改为按接收者实例的调用链追踪，发给其它同类型实例的消息仍进入其队列。
+- **修复**：请求-应答默认 30 秒超时（显式 `Timeout` 优先），`SendOptions.Timeout` 生效；RabbitMQ 用本通道 TCS 捕获 `BasicReturn`，不可路由消息不再误报成功，也不再重试可能已投递的 `TimeoutException`。
+- **修复**：ActiveMQ 重连重启信号量串行化。
+- **修复**：收件箱引入可续期的处理租约与处理权代数（fencing），重试、回收、死信转换与状态写入均在存储层以条件操作完成；新增 `IAtomicInboxStore` 标记接口，无原子能力的存储由调度器 fail closed。
+- **新增**：`IDeadLetterStore` 重放认领 API（`TryBeginReplay` / `RenewReplayLease` / `TryCompleteReplay` / `TryFailReplay`），`DeadLetterService` 并发重放同一死信时只有一方执行，完成/失败写回需代数匹配。
+- **修复**：死信交接改为先写死信存储再终结源记录，交接中断的记录由调度器恢复；`TryAcquireLease` 校验重试上限，死信转换仅在记录仍为 Failed 时生效。
+- **测试**：新增内存总线嵌套发送回归用例、收件箱租约/认领/回收/代数/死信交接与重放认领测试。
+
+### 缓存（Euonia.Caching / Memory / Redis / Runtime）
+
+- **修复**：`GetOrAddAsync` 把单飞（single-flight）缓存写入移入飞行工厂内，关闭“飞行记录已移除、缓存尚未写入”的重复执行窗口。
+- **修复**：Redis 连接异步化与重试；按前缀删除兼容集群模式。
+
+### 并发（Euonia.Concurrency / Azure / FileSystem / ZooKeeper / Redis）
+
+- **修复**：校验租约续约节奏，观察后台释放任务，修复 ZooKeeper 释放竞态。
+
+### 数据访问（Euonia.Repository / EfCore / Mongo）
+
+- **修复**：正确持有事务并在释放时释放上下文资源；Mongo 按实体主键查询；事务提交后再次按实体类型失效缓存，避免提交窗口内把旧数据写回缓存。
+- **调整**：保留 `EntityFilter` 与 `[EntityCache]` 的既有优先级约定，修正相关文档表述。
+
+### 宿主、端点与多租户（Euonia.Hosting / Azfunc / Endpoint / Tenancy）
+
+- **修复**：JWT 角色声明映射、集合类型 body 绑定、按实现类解析授权元数据；Azfunc README 移除内部开发代号示例。
+- **修复**：租户 claim 只按租户 Id 解析（新增 `ITenantClaimResolveContributor` 标记，Claim 来源不再匹配可变的 Identifier），并校验非法标识、支持单租户兼容模式。
+- **修复**：分区限流存储启用 `SizeLimit`，避免轮换客户端地址打爆内存与计时器。
+- **新增**：`Euonia.Hosting.Azfunc` 提供 `HttpRequestExtensions`：按 MVC 口径读取查询参数（可选/默认值/必填/多值/复杂类型模型）、路由参数、请求头与 JSON/原始请求体；非 JSON 请求体返回 415，缺失或非法参数返回 400，`DateTime` 使用 `RoundtripKind` 保留时区种类。
+- **新增**：`Euonia.Hosting.Azfunc` 提供 `IHost.InitializeApplication()` 扩展：初始化 `Euonia.Modularity` 模块并在宿主停止时执行模块关闭与释放，重复调用幂等。
+- **新增**：Azure Functions 支持在函数类或函数方法上使用 `[RequiresPermission]` 声明式声明权限码，由 `JwtAuthenticationMiddleware` 在认证与角色检查后通过 `IPermissionChecker` 判定（单个特性内任一满足、多个特性/类与方法同时满足；`[AllowAnonymous]` 优先放行；未注册检查器 fail closed）。
+- **调整**：`RequiresPermissionAttribute` 由 `Euonia.Hosting.Webapi` 下沉至共享的 `Euonia.Hosting`，`Euonia.Hosting.Azfunc` 与 `Euonia.Hosting.Webapi` 均可直接使用。
+
+### 审计（Euonia.Auditing）
+
+- **修复**：批量写入批窗口到期时取消挂起的读取等待者，避免等待者泄漏；写入循环停止超时后 `FlushAsync` 直接返回，关闭不再挂起。
+- **调整**：`AuditingOptions.QueueCapacity` 默认改为有界 10000；`FileAuditingSpool` 单次启动最多重放 1000 条，避免停机积压一次性读入内存。
+
+### Quartz 与工作单元（Euonia.Quartz / Euonia.Uow）
+
+- **修复**：Quartz 构建选项按 `IServiceCollection` 隔离，不再跨宿主/测试污染；修正 Job 释放顺序；`UnitOfWork` 完成/回滚状态迁移串行化并释放上下文资源。
+
+### 规则引擎与单元测试（Euonia.Osba / Tests）
+
+- **修复**：Osba 字段数据原子发布、违规计数线程安全、失败的规则初始化清理干净。
+- **测试**：新增 `StatefulMutex` 并发推进、`InMemoryRecipient` 跨实例投递、`MemoryCacheService` 并发单飞、收件箱租约/认领/重放等回归用例。
+
+### 依赖与构建
+
+- **新增**：`Directory.Packages.props` 开启传递版本固定，统一 Roslyn（`Microsoft.CodeAnalysis.CSharp` 5.12.0）版本并修复构建失败与漏洞依赖。
+- **升级**：Mapster 10.0.15、MongoDB.Driver 3.14.2、protobuf-net 3.4.68、Google.Protobuf 3.37.1、RabbitMQ.Client 7.3.1、StackExchange.Redis 3.6.0、System.Collections.Immutable / System.Text.Json 等 System.* 11.0.1、Microsoft.NET.Test.Sdk 18.13.0、OpenTelemetry 系列包。
+- **说明**：`CORE-5` 静态缓存阻止可收集程序集卸载的问题经评估未修改，涉及 9 个缓存点，需配合插件卸载场景统一改造。
+
 ## [2026.6.1] - 2026-12-15
 
 ### 核心（Euonia.Core）
@@ -1074,7 +1168,8 @@ Actuator 支持任意业务对象类型，小幅重构。
 - 新增 `ScopePolicy` 单元测试、缓存分组失效测试、缓存类型无关性测试、Redis 缓存服务测试、
   重试组合测试、熔断半开探测测试、UoW 作用域回归测试等。
 
-[未发布]: https://github.com/Nerosoft/Euonia/compare/v2026.6.1...HEAD
+[未发布]: https://github.com/Nerosoft/Euonia/compare/v2026.6.2...HEAD
+[2026.6.2]: https://github.com/Nerosoft/Euonia/compare/v2026.6.1...v2026.6.2
 [2026.6.1]: https://github.com/Nerosoft/Euonia/compare/v2026.6.0...v2026.6.1
 [2026.6.0]: https://github.com/Nerosoft/Euonia/compare/v2026.5.6...v2026.6.0
 [2026.5.6]: https://github.com/Nerosoft/Euonia/compare/v2026.5.5...v2026.5.6

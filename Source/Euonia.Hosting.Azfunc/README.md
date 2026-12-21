@@ -32,7 +32,12 @@ builder.UseMiddleware<HttpContextAccessorMiddleware>();
 // 仅在配置 RateLimiting 后注册：
 // builder.UseMiddleware<RateLimitingMiddleware>();
 
-await builder.Build().RunAsync();
+var host = builder.Build();
+
+// 使用 Euonia.Modularity 时，初始化模块并接好宿主停止时的关闭与释放生命周期：
+host.InitializeApplication();
+
+await host.RunAsync();
 ```
 
 推荐顺序为请求追踪 → 异常处理 → JWT 认证 → HTTP 上下文桥接 → 限流：
@@ -76,7 +81,7 @@ builder.Services.AddFunctions(options =>
 });
 ```
 
-OIDC 发现 + JWKS（如 Clavis、IdentityServer、Entra ID 等）：
+OIDC 发现 + JWKS（如 IdentityServer、Entra ID 等）：
 
 ```csharp
 builder.Services.AddFunctions(options =>
@@ -117,7 +122,7 @@ public Task<IActionResult> Run(...)
 - 未配置 `JwtAuthentication` 时，中间件完全放行，也不会执行 `[Authorize]`。
 - 有 `[Authorize]` 的受保护函数严格认证；无令牌或无效令牌返回 401，角色不匹配返回 403。
 - 无 `[Authorize]` 或具有 `[AllowAnonymous]` 的函数采用尽力认证：有效令牌会设置用户，无效或过期令牌会被忽略并继续执行。
-- 非空 `[Authorize(Policy = ...)]` 不会被求值，而是显式拒绝并返回 403；权限判定使用 `IPermissionChecker`。
+- `[RequiresPermission]`（权限策略特性）在认证通过后通过 `IPermissionChecker` 判定，不满足返回 403；其它非空 `[Authorize(Policy = ...)]` 仍会被显式拒绝并返回 403。
 - 同一特性的角色列表为“任一匹配”，函数与类型上的多个 `[Authorize]` 特性为“全部满足”。
 - 启用 JWT 后，入口方法无法解析或同名方法存在重载时会拒绝执行，不会猜测授权特性。
 
@@ -138,23 +143,49 @@ builder.Services.AddFunctionsSecurity(options =>
 
 不传配置回调时，只注册用户主体，不注册 `IPermissionChecker`。使用权限码时，宿主仍需注册 `IScopeSubjectResolver`；本包不提供默认授权数据源。
 
-函数可显式判定权限：
+### 声明式权限（`[RequiresPermission]`）
+
+配置 JWT 认证与权限体系后，可像 Webapi 一样在函数类或函数方法上直接标注所需权限码：
+
+```csharp
+using Microsoft.AspNetCore.Authorization;
+
+[RequiresPermission(PermissionCode.ExchangeManage)]
+public sealed class ExchangeFunctions(ILoggerFactory loggerFactory)
+    : FunctionBase<ExchangeFunctions>(loggerFactory)
+{
+    [Function("manage-exchange")]
+    public Task<IActionResult> Manage([HttpTrigger(AuthorizationLevel.Anonymous, "post", Route = "api/manage/exchange")] HttpRequest request)
+    {
+        return ExecuteAsync(() => Task.FromResult("ok"));
+    }
+}
+```
+
+行为说明：
+
+- 由 `JwtAuthenticationMiddleware` 在认证与角色检查之后判定，因而需要配置 `EuoniaFunctionsOptions.JwtAuthentication` 并调用 `AddFunctionsSecurity(options => ...)`；未注册 `IPermissionChecker` 时抛出 `InvalidOperationException`（fail closed，不会静默忽略）。
+- 认证失败返回 401；权限不满足抛出 `UnauthorizedAccessException`，由 `ExceptionHandlingMiddleware` 映射为 403。
+- 单个特性内多个权限码为“任一满足”；多个特性（包括函数类与函数方法同时标注）为“同时满足”。
+- `[AllowAnonymous]` 优先于 `[RequiresPermission]` 放行，与 Webapi 的授权语义一致。
+- 与 `[Authorize]` 一致，仅对 HTTP 触发函数生效；非 HTTP 触发器不执行该判定。
+
+仍可在函数方法内显式判定权限；未授权时可直接调用 `EnsureGrantedAsync`，它抛出 `ForbiddenException`，由 `ExceptionHandlingMiddleware` 映射为 403：
 
 ```csharp
 public sealed class OrdersFunction(IPermissionChecker permissions, ILoggerFactory loggerFactory)
     : FunctionBase<OrdersFunction>(loggerFactory)
 {
-    public async Task<IActionResult> Run(...)
+    public async Task<IActionResult> Run(HttpRequest request)
     {
-        if (!await permissions.IsGrantedAsync("orders.read"))
-        {
-            return new UnauthorizedResult();
-        }
+        await permissions.EnsureGrantedAsync("orders.read", request.HttpContext.RequestAborted);
 
         return await ExecuteAsync(() => Task.FromResult(new[] { "order-1" }));
     }
 }
 ```
+
+`EnsureGrantedAsync` 定义在 `Euonia.Core` 的 `Nerosoft.Euonia.Security` 命名空间，不依赖 HTTP 类型，也可传入 `CancellationToken` 使用。
 
 注册 `HttpContextAccessorMiddleware` 后，可解析的 `UserPrincipal` 还会写入 `FunctionContext.Items["User"]`。
 
@@ -261,6 +292,48 @@ public sealed class OrdersFunction(ILoggerFactory loggerFactory)
 
 `ExecuteAsync(Func<Task<TResult>>)` 返回 HTTP 200 对象结果，`ExecuteAsync(Func<Task>)` 返回无内容的 HTTP 200。基类不捕获异常，异常处理依赖 `ExceptionHandlingMiddleware`。
 
+## HTTP 请求参数绑定
+
+Azure Functions 原生绑定不支持枚举、复杂类型查询模型等 MVC 语义，`HttpRequestExtensions` 提供与 Webapi 一致的读取规则：
+
+```csharp
+using Nerosoft.Euonia.Hosting.Azfunc;
+
+public async Task<IActionResult> Search(HttpRequest request)
+{
+    var page = request.QueryValue("page", 1);              // 缺失或为空时使用默认值
+    var keyword = request.QueryValue<string?>("keyword");  // 可选，缺失返回 null
+    var id = request.QueryRequired<Guid>("id");            // 必填，缺失或非法抛 400
+    var roles = request.QueryValues<int>("roles");         // 重复键与逗号分隔均支持
+    var filter = request.QueryModel<SearchFilter>();       // 复杂类型按属性名绑定
+    var routeId = request.RouteValue<int>("id");           // 必填路由参数
+    var fileName = request.HeaderValue("X-File-Name");     // 可选请求头
+    var body = await request.ReadBodyAsync<CreateOrderRequest>(); // JSON 请求体
+    var raw = await request.ReadBodyTextAsync();           // 原始文本请求体
+}
+```
+
+语义约定：
+
+- 解析失败或必填参数缺失时抛出 `HttpStatusException`（400），由 `ExceptionHandlingMiddleware` 输出统一错误响应。
+- 标量解析使用不变文化：支持枚举、`Guid`、`DateTime`（`RoundtripKind`，保留 UTC/本地种类）、`DateTimeOffset`、`DateOnly`、`TimeOnly`、`TimeSpan`、`Uri`、布尔（含 `1`/`0`）与数值类型。
+- `ReadBodyAsync<T>`：非 JSON 的 `Content-Type` 返回 415；空请求体（含 chunked 空 body）、非法 JSON 或解析为 `null` 时，可空值类型（`Nullable<T>`）返回默认值，其余类型返回 400。反序列化使用 MVC 配置的 `JsonOptions`，未注册 MVC 时使用 Web 默认选项。
+- `QueryModel<T>` 只绑定顶层公共可写属性，不处理嵌套类型、数据注解校验与特性重命名。
+
+## 模块化应用初始化
+
+使用 `Euonia.Modularity` 时，在构建宿主后、运行前调用 `host.InitializeApplication()`：
+
+```csharp
+using Nerosoft.Euonia.Hosting.Azfunc;
+
+var host = builder.Build();
+host.InitializeApplication();
+await host.RunAsync();
+```
+
+该扩展初始化模块，并在 `IHostApplicationLifetime.ApplicationStopping` 时调用模块关闭、`ApplicationStopped` 时释放应用；对同一宿主重复调用是幂等的。
+
 ## 变更与迁移
 
 - `AddEuoniaFunctions` 已更名为 `AddFunctions`，`AddEuoniaFunctionsSecurity` 已更名为 `AddFunctionsSecurity`。
@@ -272,8 +345,8 @@ public sealed class OrdersFunction(ILoggerFactory loggerFactory)
 ## 边界
 
 - 依赖 `Euonia.Hosting`，复用其用户主体、权限与流控基础设施；不直接依赖 `Euonia.Security`。
-- 启用 JWT 后自行校验令牌并执行 `[Authorize]` 角色规则；不执行 `[Authorize(Policy = ...)]` 或 `[RequiresPermission]`。
-- 不自动注册函数中间件，也不包含函数扫描容器或模块化宿主启动。
+- 启用 JWT 后自行校验令牌并执行 `[Authorize]` 角色规则与 `[RequiresPermission]` 权限判定；其它非空 `[Authorize(Policy = ...)]` 仍被显式拒绝。
+- 不自动注册函数中间件，也不包含函数扫描容器；模块化应用由 `HostExtensions.InitializeApplication` 显式初始化。
 - 请求追踪、HTTP 上下文桥接与限流仅处理 HTTP 请求；非 HTTP 触发器直接跳过。
 - 异常中间件无法处理非 HTTP 触发器或已开始的响应，而是重新抛出异常。
 - 不注册功能管理或 Application Insights。

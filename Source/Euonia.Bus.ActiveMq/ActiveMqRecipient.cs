@@ -259,8 +259,15 @@ internal abstract class ActiveMqRecipient : DisposableObject
 		_ = RestartAsync();
 	}
 
+	/// <summary>
+	/// 串行化重连重启：异常监听器与中断监听器可能同时触发重连，并发重启会重复创建消费者
+	/// 或在处理程序仍在使用会话时将其释放。
+	/// </summary>
+	private readonly SemaphoreSlim _restartLock = new(1, 1);
+
 	private async Task RestartAsync()
 	{
+		await _restartLock.WaitAsync().ConfigureAwait(false);
 		try
 		{
 			if (Consumer != null)
@@ -279,6 +286,10 @@ internal abstract class ActiveMqRecipient : DisposableObject
 		catch (Exception exception)
 		{
 			_logger?.LogError(exception, "Failed to restart ActiveMQ recipient for channel {Channel}.", ChannelName);
+		}
+		finally
+		{
+			_restartLock.Release();
 		}
 	}
 

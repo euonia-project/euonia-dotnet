@@ -18,7 +18,7 @@ public class CacheInterceptorTests
 		var proxy = CreateProxy(probe, out var cache);
 
 		var first = await proxy.GetPriceAsync(1);
-		await WaitUntilCachedAsync(cache, key => key.StartsWith(typeof(CachedProbe).FullName!));
+		await WaitUntilCachedAsync(cache, key => key.Contains(typeof(CachedProbe).FullName!, StringComparison.Ordinal));
 		var second = await proxy.GetPriceAsync(1);
 
 		Assert.Equal(10m, first);
@@ -73,7 +73,7 @@ public class CacheInterceptorTests
 	}
 
 	/// <summary>
-	/// 配置自定义键模板时，应按模板格式化后的键把结果写入缓存。
+	/// 配置自定义键模板时，应按模板格式化后的键（并带调用方身份前缀）把结果写入缓存。
 	/// </summary>
 	[Fact]
 	public void Cache_WithCustomKey_ShouldUseTemplate()
@@ -84,7 +84,7 @@ public class CacheInterceptorTests
 		_ = proxy.GetCustomValue(7, "k");
 		_ = proxy.GetCustomValue(7, "k");
 
-		Assert.True(cache.TryGet("price-7-k", out decimal _));
+		Assert.True(cache.TryGet("anonymous:price-7-k", out decimal _));
 	}
 
 	/// <summary>
@@ -98,7 +98,7 @@ public class CacheInterceptorTests
 
 		_ = proxy.GetNameTemplate();
 
-		Assert.True(cache.TryGet($"{typeof(CachedProbe).FullName}.GetNameTemplate", out string _));
+		Assert.True(cache.TryGet($"anonymous:{typeof(CachedProbe).FullName}.GetNameTemplate", out string _));
 	}
 
 	/// <summary>
@@ -184,7 +184,7 @@ public class CacheInterceptorTests
 		_ = proxy.GetGrouped(1);
 
 		Assert.NotNull(manager.GetKeys("cart"));
-		Assert.Contains(manager.GetKeys("cart"), key => key.StartsWith(typeof(CachedProbe).FullName + ".GetGrouped", StringComparison.Ordinal));
+		Assert.Contains(manager.GetKeys("cart"), key => key.Contains(typeof(CachedProbe).FullName + ".GetGrouped", StringComparison.Ordinal));
 	}
 
 	/// <summary>

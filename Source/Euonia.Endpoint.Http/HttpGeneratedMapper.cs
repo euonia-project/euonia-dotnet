@@ -57,7 +57,7 @@ public static class HttpGeneratedMapper
 			             && item.GetParameters().Select(parameter => parameter.ParameterType).SequenceEqual(parameterTypes))
 		             ?? throw new InvalidOperationException($"Method '{methodName}' with the expected signature was not found on '{serviceType.FullName}'.");
 		var attribute = new ExposeWebApiAttribute { Prefix = prefix, Route = route, Method = methods };
-		var metadata = provider.GetService<HttpMetadataRegistry>()?.GetMetadata(serviceType, method);
+		var metadata = provider.GetService<HttpMetadataRegistry>()?.GetMetadata(serviceType, method, provider);
 		WebApiActionDescriptor descriptor;
 		try
 		{

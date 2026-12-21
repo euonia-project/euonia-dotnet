@@ -122,7 +122,7 @@ internal class ZooKeeperSynchronizationHelper
                 }
 
                 // 等待有内容发生变化
-                var waitCompletionSource = new TaskCompletionSource<bool>();
+                var waitCompletionSource = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
                 using var timeoutRegistration = timeoutSource.Token.Register(() => waitCompletionSource.TrySetResult(false));
                 using var cancellationRegistration = cancellationToken.Register(() => waitCompletionSource.TrySetCanceled());
                 // 这是必需的，因为如果连接断开且始终未恢复，我们将永远收不到会话过期通知
@@ -181,7 +181,9 @@ internal class ZooKeeperSynchronizationHelper
                     // 如果父节点应被清理，则尝试清理。此尝试几乎肯定会失败，因为其他人正持有锁。不过，我们可能遇到
                     // 一种竞态条件：另一个持有者在我们获取失败后立即释放，而我们的临时节点阻止了它们删除。因此，
                     // 我们以发后即忘的方式执行此删除，以覆盖该情形而不拖慢自身
-                    _ = DeleteParentBestEffortAsync(connection.ZooKeeper, Path.ToString());
+                    // 必须等待清理完成再归还连接：连接池可能在下一次使用前关闭客户端，
+                    // 发后即忘的删除会以 ObjectDisposedException 变成未观察异常。
+                    await DeleteParentBestEffortAsync(connection.ZooKeeper, Path.ToString()).ConfigureAwait(false);
                 }
             }
         }

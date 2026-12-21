@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using System.Globalization;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Nerosoft.Euonia.Quartz;
@@ -14,6 +15,17 @@ namespace Microsoft.Extensions.DependencyInjection;
 /// </summary>
 public static class ServiceCollectionExtensions
 {
+
+	/// <summary>
+	/// 每个服务集合独立的构建选项：旧的进程级 <see cref="Singleton{T}"/> 会让不同宿主/测试互相污染
+	/// （A 注册的作业会被 B 的调度器执行）。
+	/// </summary>
+	private static readonly ConditionalWeakTable<IServiceCollection, BackgroundBuildOptions> _buildOptions = new();
+
+	private static BackgroundBuildOptions GetBuildOptions(IServiceCollection services)
+	{
+		return _buildOptions.GetValue(services, static _ => new BackgroundBuildOptions());
+	}
 	/// <summary>
 	/// 将 Quartz 服务添加到指定的 <see cref="T:Microsoft.Extensions.DependencyInjection.IServiceCollection" />。
 	/// </summary>
@@ -28,7 +40,7 @@ public static class ServiceCollectionExtensions
 	/// </remarks>
 	public static IServiceCollection AddQuartz(this IServiceCollection services, Action<QuartzOptions> options, Action<IQuartzBuilder> configure)
 	{
-		var buildOptions = Singleton<BackgroundBuildOptions>.Get(() => new BackgroundBuildOptions());
+		var buildOptions = GetBuildOptions(services);
 
 		services.Configure(options);
 		services.AddQuartz(configure);
@@ -53,7 +65,7 @@ public static class ServiceCollectionExtensions
 	/// </remarks>
 	public static IServiceCollection AddQuartz(this IServiceCollection services, Action<BackgroundBuildOptions>? optionsAction = null)
 	{
-		var buildOptions = Singleton<BackgroundBuildOptions>.Get(() => new BackgroundBuildOptions());
+		var buildOptions = GetBuildOptions(services);
 		optionsAction?.Invoke(buildOptions);
 
 		// Quartz 4 将失火阈值合并到作业存储选项中，而扁平属性会在构建器回调运行

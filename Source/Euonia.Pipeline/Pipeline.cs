@@ -17,13 +17,12 @@ public class Pipeline
     /// <returns>表示异步操作的任务，包含管道运行产生的响应。</returns>
     public static async Task<TResponse> RunAsync<TRequest, TResponse>(TRequest context, Func<TRequest, Task<TResponse>> handler, IEnumerable<IPipelineBehavior<TRequest, TResponse>> behaviors, CancellationToken cancellationToken = default)
     {
-        return await Task.Run(async () =>
-        {
-            Task<TResponse> Accumulate(TRequest _) => handler(context);
-            // Aggregate 会让第一个元素成为最内层；反转枚举后，behaviors 的第一个元素才是最外层（最先执行）。
-            var response = behaviors.Reverse().Aggregate((PipelineDelegate<TRequest, TResponse>)Accumulate, (@delegate, behavior) => request => behavior.HandleAsync(request, @delegate));
-            return await response(context);
-        }, cancellationToken);
+        cancellationToken.ThrowIfCancellationRequested();
+
+        Task<TResponse> Accumulate(TRequest _) => handler(context);
+        // Aggregate 会让第一个元素成为最内层；反转枚举后，behaviors 的第一个元素才是最外层（最先执行）。
+        var response = behaviors.Reverse().Aggregate((PipelineDelegate<TRequest, TResponse>)Accumulate, (@delegate, behavior) => request => behavior.HandleAsync(request, @delegate));
+        return await response(context);
     }
 
     /// <summary>

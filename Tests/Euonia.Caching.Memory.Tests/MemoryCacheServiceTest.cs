@@ -117,6 +117,26 @@ public class MemoryCacheServiceTest
 	}
 
 	/// <summary>
+	/// 验证并发 <c>GetOrAddAsync</c> 在缓存写入完成前到达的调用共享同一次工厂执行，不会在飞行结束与缓存写入之间重复执行。
+	/// </summary>
+	[Fact]
+	public async Task TestGetOrAddAsync_ConcurrentCallers_ExecuteFactoryOnce()
+	{
+		var key = nameof(TestGetOrAddAsync_ConcurrentCallers_ExecuteFactoryOnce);
+		var factoryCalls = 0;
+
+		var results = await Task.WhenAll(Enumerable.Range(0, 20).Select(_ => _service.GetOrAddAsync(key, async () =>
+		{
+			Interlocked.Increment(ref factoryCalls);
+			await Task.Delay(20, TestContext.Current.CancellationToken);
+			return "shared-value";
+		}, cancellationToken: TestContext.Current.CancellationToken)));
+
+		Assert.All(results, value => Assert.Equal("shared-value", value));
+		Assert.Equal(1, factoryCalls);
+	}
+
+	/// <summary>
 	/// 验证异步 <c>GetOrAddAsync</c> 仅执行一次工厂并缓存结果。
 	/// </summary>
 	[Fact]

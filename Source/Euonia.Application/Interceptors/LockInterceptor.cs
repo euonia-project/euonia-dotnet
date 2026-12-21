@@ -18,8 +18,13 @@ namespace Nerosoft.Euonia.Application;
 /// 同时支持同步方法、返回 <see cref="Task"/>/<see cref="ValueTask"/> 的异步方法以及返回
 /// <see cref="Task{TResult}"/>/<see cref="ValueTask{TResult}"/> 的泛型异步方法，并在整个方法执行期间保持锁不被释放。
 /// </remarks>
-public class LockInterceptor : IInterceptor
+public class LockInterceptor : IInterceptor, IOrderedInterceptor
 {
+
+	/// <summary>
+	/// 获取执行顺序：数字越小越靠外层。
+	/// </summary>
+	public int Order => Nerosoft.Euonia.Modularity.InterceptorOrders.Lock;
 	// 缓存 WrapAsync 方法的 MethodInfo，避免每次拦截都通过反射重新查找。
 	private static readonly MethodInfo _wrapAsyncMethod = typeof(LockInterceptor).GetMethod(nameof(WrapAsync), BindingFlags.Instance | BindingFlags.NonPublic)
 	                                                      ?? throw new InvalidOperationException(string.Format(Resources.IDS_INTERCEPTOR_MEMBER_NOT_FOUND, nameof(LockInterceptor), nameof(WrapAsync)));

@@ -153,39 +153,59 @@ public abstract class MongoDbContext : IEntityQueryCache
 	public async Task<T> FindAsync<T>(MongoDB.Bson.ObjectId id, CancellationToken cancellationToken = default)
 		where T : class
 	{
+		return (await FindByKeyAsync<T>(id, cancellationToken).ConfigureAwait(false))!;
+	}
+
+	/// <summary>
+	/// 按主键值获取指定类型的单个模型。
+	/// </summary>
+	/// <typeparam name="T">模型类型。</typeparam>
+	/// <param name="id">目标文档的主键值；类型由实体主键定义决定（ObjectId、Guid、字符串、枚举、数值等）。</param>
+	/// <param name="cancellationToken">用于取消查询的取消令牌。</param>
+	/// <returns>表示异步查询的任务；结果为匹配的模型，未找到时为 <c>null</c>。</returns>
+	public async Task<T?> FindByKeyAsync<T>(object id, CancellationToken cancellationToken = default)
+		where T : class
+	{
+		if (id == null)
+		{
+			return null;
+		}
+
+		var keyString = id.ToString() ?? string.Empty;
+		if (!TryResolveEntityKeyType<T>(out var keyType) || keyType == null
+		    || !TryConvertKey(keyString, keyType, out var typedKey) || typedKey == null)
+		{
+			// 主键类型未知或无法转换：不猜测为 ObjectId，直接视为未找到。
+			return null;
+		}
+
 		string? version = null;
 		if (_cacheManager != null && _cacheManager.IsEnabledFor(typeof(T)))
 		{
-			// 只有当 _id 能可靠转换为实体主键时才参与读穿透；
-			// Guid/自定义主键与 ObjectId 不互通时会跳过缓存（避免键不一致）。
-			if (TryResolveEntityKeyType<T>(out var keyType) && keyType != null && TryConvertKey(id.ToString(), keyType, out _))
+			// 在读取数据库前获取版本，回填时写回同一版本，避免失效后旧数据写入新代。
+			version = await _cacheManager.GetEntityVersionAsync(typeof(T), cancellationToken).ConfigureAwait(false);
+			if (version != null)
 			{
-				// 在读取数据库前获取版本，回填时写回同一版本，避免失效后旧数据写入新代。
-				version = await _cacheManager.GetEntityVersionAsync(typeof(T), cancellationToken).ConfigureAwait(false);
-				if (version != null)
+				var cached = await TryGetCachedEntityAsync<T>(keyString, cancellationToken).ConfigureAwait(false);
+				if (cached != null)
 				{
-					var cached = await TryGetCachedEntityAsync<T>(id.ToString(), cancellationToken).ConfigureAwait(false);
-					if (cached != null)
-					{
-						return cached;
-					}
+					return cached;
 				}
 			}
 		}
 
-		var type = typeof(T);
 		var profile = _container.GetProfile<T>();
-		var collection = Database.GetCollection<T>(profile.CollectionName ?? type.Name, _collectionSettings);
-		var filter = Builders<T>.Filter.And(GetTenantFilter<T>(), Builders<T>.Filter.Eq("_id", id));
-		var query = await collection.FindAsync(filter, cancellationToken: cancellationToken);
-		var entity = await query.FirstOrDefaultAsync(cancellationToken);
+		var collection = Database.GetCollection<T>(profile.CollectionName ?? typeof(T).Name, _collectionSettings);
+		var filter = Builders<T>.Filter.And(GetTenantFilter<T>(), Builders<T>.Filter.Eq("_id", typedKey));
+		using var query = await collection.FindAsync(filter, cancellationToken: cancellationToken).ConfigureAwait(false);
+		var entity = await query.FirstOrDefaultAsync(cancellationToken).ConfigureAwait(false);
 
 		if (entity != null && version != null)
 		{
 			await TrySetCachedEntityAsync(entity, version, cancellationToken).ConfigureAwait(false);
 		}
 
-		return entity!;
+		return entity;
 	}
 
 	/// <summary>

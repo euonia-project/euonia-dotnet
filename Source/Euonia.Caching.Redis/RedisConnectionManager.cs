@@ -1,4 +1,5 @@
-﻿using System.Diagnostics;
+﻿using System.Collections.Concurrent;
+using System.Diagnostics;
 using System.Globalization;
 using System.Text.RegularExpressions;
 using StackExchange.Redis;
@@ -10,8 +11,8 @@ namespace Nerosoft.Euonia.Caching.Redis;
 /// </summary>
 internal class RedisConnectionManager
 {
-    private static readonly Dictionary<string, IConnectionMultiplexer> _connections = new();
-    private static readonly object _connectLock = new();
+    // 用 Lazy 承载连接：慢速的网络连接不持有全局锁，且同一连接字符串只会真正连接一次。
+    private static readonly ConcurrentDictionary<string, Lazy<IConnectionMultiplexer>> _connections = new();
 
     private readonly string _connectionString;
     private readonly RedisConfiguration _configuration;
@@ -153,13 +154,7 @@ internal class RedisConnectionManager
     /// <param name="connection">要登记的多路复用器。</param>
     public static void AddConnection(string connectionString, IConnectionMultiplexer connection)
     {
-        lock (_connectLock)
-        {
-            if (!_connections.ContainsKey(connectionString))
-            {
-                _connections.Add(connectionString, connection);
-            }
-        }
+        _connections.TryAdd(connectionString, new Lazy<IConnectionMultiplexer>(() => connection));
     }
 
     /// <summary>
@@ -169,13 +164,7 @@ internal class RedisConnectionManager
     /// <remarks>仅移除登记关系，不释放多路复用器实例。</remarks>
     public static void RemoveConnection(string connectionString)
     {
-        lock (_connectLock)
-        {
-            if (_connections.ContainsKey(connectionString))
-            {
-                _connections.Remove(connectionString);
-            }
-        }
+        _connections.TryRemove(connectionString, out _);
     }
 
     /// <summary>
@@ -186,55 +175,60 @@ internal class RedisConnectionManager
     /// <remarks>建立连接时会校验至少存在一个可写端点（Twemproxy 模式下跳过该检查）。</remarks>
     public IConnectionMultiplexer Connect()
     {
-        IConnectionMultiplexer? connection;
-        lock (_connectLock)
+        var lazy = _connections.GetOrAdd(
+            _connectionString,
+            static (connectionString, configuration) => new Lazy<IConnectionMultiplexer>(
+                () => CreateConnection(connectionString, configuration),
+                LazyThreadSafetyMode.ExecutionAndPublication),
+            _configuration);
+
+        try
         {
-            if (!_connections.TryGetValue(_connectionString, out connection))
+            return lazy.Value;
+        }
+        catch
+        {
+            // Lazy 会永久缓存异常：移除失败的实例，下一次调用才能重新连接。
+            _connections.TryRemove(new KeyValuePair<string, Lazy<IConnectionMultiplexer>>(_connectionString, lazy));
+            throw;
+        }
+    }
+
+    /// <summary>
+    /// 建立并校验连接：至少存在一个可写端点（Twemproxy 模式下跳过该检查）。
+    /// </summary>
+    private static IConnectionMultiplexer CreateConnection(string connectionString, RedisConfiguration configuration)
+    {
+        var connection = ConnectionMultiplexer.Connect(connectionString, new LogWriter());
+        try
+        {
+            if (!connection.IsConnected)
             {
-                lock (_connectLock)
+                throw new InvalidOperationException(string.Format(Resources.IDS_CONNECTION_FAILED, RemoveCredentials(connectionString)));
+            }
+
+            connection.ConnectionRestored += (_, args) =>
+            {
+                Debug.WriteLine("Connection restored, type: '{0}', failure: '{1}'", args.ConnectionType, args.FailureType);
+            };
+
+            if (!configuration.TwemproxyEnabled)
+            {
+                var endpoints = connection.GetEndPoints();
+                if (!endpoints.Select(p => connection.GetServer(p))
+                              .Any(p => !p.IsReplica || p.AllowReplicaWrites))
                 {
-                    if (!_connections.TryGetValue(_connectionString, out connection))
-                    {
-                        connection = ConnectionMultiplexer.Connect(_connectionString, new LogWriter());
-
-                        if (!connection.IsConnected)
-                        {
-                            connection.Dispose();
-                            throw new InvalidOperationException(string.Format(Resources.IDS_CONNECTION_FAILED, RemoveCredentials(_connectionString)));
-                        }
-
-                        connection.ConnectionRestored += (_, args) =>
-                        {
-	                        Debug.WriteLine("Connection restored, type: '{0}', failure: '{1}'", args.ConnectionType, args.FailureType);
-                            //_logger.LogInfo(args.Exception, "Connection restored, type: '{0}', failure: '{1}'", args.ConnectionType, args.FailureType);
-                        };
-
-                        if (!_configuration.TwemproxyEnabled)
-                        {
-                            var endpoints = connection.GetEndPoints();
-                            if (!endpoints.Select(p => connection.GetServer(p))
-                                          .Any(p => !p.IsReplica || p.AllowReplicaWrites))
-                            {
-                                throw new InvalidOperationException(Resources.IDS_NO_WRITABLE_ENDPOINT);
-                            }
-                        }
-
-                        _connections.Add(_connectionString, connection);
-                    }
+                    throw new InvalidOperationException(Resources.IDS_NO_WRITABLE_ENDPOINT);
                 }
             }
-        }
 
-        if (connection == null)
+            return connection;
+        }
+        catch
         {
-            throw new InvalidOperationException(
-                string.Format(
-                    CultureInfo.InvariantCulture,
-                    Resources.IDS_CONNECTION_FAILED,
-                    RemoveCredentials(_connectionString)));
+            connection.Dispose();
+            throw;
         }
-
-        return connection;
     }
 
     private static string RemoveCredentials(string value)

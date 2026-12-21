@@ -35,12 +35,31 @@ public class InboxHandler
 	public string? Error { get; set; }
 
 	/// <summary>
+	/// 获取或设置处理租约的到期时间（本地时间）。
+	/// </summary>
+	/// <remarks>
+	/// 处理程序执行期间由所在进程定期续租；进程崩溃后租约不再续期，到期后才会被视为遗留记录回收。
+	/// 因此长时间运行的处理程序不会因为记录年龄而被误判为遗留。仅 <see cref="InboxHandlerStatus.Pending"/> 时有意义。
+	/// </remarks>
+	public DateTime? LeaseExpiresAt { get; set; }
+
+	/// <summary>
+	/// 获取或设置处理权代数（fencing token）。
+	/// </summary>
+	/// <remarks>
+	/// 每次认领或回收都会递增。持有者只能用认领时取得的代数续租与写入结果；代数不匹配说明处理权已转移，
+	/// 停顿后才恢复的旧持有者因此无法覆盖新持有者的状态。
+	/// </remarks>
+	public long Fence { get; set; }
+
+	/// <summary>
 	/// 将当前状态标记为处理成功，并清除错误信息。
 	/// </summary>
 	public void MarkAsSuccess()
 	{
 		Status = InboxHandlerStatus.Success;
 		Error = null;
+		LeaseExpiresAt = null;
 	}
 
 	/// <summary>
@@ -51,6 +70,7 @@ public class InboxHandler
 	{
 		Status = InboxHandlerStatus.Failed;
 		Error = error;
+		LeaseExpiresAt = null;
 		RetryAttempts++;
 	}
 
@@ -66,6 +86,18 @@ public class InboxHandler
 	{
 		Status = InboxHandlerStatus.DeadLettered;
 		Error = error;
+		LeaseExpiresAt = null;
+	}
+
+	/// <summary>
+	/// 标记死信交接正在进行。交接完成前该记录不可重试，也不可清理。
+	/// </summary>
+	/// <param name="error">转入死信的原因。</param>
+	public void MarkAsDeadLetterHandoffPending(string error)
+	{
+		Status = InboxHandlerStatus.DeadLetterHandoffPending;
+		Error = error;
+		LeaseExpiresAt = null;
 	}
 
 	/// <summary>
@@ -102,4 +134,9 @@ public enum InboxHandlerStatus
 	/// 重试次数耗尽，已转入死信队列。
 	/// </summary>
 	DeadLettered = 3,
+
+	/// <summary>
+	/// 已原子认领死信交接，等待写入死信存储。
+	/// </summary>
+	DeadLetterHandoffPending = 4,
 }

@@ -30,6 +30,9 @@ public sealed class ScopeSubjectSetBuilder
 			return this;
 		}
 
+		// 与查询侧共享同一口径：两侧都 Trim，避免带空白写入的码永远匹配不到。
+		code = code.Trim();
+
 		Check.Ensure(
 			!ScopeKeys.IsReserved(code),
 			Resources.IDS_SCOPE_CODE_RESERVED_PREFIX,
@@ -38,7 +41,7 @@ public sealed class ScopeSubjectSetBuilder
 
 		// 裸 "*" 的前缀是空串，HoldsPermission 会命中一切码 —— 全量放行不能靠一个字符悄悄发生
 		Check.Ensure(
-			!string.Equals(code.Trim(), "*", StringComparison.Ordinal),
+			!string.Equals(code, "*", StringComparison.Ordinal),
 			Resources.IDS_SCOPE_CODE_WILDCARD_ALL);
 
 		_codes.Add(code);
@@ -121,7 +124,7 @@ public sealed class ScopeSubjectSetBuilder
 			return this;
 		}
 
-		var key = string.IsNullOrWhiteSpace(scopeKey) ? ScopeKeys.Default : scopeKey;
+		var key = string.IsNullOrWhiteSpace(scopeKey) ? ScopeKeys.Default : scopeKey.Trim();
 
 		Check.Ensure(
 			!ScopeKeys.IsReserved(key) || key == ScopeKeys.Default,

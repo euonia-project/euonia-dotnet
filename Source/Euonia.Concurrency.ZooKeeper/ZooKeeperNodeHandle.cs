@@ -18,6 +18,11 @@ internal sealed class ZooKeeperNodeHandle : ISynchronizationHandle
     private volatile bool _disposed;
 
     /// <summary>
+    /// 释放守卫（0 = 未释放，1 = 已释放）：显式释放与终结器队列可能并发进入 DisposeAsync。
+    /// </summary>
+    private int _disposeGuard;
+
+    /// <summary>
     /// 使用已获取的临时节点初始化句柄，并延迟启动节点丢失监视。
     /// </summary>
     /// <param name="connection">持有临时节点的 ZooKeeper 连接。</param>
@@ -94,7 +99,7 @@ internal sealed class ZooKeeperNodeHandle : ISynchronizationHandle
 
     private async Task InternalDisposeAsync()
     {
-        if (_disposed) { return; }
+        if (Interlocked.Exchange(ref _disposeGuard, 1) != 0) { return; }
         _disposed = true;
 
         try

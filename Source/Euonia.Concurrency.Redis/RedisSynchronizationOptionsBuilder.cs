@@ -62,7 +62,13 @@ public sealed class RedisSynchronizationOptionsBuilder
 	/// </summary>
 	public RedisSynchronizationOptionsBuilder ExtensionCadence(TimeSpan extensionCadence)
 	{
-		_extensionCadence = new TimeoutValue(extensionCadence);
+		var value = new TimeoutValue(extensionCadence);
+		if (value.IsZero)
+		{
+			throw new ArgumentOutOfRangeException(nameof(extensionCadence), extensionCadence, "Extension cadence must be greater than zero; automatic extension cannot be disabled.");
+		}
+
+		_extensionCadence = value;
 		return this;
 	}
 
@@ -171,7 +177,7 @@ public sealed class RedisSynchronizationOptionsBuilder
 		}
 		else
 		{
-			extensionCadence = TimeSpan.FromMilliseconds(minValidityTime.InMilliseconds / 3.0);
+			extensionCadence = TimeSpan.FromMilliseconds(Math.Max(1, minValidityTime.InMilliseconds / 3.0));
 		}
 
 		return new RedisSynchronizationOptions(

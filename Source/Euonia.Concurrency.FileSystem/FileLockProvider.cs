@@ -120,14 +120,22 @@ public sealed partial class FileLockProvider : ILockProvider<FileSynchronization
             {
                 throw;
             }
-            catch (IOException)
+            catch (IOException exception) when (IsLockContention(exception))
             {
-                // 希望走到这里时，唯一的失败原因就是文件已被锁定
+                // 只有“文件被其他进程占用”才是可重试的锁竞争；
+                // 磁盘满、路径失效、网络共享断开等真实 I/O 错误必须向上抛出，不能无限忙等。
                 return null;
             }
 
             return new FileSynchronizationHandle(lockFileStream);
         }
+    }
+
+    private static bool IsLockContention(IOException exception)
+    {
+        // 低 16 位兼容 Windows 的共享/锁冲突码与 Unix 的 EAGAIN/EWOULDBLOCK（Linux 11，macOS 35）。
+        var code = exception.HResult & 0xFFFF;
+        return code is 32 or 33 or 11 or 35;
     }
 
     private void EnsureDirectoryExists()

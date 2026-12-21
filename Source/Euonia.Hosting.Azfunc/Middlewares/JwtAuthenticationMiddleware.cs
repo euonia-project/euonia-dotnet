@@ -2,17 +2,24 @@ using System.Net.Http.Headers;
 using System.Reflection;
 using System.Security.Authentication;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Http;
 using Microsoft.Azure.Functions.Worker;
 using Microsoft.Azure.Functions.Worker.Middleware;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Net.Http.Headers;
+using Nerosoft.Euonia.Security;
 
 namespace Nerosoft.Euonia.Hosting.Azfunc;
 
 /// <summary>
-/// 校验 Bearer JWT，并按函数或类型上的 <see cref="AuthorizeAttribute"/> / <see cref="AllowAnonymousAttribute"/> 执行认证与角色检查。
+/// 校验 Bearer JWT，并按函数或类型上的 <see cref="AuthorizeAttribute"/> / <see cref="AllowAnonymousAttribute"/> 执行认证、角色与权限检查。
 /// </summary>
+/// <remarks>
+/// <see cref="RequiresPermissionAttribute"/> 在认证通过后通过 <see cref="IPermissionChecker"/> 判定：
+/// 多个权限码为“任一满足”，函数类与方法同时标注时为“同时满足”；<see cref="AllowAnonymousAttribute"/> 优先放行。
+/// 未注册 <see cref="IPermissionChecker"/> 时 fail closed（抛出 <see cref="InvalidOperationException"/>），不会静默忽略权限要求。
+/// </remarks>
 public sealed class JwtAuthenticationMiddleware(ILogger<JwtAuthenticationMiddleware> logger) : IFunctionsWorkerMiddleware
 {
 	/// <inheritdoc />
@@ -77,11 +84,19 @@ public sealed class JwtAuthenticationMiddleware(ILogger<JwtAuthenticationMiddlew
 			throw new AuthenticationException("请求未经身份验证。");
 		}
 
+		var permissionAttributes = new List<RequiresPermissionAttribute>();
+
 		foreach (var authorize in authorizeAttributes)
 		{
+			if (authorize is RequiresPermissionAttribute requiresPermission)
+			{
+				permissionAttributes.Add(requiresPermission);
+				continue;
+			}
+
 			if (!string.IsNullOrWhiteSpace(authorize.Policy))
 			{
-				throw new UnauthorizedAccessException("Azure Functions 不支持基于策略的授权特性，请使用角色或 IPermissionChecker。");
+				throw new UnauthorizedAccessException("Azure Functions 不支持基于策略的授权特性；请使用角色、RequiresPermissionAttribute 或 IPermissionChecker。");
 			}
 
 			if (string.IsNullOrWhiteSpace(authorize.Roles))
@@ -97,7 +112,61 @@ public sealed class JwtAuthenticationMiddleware(ILogger<JwtAuthenticationMiddlew
 			}
 		}
 
+		if (permissionAttributes.Count > 0)
+		{
+			await EnsurePermissionsAsync(context, httpContext, permissionAttributes, context.CancellationToken).ConfigureAwait(false);
+		}
+
 		await next(context);
+	}
+
+	/// <summary>
+	/// 按 <see cref="RequiresPermissionAttribute"/> 检查当前用户权限；任一特性未满足即拒绝（403）。
+	/// </summary>
+	private static async Task EnsurePermissionsAsync(FunctionContext context, HttpContext httpContext, IReadOnlyList<RequiresPermissionAttribute> requirements, CancellationToken cancellationToken)
+	{
+		// 推荐中间件顺序中 HttpContextAccessorMiddleware 位于本中间件之后，
+		// 此时 IHttpContextAccessor 尚未指向当前请求。而 IPermissionChecker 依赖的 UserPrincipal
+		// 由 IHttpContextAccessor.HttpContext.User 解析，因此判定前临时桥接当前 HTTP 上下文，结束后恢复。
+		var accessor = context.InstanceServices.GetService<IHttpContextAccessor>();
+		var previousHttpContext = accessor?.HttpContext;
+
+		if (accessor is not null && !ReferenceEquals(previousHttpContext, httpContext))
+		{
+			accessor.HttpContext = httpContext;
+		}
+
+		try
+		{
+			var checker = context.InstanceServices.GetService<IPermissionChecker>()
+			              ?? throw new InvalidOperationException("函数声明了 RequiresPermissionAttribute，但未注册 IPermissionChecker；请调用 AddFunctionsSecurity 并配置权限体系。");
+
+			foreach (var requirement in requirements)
+			{
+				var granted = false;
+
+				foreach (var permission in requirement.Permissions)
+				{
+					if (await checker.IsGrantedAsync(permission, cancellationToken).ConfigureAwait(false))
+					{
+						granted = true;
+						break;
+					}
+				}
+
+				if (!granted)
+				{
+					throw new UnauthorizedAccessException($"当前用户缺少所需权限：{string.Join(" | ", requirement.Permissions)}。");
+				}
+			}
+		}
+		finally
+		{
+			if (accessor is not null)
+			{
+				accessor.HttpContext = previousHttpContext;
+			}
+		}
 	}
 
 	private static async Task<System.Security.Claims.ClaimsPrincipal?> TryAuthenticateAsync(string authorization, Microsoft.AspNetCore.Authentication.JwtAuthenticationOptions options, CancellationToken cancellationToken)

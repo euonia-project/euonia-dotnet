@@ -12,20 +12,25 @@ public class BrokenRuleCollection : ObservableCollection<BrokenRule>
 	/// </summary>
 	private readonly object _lockObject = new();
 
+	// 计数可能被并发读取（IsValid）与并发更新（规则回调）：使用原子访问，避免丢失更新与陈旧读取。
+	private int _errorCount;
+	private int _warningCount;
+	private int _informationCount;
+
 	/// <summary>
 	/// 获取集合中严重级别为 Error 的违规规则数量。
 	/// </summary>
-	public int ErrorCount { get; private set; }
+	public int ErrorCount => Volatile.Read(ref _errorCount);
 
     /// <summary>
     /// 获取集合中严重级别为 Warning 的违规规则数量。
     /// </summary>
-    public int WarningCount { get; private set; }
+    public int WarningCount => Volatile.Read(ref _warningCount);
 
     /// <summary>
     /// 获取集合中严重级别为 Information 的违规规则数量。
     /// </summary>
-    public int InformationCount { get; private set; }
+    public int InformationCount => Volatile.Read(ref _informationCount);
 
     /// <summary>
     /// 移除所有先前的结果。
@@ -141,7 +146,9 @@ public class BrokenRuleCollection : ObservableCollection<BrokenRule>
     protected override void ClearItems()
     {
         base.ClearItems();
-        ErrorCount = WarningCount = InformationCount = 0;
+        Interlocked.Exchange(ref _errorCount, 0);
+        Interlocked.Exchange(ref _warningCount, 0);
+        Interlocked.Exchange(ref _informationCount, 0);
     }
 
     /// <summary>
@@ -158,13 +165,13 @@ public class BrokenRuleCollection : ObservableCollection<BrokenRule>
         switch (severity)
         {
             case RuleSeverity.Error:
-                ErrorCount += one;
+                Interlocked.Add(ref _errorCount, one);
                 break;
             case RuleSeverity.Warning:
-                WarningCount += one;
+                Interlocked.Add(ref _warningCount, one);
                 break;
             case RuleSeverity.Information:
-                InformationCount += one;
+                Interlocked.Add(ref _informationCount, one);
                 break;
             case RuleSeverity.Success:
             default:

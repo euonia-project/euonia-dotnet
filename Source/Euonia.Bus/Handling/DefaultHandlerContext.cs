@@ -54,6 +54,14 @@ internal sealed class DefaultHandlerContext : IHandlerContext, IDisposable
 
 	#region Handling register
 
+	/// <summary>
+	/// 读取本次插入记录对应的处理权代数。首次投递的记录在插入后、被回收前代数恒为初始值，因此在执行前读取即可。
+	/// </summary>
+	private static long CurrentFence(IInboxStore store, string messageId, string handler)
+	{
+		return store.Get(messageId)?.GetHandler(handler)?.Fence ?? 0;
+	}
+
 	private void OnChannelRegistered(object? sender, ChannelRegisteredEventArgs args)
 	{
 		if (args.Handler.HandlerType.IsInterface && args.Handler.HandlerType.IsGenericType && args.Handler.HandlerType.GetGenericTypeDefinition() == typeof(IHandler<,>))
@@ -313,14 +321,16 @@ internal sealed class DefaultHandlerContext : IHandlerContext, IDisposable
 
 			if (inboxStore != null)
 			{
+				var fence = CurrentFence(inboxStore, context.MessageId, registration.Name);
 				try
 				{
+					using var lease = InboxLease.Hold(inboxStore, context.MessageId, registration.Name, fence, _inboxOptions.PendingReclaimGracePeriod, _logger);
 					result = await handler(message, context, cancellationToken);
-					inboxStore.MarkAsSuccess(context.MessageId, registration.Name);
+					inboxStore.MarkAsSuccess(context.MessageId, registration.Name, fence);
 				}
 				catch (Exception exception)
 				{
-					inboxStore.MarkAsFailed(context.MessageId, registration.Name, exception.Message);
+					inboxStore.MarkAsFailed(context.MessageId, registration.Name, fence, exception.Message);
 					throw;
 				}
 			}
@@ -348,15 +358,19 @@ internal sealed class DefaultHandlerContext : IHandlerContext, IDisposable
 					// 保持 RemoteInboundBorrowed 等场景下 scoped 服务与调用方一致。
 					var registration = registrations[0];
 					var handler = registration.Factory(provider);
+					var fence = inboxStore == null ? 0 : CurrentFence(inboxStore, context.MessageId, registration.Name);
 
 					try
 					{
+						using var lease = inboxStore == null
+							? null
+							: InboxLease.Hold(inboxStore, context.MessageId, registration.Name, fence, _inboxOptions.PendingReclaimGracePeriod, _logger);
 						await handler(message, context, cancellationToken);
-						inboxStore?.MarkAsSuccess(context.MessageId, registration.Name);
+						inboxStore?.MarkAsSuccess(context.MessageId, registration.Name, fence);
 					}
 					catch (Exception exception)
 					{
-						inboxStore?.MarkAsFailed(context.MessageId, registration.Name, exception.Message);
+						inboxStore?.MarkAsFailed(context.MessageId, registration.Name, fence, exception.Message);
 
 						// 与多播语义一致：单个处理器失败同样不中断，但必须留下日志。
 						_logger.LogError(exception, "Handler {Handler} failed while handling message {Id} on channel {Channel}", registration.Name, context.MessageId, channel);
@@ -375,18 +389,23 @@ internal sealed class DefaultHandlerContext : IHandlerContext, IDisposable
 					{
 						await using var scope = scopeFactory.CreateAsyncScope();
 						IInboxStore? scopedInboxStore = null;
+						long fence = 0;
 
 						try
 						{
 							scopedInboxStore = inboxEnabled ? scope.ServiceProvider.GetService<IInboxStore>() : null;
 							var handler = registration.Factory(scope.ServiceProvider);
+							fence = scopedInboxStore == null ? 0 : CurrentFence(scopedInboxStore, context.MessageId, registration.Name);
+							using var lease = scopedInboxStore == null
+								? null
+								: InboxLease.Hold(scopedInboxStore, context.MessageId, registration.Name, fence, _inboxOptions.PendingReclaimGracePeriod, _logger);
 
 							await handler(message, context, token);
-							scopedInboxStore?.MarkAsSuccess(context.MessageId, registration.Name);
+							scopedInboxStore?.MarkAsSuccess(context.MessageId, registration.Name, fence);
 						}
 						catch (Exception exception)
 						{
-							scopedInboxStore?.MarkAsFailed(context.MessageId, registration.Name, exception.Message);
+							scopedInboxStore?.MarkAsFailed(context.MessageId, registration.Name, fence, exception.Message);
 
 							// 多播不因单个处理器失败而中断，但必须留下日志，否则失败会被完全吞掉。
 							_logger.LogError(exception, "Handler {Handler} failed while handling message {Id} on channel {Channel}", registration.Name, context.MessageId, channel);

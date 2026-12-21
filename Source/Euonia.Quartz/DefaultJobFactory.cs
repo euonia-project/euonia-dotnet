@@ -105,22 +105,21 @@ public class DefaultJobFactory : IJobFactory
     {
         public async ValueTask DisposeAsync()
         {
+            // 先释放作业再释放作用域：工厂创建的作业，其构造函数依赖来自该作用域，
+            // 反过来会在作业清理时访问已释放的服务。
+            if (ownsJob)
+            {
+                if (job is IAsyncDisposable asyncDisposable)
+                {
+                    await asyncDisposable.DisposeAsync().ConfigureAwait(false);
+                }
+                else
+                {
+                    (job as IDisposable)?.Dispose();
+                }
+            }
+
             await scope.DisposeAsync().ConfigureAwait(false);
-
-            if (!ownsJob)
-            {
-                // 容器注册的作业由作用域释放。
-                return;
-            }
-
-            if (job is IAsyncDisposable asyncDisposable)
-            {
-                await asyncDisposable.DisposeAsync().ConfigureAwait(false);
-            }
-            else
-            {
-                (job as IDisposable)?.Dispose();
-            }
         }
     }
 }

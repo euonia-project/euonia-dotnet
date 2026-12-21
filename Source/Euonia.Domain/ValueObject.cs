@@ -1,4 +1,5 @@
-﻿using System.Reflection;
+﻿using System.Collections.Concurrent;
+using System.Reflection;
 
 namespace Nerosoft.Euonia.Domain;
 
@@ -123,14 +124,20 @@ public class ValueObject<TValueObject> : IValueObject, IEquatable<TValueObject>
 	}
 
 	/// <summary>
+	/// 按类型缓存参与相等性/哈希/字符串表示的属性数组：值对象常作为字典键或规则输入，
+	/// 每次 Equals/GetHashCode 都反射会带来可观的分配与 CPU 开销。
+	/// </summary>
+	private static readonly ConcurrentDictionary<Type, PropertyInfo[]> _comparableProperties = new();
+
+	/// <summary>
 	/// 获取参与相等性/哈希/字符串表示的公共实例属性，排除索引器与静态属性。
 	/// </summary>
 	private PropertyInfo[] GetComparableProperties()
 	{
-		return GetType()
-		       .GetProperties(BindingFlags.Instance | BindingFlags.Public)
-		       .Where(property => property.GetIndexParameters().Length == 0)
-		       .ToArray();
+		return _comparableProperties.GetOrAdd(GetType(), static type =>
+			type.GetProperties(BindingFlags.Instance | BindingFlags.Public)
+			    .Where(property => property.GetIndexParameters().Length == 0)
+			    .ToArray());
 	}
 
 	/// <summary>

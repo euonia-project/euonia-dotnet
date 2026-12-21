@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Linq.Expressions;
 using System.Reflection;
 using Microsoft.Extensions.DependencyInjection;
@@ -26,6 +27,12 @@ public class DefaultPipelineProvider<TRequest, TResponse> : PipelineBase<TReques
 	/// 用于解析行为类型和方法参数的服务提供程序。
 	/// </summary>
 	private readonly IServiceProvider _provider;
+
+	/// <summary>
+	/// 按处理方法缓存编译后的调用委托：方法签名固定，编译结果可跨请求复用。
+	/// 类型键包含 TRequest/TResponse（泛型静态字段按封闭类型隔离），不会串用。
+	/// </summary>
+	private static readonly ConcurrentDictionary<MethodInfo, Func<object, TRequest, IServiceProvider, Task<TResponse>>> _invokerCache = new();
 
 	/// <summary>
 	/// 初始化 <see cref="DefaultPipelineProvider{TRequest, TResponse}"/> 类的新实例。
@@ -90,9 +97,11 @@ public class DefaultPipelineProvider<TRequest, TResponse> : PipelineBase<TReques
 		}
 
 		var methodInfo = invokeMethods[0];
-		if (!typeof(Task).IsAssignableFrom(methodInfo.ReturnType))
+		// 处理方法必须返回 Task<TResponse>：只校验 Task 会让仅返回 Task 的方法通过注册，
+		// 直到第一次请求才在委托创建/表达式拼接处抛出难以理解的异常。
+		if (methodInfo.ReturnType != typeof(Task<TResponse>))
 		{
-			throw new InvalidOperationException();
+			throw new InvalidOperationException($"The handle method '{behaviorType.FullName}.{methodInfo.Name}' must return '{typeof(Task<TResponse>)}'.");
 		}
 
 		var parameters = methodInfo.GetParameters();
@@ -101,17 +110,24 @@ public class DefaultPipelineProvider<TRequest, TResponse> : PipelineBase<TReques
 			throw new InvalidOperationException();
 		}
 
+		// 第一个参数是请求上下文：必须能接受 TRequest，否则表达式转换在首次请求时才失败。
+		if (!parameters[0].ParameterType.IsAssignableFrom(typeof(TRequest)))
+		{
+			throw new InvalidOperationException($"The first parameter of '{behaviorType.FullName}.{methodInfo.Name}' must accept '{typeof(TRequest)}'.");
+		}
+
 		var ctorArgs = new object[constructorArguments.Length + 1];
 		ctorArgs[0] = next;
 		Array.Copy(constructorArguments, 0, ctorArgs, 1, constructorArguments.Length);
 
 		var instance = ActivatorUtilities.CreateInstance(_provider, behaviorType, ctorArgs);
-		if (parameters.Length == 1)
+		if (parameters.Length == 1 && parameters[0].ParameterType == typeof(TRequest))
 		{
 			return (PipelineDelegate<TRequest, TResponse>)methodInfo.CreateDelegate(typeof(PipelineDelegate<TRequest, TResponse>), instance);
 		}
 
-		var factory = Compile<object>(methodInfo, parameters);
+		// 每个 (行为, 签名) 只编译一次，而不是每次请求都 Expression.Compile。
+		var factory = _invokerCache.GetOrAdd(methodInfo, static method => Compile<object>(method, method.GetParameters()));
 
 		return context => factory(instance, context, _provider);
 	}

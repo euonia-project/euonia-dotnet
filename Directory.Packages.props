@@ -1,13 +1,15 @@
 <Project>
     <PropertyGroup>
         <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
+        <!-- 中央传递版本固定：让下方 PackageVersion 同时约束传递依赖，避免漏洞版本被间接引入。 -->
+        <CentralPackageTransitivePinningEnabled>true</CentralPackageTransitivePinningEnabled>
         <EnablePackageVersionOverride>true</EnablePackageVersionOverride>
-        <ExtensionsPackageVersion>11.0.0</ExtensionsPackageVersion>
+        <ExtensionsPackageVersion>11.0.1</ExtensionsPackageVersion>
         <GrpcAspNetCoreVersion>2.85.0</GrpcAspNetCoreVersion>
         <QuartzVersion>4.9.2</QuartzVersion>
         <RefitVersion>17.1.0</RefitVersion>
-        <OpenTelemetryVersion>1.21.0</OpenTelemetryVersion>
-        <FrameworkCurrentVersion>[11.0.0,12.0.0)</FrameworkCurrentVersion>
+        <OpenTelemetryVersion>1.22.0</OpenTelemetryVersion>
+        <FrameworkCurrentVersion>[11.0.1,12.0.0)</FrameworkCurrentVersion>
         <FrameworkPreviousVersion>[10.0.15,11.0.0)</FrameworkPreviousVersion>
     </PropertyGroup>
     <ItemGroup>
@@ -22,24 +24,30 @@
         <PackageVersion Include="FluentValidation" Version="12.2.0" />
         <PackageVersion Include="Duende.IdentityModel" Version="8.1.0" />
         <PackageVersion Include="Duende.AspNetCore.Authentication.OAuth2Introspection" Version="7.0.3" />
-        <PackageVersion Include="Mapster" Version="10.0.14" />
-        <PackageVersion Include="Mapster.DependencyInjection" Version="10.0.14" />
+        <PackageVersion Include="Mapster" Version="10.0.15" />
+        <PackageVersion Include="Mapster.DependencyInjection" Version="10.0.15" />
         <PackageVersion Include="MediatR" Version="15.0.0" />
         <PackageVersion Include="MediatR.Contracts" Version="2.0.1" />
-        <PackageVersion Include="MongoDB.Driver" Version="3.14.1" />
+        <PackageVersion Include="MongoDB.Driver" Version="3.14.2" />
         <PackageVersion Include="Newtonsoft.Json" Version="13.0.4" />
         <PackageVersion Include="OpenTelemetry" Version="$(OpenTelemetryVersion)" />
         <PackageVersion Include="OpenTelemetry.Exporter.OpenTelemetryProtocol" Version="$(OpenTelemetryVersion)" />
         <PackageVersion Include="OpenTelemetry.Extensions.Hosting" Version="$(OpenTelemetryVersion)" />
         <PackageVersion Include="Polly" Version="8.9.1" />
-        <PackageVersion Include="protobuf-net" Version="3.4.51" />
+        <PackageVersion Include="protobuf-net" Version="3.4.68" />
         <PackageVersion Include="protobuf-net.Grpc" Version="1.3.14" />
         <PackageVersion Include="protobuf-net.Grpc.AspNetCore" Version="1.3.14" />
         <PackageVersion Include="protobuf-net.Grpc.Reflection" Version="1.3.14" />
+        <!-- 与当前 SDK 自带的 Roslyn 编译器（5.12.0）保持一致：analyzer 引用的编译器版本不能高于运行它的编译器。 -->
         <PackageVersion Include="Microsoft.CodeAnalysis.CSharp" Version="5.12.0" />
-        <PackageVersion Include="Microsoft.CodeAnalysis.Analyzers" Version="5.12.0" />
+        <!-- EF Core Tools 传递依赖 Roslyn Workspaces，统一到同一版本，避免 NU1107 精确版本冲突。 -->
+        <PackageVersion Include="Microsoft.CodeAnalysis.Common" Version="5.12.0" />
+        <PackageVersion Include="Microsoft.CodeAnalysis.CSharp.Workspaces" Version="5.12.0" />
+        <PackageVersion Include="Microsoft.CodeAnalysis.Workspaces.Common" Version="5.12.0" />
+        <PackageVersion Include="Microsoft.CodeAnalysis.Workspaces.MSBuild" Version="5.12.0" />
+        <PackageVersion Include="Microsoft.CodeAnalysis.Analyzers" Version="5.13.0" />
         <PackageVersion Include="Quartz" Version="$(QuartzVersion)" />
-        <PackageVersion Include="RabbitMQ.Client" Version="7.3.0" />
+        <PackageVersion Include="RabbitMQ.Client" Version="7.3.1" />
         <PackageVersion Include="Refit" Version="$(RefitVersion)" />
         <PackageVersion Include="Refit.HttpClientFactory" Version="$(RefitVersion)" />
         <PackageVersion Include="Refit.Newtonsoft.Json" Version="$(RefitVersion)" />
@@ -47,17 +55,19 @@
         <PackageVersion Include="Serilog.AspNetCore" Version="11.0.1" />
         <PackageVersion Include="Serilog.Enrichers.Environment" Version="3.0.1" />
         <PackageVersion Include="Serilog.Sinks.File" Version="8.0.0" />
-        <PackageVersion Include="StackExchange.Redis" Version="3.5.0" />
+        <PackageVersion Include="StackExchange.Redis" Version="3.6.0" />
         <PackageVersion Include="Swashbuckle.AspNetCore" Version="11.0.1" />
-        <PackageVersion Include="System.Collections.Immutable" Version="11.0.0" />
-        <PackageVersion Include="System.Configuration.ConfigurationManager" Version="11.0.0" />
+        <PackageVersion Include="System.Collections.Immutable" Version="11.0.1" />
+        <PackageVersion Include="System.Configuration.ConfigurationManager" Version="11.0.1" />
         <PackageVersion Include="System.ComponentModel.Annotations" Version="5.0.0" />
         <PackageVersion Include="System.Interactive" Version="7.0.1" />
-        <PackageVersion Include="System.Diagnostics.PerformanceCounter" Version="11.0.0" />
+        <PackageVersion Include="System.Diagnostics.PerformanceCounter" Version="11.0.1" />
         <PackageVersion Include="System.Reactive" Version="7.0.0" />
-        <PackageVersion Include="System.Runtime.Caching" Version="11.0.0" />
+        <PackageVersion Include="System.Runtime.Caching" Version="11.0.1" />
         <PackageVersion Include="System.Runtime.Loader" Version="4.3.0" />
-        <PackageVersion Include="System.Text.Json" Version="11.0.0" />
+        <PackageVersion Include="System.Text.Json" Version="11.0.1" />
+        <!-- 传递固定：Microsoft.Bcl.Cryptography 10.0.2 存在已知高危漏洞（NU1903），统一提升到 11.0.1。 -->
+        <PackageVersion Include="Microsoft.Bcl.Cryptography" Version="11.0.1" />
         <PackageVersion Include="Winton.Extensions.Configuration.Consul" Version="3.4.0" />
         <PackageVersion Include="ZooKeeperNetEx" Version="3.4.12.4" />
     </ItemGroup>
@@ -126,7 +136,7 @@
     <!-- Grpc -->
     <ItemGroup>
         <PackageVersion Include="Google.Api.CommonProtos" Version="2.17.0" />
-        <PackageVersion Include="Google.Protobuf" Version="3.36.2" />
+        <PackageVersion Include="Google.Protobuf" Version="3.37.1" />
         <PackageVersion Include="Grpc" Version="2.46.6" />
         <PackageVersion Include="Grpc.Net.Client" Version="$(GrpcAspNetCoreVersion)" />
         <PackageVersion Include="Grpc.AspNetCore" Version="$(GrpcAspNetCoreVersion)" />
@@ -141,7 +151,7 @@
     <!-- Tests -->
     <ItemGroup>
         <PackageVersion Include="BenchmarkDotNet" Version="0.15.8" />
-        <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="18.12.0" />
+        <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="18.13.0" />
         <PackageVersion Include="xunit.v3" Version="4.0.4" />
         <PackageVersion Include="xunit.runner.visualstudio" Version="4.0.2">
             <PrivateAssets>all</PrivateAssets>

@@ -69,7 +69,9 @@ internal static class JwtTokenValidator
 
 		try
 		{
-			return new JwtSecurityTokenHandler().ValidateToken(token, parameters, out _);
+			// MapInboundClaims 默认为 true，会把 "role" 等短声明重映射为 WS-Fed 长 URI，
+			// 而 RoleClaimType 默认是短名 "role" → IsInRole 永远为 false。必须关闭映射。
+			return new JwtSecurityTokenHandler { MapInboundClaims = false }.ValidateToken(token, parameters, out _);
 		}
 		catch (Exception exception) when (exception is SecurityTokenException or ArgumentException)
 		{

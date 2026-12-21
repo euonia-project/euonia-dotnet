@@ -7,6 +7,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.IdentityModel.Tokens;
+using Nerosoft.Euonia.Security;
 
 namespace Nerosoft.Euonia.Hosting.Azfunc.Tests;
 
@@ -159,6 +160,132 @@ public class JwtAuthenticationMiddlewareTests(TestOidcServer authority) : IClass
 		await Assert.ThrowsAsync<AuthenticationException>(() => InvokeAsync(nameof(AuthFunctions.Protected), token, CreateAuthorityOptions()));
 	}
 
+	/// <summary>
+	/// 声明 [RequiresPermission] 的函数未携带令牌应被拒绝（认证失败）。
+	/// </summary>
+	[Fact]
+	public async Task Permission_NoToken_ThrowsAuthenticationException()
+	{
+		await Assert.ThrowsAsync<AuthenticationException>(() => InvokeAsync(nameof(PermissionFunctions.Single), token: null, functionType: typeof(PermissionFunctions)));
+	}
+
+	/// <summary>
+	/// 持有任一所需权限码时应放行。
+	/// </summary>
+	[Fact]
+	public async Task Permission_Granted_CallsNext()
+	{
+		var (nextCalled, _) = await InvokeAsync(nameof(PermissionFunctions.Single), CreateToken(), configureServices: services => services.AddSingleton<IPermissionChecker>(new StubPermissionChecker("orders.read")), functionType: typeof(PermissionFunctions));
+
+		Assert.True(nextCalled);
+	}
+
+	/// <summary>
+	/// 未持有任何所需权限码时应拒绝（403 语义）。
+	/// </summary>
+	[Fact]
+	public async Task Permission_Denied_ThrowsForbidden()
+	{
+		var exception = await Assert.ThrowsAsync<UnauthorizedAccessException>(() => InvokeAsync(nameof(PermissionFunctions.Single), CreateToken(), configureServices: services => services.AddSingleton<IPermissionChecker>(new StubPermissionChecker("other.permission")), functionType: typeof(PermissionFunctions)));
+
+		Assert.Contains("orders.read", exception.Message, StringComparison.Ordinal);
+	}
+
+	/// <summary>
+	/// 单个特性内的多个权限码为“任一满足”。
+	/// </summary>
+	[Fact]
+	public async Task Permission_AnyOfMultiple_OneHeld_CallsNext()
+	{
+		var (nextCalled, _) = await InvokeAsync(nameof(PermissionFunctions.AnyOf), CreateToken(), configureServices: services => services.AddSingleton<IPermissionChecker>(new StubPermissionChecker("orders.export")), functionType: typeof(PermissionFunctions));
+
+		Assert.True(nextCalled);
+	}
+
+	/// <summary>
+	/// 多个权限特性（含重复标注与类+方法）为“同时满足”：只满足其中一个应拒绝。
+	/// </summary>
+	[Fact]
+	public async Task Permission_MultipleRequirements_PartialGrant_ThrowsForbidden()
+	{
+		await Assert.ThrowsAsync<UnauthorizedAccessException>(() => InvokeAsync(nameof(PermissionFunctions.MultipleRequirements), CreateToken(), configureServices: services => services.AddSingleton<IPermissionChecker>(new StubPermissionChecker("orders.read")), functionType: typeof(PermissionFunctions)));
+	}
+
+	/// <summary>
+	/// 类级与方法级权限同时满足时放行。
+	/// </summary>
+	[Fact]
+	public async Task Permission_ClassAndMethod_BothHeld_CallsNext()
+	{
+		var (nextCalled, _) = await InvokeAsync(nameof(ClassLevelPermissionFunctions.PlusMethod), CreateToken(), configureServices: services => services.AddSingleton<IPermissionChecker>(new StubPermissionChecker("orders.read", "orders.write")), functionType: typeof(ClassLevelPermissionFunctions));
+
+		Assert.True(nextCalled);
+	}
+
+	/// <summary>
+	/// 类级权限未满足时即使方法级满足也应拒绝。
+	/// </summary>
+	[Fact]
+	public async Task Permission_ClassAndMethod_ClassGrantMissing_ThrowsForbidden()
+	{
+		await Assert.ThrowsAsync<UnauthorizedAccessException>(() => InvokeAsync(nameof(ClassLevelPermissionFunctions.PlusMethod), CreateToken(), configureServices: services => services.AddSingleton<IPermissionChecker>(new StubPermissionChecker("orders.write")), functionType: typeof(ClassLevelPermissionFunctions)));
+	}
+
+	/// <summary>
+	/// [AllowAnonymous] 优先于 [RequiresPermission]（与 Webapi 行为一致）。
+	/// </summary>
+	[Fact]
+	public async Task Permission_AllowAnonymous_BypassesPermission()
+	{
+		var (nextCalled, _) = await InvokeAsync(nameof(PermissionFunctions.AnonymousWithPermission), token: null, functionType: typeof(PermissionFunctions));
+
+		Assert.True(nextCalled);
+	}
+
+	/// <summary>
+	/// 声明权限要求但未注册 IPermissionChecker 时应 fail closed，而不是静默放行。
+	/// </summary>
+	[Fact]
+	public async Task Permission_NoCheckerRegistered_ThrowsInvalidOperation()
+	{
+		await Assert.ThrowsAsync<InvalidOperationException>(() => InvokeAsync(nameof(PermissionFunctions.Single), CreateToken(), functionType: typeof(PermissionFunctions)));
+	}
+
+	/// <summary>
+	/// 其它基于策略的授权特性仍应被显式拒绝。
+	/// </summary>
+	[Fact]
+	public async Task CustomPolicy_StillRejected()
+	{
+		await Assert.ThrowsAsync<UnauthorizedAccessException>(() => InvokeAsync(nameof(PermissionFunctions.CustomPolicy), CreateToken(), functionType: typeof(PermissionFunctions)));
+	}
+
+	/// <summary>
+	/// 真实注册的 SubjectPermissionChecker 应能读取已认证用户：中间件在解析检查器前临时桥接 HttpContext，结束后恢复访问器。
+	/// </summary>
+	[Fact]
+	public async Task Permission_ScopedChecker_ReadsAuthenticatedUserThroughHttpContextBridge()
+	{
+		IHttpContextAccessor? accessor = null;
+		var resolver = new StaticScopeSubjectResolver("orders.read");
+		var (nextCalled, _) = await InvokeAsync(
+			nameof(PermissionFunctions.Single),
+			CreateToken(),
+			configureServices: services => services
+				.AddFunctionsSecurity(options => options.NoModels())
+				.AddSingleton<IScopeSubjectResolver>(resolver),
+			functionType: typeof(PermissionFunctions),
+			captureServices: provider =>
+			{
+				accessor = provider.GetRequiredService<IHttpContextAccessor>();
+				Assert.Null(accessor.HttpContext);
+			});
+
+		Assert.True(nextCalled);
+		Assert.NotNull(accessor);
+		Assert.Null(accessor.HttpContext);
+	}
+
 	private JwtAuthenticationOptions CreateAuthorityOptions()
 	{
 		return new JwtAuthenticationOptions
@@ -166,18 +293,27 @@ public class JwtAuthenticationMiddlewareTests(TestOidcServer authority) : IClass
 			Authority = authority.Address,
 			RequireHttpsMetadata = false,
 			Audience = "test-audience",
-			NameClaimType = ClaimTypes.Name,
-			RoleClaimType = ClaimTypes.Role
+			NameClaimType = JwtRegisteredClaimNames.Name,
+			RoleClaimType = "role"
 		};
 	}
 
-	private static async Task<(bool NextCalled, DefaultHttpContext HttpContext)> InvokeAsync(string methodName, string? token, JwtAuthenticationOptions? jwtAuthentication = null)
+	private static async Task<(bool NextCalled, DefaultHttpContext HttpContext)> InvokeAsync(
+		string methodName,
+		string? token,
+		JwtAuthenticationOptions? jwtAuthentication = null,
+		Action<IServiceCollection>? configureServices = null,
+		Type? functionType = null,
+		Action<IServiceProvider>? captureServices = null)
 	{
 		var options = new EuoniaFunctionsOptions
 		{
 			JwtAuthentication = jwtAuthentication ?? CreateJwtOptions()
 		};
-		var services = new ServiceCollection().AddSingleton(options).BuildServiceProvider();
+		var collection = new ServiceCollection().AddSingleton(options);
+		configureServices?.Invoke(collection);
+		var services = collection.BuildServiceProvider();
+		captureServices?.Invoke(services);
 
 		var httpContext = new DefaultHttpContext();
 
@@ -186,10 +322,11 @@ public class JwtAuthenticationMiddlewareTests(TestOidcServer authority) : IClass
 			httpContext.Request.Headers.Authorization = "Bearer " + token;
 		}
 
+		var targetType = functionType ?? typeof(AuthFunctions);
 		var definition = TestFunctionContext.CreateDefinition(
 			"TestFunction",
-			typeof(AuthFunctions).FullName + "." + methodName,
-			typeof(AuthFunctions).Assembly.Location);
+			targetType.FullName + "." + methodName,
+			targetType.Assembly.Location);
 		var context = TestFunctionContext.Create(httpContext, services, definition);
 		var middleware = new JwtAuthenticationMiddleware(NullLogger<JwtAuthenticationMiddleware>.Instance);
 
@@ -210,8 +347,8 @@ public class JwtAuthenticationMiddlewareTests(TestOidcServer authority) : IClass
 			SigningKey = "0123456789abcdef0123456789abcdef",
 			Issuer = ["test-issuer"],
 			Audience = "test-audience",
-			NameClaimType = ClaimTypes.Name,
-			RoleClaimType = ClaimTypes.Role
+			NameClaimType = JwtRegisteredClaimNames.Name,
+			RoleClaimType = "role"
 		};
 	}
 
@@ -229,9 +366,9 @@ public class JwtAuthenticationMiddlewareTests(TestOidcServer authority) : IClass
 			Audience = options.Audience,
 			Subject = new ClaimsIdentity(
 			[
-				new Claim(ClaimTypes.NameIdentifier, "user-1"),
-				new Claim(ClaimTypes.Name, "user-1"),
-				new Claim(ClaimTypes.Role, role)
+				new Claim(JwtRegisteredClaimNames.Sub, "user-1"),
+				new Claim(JwtRegisteredClaimNames.Name, "user-1"),
+				new Claim("role", role)
 			]),
 			NotBefore = now.AddMinutes(-30),
 			IssuedAt = now.AddMinutes(-30),
@@ -261,6 +398,68 @@ public class JwtAuthenticationMiddlewareTests(TestOidcServer authority) : IClass
 		[Authorize(Roles = "admin")]
 		public void AdminOnly()
 		{
+		}
+	}
+
+	private sealed class PermissionFunctions
+	{
+		[RequiresPermission("orders.read")]
+		public void Single()
+		{
+		}
+
+		[RequiresPermission("orders.read", "orders.export")]
+		public void AnyOf()
+		{
+		}
+
+		[RequiresPermission("orders.read")]
+		[RequiresPermission("orders.write")]
+		public void MultipleRequirements()
+		{
+		}
+
+		[AllowAnonymous]
+		[RequiresPermission("orders.read")]
+		public void AnonymousWithPermission()
+		{
+		}
+
+		[Authorize(Policy = "custom-policy")]
+		public void CustomPolicy()
+		{
+		}
+	}
+
+	[RequiresPermission("orders.read")]
+	private sealed class ClassLevelPermissionFunctions
+	{
+		public void Implicit()
+		{
+		}
+
+		[RequiresPermission("orders.write")]
+		public void PlusMethod()
+		{
+		}
+	}
+
+	private sealed class StubPermissionChecker(params string[] granted) : IPermissionChecker
+	{
+		public bool IsGranted(string permission) => granted.Contains(permission, StringComparer.Ordinal);
+
+		public bool IsInRole(string role) => false;
+
+		public ValueTask<bool> IsGrantedAsync(string permission, CancellationToken cancellationToken = default) => ValueTask.FromResult(IsGranted(permission));
+
+		public ValueTask EnsureResolvedAsync(CancellationToken cancellationToken = default) => ValueTask.CompletedTask;
+	}
+
+	private sealed class StaticScopeSubjectResolver(string code) : IScopeSubjectResolver
+	{
+		public ValueTask<ScopeSubjectSet> ResolveAsync(ClaimsPrincipal? user, CancellationToken cancellationToken = default)
+		{
+			return ValueTask.FromResult(ScopeSubjectSet.CreateBuilder().AddCode(code).Build());
 		}
 	}
 }

@@ -25,8 +25,13 @@ namespace Nerosoft.Euonia.Application;
 /// </list>
 /// 支持同步方法、<see cref="Task"/>/<see cref="ValueTask"/> 与 <see cref="Task{TResult}"/>/<see cref="ValueTask{TResult}"/> 异步方法。
 /// </remarks>
-public class IdempotentInterceptor : IInterceptor
+public class IdempotentInterceptor : IInterceptor, IOrderedInterceptor
 {
+
+	/// <summary>
+	/// 获取执行顺序：数字越小越靠外层。
+	/// </summary>
+	public int Order => InterceptorOrders.Idempotent;
 	private static readonly MethodInfo _tryServeMethod = typeof(IdempotentInterceptor).GetMethod(nameof(TryServeCached), BindingFlags.NonPublic | BindingFlags.Static)
 	                                                     ?? throw new InvalidOperationException(string.Format(Resources.IDS_INTERCEPTOR_MEMBER_NOT_FOUND, nameof(IdempotentInterceptor), nameof(TryServeCached)));
 
@@ -270,17 +275,19 @@ public class IdempotentInterceptor : IInterceptor
 				template = template.Replace("{" + index + "}", RenderArgument(args[index]));
 			}
 
-			return template;
+			// 自定义幂等键同样必须绑定调用方身份，否则他人可命中或屏蔽本用户的结果。
+			return $"idem:{ResolveIdentity(attribute)}:{template}";
 		}
 
 		var requestKey = ResolveRequestKey(attribute);
 		if (requestKey != null)
 		{
 			// 必须包含服务标识：不同服务可能暴露同名方法，仅用方法名会让请求键互相覆盖/误判为重复。
-			return $"idem:{serviceType?.FullName}.{methodName}:{requestKey}";
+			// 还必须包含调用方身份：Idempotency-Key 由客户端提供，不绑定用户会让他人复用/猜测的键命中本用户结果。
+			return $"idem:{ResolveIdentity(attribute)}:{serviceType?.FullName}.{methodName}:{requestKey}";
 		}
 
-		var builder = new StringBuilder($"{serviceType?.FullName}.{methodName}:");
+		var builder = new StringBuilder($"{ResolveIdentity(attribute)}:{serviceType?.FullName}.{methodName}:");
 		var arguments = invocation.Arguments;
 		for (var index = 0; index < arguments.Length; index++)
 		{
@@ -293,6 +300,11 @@ public class IdempotentInterceptor : IInterceptor
 		}
 
 		return builder.ToString();
+	}
+
+	private string ResolveIdentity(IdempotentAttribute attribute)
+	{
+		return attribute.Shared ? CacheIdentity.SHARED : CacheIdentity.Resolve(_serviceProvider);
 	}
 
 	private string? ResolveRequestKey(IdempotentAttribute attribute)

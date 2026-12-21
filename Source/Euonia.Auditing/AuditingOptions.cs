@@ -86,5 +86,9 @@ public sealed class AuditingOptions
 	/// <summary>
 	/// 获取或设置写入队列容量；0 表示无界。
 	/// </summary>
-	public int QueueCapacity { get; set; }
+	/// <remarks>
+	/// 默认有界（10000）：存储变慢或挂起时，无界队列会持续累积记录直到内存耗尽；
+	/// 有界队列在满时丢弃并计入 dropped 指标，把故障限制在可观测的范围内。
+	/// </remarks>
+	public int QueueCapacity { get; set; } = 10_000;
 }

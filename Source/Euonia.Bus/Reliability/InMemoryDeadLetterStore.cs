@@ -12,6 +12,11 @@ public class InMemoryDeadLetterStore : IDeadLetterStore
 {
 	private readonly ConcurrentDictionary<string, DeadLetterEntry> _entries = new();
 
+	/// <summary>
+	/// 保护重放认领与完成/失败的条件转换。
+	/// </summary>
+	private readonly object _sync = new();
+
 	/// <inheritdoc/>
 	public bool Add(DeadLetterEntry entry)
 	{
@@ -55,5 +60,69 @@ public class InMemoryDeadLetterStore : IDeadLetterStore
 	public bool RemoveById(string id)
 	{
 		return _entries.TryRemove(id, out _);
+	}
+
+	/// <inheritdoc/>
+	public bool TryBeginReplay(string id, DateTime now, DateTime leaseExpiresAt, out long fence)
+	{
+		lock (_sync)
+		{
+			fence = 0;
+			if (!_entries.TryGetValue(id, out var entry))
+			{
+				return false;
+			}
+
+			if (entry.ReplayLeaseExpiresAt is { } current && current >= now)
+			{
+				return false;
+			}
+
+			entry.ReplayLeaseExpiresAt = leaseExpiresAt;
+			fence = ++entry.ReplayFence;
+			return true;
+		}
+	}
+
+	/// <inheritdoc/>
+	public void RenewReplayLease(string id, long fence, DateTime leaseExpiresAt)
+	{
+		lock (_sync)
+		{
+			if (_entries.TryGetValue(id, out var entry) && entry.ReplayFence == fence && entry.ReplayLeaseExpiresAt != null)
+			{
+				entry.ReplayLeaseExpiresAt = leaseExpiresAt;
+			}
+		}
+	}
+
+	/// <inheritdoc/>
+	public bool TryCompleteReplay(string id, long fence)
+	{
+		lock (_sync)
+		{
+			if (!_entries.TryGetValue(id, out var entry) || entry.ReplayFence != fence)
+			{
+				return false;
+			}
+
+			return _entries.TryRemove(id, out _);
+		}
+	}
+
+	/// <inheritdoc/>
+	public bool TryFailReplay(string id, long fence, string error)
+	{
+		lock (_sync)
+		{
+			if (!_entries.TryGetValue(id, out var entry) || entry.ReplayFence != fence)
+			{
+				return false;
+			}
+
+			entry.Error = error;
+			entry.ReplayLeaseExpiresAt = null;
+			return true;
+		}
 	}
 }

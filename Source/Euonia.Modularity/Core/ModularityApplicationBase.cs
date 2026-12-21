@@ -224,12 +224,9 @@ public abstract class ModularityApplicationBase : IModularityApplication
         using var scope = EnsureServiceProvider().CreateScope();
         var moduleManager = scope.ServiceProvider.GetRequiredService<IModuleManager>();
 
-        if (Interlocked.CompareExchange(ref _initialized, 1, 0) != 0)
-        {
-            return;
-        }
-
+        // 串行化由 ModuleManager 负责：并发调用者会等待首个初始化完成，而不是在初始化中途直接返回。
         moduleManager.InitializeModules(new ApplicationInitializationContext(scope.ServiceProvider));
+        Volatile.Write(ref _initialized, 1);
     }
 
     /// <summary>
@@ -248,12 +245,9 @@ public abstract class ModularityApplicationBase : IModularityApplication
         using var scope = EnsureServiceProvider().CreateScope();
         var moduleManager = scope.ServiceProvider.GetRequiredService<IModuleManager>();
 
-        if (Interlocked.CompareExchange(ref _initialized, 1, 0) != 0)
-        {
-            return;
-        }
-
+        // 串行化由 ModuleManager 负责：并发调用者会等待首个初始化完成，而不是在初始化中途直接返回。
         await moduleManager.InitializeModulesAsync(new ApplicationInitializationContext(scope.ServiceProvider), cancellationToken).ConfigureAwait(false);
+        Volatile.Write(ref _initialized, 1);
     }
 
     /// <summary>

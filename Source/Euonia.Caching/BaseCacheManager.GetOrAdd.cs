@@ -1,4 +1,5 @@
-﻿using System.Diagnostics.CodeAnalysis;
+﻿using System.Collections.Concurrent;
+using System.Diagnostics.CodeAnalysis;
 
 namespace Nerosoft.Euonia.Caching;
 
@@ -122,6 +123,12 @@ public partial class BaseCacheManager<TValue>
     }
 
     /// <summary>
+    /// 单飞（single-flight）表：同一 (region, key) 的并发未命中共享一次值工厂执行，
+    /// 避免冷键/过期瞬间 N 个调用者同时打穿到数据源。条目在本次解析结束后移除。
+    /// </summary>
+    private readonly ConcurrentDictionary<(string? Region, string Key), Lazy<CacheItem<TValue>?>> _getOrAddFlights = new();
+
+    /// <summary>
     /// 尝试获取指定键的缓存项；若不存在，则通过值工厂创建并添加。返回是否成功获取到缓存项。
     /// </summary>
     /// <param name="key">缓存键。</param>
@@ -131,34 +138,8 @@ public partial class BaseCacheManager<TValue>
     /// <returns>如果成功获取或添加缓存项，则为 <c>true</c>；否则为 <c>false</c>。</returns>
     private bool TryGetOrAddInternal(string key, string? region, Func<string, string, CacheItem<TValue>?> valueFactory, [MaybeNullWhen(false)] out CacheItem<TValue> item)
     {
-        CacheItem<TValue>? newItem = null;
-        var tries = 0;
-        do
-        {
-            tries++;
-            item = GetCacheItemInternal(key, region);
-            if (item != null)
-            {
-                return true;
-            }
-
-            // 重试时仅调用一次值工厂
-            newItem ??= valueFactory(key, region!);
-
-            if (newItem == null)
-            {
-                return false;
-            }
-
-            if (AddInternal(newItem))
-            {
-                item = newItem;
-                return true;
-            }
-        }
-        while (tries <= Configuration.MaxRetries);
-
-        return false;
+        item = GetOrAddSingleFlight(key, region, valueFactory);
+        return item != null;
     }
 
     /// <summary>
@@ -168,39 +149,47 @@ public partial class BaseCacheManager<TValue>
     /// <param name="region">缓存键所在的区域；可为 <c>null</c>。</param>
     /// <param name="valueFactory">用于创建缓存项的值工厂函数。</param>
     /// <returns>获取到或新创建的缓存项。</returns>
-    /// <exception cref="InvalidOperationException">当值工厂返回 <c>null</c>，或在重试次数耗尽后仍无法获取或添加缓存项时抛出。</exception>
+    /// <exception cref="InvalidOperationException">当值工厂返回 <c>null</c> 时抛出。</exception>
     private CacheItem<TValue> GetOrAddInternal(string key, string? region, Func<string, string, CacheItem<TValue>> valueFactory)
     {
-        CacheItem<TValue>? newItem = null;
-        var tries = 0;
-        do
+        return GetOrAddSingleFlight(key, region, valueFactory)
+               // 显式抛出异常以保持行为一致；否则稍后最终也会抛出。
+               ?? throw new InvalidOperationException(Resources.IDS_CACHE_ITEM_MUST_NOT_BE_NULL);
+    }
+
+    /// <summary>
+    /// 同一 (region, key) 的并发未命中只执行一次值工厂，其余调用者等待并复用结果。
+    /// </summary>
+    private CacheItem<TValue>? GetOrAddSingleFlight(string key, string? region, Func<string, string, CacheItem<TValue>?> valueFactory)
+    {
+        var flightKey = (region, key);
+        var lazy = _getOrAddFlights.GetOrAdd(flightKey, _ => new Lazy<CacheItem<TValue>?>(
+            () =>
+            {
+                var existing = GetCacheItemInternal(key, region);
+                if (existing != null)
+                {
+                    return existing;
+                }
+
+                var created = valueFactory(key, region!);
+                if (created == null)
+                {
+                    return null;
+                }
+
+                // 添加失败说明其他实例（进程/节点）已写入：优先返回已存在的项，保持与旧重试逻辑一致。
+                return AddInternal(created) ? created : GetCacheItemInternal(key, region) ?? created;
+            },
+            LazyThreadSafetyMode.ExecutionAndPublication));
+
+        try
         {
-            tries++;
-            var item = GetCacheItemInternal(key, region);
-            if (item != null)
-            {
-                return item;
-            }
-
-            // 重试时仅调用一次值工厂
-            newItem ??= valueFactory(key, region!);
-
-            // 显式抛出异常以保持行为一致；否则稍后最终也会抛出。
-            if (newItem == null)
-            {
-                throw new InvalidOperationException(Resources.IDS_CACHE_ITEM_MUST_NOT_BE_NULL);
-            }
-
-            if (AddInternal(newItem))
-            {
-                return newItem;
-            }
+            return lazy.Value;
         }
-        while (tries <= Configuration.MaxRetries);
-
-        // 通常不应发生，但在极端情况下（例如最大重试次数为 1 且某项恰好在获取与添加之间被添加）可能出现。
-        // 此情况非常罕见，因此将最大重试次数保持在 50 左右。
-        throw new InvalidOperationException(
-            string.Format(Resources.IDS_CACHE_ITEM_GET_OR_ADD_FAILED, key, region));
+        finally
+        {
+            _getOrAddFlights.TryRemove(new KeyValuePair<(string? Region, string Key), Lazy<CacheItem<TValue>?>>(flightKey, lazy));
+        }
     }
 }

@@ -7,7 +7,12 @@ namespace Nerosoft.Euonia.Hosting.RateLimiting;
 /// </summary>
 internal sealed class DualWindowRateLimiterStore : IDisposable
 {
-	private readonly MemoryCache _limiters = new(new MemoryCacheOptions());
+	/// <summary>
+	/// 分区数量上限：分区键通常来自客户端 IP，可被大量轮换地址撑爆内存与计时器。
+	/// </summary>
+	private const int MAX_PARTITIONS = 10_000;
+
+	private readonly MemoryCache _limiters = new(new MemoryCacheOptions { SizeLimit = MAX_PARTITIONS });
 	private readonly DualWindowRateLimiterOptions _options;
 	private readonly TimeSpan _slidingExpiration;
 	private readonly object _sync = new();
@@ -52,6 +57,8 @@ internal sealed class DualWindowRateLimiterStore : IDisposable
 				lazy = _limiters.GetOrCreate(key, entry =>
 				{
 					entry.SlidingExpiration = _slidingExpiration;
+					// 设置了 SizeLimit 时每个条目必须声明大小，否则 MemoryCache 会抛异常。
+					entry.Size = 1;
 					entry.RegisterPostEvictionCallback(static (_, value, _, _) =>
 					{
 						if (value is Lazy<DualWindowRateLimiter> { IsValueCreated: true } created)

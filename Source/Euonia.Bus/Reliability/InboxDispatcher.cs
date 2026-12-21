@@ -92,8 +92,27 @@ internal sealed class InboxDispatcher : IDisposable
 
 			var deadLetterStore = scope.ServiceProvider.GetService<IDeadLetterStore>();
 
+			// 无原子能力的存储不能保证处理权互斥：不进行回收与重试（fail closed），仅保留清理。
+			var atomic = store is IAtomicInboxStore;
+			if (!atomic)
+			{
+				_logger?.LogWarning("Inbox store {Store} does not implement {Interface}; inbox retries, reclaims and dead-lettering are disabled to prevent duplicate execution.", store.GetType().FullName, nameof(IAtomicInboxStore));
+			}
+			else
+			{
+				// 回收崩溃遗留的 Pending 记录，否则重复投递会被去重丢弃、消息永久丢失。
+				ReclaimAbandonedPending(store);
+				// 恢复上轮在死信存储写入或终态确认前中断的交接。
+				CompletePendingDeadLetterHandoffs(store, deadLetterStore);
+			}
+
 			// 每轮顺带按保留策略清理已终结的旧条目，避免内存实现无界增长。
 			CleanupExpired(store);
+
+			if (!atomic)
+			{
+				return;
+			}
 
 			var items = store.GetFailedMessages();
 			if (items == null || items.Count == 0)
@@ -173,6 +192,45 @@ internal sealed class InboxDispatcher : IDisposable
 		}
 	}
 
+	/// <summary>
+	/// 尝试认领处理权。禁用租约（时长不大于零）时仍必须互斥认领，但租约永不过期，因此不会被回收。
+	/// </summary>
+	private bool TryAcquire(IInboxStore store, string messageId, string handler, out long fence)
+	{
+		var now = DateTime.Now;
+		var ttl = _options.PendingReclaimGracePeriod;
+		var expiresAt = ttl > TimeSpan.Zero ? now + ttl : DateTime.MaxValue;
+		return store.TryAcquireLease(messageId, handler, now, expiresAt, _options.MaxRetryAttempts, out fence);
+	}
+
+	/// <summary>
+	/// 把处理租约已过期（进程已停止续租）的 Pending 处理程序条件回收为失败，使其进入正常重试流程。
+	/// </summary>
+	private void ReclaimAbandonedPending(IInboxStore store)
+	{
+		if (_options.PendingReclaimGracePeriod <= TimeSpan.Zero)
+		{
+			return;
+		}
+
+		try
+		{
+			var now = DateTime.Now;
+			foreach (var item in store.GetPendingMessages(now))
+			{
+				// 条件回收：候选记录在读取后可能已被续订，由存储在原子检查租约后再转换状态。
+				if (store.TryReclaim(item.MessageId, item.Name, now, "Pending handler lease expired (process restart); reclaimed for retry."))
+				{
+					_logger?.LogWarning("Reclaimed abandoned inbox handler {Handler} for message {MessageId}.", item.Name, item.MessageId);
+				}
+			}
+		}
+		catch (Exception exception)
+		{
+			_logger?.LogWarning(exception, "Failed to reclaim abandoned inbox entries.");
+		}
+	}
+
 	private bool CanRetry(InboxHandler item)
 	{
 		return _options.MaxRetryAttempts <= 0 || item.RetryAttempts <= _options.MaxRetryAttempts;
@@ -213,30 +271,102 @@ internal sealed class InboxDispatcher : IDisposable
 	/// <param name="error">转入死信的原因；重试耗尽时使用最后一次错误。</param>
 	private void DeadLetter(IInboxStore store, IDeadLetterStore? deadLetterStore, InboxEntry entry, InboxHandler item, string? error)
 	{
-		// 必须经存储接口持久化终态：item 只是 GetFailedMessages 返回的快照，
-		// 直接调用 item.MarkAsDeadLettered 在持久化实现中不会落库，记录会每轮被重复扫描。
-		store.MarkAsDeadLettered(entry.MessageId, item.Name, error ?? string.Empty);
-		BusTelemetry.InboxDeadLettered.Add(1, new TagList { { "messaging.channel", entry.Channel } });
-
 		if (deadLetterStore == null)
 		{
-			_logger?.LogWarning("Inbox message {MessageId} for handler {Handler} was moved to the dead letter state ({Error}) but no IDeadLetterStore is registered. Register one (e.g. services.AddInMemoryDeadLetters()) to capture dead letters.", item.MessageId, item.Name, error);
+			if (store.TryMarkAsDeadLettered(entry.MessageId, item.Name, error ?? string.Empty))
+			{
+				BusTelemetry.InboxDeadLettered.Add(1, new TagList { { "messaging.channel", entry.Channel } });
+				_logger?.LogWarning("Inbox message {MessageId} for handler {Handler} was moved to the dead letter state ({Error}) but no IDeadLetterStore is registered. Register one (e.g. services.AddInMemoryDeadLetters()) to capture dead letters.", item.MessageId, item.Name, error);
+			}
 			return;
 		}
 
-		deadLetterStore.Add(new DeadLetterEntry
+		// 先在 Inbox 原子认领交接权，阻止其他实例重试；死信写入失败时保留中间状态供后续轮询恢复。
+		if (!store.TryBeginDeadLetterHandoff(entry.MessageId, item.Name, error ?? string.Empty))
 		{
-			MessageId = entry.MessageId,
-			Channel = entry.Channel,
-			MessageType = entry.MessageType,
-			Content = entry.Content,
-			Source = DeadLetterSource.Inbox,
-			Target = item.Name,
-			Error = error,
-			RetryAttempts = item.RetryAttempts,
-		});
+			_logger?.LogDebug("Inbox handler {Handler} for message {MessageId} is no longer failed; skipping dead-letter hand-off.", item.Name, entry.MessageId);
+			return;
+		}
 
-		_logger?.LogWarning("Inbox message {MessageId} for handler {Handler} was moved to the dead letter store ({Error}).", item.MessageId, item.Name, error);
+		CompleteDeadLetterHandoff(store, deadLetterStore, entry.MessageId, item.Name);
+	}
+
+	/// <summary>
+	/// 恢复并完成尚未交接到死信存储的 Inbox 记录。
+	/// </summary>
+	private void CompletePendingDeadLetterHandoffs(IInboxStore store, IDeadLetterStore? deadLetterStore)
+	{
+		if (deadLetterStore == null)
+		{
+			try
+			{
+				if (store.GetDeadLetterHandoffMessages().Count > 0)
+				{
+					_logger?.LogWarning("Inbox has pending dead-letter hand-offs, but no {Store} is registered; the records will be retained until the store is available.", nameof(IDeadLetterStore));
+				}
+			}
+			catch (Exception exception)
+			{
+				_logger?.LogWarning(exception, "Failed to inspect pending inbox dead-letter hand-offs.");
+			}
+
+			return;
+		}
+
+		try
+		{
+			foreach (var item in store.GetDeadLetterHandoffMessages())
+			{
+				CompleteDeadLetterHandoff(store, deadLetterStore, item.MessageId, item.Name);
+			}
+		}
+		catch (Exception exception)
+		{
+			_logger?.LogWarning(exception, "Failed to recover pending inbox dead-letter hand-offs.");
+		}
+	}
+
+	/// <summary>
+	/// 幂等写入死信后，将 Inbox 中间状态条件推进为终态。
+	/// </summary>
+	private void CompleteDeadLetterHandoff(IInboxStore store, IDeadLetterStore deadLetterStore, string messageId, string handlerName)
+	{
+		try
+		{
+			// 使用直接读取而非 GetAndCache，避免从当前轮询缓存取得交接前的 Failed 快照。
+			var entry = store.Get(messageId);
+			var item = entry?.GetHandler(handlerName);
+			if (entry == null || item is not { Status: InboxHandlerStatus.DeadLetterHandoffPending })
+			{
+				return;
+			}
+
+			// Add 按 DeadLetterEntry.Id 幂等；若进程在 Add 后、完成源状态前崩溃，下一轮可安全重试。
+			deadLetterStore.Add(new DeadLetterEntry
+			{
+				MessageId = entry.MessageId,
+				Channel = entry.Channel,
+				MessageType = entry.MessageType,
+				Content = entry.Content,
+				Source = DeadLetterSource.Inbox,
+				Target = item.Name,
+				Error = item.Error,
+				RetryAttempts = item.RetryAttempts,
+			});
+
+			if (!store.TryCompleteDeadLetterHandoff(messageId, handlerName))
+			{
+				_logger?.LogWarning("Dead letter for inbox message {MessageId} handler {Handler} was persisted, but the hand-off state could not be completed; it will be reconciled on the next poll.", messageId, handlerName);
+				return;
+			}
+
+			BusTelemetry.InboxDeadLettered.Add(1, new TagList { { "messaging.channel", entry.Channel } });
+			_logger?.LogWarning("Inbox message {MessageId} for handler {Handler} was moved to the dead letter store ({Error}).", messageId, handlerName, item.Error);
+		}
+		catch (Exception exception)
+		{
+			_logger?.LogError(exception, "Failed to hand inbox message {MessageId} for handler {Handler} over to the dead letter store; the hand-off remains pending for retry.", messageId, handlerName);
+		}
 	}
 
 	private async Task ExecuteAsync(HandlerRegistration registration, InboxEntry entry)
@@ -253,15 +383,26 @@ internal sealed class InboxDispatcher : IDisposable
 			async provider =>
 			{
 				var store = _storeOverride ?? provider.GetService<IInboxStore>();
+				var fence = 0L;
+				if (store != null && !TryAcquire(store, entry.MessageId, registration.Name, out fence))
+				{
+					// 其他实例已认领该处理程序（或记录已终结）：本实例不得再次执行，避免重复副作用。
+					_logger?.LogInformation("Inbox handler {Handler} for message {MessageId} is owned by another worker; skipping retry.", registration.Name, entry.MessageId);
+					return;
+				}
+
 				var handler = registration.Factory(provider);
+				using var lease = store == null
+					? null
+					: InboxLease.Hold(store, entry.MessageId, registration.Name, fence, _options.PendingReclaimGracePeriod, _logger);
 				try
 				{
 					await handler(entry.Content.Payload, context, CancellationToken.None);
-					store?.MarkAsSuccess(entry.MessageId, registration.Name);
+					store?.MarkAsSuccess(entry.MessageId, registration.Name, fence);
 				}
 				catch (Exception exception)
 				{
-					store?.MarkAsFailed(entry.MessageId, registration.Name, exception.Message);
+					store?.MarkAsFailed(entry.MessageId, registration.Name, fence, exception.Message);
 				}
 			}).ConfigureAwait(false);
 	}

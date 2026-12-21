@@ -45,7 +45,7 @@ internal static class RetryHelper
                     throw;
                 }
 
-                Task.Delay(timeOut).Wait();
+                Thread.Sleep(timeOut); // 同步重试路径：直接阻塞当前线程，避免占用线程池线程等待计时器。
             }
             catch (RedisConnectionException)
             {
@@ -54,7 +54,7 @@ internal static class RetryHelper
                     throw;
                 }
 
-                Task.Delay(timeOut).Wait();
+                Thread.Sleep(timeOut); // 同步重试路径：直接阻塞当前线程，避免占用线程池线程等待计时器。
             }
             catch (TimeoutException)
             {
@@ -63,7 +63,7 @@ internal static class RetryHelper
                     throw;
                 }
 
-                Task.Delay(timeOut).Wait();
+                Thread.Sleep(timeOut); // 同步重试路径：直接阻塞当前线程，避免占用线程池线程等待计时器。
             }
             catch (AggregateException aggregateException)
             {
@@ -81,7 +81,7 @@ internal static class RetryHelper
                         case RedisConnectionException:
                         case TimeoutException:
                         case RedisServerException:
-                            Task.Delay(timeOut).Wait();
+                            Thread.Sleep(timeOut); // 同步重试路径：直接阻塞当前线程，避免占用线程池线程等待计时器。
                             return true;
                         default:
                             return false;

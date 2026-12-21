@@ -381,3 +381,5 @@ agent-presets/
 /REVIEW_FEEDBACK.md
 articles/
 docs/analysis
+# 本地评审清单（不入库）
+CODE_REVIEW_CHECKLIST.md

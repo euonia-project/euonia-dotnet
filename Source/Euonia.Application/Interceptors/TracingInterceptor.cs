@@ -13,8 +13,13 @@ namespace Nerosoft.Euonia.Application;
 /// <para>仅当通过构造函数注入了 <see cref="IRequestContextAccessor"/> 且 Debug 日志已启用时才执行跟踪；</para>
 /// <para>由于构建 <see cref="StackTrace"/>（含文件名与行号解析）开销较大，跟踪逻辑只在日志确实会输出时才运行。</para>
 /// </remarks>
-public class TracingInterceptor : IInterceptor
+public class TracingInterceptor : IInterceptor, IOrderedInterceptor
 {
+
+	/// <summary>
+	/// 获取执行顺序：数字越小越靠外层。
+	/// </summary>
+	public int Order => InterceptorOrders.Tracing;
 	private readonly ILogger<TracingInterceptor> _logger;
 	private readonly IRequestContextAccessor? _contextAccessor;
 

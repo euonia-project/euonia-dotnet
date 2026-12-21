@@ -120,6 +120,63 @@ public class InMemoryRecipientPumpTests
 		Assert.Empty(order);
 	}
 
+	/// <summary>
+	/// 处理器内部再次投递消息（嵌套 Send）时不应排到同一个泵后面自等待，而应内联处理完成。
+	/// </summary>
+	[Fact]
+	public async Task Receive_FromWithinHandler_ProcessesNestedMessageInsteadOfDeadlocking()
+	{
+		InMemoryConsumer recipient = null!;
+		var nestedAcknowledged = new TaskCompletionSource<object>(TaskCreationOptions.RunContinuationsAsynchronously);
+		recipient = new InMemoryConsumer(new NestedSendingHandlerContext(() => recipient, nestedAcknowledged.Task), NullLoggerFactory.Instance);
+
+		// recipient 的事件是普通强引用事件；不要依赖 MessageContext 的弱事件订阅（订阅闭包可能被回收）。
+		var outerAcknowledged = new TaskCompletionSource<object>(TaskCreationOptions.RunContinuationsAsynchronously);
+		recipient.MessageAcknowledged += (_, args) =>
+		{
+			if (args.Message is RoutedMessage<int> { Payload: 0 })
+			{
+				outerAcknowledged.TrySetResult(null!);
+			}
+			else if (args.Message is RoutedMessage<int> { Payload: 1 })
+			{
+				nestedAcknowledged.TrySetResult(null!);
+			}
+		};
+
+		recipient.Receive(CreatePack("outer"));
+
+		// 修复前：外层处理器在泵内等待嵌套消息，而嵌套消息排在同一泵后面 → 永久死锁，此处超时。
+		await outerAcknowledged.Task.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
+		Assert.True(nestedAcknowledged.Task.IsCompleted, "the nested message must be fully handled before the outer handler completes");
+	}
+
+	/// <summary>
+	/// 处理器内投递给<b>另一个</b>同类型接收者实例时，应排入该实例自己的队列而不是在当前线程内联执行。
+	/// </summary>
+	[Fact]
+	public async Task Receive_FromHandlerOfAnotherInstance_QueuesInsteadOfInlining()
+	{
+		var gate = new TaskCompletionSource<object>(TaskCreationOptions.RunContinuationsAsynchronously);
+		var receiveReturned = new TaskCompletionSource<object>(TaskCreationOptions.RunContinuationsAsynchronously);
+		var consumerB = new InMemoryConsumer(new GatedHandlerContext(gate.Task), NullLoggerFactory.Instance);
+		var forwardedAcknowledged = new TaskCompletionSource<object>(TaskCreationOptions.RunContinuationsAsynchronously);
+		consumerB.MessageAcknowledged += (_, _) => forwardedAcknowledged.TrySetResult(null!);
+
+		var consumerA = new InMemoryConsumer(new ForwardingHandlerContext(() =>
+		{
+			// 修复前：静态标记让这里被误判为嵌套而内联执行，Receive 会被 B 的闸门阻塞直到超时。
+			consumerB.Receive(CreatePack("forwarded", 1));
+			receiveReturned.TrySetResult(null!);
+		}), NullLoggerFactory.Instance);
+
+		consumerA.Receive(CreatePack("outer"));
+
+		await receiveReturned.Task.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
+		gate.SetResult(null!);
+		await forwardedAcknowledged.Task.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
+	}
+
 	private static MessagePack CreatePack(string messageId, int payload = 0)
 	{
 		var envelope = new RoutedMessage<int>(payload, "test.channel") { MessageId = messageId };
@@ -146,10 +203,54 @@ public class InMemoryRecipientPumpTests
 	}
 
 	/// <summary>
+	/// 处理时执行一次指定动作（用于在处理器内向其它接收者投递消息）。
+	/// </summary>
+	private sealed class ForwardingHandlerContext(Action forward) : IHandlerContext
+	{
+		public event EventHandler<MessageSubscribedEventArgs> MessageSubscribed
+		{
+			add { }
+			remove { }
+		}
+
+		public Task<object> HandleAsync(string channel, object message, MessageContext context, CancellationToken cancellationToken = default)
+		{
+			if ((int)message == 0)
+			{
+				forward();
+			}
+
+			return Task.FromResult(message);
+		}
+	}
+
+	/// <summary>
+	/// 在第一次处理时向同一接收者嵌套投递一条消息，并等待其完成（模拟处理器内 await Send）。
+	/// </summary>
+	private sealed class NestedSendingHandlerContext(Func<InMemoryConsumer> recipientAccessor, Task nestedCompletion) : IHandlerContext
+	{
+		public event EventHandler<MessageSubscribedEventArgs> MessageSubscribed
+		{
+			add { }
+			remove { }
+		}
+
+		public async Task<object> HandleAsync(string channel, object message, MessageContext context, CancellationToken cancellationToken = default)
+		{
+			if ((int)message == 0)
+			{
+				recipientAccessor().Receive(CreatePack("nested", 1));
+				await nestedCompletion;
+			}
+
+			return message;
+		}
+	}
+
+	/// <summary>
 	/// 记录处理顺序的处理程序上下文。
 	/// </summary>
-	private sealed class RecordingHandlerContext(List<int> order) : IHandlerContext
-	{
+	private sealed class RecordingHandlerContext(List<int> order) : IHandlerContext	{
 		public event EventHandler<MessageSubscribedEventArgs> MessageSubscribed
 		{
 			add { }

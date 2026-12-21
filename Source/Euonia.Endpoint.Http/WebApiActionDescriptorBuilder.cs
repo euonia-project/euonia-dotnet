@@ -106,9 +106,13 @@ internal sealed class WebApiActionDescriptorBuilder
 			}
 
 			var (isCollection, elementType) = GetCollectionElementType(parameter.ParameterType);
-			var valueType = isCollection && elementType != null
-				? elementType
-				: Nullable.GetUnderlyingType(parameter.ParameterType) ?? parameter.ParameterType;
+			// 只有路由/查询这类“按值绑定”的来源才需要拆到元素类型；
+			// 请求体是整体反序列化，必须保留完整参数类型（否则 List<T> 会被当成单个 T）。
+			var valueType = source == WebApiParameterSource.Body
+				? parameter.ParameterType
+				: isCollection && elementType != null
+					? elementType
+					: Nullable.GetUnderlyingType(parameter.ParameterType) ?? parameter.ParameterType;
 
 			var isOptional = source == WebApiParameterSource.Body
 				? parameter.HasDefaultValue

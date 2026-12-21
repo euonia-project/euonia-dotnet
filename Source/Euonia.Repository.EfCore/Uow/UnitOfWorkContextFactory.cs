@@ -1,4 +1,5 @@
-﻿using System.Reflection;
+﻿using System.Runtime.CompilerServices;
+using System.Reflection;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Nerosoft.Euonia.Threading;
@@ -84,23 +85,38 @@ internal class UnitOfWorkContextFactory : IContextFactory
 
 		var key = $"{contextType.FullName}_{connectionString}";
 
-		var context = unitOfWork.FindContext(key);
-
-		if (context is UnitOfWorkContext uowContext)
-		{
-			return (TContext)uowContext.Context;
-		}
-
 		var dbContext = unitOfWork.ServiceProvider.GetService<TContext>()!;
 
-		// 事务性工作单元必须在上下文首次使用时开启事务，否则 SaveChanges 会逐次自动提交，
-		// IsTransactional 形同虚设，RollbackAsync 也无法撤销已写入的数据。
-		AsyncContext.Run(() => dbContext.BeginTransactionAsync());
+		// 同一 DbContext 可能被多个仓储/线程同时首次使用：以 DbContext 实例为粒度串行化，
+		// 避免 check-then-act 竞态导致重复开启事务（“transaction already in progress”）或重复键。
+		var gate = _contextLocks.GetValue(dbContext, static _ => new object());
+		lock (gate)
+		{
+			var context = unitOfWork.FindContext(key);
 
-		uowContext = new UnitOfWorkContext(dbContext);
-		unitOfWork.AddContext(key, uowContext);
-		return dbContext;
+			if (context is UnitOfWorkContext uowContext)
+			{
+				return (TContext)uowContext.Context;
+			}
+
+			// 事务性工作单元必须在上下文首次使用时开启事务，否则 SaveChanges 会逐次自动提交，
+			// IsTransactional 形同虚设，RollbackAsync 也无法撤销已写入的数据。
+			// 同一 DbContext 可能已经由另一个键登记并开启过事务，重复开启会抛异常。
+			var alreadyRegistered = unitOfWork.Contexts.Values.Any(item => item is UnitOfWorkContext existing && ReferenceEquals(existing.Context, dbContext));
+			if (!alreadyRegistered)
+			{
+				AsyncContext.Run(() => dbContext.BeginTransactionAsync());
+			}
+
+			unitOfWork.AddContext(key, new UnitOfWorkContext(dbContext));
+			return dbContext;
+		}
 	}
+
+	/// <summary>
+	/// 按 DbContext 实例提供的串行化门，跨工厂实例共享。
+	/// </summary>
+	private static readonly ConditionalWeakTable<object, object> _contextLocks = new();
 
 	/// <inheritdoc />
 	public int Order => 1;

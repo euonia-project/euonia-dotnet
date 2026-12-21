@@ -10,9 +10,15 @@ internal sealed class DeadLetterService : IDeadLetterService
 	private static readonly MethodInfo _redeliverMethod
 		= typeof(DeadLetterService).GetMethod(nameof(RedeliverAsync), BindingFlags.Instance | BindingFlags.NonPublic)!;
 
+	/// <summary>
+	/// 重放租约时长：重放进行中由定时器续租；进程崩溃后租约过期，记录可再次重放（至少一次语义）。
+	/// </summary>
+	private static readonly TimeSpan ReplayLeaseDuration = TimeSpan.FromMinutes(5);
+
 	private readonly IServiceProvider _provider;
 	private readonly IDeadLetterStore _store;
 	private readonly MessageExecutionEnvironment _execution;
+	private readonly ILogger? _logger;
 
 	/// <summary>
 	/// 初始化 <see cref="DeadLetterService"/> 类的新实例。
@@ -23,7 +29,8 @@ internal sealed class DeadLetterService : IDeadLetterService
 	{
 		_store = store;
 		_provider = provider;
-		_execution = new MessageExecutionEnvironment(provider, provider.GetService<ILoggerFactory>()?.CreateLogger<DeadLetterService>());
+		_logger = provider.GetService<ILoggerFactory>()?.CreateLogger<DeadLetterService>();
+		_execution = new MessageExecutionEnvironment(provider, _logger);
 	}
 
 	/// <inheritdoc/>
@@ -53,7 +60,7 @@ internal sealed class DeadLetterService : IDeadLetterService
 		}
 
 		var entry = _store.Get(messageId);
-		return entry == null ? Task.FromResult(false) : ReplayEntryAsync(entry, cancellationToken);
+		return entry == null ? Task.FromResult(false) : ReplayEntryAsync(entry.Id, cancellationToken);
 	}
 
 	/// <inheritdoc/>
@@ -64,12 +71,29 @@ internal sealed class DeadLetterService : IDeadLetterService
 			return Task.FromResult(false);
 		}
 
-		var entry = _store.GetById(id);
-		return entry == null ? Task.FromResult(false) : ReplayEntryAsync(entry, cancellationToken);
+		return _store.GetById(id) == null ? Task.FromResult(false) : ReplayEntryAsync(id, cancellationToken);
 	}
 
-	private async Task<bool> ReplayEntryAsync(DeadLetterEntry entry, CancellationToken cancellationToken)
+	/// <summary>
+	/// 先原子认领重放权再执行；并发的重放请求只有一方能取得处理权，避免同一死信的副作用被重复执行。
+	/// </summary>
+	private async Task<bool> ReplayEntryAsync(string id, CancellationToken cancellationToken)
 	{
+		var now = DateTime.Now;
+		if (!_store.TryBeginReplay(id, now, now + ReplayLeaseDuration, out var fence))
+		{
+			return false;
+		}
+
+		var entry = _store.GetById(id);
+		if (entry == null)
+		{
+			return false;
+		}
+
+		var period = TimeSpan.FromTicks(ReplayLeaseDuration.Ticks / 3);
+		using var heartbeat = new System.Threading.Timer(_ => RenewReplayLease(id, fence), null, period, period);
+
 		try
 		{
 			if (entry.Source == DeadLetterSource.Inbox)
@@ -83,13 +107,28 @@ internal sealed class DeadLetterService : IDeadLetterService
 		}
 		catch (Exception exception)
 		{
-			entry.Error = exception.Message;
-			_store.Update(entry);
+			if (!_store.TryFailReplay(id, fence, exception.Message))
+			{
+				_logger?.LogWarning("Dead letter {Id} replay failed after its replay claim was taken over; the failure was not recorded.", id);
+			}
+
 			return false;
 		}
 
-		_store.RemoveById(entry.Id);
-		return true;
+		// 代数不匹配说明重放权已被转移（租约过期后他人接管），本次结果不再清除死信。
+		return _store.TryCompleteReplay(id, fence);
+	}
+
+	private void RenewReplayLease(string id, long fence)
+	{
+		try
+		{
+			_store.RenewReplayLease(id, fence, DateTime.Now + ReplayLeaseDuration);
+		}
+		catch (Exception exception)
+		{
+			_logger?.LogWarning(exception, "Failed to renew the replay lease of dead letter {Id}.", id);
+		}
 	}
 
 	/// <inheritdoc/>

@@ -33,6 +33,11 @@ public static partial class Extensions
 	private const string REMOVE_HTML_TAGS_REGEX = """(?></?\w+)(?>(?:[^>'"]+|'[^']*'|"[^"]*")*)>""";
 
 	/// <summary>
+	/// 移除 HTML 标签的正则表达式实例（编译一次复用，避免每次调用重新解析模式）。
+	/// </summary>
+	private static readonly Regex RemoveHtmlTagsRegex = new(REMOVE_HTML_TAGS_REGEX, RegexOptions.Compiled);
+
+	/// <summary>
 	/// 用于移除 HTML 注释的正则表达式。
 	/// </summary>
 	private static readonly Regex _removeHtmlCommentsRegex = new("<!--.*?-->", RegexOptions.Singleline);
@@ -613,7 +618,7 @@ public static partial class Extensions
 			var ret = source.FixHtml();
 
 			// 移除 HTML 标签
-			ret = new Regex(REMOVE_HTML_TAGS_REGEX).Replace(ret, string.Empty);
+			ret = RemoveHtmlTagsRegex.Replace(ret, string.Empty);
 
 			return WebUtility.HtmlDecode(ret);
 		}

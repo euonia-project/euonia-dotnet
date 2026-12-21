@@ -17,8 +17,18 @@ public sealed class CacheAttribute : Attribute
 	/// <remarks>
 	/// 支持占位符 {service}（服务类型全名）、{method}（方法名）与按序参数占位符（0、1...）。
 	/// 未设置时使用默认格式 {service}.{method}:args。
+	/// 无论是否自定义模板，默认都会加上调用方身份前缀，避免用户/租户间串读；
+	/// 仅当结果确实对所有调用方相同时，才应设置 <see cref="Shared"/> = true。
 	/// </remarks>
 	public string? Key { get; set; }
+
+	/// <summary>
+	/// 获取或设置缓存键是否跨调用方共享（默认 false）。
+	/// </summary>
+	/// <remarks>
+	/// 为 false 时键会加上租户与用户身份前缀；仅对与调用方无关的公共数据显式设为 true。
+	/// </remarks>
+	public bool Shared { get; set; }
 
 	/// <summary>
 	/// 获取或设置缓存过期秒数；不大于 0 表示不设置相对 TTL。

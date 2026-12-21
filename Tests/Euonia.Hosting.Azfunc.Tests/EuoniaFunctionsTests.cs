@@ -199,7 +199,7 @@ public class EuoniaFunctionsTests
 		var principal = await JwtTokenValidator.ValidateAsync(token, options);
 
 		Assert.True(principal.Identity?.IsAuthenticated);
-		Assert.Equal("user-1", principal.FindFirst(ClaimTypes.NameIdentifier)?.Value);
+		Assert.Equal("user-1", principal.FindFirst(JwtRegisteredClaimNames.Sub)?.Value);
 		Assert.True(principal.IsInRole("admin"));
 	}
 
@@ -223,8 +223,8 @@ public class EuoniaFunctionsTests
 			SigningKey = "0123456789abcdef0123456789abcdef",
 			Issuer = ["test-issuer"],
 			Audience = "test-audience",
-			NameClaimType = ClaimTypes.Name,
-			RoleClaimType = ClaimTypes.Role
+			NameClaimType = JwtRegisteredClaimNames.Name,
+			RoleClaimType = "role"
 		};
 	}
 
@@ -240,9 +240,9 @@ public class EuoniaFunctionsTests
 			Audience = options.Audience,
 			Subject = new ClaimsIdentity(
 			[
-				new Claim(ClaimTypes.NameIdentifier, userId),
-				new Claim(ClaimTypes.Name, userId),
-				new Claim(ClaimTypes.Role, "admin")
+				new Claim(JwtRegisteredClaimNames.Sub, userId),
+				new Claim(JwtRegisteredClaimNames.Name, userId),
+				new Claim("role", "admin")
 			]),
 			Expires = DateTime.UtcNow.AddMinutes(5),
 			SigningCredentials = credentials

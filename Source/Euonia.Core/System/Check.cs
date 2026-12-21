@@ -155,7 +155,7 @@ public static class Check
 
 		if (minLength > 0 && value.Length < minLength)
 		{
-			throw new ArgumentException(string.Format(Resources.IDS_PARAMETER_LENGTH_MUST_BE_EQUAL_OR_GREATER_THAN, parameter, maxLength), parameter);
+			throw new ArgumentException(string.Format(Resources.IDS_PARAMETER_LENGTH_MUST_BE_EQUAL_OR_GREATER_THAN, parameter, minLength), parameter);
 		}
 
 		return value;

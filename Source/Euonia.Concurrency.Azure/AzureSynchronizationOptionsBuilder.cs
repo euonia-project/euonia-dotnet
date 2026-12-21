@@ -67,7 +67,14 @@ public sealed class AzureSynchronizationOptionsBuilder
 	/// <returns>返回当前的 <see cref="AzureSynchronizationOptionsBuilder"/> 实例，以便进行链式调用。</returns>
 	public AzureSynchronizationOptionsBuilder RenewalCadence(TimeSpan renewalCadence)
 	{
-		_renewalCadence = new TimeoutValue(renewalCadence);
+		var value = new TimeoutValue(renewalCadence);
+		if (value.IsZero)
+		{
+			// 零节奏会在监控循环里变成 Task.Delay(0) 的忙循环；要禁用续约请使用 Timeout.InfiniteTimeSpan。
+			throw new ArgumentOutOfRangeException(nameof(renewalCadence), renewalCadence, "Renewal cadence must be greater than zero. Use Timeout.InfiniteTimeSpan to disable renewal.");
+		}
+
+		_renewalCadence = value;
 		return this;
 	}
 
@@ -138,7 +145,7 @@ public sealed class AzureSynchronizationOptionsBuilder
 		var durationToUse = options?._duration ?? _defaultLeaseDuration;
 		return new AzureSynchronizationOptions(
 			durationToUse,
-			options?._renewalCadence ?? (durationToUse.IsInfinite ? Timeout.InfiniteTimeSpan : TimeSpan.FromMilliseconds(durationToUse.InMilliseconds / 3.0)),
+			options?._renewalCadence ?? (durationToUse.IsInfinite ? Timeout.InfiniteTimeSpan : TimeSpan.FromMilliseconds(Math.Max(1, durationToUse.InMilliseconds / 3.0))),
 			options?._minBusyWaitSleepTime ?? TimeSpan.FromMilliseconds(250),
 			options?._maxBusyWaitSleepTime ?? TimeSpan.FromSeconds(1)
 		);
