@@ -278,11 +278,8 @@ public static class QueryableExtensions
         where TEntity : class
     {
         // 1. 获取成员访问表达式
-        var memberExpression = PropertyAccessorCache<TEntity>.Get(propertyName);
-        if (memberExpression == null)
-        {
-            return source;
-        }
+        var memberExpression = PropertyAccessorCache<TEntity>.Get(propertyName)
+                                ?? throw new ArgumentException($"The property '{propertyName}' was not found on '{typeof(TEntity)}'.", nameof(propertyName));
 
         // 2. 尝试将值转换为正确的类型
         object? value;
@@ -290,25 +287,10 @@ public static class QueryableExtensions
         {
             value = ConvertValue(propertyValue, memberExpression.ReturnType);
         }
-        catch (InvalidCastException)
+        catch (Exception exception) when (exception is InvalidCastException or FormatException or OverflowException or ArgumentNullException or SystemException)
         {
-            return source;
-        }
-        catch (FormatException)
-        {
-            return source;
-        }
-        catch (OverflowException)
-        {
-            return source;
-        }
-        catch (ArgumentNullException)
-        {
-            return source;
-        }
-        catch (SystemException)
-        {
-            return source;
+            // 不能静默返回未过滤的 source：调用方会以为过滤已生效，实际拿到全量数据。
+            throw new ArgumentException($"The value '{propertyValue}' cannot be converted to '{memberExpression.ReturnType}' for property '{propertyName}'.", nameof(propertyValue), exception);
         }
 
         // 3. 构造表达式树
@@ -342,9 +324,9 @@ public static class QueryableExtensions
         var underlyingType = Nullable.GetUnderlyingType(type);
         if (underlyingType != null)
         {
-            return Activator.CreateInstance(type, Convert.ChangeType(value, underlyingType));
+            return Activator.CreateInstance(type, Convert.ChangeType(value, underlyingType, System.Globalization.CultureInfo.InvariantCulture));
         }
 
-        return Convert.ChangeType(value, type);
+        return Convert.ChangeType(value, type, System.Globalization.CultureInfo.InvariantCulture);
     }
 }

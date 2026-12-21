@@ -368,11 +368,11 @@ public static class Lambda
         var underlyingType = Nullable.GetUnderlyingType(type);
         if (underlyingType != null)
         {
-            var converted = Convert.ChangeType(value, underlyingType);
+            var converted = Convert.ChangeType(value, underlyingType, System.Globalization.CultureInfo.InvariantCulture);
             return Expression.Constant(Activator.CreateInstance(type, converted), type);
         }
 
-        return Expression.Constant(Convert.ChangeType(value, type), type);
+        return Expression.Constant(Convert.ChangeType(value, type, System.Globalization.CultureInfo.InvariantCulture), type);
     }
 
     /// <summary>

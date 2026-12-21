@@ -15,9 +15,9 @@ public static class SpecificationExtensions
     public static Specification<T> And<T>(this ISpecification<T> first, ISpecification<T> second)
         where T : class
     {
-        var specification = (Specification<T>)first;
-        specification &= (Specification<T>)second;
-        return specification;
+        ArgumentNullException.ThrowIfNull(first);
+        ArgumentNullException.ThrowIfNull(second);
+        return new AndSpecification<T>(first, second);
     }
 
     /// <summary>
