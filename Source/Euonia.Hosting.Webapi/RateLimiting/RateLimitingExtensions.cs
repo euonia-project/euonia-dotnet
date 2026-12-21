@@ -40,9 +40,10 @@ public static class RateLimitingApplicationBuilderExtensions
 		options.DefaultLimiter.Validate();
 
 		// 分区限流器由 MemoryCache 承载并在驱逐时 Dispose，避免按 IP 分区时自动补充定时器永久泄漏；
-		// 注册为单例实例，容器释放时统一清理。
+		// 用工厂注册（而不是注册现成实例），容器才会在释放时调用 store 的 Dispose。
+		// 本地变量同时供下面的分区策略闭包使用。
 		var store = new DualWindowRateLimiterStore(options.DefaultLimiter);
-		services.AddSingleton(store);
+		services.AddSingleton<DualWindowRateLimiterStore>(_ => store);
 
 		services.AddSingleton(options);
 		services.AddRateLimiter(limiter =>
