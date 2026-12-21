@@ -73,7 +73,7 @@ internal static class Helpers
         {
             // 不使用 Task.FromCanceled，因为 oce.CancellationToken 不保证
             // IsCancellationRequested 为 true，而 FromCanceled 要求该属性为 true
-            var canceledTaskBuilder = new TaskCompletionSource<TResult>();
+            var canceledTaskBuilder = new TaskCompletionSource<TResult>(TaskCreationOptions.RunContinuationsAsynchronously);
             canceledTaskBuilder.SetCanceled();
             return (TTask)canceledTaskBuilder.Task.As<object>();
         }

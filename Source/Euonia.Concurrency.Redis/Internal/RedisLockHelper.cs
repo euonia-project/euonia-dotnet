@@ -78,12 +78,19 @@ internal static class RedisLockHelper
             return;
         }
 
-        acquireOrRenewTask.ContinueWith(async (t, state) =>
+        _ = acquireOrRenewTask.ContinueWith(async (t, state) =>
             {
                 // 如果已知失败，就不要清理
-                if (!ReturnedFalse(t) && state is IDatabase database)
+                try
                 {
-                    await primitive.ReleaseAsync(database, fireAndForget: true).ConfigureAwait(false);
+                    if (!ReturnedFalse(t) && state is IDatabase database)
+                    {
+                        await primitive.ReleaseAsync(database, fireAndForget: true).ConfigureAwait(false);
+                    }
+                }
+                catch
+                {
+                    // 后台释放失败不应产生未观察的任务异常；锁会在键过期后自动失效。
                 }
             },
             state: database
