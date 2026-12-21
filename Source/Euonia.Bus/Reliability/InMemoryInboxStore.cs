@@ -12,6 +12,11 @@ public class InMemoryInboxStore : IInboxStore
 {
 	private readonly ConcurrentDictionary<string, InboxEntry> _entries = new();
 
+	/// <summary>
+	/// 保护租约相关的条件状态转换，使认领、回收与续订之间互相可见且不交错。
+	/// </summary>
+	private readonly object _sync = new();
+
 	/// <inheritdoc/>
 	public bool Insert(InboxEntry entry)
 	{
@@ -50,10 +55,53 @@ public class InMemoryInboxStore : IInboxStore
 	/// <inheritdoc/>
 	public void RenewLease(string messageId, string handler, DateTime leaseExpiresAt)
 	{
-		var item = Get(messageId)?.GetHandler(handler);
-		if (item is { Status: InboxHandlerStatus.Pending })
+		lock (_sync)
 		{
+			var item = Get(messageId)?.GetHandler(handler);
+			if (item is { Status: InboxHandlerStatus.Pending })
+			{
+				item.LeaseExpiresAt = leaseExpiresAt;
+			}
+		}
+	}
+
+	/// <inheritdoc/>
+	public bool TryAcquireLease(string messageId, string handler, DateTime now, DateTime leaseExpiresAt)
+	{
+		lock (_sync)
+		{
+			var item = Get(messageId)?.GetHandler(handler);
+			if (item == null)
+			{
+				return false;
+			}
+
+			var claimable = item.Status == InboxHandlerStatus.Failed
+			                || (item.Status == InboxHandlerStatus.Pending && item.LeaseExpiresAt is { } expiresAt && expiresAt < now);
+			if (!claimable)
+			{
+				return false;
+			}
+
+			item.Status = InboxHandlerStatus.Pending;
 			item.LeaseExpiresAt = leaseExpiresAt;
+			return true;
+		}
+	}
+
+	/// <inheritdoc/>
+	public bool TryReclaim(string messageId, string handler, DateTime now, string errorMessage)
+	{
+		lock (_sync)
+		{
+			var item = Get(messageId)?.GetHandler(handler);
+			if (item is not { Status: InboxHandlerStatus.Pending } || item.LeaseExpiresAt is not { } expiresAt || expiresAt >= now)
+			{
+				return false;
+			}
+
+			item.MarkAsFailed(errorMessage);
+			return true;
 		}
 	}
 

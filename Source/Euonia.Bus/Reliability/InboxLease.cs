@@ -39,7 +39,8 @@ internal sealed class InboxLease : IDisposable
 		var lease = new InboxLease(store, messageId, handler, ttl, logger);
 		lease.Renew();
 
-		var period = TimeSpan.FromTicks(Math.Max(ttl.Ticks / 3, TimeSpan.FromSeconds(1).Ticks));
+		// 续租周期始终小于租约时长（约为其三分之一），保证首次周期性续租发生在到期之前。
+		var period = TimeSpan.FromTicks(Math.Max(ttl.Ticks / 3, TimeSpan.TicksPerMillisecond));
 		lease._timer = new Timer(_ => lease.Renew(), null, period, period);
 		return lease;
 	}

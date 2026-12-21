@@ -133,6 +133,36 @@ public interface IInboxStore
 	}
 
 	/// <summary>
+	/// 原子地认领指定处理程序的处理权：仅当记录为 <see cref="InboxHandlerStatus.Failed"/>，或为租约已过期的 <see cref="InboxHandlerStatus.Pending"/> 时，
+	/// 将其转为带有新租约的 Pending 并返回 <c>true</c>。
+	/// </summary>
+	/// <remarks>
+	/// 多个实例可能同时读取同一条失败记录，重试前必须通过本方法取得处理权，只有认领成功的一方才能执行处理程序。
+	/// 检查与状态转换必须在存储内以原子方式完成（如条件更新、事务或行锁）。
+	/// 默认实现总是返回 <c>true</c>，即不提供跨实例互斥；共享部署的持久化实现必须覆写。
+	/// </remarks>
+	/// <param name="messageId">消息标识符。</param>
+	/// <param name="handler">处理程序类型名称。</param>
+	/// <param name="now">当前时间（本地时间），用于判断租约是否已过期。</param>
+	/// <param name="leaseExpiresAt">认领成功后的租约到期时间（本地时间）。</param>
+	/// <returns>认领成功返回 <c>true</c>；记录不存在、已被其他实例持有或已终结时返回 <c>false</c>。</returns>
+	bool TryAcquireLease(string messageId, string handler, DateTime now, DateTime leaseExpiresAt) => true;
+
+	/// <summary>
+	/// 原子地把租约已过期的 Pending 处理程序记录回收为 <see cref="InboxHandlerStatus.Failed"/>，使其进入正常重试流程。
+	/// </summary>
+	/// <remarks>
+	/// 检查租约与状态转换必须原子完成：若在检查后、转换前租约被续订，回收必须失败，从而不会中断仍在运行的处理。
+	/// 默认实现返回 <c>false</c>（不回收），与 <see cref="GetPendingMessages"/> 的默认空集合保持一致。
+	/// </remarks>
+	/// <param name="messageId">消息标识符。</param>
+	/// <param name="handler">处理程序类型名称。</param>
+	/// <param name="now">当前时间（本地时间），用于判断租约是否已过期。</param>
+	/// <param name="errorMessage">回收时记录的原因。</param>
+	/// <returns>回收成功返回 <c>true</c>；租约仍有效或状态已变化时返回 <c>false</c>。</returns>
+	bool TryReclaim(string messageId, string handler, DateTime now, string errorMessage) => false;
+
+	/// <summary>
 	/// 获取租约已过期（早于 <paramref name="cutoff"/>）且仍处于 <see cref="InboxHandlerStatus.Pending"/> 的处理程序记录。
 	/// </summary>
 	/// <param name="cutoff">租约到期时间早于该值的记录视为遗留（通常为当前时间）。</param>

@@ -264,4 +264,74 @@ public class InboxStoreTests
 		Assert.Empty(store.GetPendingMessages(DateTime.Now));
 		Assert.Null(store.Get(message.MessageId)!.GetHandler("handler-a")!.LeaseExpiresAt);
 	}
+
+	/// <summary>
+	/// 验证同一失败记录被多方并发认领时，只有一方能取得处理权。
+	/// </summary>
+	[Fact]
+	public async Task TryAcquireLease_ConcurrentClaimsOnFailed_OnlyOneWins()
+	{
+		IInboxStore store = new InMemoryInboxStore();
+		var message = CreateEnvelope("claim-1");
+		store.Insert("test.events", message, ["handler-a"]);
+		store.MarkAsFailed(message.MessageId, "handler-a", "boom");
+
+		var now = DateTime.Now;
+		var results = await Task.WhenAll(Enumerable.Range(0, 32).Select(_ => Task.Run(() => store.TryAcquireLease(message.MessageId, "handler-a", now, now.AddMinutes(5)))));
+
+		Assert.Equal(1, results.Count(won => won));
+		Assert.Equal(InboxHandlerStatus.Pending, store.Get(message.MessageId)!.GetHandler("handler-a")!.Status);
+	}
+
+	/// <summary>
+	/// 验证有效租约不能被其他实例认领，过期租约可以被认领。
+	/// </summary>
+	[Fact]
+	public void TryAcquireLease_LiveLeaseRejected_ExpiredLeaseAccepted()
+	{
+		IInboxStore store = new InMemoryInboxStore();
+		var message = CreateEnvelope("claim-2");
+		store.Insert("test.events", message, ["handler-a"]);
+		store.RenewLease(message.MessageId, "handler-a", DateTime.Now.AddMinutes(5));
+
+		Assert.False(store.TryAcquireLease(message.MessageId, "handler-a", DateTime.Now, DateTime.Now.AddMinutes(5)));
+
+		store.RenewLease(message.MessageId, "handler-a", DateTime.Now.AddMinutes(-1));
+		Assert.True(store.TryAcquireLease(message.MessageId, "handler-a", DateTime.Now, DateTime.Now.AddMinutes(5)));
+	}
+
+	/// <summary>
+	/// 验证回收检查租约时是原子的：若租约在候选读取之后被续订，回收必须失败。
+	/// </summary>
+	[Fact]
+	public void TryReclaim_RenewedAfterCandidateRead_IsRejected()
+	{
+		IInboxStore store = new InMemoryInboxStore();
+		var message = CreateEnvelope("reclaim-1");
+		store.Insert("test.events", message, ["handler-a"]);
+		store.RenewLease(message.MessageId, "handler-a", DateTime.Now.AddMinutes(-1));
+
+		var candidates = store.GetPendingMessages(DateTime.Now);
+		Assert.Single(candidates);
+
+		store.RenewLease(message.MessageId, "handler-a", DateTime.Now.AddMinutes(5));
+
+		Assert.False(store.TryReclaim(message.MessageId, "handler-a", DateTime.Now, "stale"));
+		Assert.Equal(InboxHandlerStatus.Pending, store.Get(message.MessageId)!.GetHandler("handler-a")!.Status);
+	}
+
+	/// <summary>
+	/// 验证短于最小值的正数租约被拒绝，禁用（0）与合法值可以设置。
+	/// </summary>
+	[Fact]
+	public void InboxOptions_PendingReclaimGracePeriod_RejectsSubSecondLease()
+	{
+		var options = new InboxOptions();
+
+		Assert.Throws<ArgumentOutOfRangeException>(() => options.PendingReclaimGracePeriod = TimeSpan.FromMilliseconds(500));
+
+		options.PendingReclaimGracePeriod = TimeSpan.Zero;
+		options.PendingReclaimGracePeriod = TimeSpan.FromSeconds(1);
+		Assert.Equal(TimeSpan.FromSeconds(1), options.PendingReclaimGracePeriod);
+	}
 }

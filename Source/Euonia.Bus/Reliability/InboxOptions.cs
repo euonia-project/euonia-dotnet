@@ -47,7 +47,26 @@ public class InboxOptions
 	/// 进程崩溃后租约停止续订，过期后调度器才会把记录标记为失败并重试，从而避免重复执行仍在运行的任务。
 	/// <c>0</c> 或负数表示禁用租约与回收。
 	/// </remarks>
-	public TimeSpan PendingReclaimGracePeriod { get; set; } = TimeSpan.FromMinutes(5);
+	public TimeSpan PendingReclaimGracePeriod
+	{
+		get => _pendingReclaimGracePeriod;
+		set
+		{
+			if (value > TimeSpan.Zero && value < MinimumLeaseDuration)
+			{
+				throw new ArgumentOutOfRangeException(nameof(value), value, $"The inbox handler lease must be zero (disabled) or at least {MinimumLeaseDuration.TotalSeconds} seconds.");
+			}
+
+			_pendingReclaimGracePeriod = value;
+		}
+	}
+
+	/// <summary>
+	/// 允许的最短正数租约时长。更短的租约无法被可靠续订，会导致仍在运行的处理被误回收。
+	/// </summary>
+	public static readonly TimeSpan MinimumLeaseDuration = TimeSpan.FromSeconds(1);
+
+	private TimeSpan _pendingReclaimGracePeriod = TimeSpan.FromMinutes(5);
 
 	/// <summary>
 	/// 获取或设置已完成（或已转入死信）条目的保留时长，超期后在调度器轮询时清理。

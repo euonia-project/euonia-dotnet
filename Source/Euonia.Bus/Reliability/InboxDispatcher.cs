@@ -177,7 +177,18 @@ internal sealed class InboxDispatcher : IDisposable
 	}
 
 	/// <summary>
-	/// 把处理租约已过期（进程已停止续租）的 Pending 处理程序标记为失败，使其进入正常重试流程。
+	/// 尝试认领处理权。禁用租约（时长不大于零）时仍必须互斥认领，但租约永不过期，因此不会被回收。
+	/// </summary>
+	private bool TryAcquire(IInboxStore store, string messageId, string handler)
+	{
+		var now = DateTime.Now;
+		var ttl = _options.PendingReclaimGracePeriod;
+		var expiresAt = ttl > TimeSpan.Zero ? now + ttl : DateTime.MaxValue;
+		return store.TryAcquireLease(messageId, handler, now, expiresAt);
+	}
+
+	/// <summary>
+	/// 把处理租约已过期（进程已停止续租）的 Pending 处理程序条件回收为失败，使其进入正常重试流程。
 	/// </summary>
 	private void ReclaimAbandonedPending(IInboxStore store)
 	{
@@ -188,10 +199,14 @@ internal sealed class InboxDispatcher : IDisposable
 
 		try
 		{
-			foreach (var item in store.GetPendingMessages(DateTime.Now))
+			var now = DateTime.Now;
+			foreach (var item in store.GetPendingMessages(now))
 			{
-				store.MarkAsFailed(item.MessageId, item.Name, "Pending handler was abandoned (process restart); reclaimed for retry.");
-				_logger?.LogWarning("Reclaimed abandoned inbox handler {Handler} for message {MessageId}.", item.Name, item.MessageId);
+				// 条件回收：候选记录在读取后可能已被续订，由存储在原子检查租约后再转换状态。
+				if (store.TryReclaim(item.MessageId, item.Name, now, "Pending handler lease expired (process restart); reclaimed for retry."))
+				{
+					_logger?.LogWarning("Reclaimed abandoned inbox handler {Handler} for message {MessageId}.", item.Name, item.MessageId);
+				}
 			}
 		}
 		catch (Exception exception)
@@ -280,6 +295,13 @@ internal sealed class InboxDispatcher : IDisposable
 			async provider =>
 			{
 				var store = _storeOverride ?? provider.GetService<IInboxStore>();
+				if (store != null && !TryAcquire(store, entry.MessageId, registration.Name))
+				{
+					// 其他实例已认领该处理程序（或记录已终结）：本实例不得再次执行，避免重复副作用。
+					_logger?.LogInformation("Inbox handler {Handler} for message {MessageId} is owned by another worker; skipping retry.", registration.Name, entry.MessageId);
+					return;
+				}
+
 				var handler = registration.Factory(provider);
 				using var lease = store == null
 					? null
