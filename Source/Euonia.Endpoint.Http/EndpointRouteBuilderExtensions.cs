@@ -85,7 +85,7 @@ public static class EndpointRouteBuilderExtensions
 			WebApiActionDescriptor descriptor;
 			try
 			{
-				var extraMetadata = metadataRegistry?.GetMetadata(exposed.ServiceType, exposed.Method);
+				var extraMetadata = metadataRegistry?.GetMetadata(exposed.ServiceType, exposed.Method, provider);
 				descriptor = descriptorBuilder.Build(exposed, extraMetadata);
 			}
 			catch (Exception exception) when (exception is InvalidOperationException or NotSupportedException)

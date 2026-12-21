@@ -1,6 +1,4 @@
 ﻿using System.Globalization;
-using System.IdentityModel.Tokens.Jwt;
-using System.Security.Claims;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.Extensions.DependencyInjection;
@@ -66,38 +64,6 @@ public static class ApplicationBuilderExtensions
 				}
 			});
 			return app;
-		}
-
-		/// <summary>
-		/// 从请求头中的 Bearer Token 读取声明，并直接设置到 <see cref="Microsoft.AspNetCore.Http.HttpContext.User"/>。
-		/// </summary>
-		/// <returns>当前 <see cref="IApplicationBuilder"/> 实例，用于链式调用。</returns>
-		/// <remarks>
-		/// 该方法仅解析 JWT 中的声明，不执行签名、过期时间或颁发者等校验。
-		/// </remarks>
-		// ReSharper disable once UnusedMember.Local
-		private IApplicationBuilder UseJwtToken()
-		{
-			return app.Use(async (context, next) =>
-			{
-				if (context.Request.Headers.TryGetValue(HeaderNames.Authorization, out var values))
-				{
-					if (values.Count > 0)
-					{
-						var value = values[0];
-						if (!string.IsNullOrWhiteSpace(value) && value.StartsWith("Bearer") && !value.Equals("Bearer null", StringComparison.OrdinalIgnoreCase))
-						{
-							var tokenString = value.Replace("Bearer", string.Empty).Trim();
-							var handler = new JwtSecurityTokenHandler();
-							var token = handler.ReadJwtToken(tokenString);
-							var claims = token.Claims;
-							context.User = new ClaimsPrincipal(new ClaimsIdentity(claims, "AuthenticationTypes.Federation", "name", "role"));
-						}
-					}
-				}
-
-				await next();
-			});
 		}
 
 		/// <summary>

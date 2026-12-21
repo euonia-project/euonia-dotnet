@@ -34,7 +34,10 @@ internal sealed class ExecutionContextMiddleware
 		{
 			values.UserId = principal.UserId;
 			values.UserName = principal.Username;
-			values.ActorTenantId = context.User?.FindFirst(tenancyOptions.Value.ClaimType)?.Value;
+			// ScopeId 以 "tenant:operation" 编码并按前缀判权：含 ':'、空白或控制字符的 claim
+			// 会让编码产生歧义（a:b 与 a 的前缀互相匹配）。非法值不进入执行上下文。
+			var tenantClaim = context.User?.FindFirst(tenancyOptions.Value.ClaimType)?.Value;
+			values.ActorTenantId = TenantIdValidator.IsValidIdentifier(tenantClaim) ? tenantClaim : null;
 			values.CorrelationId = correlationId;
 			values.RequestTraceId = context.Request.Headers["x-request-trace-id"].FirstOrDefault()
 			                        ?? context.TraceIdentifier;

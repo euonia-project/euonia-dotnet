@@ -6,7 +6,7 @@ namespace Nerosoft.Euonia.Hosting;
 /// <summary>
 /// 从活动租户声明解析租户；已认证用户的权威来源。
 /// </summary>
-internal sealed class ClaimTenantResolver : ITenantResolveContributor
+internal sealed class ClaimTenantResolver : ITenantClaimResolveContributor
 {
 	private readonly IOptions<MultiTenancyOptions> _options;
 
