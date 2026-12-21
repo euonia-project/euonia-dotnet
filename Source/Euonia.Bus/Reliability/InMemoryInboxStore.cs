@@ -53,12 +53,12 @@ public class InMemoryInboxStore : IInboxStore
 	}
 
 	/// <inheritdoc/>
-	public void RenewLease(string messageId, string handler, DateTime leaseExpiresAt)
+	public void RenewLease(string messageId, string handler, long fence, DateTime leaseExpiresAt)
 	{
 		lock (_sync)
 		{
 			var item = Get(messageId)?.GetHandler(handler);
-			if (item is { Status: InboxHandlerStatus.Pending })
+			if (item is { Status: InboxHandlerStatus.Pending } && item.Fence == fence)
 			{
 				item.LeaseExpiresAt = leaseExpiresAt;
 			}
@@ -66,10 +66,43 @@ public class InMemoryInboxStore : IInboxStore
 	}
 
 	/// <inheritdoc/>
-	public bool TryAcquireLease(string messageId, string handler, DateTime now, DateTime leaseExpiresAt)
+	public bool MarkAsSuccess(string messageId, string handler, long fence)
 	{
 		lock (_sync)
 		{
+			var item = Get(messageId)?.GetHandler(handler);
+			if (item == null || item.Fence != fence)
+			{
+				return false;
+			}
+
+			item.MarkAsSuccess();
+			return true;
+		}
+	}
+
+	/// <inheritdoc/>
+	public bool MarkAsFailed(string messageId, string handler, long fence, string errorMessage)
+	{
+		lock (_sync)
+		{
+			var item = Get(messageId)?.GetHandler(handler);
+			if (item == null || item.Fence != fence)
+			{
+				return false;
+			}
+
+			item.MarkAsFailed(errorMessage);
+			return true;
+		}
+	}
+
+	/// <inheritdoc/>
+	public bool TryAcquireLease(string messageId, string handler, DateTime now, DateTime leaseExpiresAt, out long fence)
+	{
+		lock (_sync)
+		{
+			fence = 0;
 			var item = Get(messageId)?.GetHandler(handler);
 			if (item == null)
 			{
@@ -85,6 +118,7 @@ public class InMemoryInboxStore : IInboxStore
 
 			item.Status = InboxHandlerStatus.Pending;
 			item.LeaseExpiresAt = leaseExpiresAt;
+			fence = ++item.Fence;
 			return true;
 		}
 	}
@@ -101,6 +135,8 @@ public class InMemoryInboxStore : IInboxStore
 			}
 
 			item.MarkAsFailed(errorMessage);
+			// 回收即转移处理权：原持有者的代数随之失效。
+			item.Fence++;
 			return true;
 		}
 	}

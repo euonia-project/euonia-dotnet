@@ -13,15 +13,17 @@ internal sealed class InboxLease : IDisposable
 	private readonly IInboxStore _store;
 	private readonly string _messageId;
 	private readonly string _handler;
+	private readonly long _fence;
 	private readonly TimeSpan _ttl;
 	private readonly ILogger? _logger;
 	private Timer? _timer;
 
-	private InboxLease(IInboxStore store, string messageId, string handler, TimeSpan ttl, ILogger? logger)
+	private InboxLease(IInboxStore store, string messageId, string handler, long fence, TimeSpan ttl, ILogger? logger)
 	{
 		_store = store;
 		_messageId = messageId;
 		_handler = handler;
+		_fence = fence;
 		_ttl = ttl;
 		_logger = logger;
 	}
@@ -29,14 +31,14 @@ internal sealed class InboxLease : IDisposable
 	/// <summary>
 	/// 立即续订一次租约，并启动后台续订。<paramref name="ttl"/> 不大于零时不做任何事。
 	/// </summary>
-	public static IDisposable Hold(IInboxStore store, string messageId, string handler, TimeSpan ttl, ILogger? logger = null)
+	public static IDisposable Hold(IInboxStore store, string messageId, string handler, long fence, TimeSpan ttl, ILogger? logger = null)
 	{
 		if (ttl <= TimeSpan.Zero)
 		{
 			return NullLease.Instance;
 		}
 
-		var lease = new InboxLease(store, messageId, handler, ttl, logger);
+		var lease = new InboxLease(store, messageId, handler, fence, ttl, logger);
 		lease.Renew();
 
 		// 续租周期始终小于租约时长（约为其三分之一），保证首次周期性续租发生在到期之前。
@@ -49,7 +51,7 @@ internal sealed class InboxLease : IDisposable
 	{
 		try
 		{
-			_store.RenewLease(_messageId, _handler, DateTime.Now + _ttl);
+			_store.RenewLease(_messageId, _handler, _fence, DateTime.Now + _ttl);
 		}
 		catch (Exception exception)
 		{

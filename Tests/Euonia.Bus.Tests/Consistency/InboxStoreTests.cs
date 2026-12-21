@@ -225,7 +225,7 @@ public class InboxStoreTests
 		IInboxStore store = new InMemoryInboxStore();
 		var message = CreateEnvelope("lease-live-1");
 		store.Insert("test.events", message, ["handler-a"]);
-		store.RenewLease(message.MessageId, "handler-a", DateTime.Now.AddMinutes(5));
+		store.RenewLease(message.MessageId, "handler-a", 0, DateTime.Now.AddMinutes(5));
 
 		Assert.Empty(store.GetPendingMessages(DateTime.Now));
 	}
@@ -241,7 +241,7 @@ public class InboxStoreTests
 		var unleased = CreateEnvelope("lease-none-1");
 		store.Insert("test.events", expired, ["handler-a"]);
 		store.Insert("test.events", unleased, ["handler-a"]);
-		store.RenewLease(expired.MessageId, "handler-a", DateTime.Now.AddMinutes(-1));
+		store.RenewLease(expired.MessageId, "handler-a", 0, DateTime.Now.AddMinutes(-1));
 
 		var pending = store.GetPendingMessages(DateTime.Now);
 
@@ -258,7 +258,7 @@ public class InboxStoreTests
 		IInboxStore store = new InMemoryInboxStore();
 		var message = CreateEnvelope("lease-fail-1");
 		store.Insert("test.events", message, ["handler-a"]);
-		store.RenewLease(message.MessageId, "handler-a", DateTime.Now.AddMinutes(-1));
+		store.RenewLease(message.MessageId, "handler-a", 0, DateTime.Now.AddMinutes(-1));
 		store.MarkAsFailed(message.MessageId, "handler-a", "boom");
 
 		Assert.Empty(store.GetPendingMessages(DateTime.Now));
@@ -277,7 +277,7 @@ public class InboxStoreTests
 		store.MarkAsFailed(message.MessageId, "handler-a", "boom");
 
 		var now = DateTime.Now;
-		var results = await Task.WhenAll(Enumerable.Range(0, 32).Select(_ => Task.Run(() => store.TryAcquireLease(message.MessageId, "handler-a", now, now.AddMinutes(5)))));
+		var results = await Task.WhenAll(Enumerable.Range(0, 32).Select(_ => Task.Run(() => store.TryAcquireLease(message.MessageId, "handler-a", now, now.AddMinutes(5), out long _))));
 
 		Assert.Equal(1, results.Count(won => won));
 		Assert.Equal(InboxHandlerStatus.Pending, store.Get(message.MessageId)!.GetHandler("handler-a")!.Status);
@@ -292,12 +292,12 @@ public class InboxStoreTests
 		IInboxStore store = new InMemoryInboxStore();
 		var message = CreateEnvelope("claim-2");
 		store.Insert("test.events", message, ["handler-a"]);
-		store.RenewLease(message.MessageId, "handler-a", DateTime.Now.AddMinutes(5));
+		store.RenewLease(message.MessageId, "handler-a", 0, DateTime.Now.AddMinutes(5));
 
-		Assert.False(store.TryAcquireLease(message.MessageId, "handler-a", DateTime.Now, DateTime.Now.AddMinutes(5)));
+		Assert.False(store.TryAcquireLease(message.MessageId, "handler-a", DateTime.Now, DateTime.Now.AddMinutes(5), out _));
 
-		store.RenewLease(message.MessageId, "handler-a", DateTime.Now.AddMinutes(-1));
-		Assert.True(store.TryAcquireLease(message.MessageId, "handler-a", DateTime.Now, DateTime.Now.AddMinutes(5)));
+		store.RenewLease(message.MessageId, "handler-a", 0, DateTime.Now.AddMinutes(-1));
+		Assert.True(store.TryAcquireLease(message.MessageId, "handler-a", DateTime.Now, DateTime.Now.AddMinutes(5), out _));
 	}
 
 	/// <summary>
@@ -309,12 +309,12 @@ public class InboxStoreTests
 		IInboxStore store = new InMemoryInboxStore();
 		var message = CreateEnvelope("reclaim-1");
 		store.Insert("test.events", message, ["handler-a"]);
-		store.RenewLease(message.MessageId, "handler-a", DateTime.Now.AddMinutes(-1));
+		store.RenewLease(message.MessageId, "handler-a", 0, DateTime.Now.AddMinutes(-1));
 
 		var candidates = store.GetPendingMessages(DateTime.Now);
 		Assert.Single(candidates);
 
-		store.RenewLease(message.MessageId, "handler-a", DateTime.Now.AddMinutes(5));
+		store.RenewLease(message.MessageId, "handler-a", 0, DateTime.Now.AddMinutes(5));
 
 		Assert.False(store.TryReclaim(message.MessageId, "handler-a", DateTime.Now, "stale"));
 		Assert.Equal(InboxHandlerStatus.Pending, store.Get(message.MessageId)!.GetHandler("handler-a")!.Status);
@@ -333,5 +333,33 @@ public class InboxStoreTests
 		options.PendingReclaimGracePeriod = TimeSpan.Zero;
 		options.PendingReclaimGracePeriod = TimeSpan.FromSeconds(1);
 		Assert.Equal(TimeSpan.FromSeconds(1), options.PendingReclaimGracePeriod);
+	}
+
+	/// <summary>
+	/// 验证停顿后恢复的旧持有者无法用过期代数续租或写入结果，新持有者的状态不受影响。
+	/// </summary>
+	[Fact]
+	public void Fence_StalledOwnerCannotWriteAfterReclaimAndReacquire()
+	{
+		IInboxStore store = new InMemoryInboxStore();
+		var message = CreateEnvelope("fence-1");
+		store.Insert("test.events", message, ["handler-a"]);
+		var staleFence = store.Get(message.MessageId)!.GetHandler("handler-a")!.Fence;
+		store.RenewLease(message.MessageId, "handler-a", staleFence, DateTime.Now.AddMinutes(-1));
+
+		Assert.True(store.TryReclaim(message.MessageId, "handler-a", DateTime.Now, "stalled"));
+		Assert.True(store.TryAcquireLease(message.MessageId, "handler-a", DateTime.Now, DateTime.Now.AddMinutes(5), out var currentFence));
+		Assert.NotEqual(staleFence, currentFence);
+
+		Assert.False(store.MarkAsSuccess(message.MessageId, "handler-a", staleFence));
+		Assert.False(store.MarkAsFailed(message.MessageId, "handler-a", staleFence, "late"));
+		store.RenewLease(message.MessageId, "handler-a", staleFence, DateTime.Now.AddMinutes(10));
+
+		var handler = store.Get(message.MessageId)!.GetHandler("handler-a")!;
+		Assert.Equal(InboxHandlerStatus.Pending, handler.Status);
+		Assert.True(handler.LeaseExpiresAt < DateTime.Now.AddMinutes(10));
+
+		Assert.True(store.MarkAsSuccess(message.MessageId, "handler-a", currentFence));
+		Assert.Equal(InboxHandlerStatus.Success, store.Get(message.MessageId)!.GetHandler("handler-a")!.Status);
 	}
 }

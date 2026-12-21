@@ -179,12 +179,12 @@ internal sealed class InboxDispatcher : IDisposable
 	/// <summary>
 	/// 尝试认领处理权。禁用租约（时长不大于零）时仍必须互斥认领，但租约永不过期，因此不会被回收。
 	/// </summary>
-	private bool TryAcquire(IInboxStore store, string messageId, string handler)
+	private bool TryAcquire(IInboxStore store, string messageId, string handler, out long fence)
 	{
 		var now = DateTime.Now;
 		var ttl = _options.PendingReclaimGracePeriod;
 		var expiresAt = ttl > TimeSpan.Zero ? now + ttl : DateTime.MaxValue;
-		return store.TryAcquireLease(messageId, handler, now, expiresAt);
+		return store.TryAcquireLease(messageId, handler, now, expiresAt, out fence);
 	}
 
 	/// <summary>
@@ -295,7 +295,8 @@ internal sealed class InboxDispatcher : IDisposable
 			async provider =>
 			{
 				var store = _storeOverride ?? provider.GetService<IInboxStore>();
-				if (store != null && !TryAcquire(store, entry.MessageId, registration.Name))
+				var fence = 0L;
+				if (store != null && !TryAcquire(store, entry.MessageId, registration.Name, out fence))
 				{
 					// 其他实例已认领该处理程序（或记录已终结）：本实例不得再次执行，避免重复副作用。
 					_logger?.LogInformation("Inbox handler {Handler} for message {MessageId} is owned by another worker; skipping retry.", registration.Name, entry.MessageId);
@@ -305,15 +306,15 @@ internal sealed class InboxDispatcher : IDisposable
 				var handler = registration.Factory(provider);
 				using var lease = store == null
 					? null
-					: InboxLease.Hold(store, entry.MessageId, registration.Name, _options.PendingReclaimGracePeriod, _logger);
+					: InboxLease.Hold(store, entry.MessageId, registration.Name, fence, _options.PendingReclaimGracePeriod, _logger);
 				try
 				{
 					await handler(entry.Content.Payload, context, CancellationToken.None);
-					store?.MarkAsSuccess(entry.MessageId, registration.Name);
+					store?.MarkAsSuccess(entry.MessageId, registration.Name, fence);
 				}
 				catch (Exception exception)
 				{
-					store?.MarkAsFailed(entry.MessageId, registration.Name, exception.Message);
+					store?.MarkAsFailed(entry.MessageId, registration.Name, fence, exception.Message);
 				}
 			}).ConfigureAwait(false);
 	}

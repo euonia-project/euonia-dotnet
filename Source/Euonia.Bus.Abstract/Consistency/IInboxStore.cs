@@ -123,13 +123,39 @@ public interface IInboxStore
 	/// </summary>
 	/// <remarks>
 	/// 处理程序开始执行时以及执行期间周期性调用，把 <see cref="InboxHandler.LeaseExpiresAt"/> 推迟到 <paramref name="leaseExpiresAt"/>。
+	/// 仅当 <paramref name="fence"/> 与当前代数一致时生效，已失去处理权的持有者无法续租他人的租约。
 	/// 默认实现为空操作（兼容自定义存储，此时不会进行遗留回收）；持久化实现应覆写。
 	/// </remarks>
 	/// <param name="messageId">消息标识符。</param>
 	/// <param name="handler">处理程序类型名称。</param>
+	/// <param name="fence">认领时取得的处理权代数。</param>
 	/// <param name="leaseExpiresAt">新的租约到期时间（本地时间）。</param>
-	void RenewLease(string messageId, string handler, DateTime leaseExpiresAt)
+	void RenewLease(string messageId, string handler, long fence, DateTime leaseExpiresAt)
 	{
+	}
+
+	/// <summary>
+	/// 带处理权代数地把处理程序标记为成功；代数不匹配时不写入并返回 <c>false</c>。
+	/// </summary>
+	/// <remarks>
+	/// 默认实现忽略代数并转调 <see cref="MarkAsSuccess(string, string)"/>，因此不提供防护；持久化实现应覆写。
+	/// </remarks>
+	bool MarkAsSuccess(string messageId, string handler, long fence)
+	{
+		MarkAsSuccess(messageId, handler);
+		return true;
+	}
+
+	/// <summary>
+	/// 带处理权代数地把处理程序标记为失败；代数不匹配时不写入并返回 <c>false</c>。
+	/// </summary>
+	/// <remarks>
+	/// 默认实现忽略代数并转调 <see cref="MarkAsFailed(string, string, string)"/>，因此不提供防护；持久化实现应覆写。
+	/// </remarks>
+	bool MarkAsFailed(string messageId, string handler, long fence, string errorMessage)
+	{
+		MarkAsFailed(messageId, handler, errorMessage);
+		return true;
 	}
 
 	/// <summary>
@@ -145,8 +171,13 @@ public interface IInboxStore
 	/// <param name="handler">处理程序类型名称。</param>
 	/// <param name="now">当前时间（本地时间），用于判断租约是否已过期。</param>
 	/// <param name="leaseExpiresAt">认领成功后的租约到期时间（本地时间）。</param>
+	/// <param name="fence">认领成功时返回新的处理权代数，之后续租与写入必须使用该代数。</param>
 	/// <returns>认领成功返回 <c>true</c>；记录不存在、已被其他实例持有或已终结时返回 <c>false</c>。</returns>
-	bool TryAcquireLease(string messageId, string handler, DateTime now, DateTime leaseExpiresAt) => true;
+	bool TryAcquireLease(string messageId, string handler, DateTime now, DateTime leaseExpiresAt, out long fence)
+	{
+		fence = 0;
+		return true;
+	}
 
 	/// <summary>
 	/// 原子地把租约已过期的 Pending 处理程序记录回收为 <see cref="InboxHandlerStatus.Failed"/>，使其进入正常重试流程。

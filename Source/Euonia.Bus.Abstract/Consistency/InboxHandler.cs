@@ -44,6 +44,15 @@ public class InboxHandler
 	public DateTime? LeaseExpiresAt { get; set; }
 
 	/// <summary>
+	/// 获取或设置处理权代数（fencing token）。
+	/// </summary>
+	/// <remarks>
+	/// 每次认领或回收都会递增。持有者只能用认领时取得的代数续租与写入结果；代数不匹配说明处理权已转移，
+	/// 停顿后才恢复的旧持有者因此无法覆盖新持有者的状态。
+	/// </remarks>
+	public long Fence { get; set; }
+
+	/// <summary>
 	/// 将当前状态标记为处理成功，并清除错误信息。
 	/// </summary>
 	public void MarkAsSuccess()
