@@ -72,4 +72,54 @@ public interface IDeadLetterStore
 		var entry = GetById(id);
 		return entry != null && Remove(entry.MessageId);
 	}
+
+	/// <summary>
+	/// 原子地认领一条死信的重放权：记录无进行中的重放，或其重放租约已过期时成功，并分配新的代数。
+	/// </summary>
+	/// <remarks>
+	/// 默认实现抛出 <see cref="NotSupportedException"/>（fail closed）：没有原子认领的存储不能重放，以免并发请求重复执行副作用。
+	/// </remarks>
+	/// <param name="id">死信记录唯一标识。</param>
+	/// <param name="now">当前时间（本地时间）。</param>
+	/// <param name="leaseExpiresAt">认领成功后的重放租约到期时间（本地时间）。</param>
+	/// <param name="fence">认领成功时返回的重放代数。</param>
+	/// <returns>认领成功返回 <c>true</c>；记录不存在或已被其他重放持有时返回 <c>false</c>。</returns>
+	bool TryBeginReplay(string id, DateTime now, DateTime leaseExpiresAt, out long fence)
+	{
+		throw new NotSupportedException($"{GetType().FullName} does not implement atomic replay claims.");
+	}
+
+	/// <summary>
+	/// 在重放期间续订重放租约；代数不匹配时不生效。
+	/// </summary>
+	/// <param name="id">死信记录唯一标识。</param>
+	/// <param name="fence">认领时取得的重放代数。</param>
+	/// <param name="leaseExpiresAt">新的租约到期时间（本地时间）。</param>
+	void RenewReplayLease(string id, long fence, DateTime leaseExpiresAt)
+	{
+		throw new NotSupportedException($"{GetType().FullName} does not implement atomic replay claims.");
+	}
+
+	/// <summary>
+	/// 重放成功后移除记录；仅当代数匹配时生效。
+	/// </summary>
+	/// <param name="id">死信记录唯一标识。</param>
+	/// <param name="fence">认领时取得的重放代数。</param>
+	/// <returns>移除成功返回 <c>true</c>；代数不匹配或记录不存在时返回 <c>false</c>。</returns>
+	bool TryCompleteReplay(string id, long fence)
+	{
+		throw new NotSupportedException($"{GetType().FullName} does not implement atomic replay claims.");
+	}
+
+	/// <summary>
+	/// 重放失败后释放重放权并记录错误；仅当代数匹配时生效。
+	/// </summary>
+	/// <param name="id">死信记录唯一标识。</param>
+	/// <param name="fence">认领时取得的重放代数。</param>
+	/// <param name="error">失败原因。</param>
+	/// <returns>代数匹配并已释放返回 <c>true</c>；否则返回 <c>false</c>。</returns>
+	bool TryFailReplay(string id, long fence, string error)
+	{
+		throw new NotSupportedException($"{GetType().FullName} does not implement atomic replay claims.");
+	}
 }

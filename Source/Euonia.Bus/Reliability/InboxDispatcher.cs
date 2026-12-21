@@ -92,11 +92,25 @@ internal sealed class InboxDispatcher : IDisposable
 
 			var deadLetterStore = scope.ServiceProvider.GetService<IDeadLetterStore>();
 
-			// 回收崩溃遗留的 Pending 记录，否则重复投递会被去重丢弃、消息永久丢失。
-			ReclaimAbandonedPending(store);
+			// 无原子能力的存储不能保证处理权互斥：不进行回收与重试（fail closed），仅保留清理。
+			var atomic = store is IAtomicInboxStore;
+			if (!atomic)
+			{
+				_logger?.LogWarning("Inbox store {Store} does not implement {Interface}; inbox retries, reclaims and dead-lettering are disabled to prevent duplicate execution.", store.GetType().FullName, nameof(IAtomicInboxStore));
+			}
+			else
+			{
+				// 回收崩溃遗留的 Pending 记录，否则重复投递会被去重丢弃、消息永久丢失。
+				ReclaimAbandonedPending(store);
+			}
 
 			// 每轮顺带按保留策略清理已终结的旧条目，避免内存实现无界增长。
 			CleanupExpired(store);
+
+			if (!atomic)
+			{
+				return;
+			}
 
 			var items = store.GetFailedMessages();
 			if (items == null || items.Count == 0)
@@ -255,14 +269,37 @@ internal sealed class InboxDispatcher : IDisposable
 	/// <param name="error">转入死信的原因；重试耗尽时使用最后一次错误。</param>
 	private void DeadLetter(IInboxStore store, IDeadLetterStore? deadLetterStore, InboxEntry entry, InboxHandler item, string? error)
 	{
-		// 必须经存储接口持久化终态：item 只是 GetFailedMessages 返回的快照，
-		// 直接调用 item.MarkAsDeadLettered 在持久化实现中不会落库，记录会每轮被重复扫描。
+		// 先写入死信存储（以 Id 幂等），再终结源记录：死信写入失败时源记录仍为 Failed，下一轮会重新交接，不会丢失。
+		if (deadLetterStore != null)
+		{
+			try
+			{
+				deadLetterStore.Add(new DeadLetterEntry
+				{
+					MessageId = entry.MessageId,
+					Channel = entry.Channel,
+					MessageType = entry.MessageType,
+					Content = entry.Content,
+					Source = DeadLetterSource.Inbox,
+					Target = item.Name,
+					Error = error,
+					RetryAttempts = item.RetryAttempts,
+				});
+			}
+			catch (Exception exception)
+			{
+				_logger?.LogError(exception, "Failed to hand inbox message {MessageId} for handler {Handler} over to the dead letter store; it stays failed and will be retried for hand-over.", entry.MessageId, item.Name);
+				return;
+			}
+		}
+
 		// 条件转换：快照可能已过期，记录若已被其他实例认领（Pending）则不能覆盖其活跃状态。
 		if (!store.TryMarkAsDeadLettered(entry.MessageId, item.Name, error ?? string.Empty))
 		{
 			_logger?.LogDebug("Inbox handler {Handler} for message {MessageId} is no longer failed; skipping dead-letter.", item.Name, entry.MessageId);
 			return;
 		}
+
 		BusTelemetry.InboxDeadLettered.Add(1, new TagList { { "messaging.channel", entry.Channel } });
 
 		if (deadLetterStore == null)
@@ -270,18 +307,6 @@ internal sealed class InboxDispatcher : IDisposable
 			_logger?.LogWarning("Inbox message {MessageId} for handler {Handler} was moved to the dead letter state ({Error}) but no IDeadLetterStore is registered. Register one (e.g. services.AddInMemoryDeadLetters()) to capture dead letters.", item.MessageId, item.Name, error);
 			return;
 		}
-
-		deadLetterStore.Add(new DeadLetterEntry
-		{
-			MessageId = entry.MessageId,
-			Channel = entry.Channel,
-			MessageType = entry.MessageType,
-			Content = entry.Content,
-			Source = DeadLetterSource.Inbox,
-			Target = item.Name,
-			Error = error,
-			RetryAttempts = item.RetryAttempts,
-		});
 
 		_logger?.LogWarning("Inbox message {MessageId} for handler {Handler} was moved to the dead letter store ({Error}).", item.MessageId, item.Name, error);
 	}

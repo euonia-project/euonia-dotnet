@@ -165,7 +165,7 @@ public interface IInboxStore
 	/// <remarks>
 	/// 多个实例可能同时读取同一条失败记录，重试前必须通过本方法取得处理权，只有认领成功的一方才能执行处理程序。
 	/// 检查与状态转换必须在存储内以原子方式完成（如条件更新、事务或行锁）。
-	/// 默认实现总是返回 <c>true</c>，即不提供跨实例互斥；共享部署的持久化实现必须覆写。
+	/// 默认实现抛出 <see cref="NotSupportedException"/>（fail closed）：未提供原子认领的存储不能参与重试。
 	/// </remarks>
 	/// <param name="messageId">消息标识符。</param>
 	/// <param name="handler">处理程序类型名称。</param>
@@ -176,8 +176,7 @@ public interface IInboxStore
 	/// <returns>认领成功返回 <c>true</c>；记录不存在、已被其他实例持有、已终结或已超出重试上限时返回 <c>false</c>。</returns>
 	bool TryAcquireLease(string messageId, string handler, DateTime now, DateTime leaseExpiresAt, int maxRetryAttempts, out long fence)
 	{
-		fence = 0;
-		return true;
+		throw new NotSupportedException($"{GetType().FullName} does not implement atomic lease acquisition; implement {nameof(IAtomicInboxStore)} to participate in inbox retries.");
 	}
 
 	/// <summary>
@@ -185,7 +184,7 @@ public interface IInboxStore
 	/// </summary>
 	/// <remarks>
 	/// 调度器依据快照判断是否转入死信，而快照可能已过期：记录可能已被其他实例认领为 Pending，此时不得覆盖其活跃状态。
-	/// 默认实现不做状态检查并总是返回 <c>true</c>；持久化实现应覆写为条件更新。
+	/// 默认实现抛出 <see cref="NotSupportedException"/>（fail closed），持久化实现必须覆写为条件更新。
 	/// </remarks>
 	/// <param name="messageId">消息标识符。</param>
 	/// <param name="handler">处理程序类型名称。</param>
@@ -193,8 +192,7 @@ public interface IInboxStore
 	/// <returns>转换成功返回 <c>true</c>；记录已不再是 Failed 时返回 <c>false</c>。</returns>
 	bool TryMarkAsDeadLettered(string messageId, string handler, string errorMessage)
 	{
-		MarkAsDeadLettered(messageId, handler, errorMessage);
-		return true;
+		throw new NotSupportedException($"{GetType().FullName} does not implement conditional dead-lettering; implement {nameof(IAtomicInboxStore)} to participate in inbox retries.");
 	}
 
 	/// <summary>
@@ -202,14 +200,14 @@ public interface IInboxStore
 	/// </summary>
 	/// <remarks>
 	/// 检查租约与状态转换必须原子完成：若在检查后、转换前租约被续订，回收必须失败，从而不会中断仍在运行的处理。
-	/// 默认实现返回 <c>false</c>（不回收），与 <see cref="GetPendingMessages"/> 的默认空集合保持一致。
+	/// 默认实现抛出 <see cref="NotSupportedException"/>（fail closed）。
 	/// </remarks>
 	/// <param name="messageId">消息标识符。</param>
 	/// <param name="handler">处理程序类型名称。</param>
 	/// <param name="now">当前时间（本地时间），用于判断租约是否已过期。</param>
 	/// <param name="errorMessage">回收时记录的原因。</param>
 	/// <returns>回收成功返回 <c>true</c>；租约仍有效或状态已变化时返回 <c>false</c>。</returns>
-	bool TryReclaim(string messageId, string handler, DateTime now, string errorMessage) => false;
+	bool TryReclaim(string messageId, string handler, DateTime now, string errorMessage) => throw new NotSupportedException($"{nameof(TryReclaim)} requires an {nameof(IAtomicInboxStore)} implementation.");
 
 	/// <summary>
 	/// 获取租约已过期（早于 <paramref name="cutoff"/>）且仍处于 <see cref="InboxHandlerStatus.Pending"/> 的处理程序记录。

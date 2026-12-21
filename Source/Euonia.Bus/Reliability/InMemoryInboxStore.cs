@@ -8,7 +8,7 @@ namespace Nerosoft.Euonia.Bus;
 /// <remarks>
 /// 数据仅保存在当前进程内，进程重启后丢失。生产环境请使用数据库等持久化实现。
 /// </remarks>
-public class InMemoryInboxStore : IInboxStore
+public class InMemoryInboxStore : IAtomicInboxStore
 {
 	private readonly ConcurrentDictionary<string, InboxEntry> _entries = new();
 
