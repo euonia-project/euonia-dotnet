@@ -41,6 +41,11 @@ public sealed class UnitOfWork : UnitOfWorkBase, IUnitOfWork
 	/// </summary>
 	private bool _isCompleting;
 
+	/// <summary>
+	/// 保护完成/回滚状态迁移的同步对象（防止“回滚后又提交”等 check-then-act 竞态）。
+	/// </summary>
+	private readonly object _sync = new();
+
 	#endregion
 
 	#region Ctors
@@ -205,19 +210,24 @@ public sealed class UnitOfWork : UnitOfWorkBase, IUnitOfWork
 	/// </remarks>
 	public async Task CompleteAsync(CancellationToken cancellationToken = default)
 	{
-		if (RolledBack)
+		lock (_sync)
 		{
-			return;
-		}
+			if (RolledBack)
+			{
+				return;
+			}
 
-		if (IsCompleted || _isCompleting)
-		{
-			throw new InvalidOperationException(Resources.IDS_UOW_COMPLETION_ALREADY_REQUESTED);
+			if (IsCompleted || _isCompleting || Exception != null)
+			{
+				// 失败的完成操作是终态：带上原始异常，调用方能看到真实原因而不是误导性的“已请求完成”。
+				throw new InvalidOperationException(Resources.IDS_UOW_COMPLETION_ALREADY_REQUESTED, Exception);
+			}
+
+			_isCompleting = true;
 		}
 
 		try
 		{
-			_isCompleting = true;
 			await SaveChangesAsync(cancellationToken);
 
 			// 事务性工作单元在保存成功后提交；非事务性上下文依赖 SaveChanges 的自动提交。
@@ -277,12 +287,22 @@ public sealed class UnitOfWork : UnitOfWorkBase, IUnitOfWork
 	/// </remarks>
 	public async Task RollbackAsync(CancellationToken cancellationToken = default)
 	{
-		if (RolledBack)
+		lock (_sync)
 		{
-			return;
-		}
+			if (RolledBack || IsCompleted)
+			{
+				return;
+			}
 
-		RolledBack = true;
+			// 正在提交时不允许并发回滚（会与提交竞争同一批上下文）；提交已失败时例外，
+			// 因为此时回滚正是所需的清理动作。
+			if (_isCompleting && Exception == null)
+			{
+				throw new InvalidOperationException(Resources.IDS_UOW_COMPLETION_ALREADY_REQUESTED);
+			}
+
+			RolledBack = true;
+		}
 
 		List<Exception>? exceptions = null;
 		foreach (var (key, context) in Contexts)
@@ -361,9 +381,27 @@ public sealed class UnitOfWork : UnitOfWorkBase, IUnitOfWork
 			}
 		}
 
-		foreach (var (_, _) in Contexts)
+		// 上下文本身是 IDisposable（EF 实现会释放其仓储上下文）：工作单元拥有自己的 DI 作用域，
+		// 因此在这里按注册的逆序释放；作用域随后释放时对同一对象的重复释放是安全的。
+		if (disposing)
 		{
-			//context.Dispose();
+			List<Exception>? failures = null;
+			foreach (var (_, context) in Contexts.Reverse())
+			{
+				try
+				{
+					context.Dispose();
+				}
+				catch (Exception exception)
+				{
+					(failures ??= []).Add(exception);
+				}
+			}
+
+			if (failures != null)
+			{
+				Exception ??= new AggregateException("One or more unit-of-work contexts failed to dispose.", failures);
+			}
 		}
 
 		if (disposing && (!IsCompleted || Exception != null))

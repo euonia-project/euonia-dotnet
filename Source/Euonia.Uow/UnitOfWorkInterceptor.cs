@@ -12,8 +12,13 @@ namespace Nerosoft.Euonia.Uow;
 /// 工作单元拦截器，为标注了 <see cref="UnitOfWorkAttribute"/> 或实现 <see cref="IUnitOfWorkEnabled"/> 的方法提供事务边界。
 /// </summary>
 /// <inheritdoc />
-public class UnitOfWorkInterceptor : IInterceptor
+public class UnitOfWorkInterceptor : IInterceptor, Nerosoft.Euonia.Modularity.IOrderedInterceptor
 {
+
+	/// <summary>
+	/// 获取执行顺序：工作单元位于最内层，保证提交先于锁释放、缓存写入与幂等标记。
+	/// </summary>
+	public int Order => Nerosoft.Euonia.Modularity.InterceptorOrders.UnitOfWork;
 	// 缓存 WrapAsync 的闭包泛型 MethodInfo（按结果类型），避免每次调用 MakeGenericMethod。
 	private static readonly MethodInfo _wrapAsyncMethod = typeof(UnitOfWorkInterceptor).GetMethod(nameof(WrapAsync), BindingFlags.Instance | BindingFlags.NonPublic)!;
 	private static readonly ConcurrentDictionary<Type, MethodInfo> _wrapAsyncMethods = new();
