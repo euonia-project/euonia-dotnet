@@ -144,11 +144,17 @@ public class RedisCacheService : BaseCacheService, ICacheService
 			return existing.Value;
 		}
 
+		// 缓存写入放在飞行内部：飞行记录在写入完成后才移除，之后到达的请求要么命中缓存，要么仍能加入飞行，
+		// 不会在“飞行已移除、缓存未写入”的窗口里再次执行工厂。
 		var value = (TValue)(await _getOrAddFlights.RunAsync(
 			(key, typeof(TValue)),
-			async () => (object?)await factory().ConfigureAwait(false)).ConfigureAwait(false))!;
-		var result = manager.GetOrAdd(key, _ => GetCacheItem(key, value, timeout));
-		return result.Value;
+			async () =>
+			{
+				var produced = await factory().ConfigureAwait(false);
+				var stored = manager.GetOrAdd(key, _ => GetCacheItem(key, produced, timeout));
+				return (object?)stored.Value;
+			}).ConfigureAwait(false))!;
+		return value;
 	}
 
 	/// <inheritdoc />
