@@ -146,6 +146,47 @@ public class InMemoryInboxStore : IAtomicInboxStore
 	}
 
 	/// <inheritdoc/>
+	public bool TryBeginDeadLetterHandoff(string messageId, string handler, string errorMessage)
+	{
+		lock (_sync)
+		{
+			var item = Get(messageId)?.GetHandler(handler);
+			if (item is not { Status: InboxHandlerStatus.Failed })
+			{
+				return false;
+			}
+
+			item.MarkAsDeadLetterHandoffPending(errorMessage);
+			return true;
+		}
+	}
+
+	/// <inheritdoc/>
+	public IReadOnlyList<InboxHandler> GetDeadLetterHandoffMessages()
+	{
+		return _entries.Values
+		               .SelectMany(entry => entry.Handlers)
+		               .Where(handler => handler.Status == InboxHandlerStatus.DeadLetterHandoffPending)
+		               .ToList();
+	}
+
+	/// <inheritdoc/>
+	public bool TryCompleteDeadLetterHandoff(string messageId, string handler)
+	{
+		lock (_sync)
+		{
+			var item = Get(messageId)?.GetHandler(handler);
+			if (item is not { Status: InboxHandlerStatus.DeadLetterHandoffPending })
+			{
+				return false;
+			}
+
+			item.MarkAsDeadLettered(item.Error ?? string.Empty);
+			return true;
+		}
+	}
+
+	/// <inheritdoc/>
 	public bool TryReclaim(string messageId, string handler, DateTime now, string errorMessage)
 	{
 		lock (_sync)
@@ -195,7 +236,7 @@ public class InMemoryInboxStore : IAtomicInboxStore
 	/// <inheritdoc/>
 	public void Cleanup(DateTime cutoff)
 	{
-		// 只清理已终结的条目：任何处理记录仍为 Pending / Failed 的条目都要保留，否则会丢失待重试的消息。
+		// 只清理已终结的条目：Pending / Failed / DeadLetterHandoffPending 都必须保留，以免丢失处理或交接中的消息。
 		foreach (var entry in _entries.Values)
 		{
 			if (entry.CreatedAt >= cutoff)

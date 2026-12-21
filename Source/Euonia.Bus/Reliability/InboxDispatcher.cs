@@ -102,6 +102,8 @@ internal sealed class InboxDispatcher : IDisposable
 			{
 				// 回收崩溃遗留的 Pending 记录，否则重复投递会被去重丢弃、消息永久丢失。
 				ReclaimAbandonedPending(store);
+				// 恢复上轮在死信存储写入或终态确认前中断的交接。
+				CompletePendingDeadLetterHandoffs(store, deadLetterStore);
 			}
 
 			// 每轮顺带按保留策略清理已终结的旧条目，避免内存实现无界增长。
@@ -269,46 +271,102 @@ internal sealed class InboxDispatcher : IDisposable
 	/// <param name="error">转入死信的原因；重试耗尽时使用最后一次错误。</param>
 	private void DeadLetter(IInboxStore store, IDeadLetterStore? deadLetterStore, InboxEntry entry, InboxHandler item, string? error)
 	{
-		// 先写入死信存储（以 Id 幂等），再终结源记录：死信写入失败时源记录仍为 Failed，下一轮会重新交接，不会丢失。
-		if (deadLetterStore != null)
+		if (deadLetterStore == null)
+		{
+			if (store.TryMarkAsDeadLettered(entry.MessageId, item.Name, error ?? string.Empty))
+			{
+				BusTelemetry.InboxDeadLettered.Add(1, new TagList { { "messaging.channel", entry.Channel } });
+				_logger?.LogWarning("Inbox message {MessageId} for handler {Handler} was moved to the dead letter state ({Error}) but no IDeadLetterStore is registered. Register one (e.g. services.AddInMemoryDeadLetters()) to capture dead letters.", item.MessageId, item.Name, error);
+			}
+			return;
+		}
+
+		// 先在 Inbox 原子认领交接权，阻止其他实例重试；死信写入失败时保留中间状态供后续轮询恢复。
+		if (!store.TryBeginDeadLetterHandoff(entry.MessageId, item.Name, error ?? string.Empty))
+		{
+			_logger?.LogDebug("Inbox handler {Handler} for message {MessageId} is no longer failed; skipping dead-letter hand-off.", item.Name, entry.MessageId);
+			return;
+		}
+
+		CompleteDeadLetterHandoff(store, deadLetterStore, entry.MessageId, item.Name);
+	}
+
+	/// <summary>
+	/// 恢复并完成尚未交接到死信存储的 Inbox 记录。
+	/// </summary>
+	private void CompletePendingDeadLetterHandoffs(IInboxStore store, IDeadLetterStore? deadLetterStore)
+	{
+		if (deadLetterStore == null)
 		{
 			try
 			{
-				deadLetterStore.Add(new DeadLetterEntry
+				if (store.GetDeadLetterHandoffMessages().Count > 0)
 				{
-					MessageId = entry.MessageId,
-					Channel = entry.Channel,
-					MessageType = entry.MessageType,
-					Content = entry.Content,
-					Source = DeadLetterSource.Inbox,
-					Target = item.Name,
-					Error = error,
-					RetryAttempts = item.RetryAttempts,
-				});
+					_logger?.LogWarning("Inbox has pending dead-letter hand-offs, but no {Store} is registered; the records will be retained until the store is available.", nameof(IDeadLetterStore));
+				}
 			}
 			catch (Exception exception)
 			{
-				_logger?.LogError(exception, "Failed to hand inbox message {MessageId} for handler {Handler} over to the dead letter store; it stays failed and will be retried for hand-over.", entry.MessageId, item.Name);
-				return;
+				_logger?.LogWarning(exception, "Failed to inspect pending inbox dead-letter hand-offs.");
+			}
+
+			return;
+		}
+
+		try
+		{
+			foreach (var item in store.GetDeadLetterHandoffMessages())
+			{
+				CompleteDeadLetterHandoff(store, deadLetterStore, item.MessageId, item.Name);
 			}
 		}
-
-		// 条件转换：快照可能已过期，记录若已被其他实例认领（Pending）则不能覆盖其活跃状态。
-		if (!store.TryMarkAsDeadLettered(entry.MessageId, item.Name, error ?? string.Empty))
+		catch (Exception exception)
 		{
-			_logger?.LogDebug("Inbox handler {Handler} for message {MessageId} is no longer failed; skipping dead-letter.", item.Name, entry.MessageId);
-			return;
+			_logger?.LogWarning(exception, "Failed to recover pending inbox dead-letter hand-offs.");
 		}
+	}
 
-		BusTelemetry.InboxDeadLettered.Add(1, new TagList { { "messaging.channel", entry.Channel } });
-
-		if (deadLetterStore == null)
+	/// <summary>
+	/// 幂等写入死信后，将 Inbox 中间状态条件推进为终态。
+	/// </summary>
+	private void CompleteDeadLetterHandoff(IInboxStore store, IDeadLetterStore deadLetterStore, string messageId, string handlerName)
+	{
+		try
 		{
-			_logger?.LogWarning("Inbox message {MessageId} for handler {Handler} was moved to the dead letter state ({Error}) but no IDeadLetterStore is registered. Register one (e.g. services.AddInMemoryDeadLetters()) to capture dead letters.", item.MessageId, item.Name, error);
-			return;
-		}
+			// 使用直接读取而非 GetAndCache，避免从当前轮询缓存取得交接前的 Failed 快照。
+			var entry = store.Get(messageId);
+			var item = entry?.GetHandler(handlerName);
+			if (entry == null || item is not { Status: InboxHandlerStatus.DeadLetterHandoffPending })
+			{
+				return;
+			}
 
-		_logger?.LogWarning("Inbox message {MessageId} for handler {Handler} was moved to the dead letter store ({Error}).", item.MessageId, item.Name, error);
+			// Add 按 DeadLetterEntry.Id 幂等；若进程在 Add 后、完成源状态前崩溃，下一轮可安全重试。
+			deadLetterStore.Add(new DeadLetterEntry
+			{
+				MessageId = entry.MessageId,
+				Channel = entry.Channel,
+				MessageType = entry.MessageType,
+				Content = entry.Content,
+				Source = DeadLetterSource.Inbox,
+				Target = item.Name,
+				Error = item.Error,
+				RetryAttempts = item.RetryAttempts,
+			});
+
+			if (!store.TryCompleteDeadLetterHandoff(messageId, handlerName))
+			{
+				_logger?.LogWarning("Dead letter for inbox message {MessageId} handler {Handler} was persisted, but the hand-off state could not be completed; it will be reconciled on the next poll.", messageId, handlerName);
+				return;
+			}
+
+			BusTelemetry.InboxDeadLettered.Add(1, new TagList { { "messaging.channel", entry.Channel } });
+			_logger?.LogWarning("Inbox message {MessageId} for handler {Handler} was moved to the dead letter store ({Error}).", messageId, handlerName, item.Error);
+		}
+		catch (Exception exception)
+		{
+			_logger?.LogError(exception, "Failed to hand inbox message {MessageId} for handler {Handler} over to the dead letter store; the hand-off remains pending for retry.", messageId, handlerName);
+		}
 	}
 
 	private async Task ExecuteAsync(HandlerRegistration registration, InboxEntry entry)

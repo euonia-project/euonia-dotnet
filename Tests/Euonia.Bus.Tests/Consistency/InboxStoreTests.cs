@@ -395,4 +395,48 @@ public class InboxStoreTests
 		Assert.False(store.TryMarkAsDeadLettered(message.MessageId, "handler-a", "stale snapshot"));
 		Assert.Equal(InboxHandlerStatus.Pending, store.Get(message.MessageId)!.GetHandler("handler-a")!.Status);
 	}
+
+	/// <summary>
+	/// 验证死信交接认领会与重试认领互斥，并能在写入死信存储后完成终态转换。
+	/// </summary>
+	[Fact]
+	public void DeadLetterHandoff_ClaimsFailedRecordAndPreventsRetry()
+	{
+		IInboxStore store = new InMemoryInboxStore();
+		var message = CreateEnvelope("handoff-1");
+		store.Insert("test.events", message, ["handler-a"]);
+		store.MarkAsFailed(message.MessageId, "handler-a", "failed");
+
+		Assert.True(store.TryBeginDeadLetterHandoff(message.MessageId, "handler-a", "exhausted"));
+		Assert.False(store.TryAcquireLease(message.MessageId, "handler-a", DateTime.Now, DateTime.Now.AddMinutes(5), 0, out _));
+
+		var pending = Assert.Single(store.GetDeadLetterHandoffMessages());
+		Assert.Equal("exhausted", pending.Error);
+		Assert.Equal(InboxHandlerStatus.DeadLetterHandoffPending, pending.Status);
+
+		Assert.True(store.TryCompleteDeadLetterHandoff(message.MessageId, "handler-a"));
+		Assert.Equal(InboxHandlerStatus.DeadLettered, store.Get(message.MessageId)!.GetHandler("handler-a")!.Status);
+		Assert.Empty(store.GetDeadLetterHandoffMessages());
+	}
+
+	/// <summary>
+	/// 验证重试认领与死信交接并发竞争时，仅有一个操作能取得 Failed 记录。
+	/// </summary>
+	[Fact]
+	public async Task DeadLetterHandoff_ConcurrentRetryClaim_OnlyOneWins()
+	{
+		IInboxStore store = new InMemoryInboxStore();
+		var message = CreateEnvelope("handoff-race-1");
+		store.Insert("test.events", message, ["handler-a"]);
+		store.MarkAsFailed(message.MessageId, "handler-a", "failed");
+
+		var results = await Task.WhenAll(Enumerable.Range(0, 32).Select(index => Task.Run(() =>
+			index % 2 == 0
+				? store.TryBeginDeadLetterHandoff(message.MessageId, "handler-a", "exhausted")
+				: store.TryAcquireLease(message.MessageId, "handler-a", DateTime.Now, DateTime.Now.AddMinutes(5), 0, out _))));
+
+		Assert.Equal(1, results.Count(won => won));
+		var handler = store.Get(message.MessageId)!.GetHandler("handler-a")!;
+		Assert.Contains(handler.Status, new[] { InboxHandlerStatus.Pending, InboxHandlerStatus.DeadLetterHandoffPending });
+	}
 }

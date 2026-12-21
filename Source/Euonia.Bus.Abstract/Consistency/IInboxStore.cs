@@ -113,8 +113,8 @@ public interface IInboxStore
 	/// </summary>
 	/// <returns>失败的处理程序记录集合。</returns>
 	/// <remarks>
-	/// 不应返回已转入死信（<see cref="InboxHandlerStatus.DeadLettered"/>）的记录，
-	/// 否则它们会被每轮轮询反复扫描。
+	/// 不应返回已转入死信（<see cref="InboxHandlerStatus.DeadLettered"/>）或正在交接至死信存储
+	/// （<see cref="InboxHandlerStatus.DeadLetterHandoffPending"/>）的记录，否则会被当作普通失败反复重试。
 	/// </remarks>
 	IReadOnlyList<InboxHandler> GetFailedMessages();
 
@@ -196,6 +196,37 @@ public interface IInboxStore
 	}
 
 	/// <summary>
+	/// 原子地把 Failed 记录认领为待死信交接状态，防止它被其他工作者重试。
+	/// </summary>
+	/// <remarks>
+	/// 死信存储与收件箱通常不能共享事务。先持久化此中间状态，再向死信存储幂等写入；
+	/// 进程中断后可通过 <see cref="GetDeadLetterHandoffMessages"/> 恢复交接。
+	/// 默认实现抛出 <see cref="NotSupportedException"/>。
+	/// </remarks>
+	bool TryBeginDeadLetterHandoff(string messageId, string handler, string errorMessage)
+	{
+		throw new NotSupportedException($"{GetType().FullName} does not implement atomic dead-letter hand-off.");
+	}
+
+	/// <summary>
+	/// 获取等待写入死信存储的收件箱处理记录。
+	/// </summary>
+	/// <remarks>原子收件箱实现必须覆写，以便调度器恢复中断的死信交接。</remarks>
+	IReadOnlyList<InboxHandler> GetDeadLetterHandoffMessages()
+	{
+		throw new NotSupportedException($"{GetType().FullName} does not implement dead-letter hand-off recovery.");
+	}
+
+	/// <summary>
+	/// 在死信已持久化后，原子地将待交接记录标记为终态 DeadLettered。
+	/// </summary>
+	/// <remarks>只有仍处于 <see cref="InboxHandlerStatus.DeadLetterHandoffPending"/> 的记录才能完成。</remarks>
+	bool TryCompleteDeadLetterHandoff(string messageId, string handler)
+	{
+		throw new NotSupportedException($"{GetType().FullName} does not implement atomic dead-letter hand-off.");
+	}
+
+	/// <summary>
 	/// 原子地把租约已过期的 Pending 处理程序记录回收为 <see cref="InboxHandlerStatus.Failed"/>，使其进入正常重试流程。
 	/// </summary>
 	/// <remarks>
@@ -227,6 +258,7 @@ public interface IInboxStore
 	/// <see cref="InboxHandlerStatus.Success"/> 或 <see cref="InboxHandlerStatus.DeadLettered"/>）的条目。
 	/// </summary>
 	/// <remarks>
+	/// 仅当条目内所有处理器均已成功或完成死信交接后才可清理；处于待死信交接状态的记录必须保留以支持崩溃恢复。
 	/// 默认实现为空操作，因此既有实现无需改动即可继续工作。
 	/// 持久化实现应真正删除记录，避免存储无界增长。
 	/// <paramref name="cutoff"/> 与 <see cref="InboxEntry.CreatedAt"/> 均为本地时间。

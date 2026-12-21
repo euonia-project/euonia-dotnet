@@ -90,6 +90,17 @@ public class InboxHandler
 	}
 
 	/// <summary>
+	/// 标记死信交接正在进行。交接完成前该记录不可重试，也不可清理。
+	/// </summary>
+	/// <param name="error">转入死信的原因。</param>
+	public void MarkAsDeadLetterHandoffPending(string error)
+	{
+		Status = InboxHandlerStatus.DeadLetterHandoffPending;
+		Error = error;
+		LeaseExpiresAt = null;
+	}
+
+	/// <summary>
 	/// 返回当前状态的字符串表示形式。
 	/// </summary>
 	/// <returns>包含消息标识符、处理程序名称与状态的字符串。</returns>
@@ -123,4 +134,9 @@ public enum InboxHandlerStatus
 	/// 重试次数耗尽，已转入死信队列。
 	/// </summary>
 	DeadLettered = 3,
+
+	/// <summary>
+	/// 已原子认领死信交接，等待写入死信存储。
+	/// </summary>
+	DeadLetterHandoffPending = 4,
 }
