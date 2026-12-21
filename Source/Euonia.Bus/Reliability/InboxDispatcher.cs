@@ -177,19 +177,18 @@ internal sealed class InboxDispatcher : IDisposable
 	}
 
 	/// <summary>
-	/// 把超过宽限期仍为 Pending 的处理程序标记为失败，使其进入正常重试流程。
+	/// 把处理租约已过期（进程已停止续租）的 Pending 处理程序标记为失败，使其进入正常重试流程。
 	/// </summary>
 	private void ReclaimAbandonedPending(IInboxStore store)
 	{
-		var grace = _options.PendingReclaimGracePeriod;
-		if (grace <= TimeSpan.Zero)
+		if (_options.PendingReclaimGracePeriod <= TimeSpan.Zero)
 		{
 			return;
 		}
 
 		try
 		{
-			foreach (var item in store.GetPendingMessages(DateTime.Now - grace))
+			foreach (var item in store.GetPendingMessages(DateTime.Now))
 			{
 				store.MarkAsFailed(item.MessageId, item.Name, "Pending handler was abandoned (process restart); reclaimed for retry.");
 				_logger?.LogWarning("Reclaimed abandoned inbox handler {Handler} for message {MessageId}.", item.Name, item.MessageId);
@@ -282,6 +281,9 @@ internal sealed class InboxDispatcher : IDisposable
 			{
 				var store = _storeOverride ?? provider.GetService<IInboxStore>();
 				var handler = registration.Factory(provider);
+				using var lease = store == null
+					? null
+					: InboxLease.Hold(store, entry.MessageId, registration.Name, _options.PendingReclaimGracePeriod, _logger);
 				try
 				{
 					await handler(entry.Content.Payload, context, CancellationToken.None);

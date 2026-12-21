@@ -119,13 +119,28 @@ public interface IInboxStore
 	IReadOnlyList<InboxHandler> GetFailedMessages();
 
 	/// <summary>
-	/// 获取超过宽限期仍处于 <see cref="InboxHandlerStatus.Pending"/> 的处理程序记录。
+	/// 续订指定处理程序的处理租约。
 	/// </summary>
-	/// <param name="cutoff">创建时间早于该值的条目视为遗留（通常为“当前时间 - 宽限期”）。</param>
+	/// <remarks>
+	/// 处理程序开始执行时以及执行期间周期性调用，把 <see cref="InboxHandler.LeaseExpiresAt"/> 推迟到 <paramref name="leaseExpiresAt"/>。
+	/// 默认实现为空操作（兼容自定义存储，此时不会进行遗留回收）；持久化实现应覆写。
+	/// </remarks>
+	/// <param name="messageId">消息标识符。</param>
+	/// <param name="handler">处理程序类型名称。</param>
+	/// <param name="leaseExpiresAt">新的租约到期时间（本地时间）。</param>
+	void RenewLease(string messageId, string handler, DateTime leaseExpiresAt)
+	{
+	}
+
+	/// <summary>
+	/// 获取租约已过期（早于 <paramref name="cutoff"/>）且仍处于 <see cref="InboxHandlerStatus.Pending"/> 的处理程序记录。
+	/// </summary>
+	/// <param name="cutoff">租约到期时间早于该值的记录视为遗留（通常为当前时间）。</param>
 	/// <returns>遗留的待处理记录集合。</returns>
 	/// <remarks>
-	/// 进程在处理程序执行期间崩溃时，收件箱记录会永远停留在 Pending：重复投递因去重被丢弃，
+	/// 进程在处理程序执行期间崩溃时，租约停止续期并最终过期，记录会停留在 Pending：重复投递因去重被丢弃，
 	/// 调度器又只扫描 Failed。调度器据此把这些记录标记为失败后进入正常重试流程。
+	/// 仍在运行的处理程序会持续续租，因此不会被误回收。没有租约的记录不会被回收。
 	/// 默认实现返回空集合（兼容自定义存储）；持久化实现应覆写。
 	/// </remarks>
 	IReadOnlyList<InboxHandler> GetPendingMessages(DateTime cutoff) => [];

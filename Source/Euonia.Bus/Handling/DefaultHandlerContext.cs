@@ -315,6 +315,7 @@ internal sealed class DefaultHandlerContext : IHandlerContext, IDisposable
 			{
 				try
 				{
+					using var lease = InboxLease.Hold(inboxStore, context.MessageId, registration.Name, _inboxOptions.PendingReclaimGracePeriod, _logger);
 					result = await handler(message, context, cancellationToken);
 					inboxStore.MarkAsSuccess(context.MessageId, registration.Name);
 				}
@@ -351,6 +352,9 @@ internal sealed class DefaultHandlerContext : IHandlerContext, IDisposable
 
 					try
 					{
+						using var lease = inboxStore == null
+							? null
+							: InboxLease.Hold(inboxStore, context.MessageId, registration.Name, _inboxOptions.PendingReclaimGracePeriod, _logger);
 						await handler(message, context, cancellationToken);
 						inboxStore?.MarkAsSuccess(context.MessageId, registration.Name);
 					}
@@ -380,6 +384,9 @@ internal sealed class DefaultHandlerContext : IHandlerContext, IDisposable
 						{
 							scopedInboxStore = inboxEnabled ? scope.ServiceProvider.GetService<IInboxStore>() : null;
 							var handler = registration.Factory(scope.ServiceProvider);
+							using var lease = scopedInboxStore == null
+								? null
+								: InboxLease.Hold(scopedInboxStore, context.MessageId, registration.Name, _inboxOptions.PendingReclaimGracePeriod, _logger);
 
 							await handler(message, context, token);
 							scopedInboxStore?.MarkAsSuccess(context.MessageId, registration.Name);

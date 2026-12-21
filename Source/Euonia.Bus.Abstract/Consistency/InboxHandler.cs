@@ -35,12 +35,22 @@ public class InboxHandler
 	public string? Error { get; set; }
 
 	/// <summary>
+	/// 获取或设置处理租约的到期时间（本地时间）。
+	/// </summary>
+	/// <remarks>
+	/// 处理程序执行期间由所在进程定期续租；进程崩溃后租约不再续期，到期后才会被视为遗留记录回收。
+	/// 因此长时间运行的处理程序不会因为记录年龄而被误判为遗留。仅 <see cref="InboxHandlerStatus.Pending"/> 时有意义。
+	/// </remarks>
+	public DateTime? LeaseExpiresAt { get; set; }
+
+	/// <summary>
 	/// 将当前状态标记为处理成功，并清除错误信息。
 	/// </summary>
 	public void MarkAsSuccess()
 	{
 		Status = InboxHandlerStatus.Success;
 		Error = null;
+		LeaseExpiresAt = null;
 	}
 
 	/// <summary>
@@ -51,6 +61,7 @@ public class InboxHandler
 	{
 		Status = InboxHandlerStatus.Failed;
 		Error = error;
+		LeaseExpiresAt = null;
 		RetryAttempts++;
 	}
 
@@ -66,6 +77,7 @@ public class InboxHandler
 	{
 		Status = InboxHandlerStatus.DeadLettered;
 		Error = error;
+		LeaseExpiresAt = null;
 	}
 
 	/// <summary>

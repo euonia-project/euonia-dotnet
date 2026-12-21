@@ -215,4 +215,53 @@ public class InboxStoreTests
 			return [];
 		}
 	}
+
+	/// <summary>
+	/// 验证租约未过期的 Pending 记录不会被回收；仍在续租的长任务不会被误判为遗留。
+	/// </summary>
+	[Fact]
+	public void GetPendingMessages_LiveLease_IsNotReclaimed()
+	{
+		IInboxStore store = new InMemoryInboxStore();
+		var message = CreateEnvelope("lease-live-1");
+		store.Insert("test.events", message, ["handler-a"]);
+		store.RenewLease(message.MessageId, "handler-a", DateTime.Now.AddMinutes(5));
+
+		Assert.Empty(store.GetPendingMessages(DateTime.Now));
+	}
+
+	/// <summary>
+	/// 验证租约已过期的 Pending 记录会被回收；没有租约的记录不会被回收。
+	/// </summary>
+	[Fact]
+	public void GetPendingMessages_ExpiredLease_IsReclaimedAndUnleasedIsKept()
+	{
+		IInboxStore store = new InMemoryInboxStore();
+		var expired = CreateEnvelope("lease-expired-1");
+		var unleased = CreateEnvelope("lease-none-1");
+		store.Insert("test.events", expired, ["handler-a"]);
+		store.Insert("test.events", unleased, ["handler-a"]);
+		store.RenewLease(expired.MessageId, "handler-a", DateTime.Now.AddMinutes(-1));
+
+		var pending = store.GetPendingMessages(DateTime.Now);
+
+		var handler = Assert.Single(pending);
+		Assert.Equal(expired.MessageId, handler.MessageId);
+	}
+
+	/// <summary>
+	/// 验证标记为成功或失败后租约被清除，记录不再作为遗留 Pending 回收。
+	/// </summary>
+	[Fact]
+	public void MarkAsFailed_ClearsLease()
+	{
+		IInboxStore store = new InMemoryInboxStore();
+		var message = CreateEnvelope("lease-fail-1");
+		store.Insert("test.events", message, ["handler-a"]);
+		store.RenewLease(message.MessageId, "handler-a", DateTime.Now.AddMinutes(-1));
+		store.MarkAsFailed(message.MessageId, "handler-a", "boom");
+
+		Assert.Empty(store.GetPendingMessages(DateTime.Now));
+		Assert.Null(store.Get(message.MessageId)!.GetHandler("handler-a")!.LeaseExpiresAt);
+	}
 }

@@ -48,6 +48,16 @@ public class InMemoryInboxStore : IInboxStore
 	}
 
 	/// <inheritdoc/>
+	public void RenewLease(string messageId, string handler, DateTime leaseExpiresAt)
+	{
+		var item = Get(messageId)?.GetHandler(handler);
+		if (item is { Status: InboxHandlerStatus.Pending })
+		{
+			item.LeaseExpiresAt = leaseExpiresAt;
+		}
+	}
+
+	/// <inheritdoc/>
 	public void MarkAsDeadLettered(string messageId, string handler, string errorMessage)
 	{
 		var entry = Get(messageId);
@@ -71,9 +81,8 @@ public class InMemoryInboxStore : IInboxStore
 	public IReadOnlyList<InboxHandler> GetPendingMessages(DateTime cutoff)
 	{
 		return _entries.Values
-		               .Where(entry => entry.CreatedAt < cutoff)
 		               .SelectMany(entry => entry.Handlers)
-		               .Where(handler => handler.Status == InboxHandlerStatus.Pending)
+		               .Where(handler => handler.Status == InboxHandlerStatus.Pending && handler.LeaseExpiresAt is { } expiresAt && expiresAt < cutoff)
 		               .ToList();
 	}
 

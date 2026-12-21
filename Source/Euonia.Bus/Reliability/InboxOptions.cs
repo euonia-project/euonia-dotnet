@@ -39,15 +39,15 @@ public class InboxOptions
 	public int MaxRetryAttempts { get; set; }
 
 	/// <summary>
-	/// 获取或设置回收“遗留 Pending”记录的宽限期。
+	/// 获取或设置处理租约的时长，同时决定遗留 Pending 记录的回收时机。
 	/// </summary>
 	/// <remarks>
-	/// 默认 30 分钟。进程在处理程序执行期间崩溃时，收件箱记录会停留在 Pending，
-	/// 重复投递会被去重丢弃；调度器会把创建时间早于“当前时间 - 宽限期”的 Pending 记录标记为失败并重试。
-	/// 宽限期必须大于最长处理程序执行时间，否则仍在运行的处理会被误回收并重复执行。
-	/// <c>0</c> 或负数表示禁用回收。
+	/// 默认 5 分钟。处理程序执行期间，所在进程每隔约三分之一租约时长续订一次租约，
+	/// 因此无论处理耗时多久，只要进程存活租约就不会过期，仍在运行的处理不会被误回收。
+	/// 进程崩溃后租约停止续订，过期后调度器才会把记录标记为失败并重试，从而避免重复执行仍在运行的任务。
+	/// <c>0</c> 或负数表示禁用租约与回收。
 	/// </remarks>
-	public TimeSpan PendingReclaimGracePeriod { get; set; } = TimeSpan.FromMinutes(30);
+	public TimeSpan PendingReclaimGracePeriod { get; set; } = TimeSpan.FromMinutes(5);
 
 	/// <summary>
 	/// 获取或设置已完成（或已转入死信）条目的保留时长，超期后在调度器轮询时清理。
