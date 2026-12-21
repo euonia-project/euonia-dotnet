@@ -151,6 +151,32 @@ public class InMemoryRecipientPumpTests
 		Assert.True(nestedAcknowledged.Task.IsCompleted, "the nested message must be fully handled before the outer handler completes");
 	}
 
+	/// <summary>
+	/// 处理器内投递给<b>另一个</b>同类型接收者实例时，应排入该实例自己的队列而不是在当前线程内联执行。
+	/// </summary>
+	[Fact]
+	public async Task Receive_FromHandlerOfAnotherInstance_QueuesInsteadOfInlining()
+	{
+		var gate = new TaskCompletionSource<object>(TaskCreationOptions.RunContinuationsAsynchronously);
+		var receiveReturned = new TaskCompletionSource<object>(TaskCreationOptions.RunContinuationsAsynchronously);
+		var consumerB = new InMemoryConsumer(new GatedHandlerContext(gate.Task), NullLoggerFactory.Instance);
+		var forwardedAcknowledged = new TaskCompletionSource<object>(TaskCreationOptions.RunContinuationsAsynchronously);
+		consumerB.MessageAcknowledged += (_, _) => forwardedAcknowledged.TrySetResult(null!);
+
+		var consumerA = new InMemoryConsumer(new ForwardingHandlerContext(() =>
+		{
+			// 修复前：静态标记让这里被误判为嵌套而内联执行，Receive 会被 B 的闸门阻塞直到超时。
+			consumerB.Receive(CreatePack("forwarded", 1));
+			receiveReturned.TrySetResult(null!);
+		}), NullLoggerFactory.Instance);
+
+		consumerA.Receive(CreatePack("outer"));
+
+		await receiveReturned.Task.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
+		gate.SetResult(null!);
+		await forwardedAcknowledged.Task.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
+	}
+
 	private static MessagePack CreatePack(string messageId, int payload = 0)
 	{
 		var envelope = new RoutedMessage<int>(payload, "test.channel") { MessageId = messageId };
@@ -173,6 +199,28 @@ public class InMemoryRecipientPumpTests
 			entered?.TrySetResult(null!);
 			await gate;
 			return message;
+		}
+	}
+
+	/// <summary>
+	/// 处理时执行一次指定动作（用于在处理器内向其它接收者投递消息）。
+	/// </summary>
+	private sealed class ForwardingHandlerContext(Action forward) : IHandlerContext
+	{
+		public event EventHandler<MessageSubscribedEventArgs> MessageSubscribed
+		{
+			add { }
+			remove { }
+		}
+
+		public Task<object> HandleAsync(string channel, object message, MessageContext context, CancellationToken cancellationToken = default)
+		{
+			if ((int)message == 0)
+			{
+				forward();
+			}
+
+			return Task.FromResult(message);
 		}
 	}
 

@@ -59,15 +59,38 @@ public abstract class InMemoryRecipient<TRecipient> : DisposableObject, IRecipie
 	#endregion
 
 	/// <summary>
-	/// 当前执行流是否正处在消息处理器内部。
+	/// 当前执行流的处理器调用链：记录正在执行处理程序的接收者实例（自顶向下）。
 	/// </summary>
 	/// <remarks>
-	/// 处理器内部再次发送消息（嵌套 <c>SendAsync</c> / <c>CallAsync</c>）时，若把消息排入同一个串行泵，
-	/// 泵正等待外层处理器完成、外层处理器又在等待嵌套消息，必然死锁。标记为 <see langword="true"/> 时
-	/// 嵌套消息改为在当前线程内联执行，从而与外层处理器串行复用同一作用域，避免并发访问 scoped 服务。
 	/// 使用 <see cref="AsyncLocal{T}"/> 以便随 await 传播到处理器内部。
 	/// </remarks>
-	private static readonly AsyncLocal<bool> _inHandler = new();
+	private static readonly AsyncLocal<HandlerFrame?> _handlerChain = new();
+
+	/// <summary>
+	/// 处理器调用链中的一帧，记录接收者实例与其外层帧。
+	/// </summary>
+	private sealed record HandlerFrame(object Recipient, HandlerFrame? Parent);
+
+	/// <summary>
+	/// 判断当前接收者实例是否已在调用链上（其串行泵正被外层处理器占用）。
+	/// </summary>
+	/// <remarks>
+	/// 处理器内部再次发送给<b>同一接收者实例</b>（嵌套 <c>SendAsync</c> / <c>CallAsync</c>）时，若排入其串行泵，
+	/// 泵正等待外层处理器完成、外层处理器又在等待嵌套消息，必然死锁，因此只对这种情况内联执行。
+	/// 发送给其它接收者实例（即使是同一类型）时仍排入该实例自己的队列，保持其顺序保证且不会被误内联。
+	/// </remarks>
+	private bool IsOnHandlerChain()
+	{
+		for (var frame = _handlerChain.Value; frame != null; frame = frame.Parent)
+		{
+			if (ReferenceEquals(frame.Recipient, this))
+			{
+				return true;
+			}
+		}
+
+		return false;
+	}
 
 	/// <summary>
 	/// 接收消息包，触发 <see cref="MessageReceived"/> 事件后交由后台泵异步处理，
@@ -92,9 +115,9 @@ public abstract class InMemoryRecipient<TRecipient> : DisposableObject, IRecipie
 	{
 		MessageReceived?.Invoke(this, new MessageReceivedEventArgs(pack.Message, pack.Context));
 
-		if (_inHandler.Value)
+		if (IsOnHandlerChain())
 		{
-			// 嵌套发送：串行泵正等待外层处理器，而外层处理器正在等待这条消息。
+			// 嵌套发送：本实例的串行泵正等待外层处理器，而外层处理器正在等待这条消息。
 			// 内联同步执行可保持与外层处理器串行（同一 scoped 作用域同一时刻只有一个处理器在跑），
 			// 且嵌套消息完成后外层等待才会解除。
 			ProcessAsync(pack).GetAwaiter().GetResult();
@@ -197,8 +220,8 @@ public abstract class InMemoryRecipient<TRecipient> : DisposableObject, IRecipie
 			return;
 		}
 
-		var previous = _inHandler.Value;
-		_inHandler.Value = true;
+		var previous = _handlerChain.Value;
+		_handlerChain.Value = new HandlerFrame(this, previous);
 
 		try
 		{
@@ -225,7 +248,7 @@ public abstract class InMemoryRecipient<TRecipient> : DisposableObject, IRecipie
 		}
 		finally
 		{
-			_inHandler.Value = previous;
+			_handlerChain.Value = previous;
 		}
 	}
 
