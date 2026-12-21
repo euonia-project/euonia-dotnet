@@ -124,7 +124,7 @@ public sealed class EntityCacheSaveChangesInterceptor : SaveChangesInterceptor
 			}
 
 			_affectedEntries.Remove(context);
-			EntityCacheTransactionTracker.Mark(context.Database.CurrentTransaction?.GetDbTransaction());
+			EntityCacheTransactionTracker.Mark(context.Database.CurrentTransaction?.GetDbTransaction(), state.Types.Concat(state.Entities.Select(entry => entry.EntityType)));
 
 			if (!_cacheManager.IsEnabled)
 			{
@@ -172,7 +172,7 @@ public sealed class EntityCacheSaveChangesInterceptor : SaveChangesInterceptor
 			}
 
 			_affectedEntries.Remove(context);
-			EntityCacheTransactionTracker.Mark(context.Database.CurrentTransaction?.GetDbTransaction());
+			EntityCacheTransactionTracker.Mark(context.Database.CurrentTransaction?.GetDbTransaction(), state.Types.Concat(state.Entities.Select(entry => entry.EntityType)));
 
 			if (!_cacheManager.IsEnabled)
 			{

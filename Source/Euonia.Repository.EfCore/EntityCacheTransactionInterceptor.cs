@@ -29,9 +29,15 @@ public sealed class EntityCacheTransactionInterceptor : DbTransactionInterceptor
 	{
 		try
 		{
-			if (_cacheManager.IsEnabled && EntityCacheTransactionTracker.TryRemove(transaction))
+			var entityTypes = EntityCacheTransactionTracker.TryRemove(transaction);
+			if (_cacheManager.IsEnabled && entityTypes != null)
 			{
 				_cacheManager.InvalidateQueriesByEntityTypes(Array.Empty<Type>());
+				// 提交前已被移除的实体缓存可能被并发读取者用旧数据重新填回：提交后按类型再次失效。
+				foreach (var entityType in entityTypes.Distinct())
+				{
+					_cacheManager.InvalidateEntitiesByTypeAsync(entityType).GetAwaiter().GetResult();
+				}
 			}
 		}
 		catch
@@ -47,10 +53,15 @@ public sealed class EntityCacheTransactionInterceptor : DbTransactionInterceptor
 	{
 		try
 		{
-			if (_cacheManager.IsEnabled && EntityCacheTransactionTracker.TryRemove(transaction))
+			var entityTypes = EntityCacheTransactionTracker.TryRemove(transaction);
+			if (_cacheManager.IsEnabled && entityTypes != null)
 			{
 				// 异步路径避免同步阻塞。
 				await _cacheManager.InvalidateQueriesByEntityTypesAsync(Array.Empty<Type>(), cancellationToken).ConfigureAwait(false);
+				foreach (var entityType in entityTypes.Distinct())
+				{
+					await _cacheManager.InvalidateEntitiesByTypeAsync(entityType, cancellationToken).ConfigureAwait(false);
+				}
 			}
 		}
 		catch

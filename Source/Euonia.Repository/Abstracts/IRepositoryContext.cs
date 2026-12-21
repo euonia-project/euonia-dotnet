@@ -57,13 +57,13 @@ public interface IRepositoryContext : IDisposable
 	/// <param name="cancellationToken">用于取消操作的令牌。</param>
 	/// <returns>表示异步操作的任务。</returns>
 	/// <remarks>
-	/// 默认实现基于 <see cref="GetConnection"/>；不支持关系型事务的提供程序（如 MongoDB）应重写。
+	/// 事务必须由具体实现持有（提交/回滚要能访问同一个事务对象），因此没有可用的默认实现：
+	/// 支持事务的提供程序必须重写；不支持事务的提供程序（如 MongoDB）可保持不支持并抛出声明的异常。
 	/// </remarks>
+	/// <exception cref="NotSupportedException">实现不支持事务时抛出。</exception>
 	Task BeginTransactionAsync(CancellationToken cancellationToken = default)
 	{
-		var transaction = GetConnection().BeginTransaction();
-		_ = transaction;
-		return Task.CompletedTask;
+		throw new NotSupportedException("This repository context does not support transactions. Override BeginTransactionAsync in the context implementation.");
 	}
 
 	/// <summary>

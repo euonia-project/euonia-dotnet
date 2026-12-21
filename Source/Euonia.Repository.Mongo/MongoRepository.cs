@@ -71,8 +71,8 @@ public class MongoRepository<TContext, TEntity, TKey> : Repository<TContext, TEn
 	/// <inheritdoc />
 	public override async Task<TEntity?> GetAsync(TKey key, bool tracking, string[] includeProperties, CancellationToken cancellationToken = default)
 	{
-		var id = MongoDB.Bson.ObjectId.Parse(key.ToString());
-		var entity = await Context.FindAsync<TEntity>(id, cancellationToken).ConfigureAwait(false);
+		// 主键类型由实体定义推断（ObjectId/Guid/string/…），不能假定所有键都是 ObjectId。
+		var entity = await Context.FindByKeyAsync<TEntity>(key!, cancellationToken).ConfigureAwait(false);
 		if (entity is not null && tracking)
 		{
 			Context.ChangeTracker.TrackUnchanged(entity);

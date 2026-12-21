@@ -112,6 +112,12 @@ public static class ServiceCollectionExtensions
 		/// <exception cref="ArgumentOutOfRangeException">当 <paramref name="contextLifeTime"/> 不是受支持的生命周期值时抛出。</exception>
 		/// <remarks>
 		/// 同时以瞬态生命周期注册 <c>UnitOfWorkContextFactory</c> 作为 <see cref="IContextFactory"/> 实现。
+		/// <para>
+		/// 生命周期选择：默认的 <see cref="ServiceLifetime.Scoped"/> 是唯一不会捕获请求级依赖的选项。
+		/// <see cref="ServiceLifetime.Singleton"/> 会让仓储捕获 scoped 的上下文提供程序与工作单元访问器
+		/// （captive dependency，仅在启用作用域校验时才抛错），并让 <c>Actions</c> 列表跨请求共享；
+		/// 仅在确知仓储不依赖请求级服务时使用。
+		/// </para>
 		/// </remarks>
 		public IServiceCollection AddEfCoreRepository(ServiceLifetime contextLifeTime = ServiceLifetime.Scoped)
 		{
