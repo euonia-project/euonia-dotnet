@@ -120,6 +120,37 @@ public class InMemoryRecipientPumpTests
 		Assert.Empty(order);
 	}
 
+	/// <summary>
+	/// 处理器内部再次投递消息（嵌套 Send）时不应排到同一个泵后面自等待，而应内联处理完成。
+	/// </summary>
+	[Fact]
+	public async Task Receive_FromWithinHandler_ProcessesNestedMessageInsteadOfDeadlocking()
+	{
+		InMemoryConsumer recipient = null!;
+		var nestedAcknowledged = new TaskCompletionSource<object>(TaskCreationOptions.RunContinuationsAsynchronously);
+		recipient = new InMemoryConsumer(new NestedSendingHandlerContext(() => recipient, nestedAcknowledged.Task), NullLoggerFactory.Instance);
+
+		// recipient 的事件是普通强引用事件；不要依赖 MessageContext 的弱事件订阅（订阅闭包可能被回收）。
+		var outerAcknowledged = new TaskCompletionSource<object>(TaskCreationOptions.RunContinuationsAsynchronously);
+		recipient.MessageAcknowledged += (_, args) =>
+		{
+			if (args.Message is RoutedMessage<int> { Payload: 0 })
+			{
+				outerAcknowledged.TrySetResult(null!);
+			}
+			else if (args.Message is RoutedMessage<int> { Payload: 1 })
+			{
+				nestedAcknowledged.TrySetResult(null!);
+			}
+		};
+
+		recipient.Receive(CreatePack("outer"));
+
+		// 修复前：外层处理器在泵内等待嵌套消息，而嵌套消息排在同一泵后面 → 永久死锁，此处超时。
+		await outerAcknowledged.Task.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
+		Assert.True(nestedAcknowledged.Task.IsCompleted, "the nested message must be fully handled before the outer handler completes");
+	}
+
 	private static MessagePack CreatePack(string messageId, int payload = 0)
 	{
 		var envelope = new RoutedMessage<int>(payload, "test.channel") { MessageId = messageId };
@@ -146,10 +177,32 @@ public class InMemoryRecipientPumpTests
 	}
 
 	/// <summary>
+	/// 在第一次处理时向同一接收者嵌套投递一条消息，并等待其完成（模拟处理器内 await Send）。
+	/// </summary>
+	private sealed class NestedSendingHandlerContext(Func<InMemoryConsumer> recipientAccessor, Task nestedCompletion) : IHandlerContext
+	{
+		public event EventHandler<MessageSubscribedEventArgs> MessageSubscribed
+		{
+			add { }
+			remove { }
+		}
+
+		public async Task<object> HandleAsync(string channel, object message, MessageContext context, CancellationToken cancellationToken = default)
+		{
+			if ((int)message == 0)
+			{
+				recipientAccessor().Receive(CreatePack("nested", 1));
+				await nestedCompletion;
+			}
+
+			return message;
+		}
+	}
+
+	/// <summary>
 	/// 记录处理顺序的处理程序上下文。
 	/// </summary>
-	private sealed class RecordingHandlerContext(List<int> order) : IHandlerContext
-	{
+	private sealed class RecordingHandlerContext(List<int> order) : IHandlerContext	{
 		public event EventHandler<MessageSubscribedEventArgs> MessageSubscribed
 		{
 			add { }

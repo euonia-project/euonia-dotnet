@@ -166,8 +166,8 @@ public class JwtAuthenticationMiddlewareTests(TestOidcServer authority) : IClass
 			Authority = authority.Address,
 			RequireHttpsMetadata = false,
 			Audience = "test-audience",
-			NameClaimType = ClaimTypes.Name,
-			RoleClaimType = ClaimTypes.Role
+			NameClaimType = JwtRegisteredClaimNames.Name,
+			RoleClaimType = "role"
 		};
 	}
 
@@ -210,8 +210,8 @@ public class JwtAuthenticationMiddlewareTests(TestOidcServer authority) : IClass
 			SigningKey = "0123456789abcdef0123456789abcdef",
 			Issuer = ["test-issuer"],
 			Audience = "test-audience",
-			NameClaimType = ClaimTypes.Name,
-			RoleClaimType = ClaimTypes.Role
+			NameClaimType = JwtRegisteredClaimNames.Name,
+			RoleClaimType = "role"
 		};
 	}
 
@@ -229,9 +229,9 @@ public class JwtAuthenticationMiddlewareTests(TestOidcServer authority) : IClass
 			Audience = options.Audience,
 			Subject = new ClaimsIdentity(
 			[
-				new Claim(ClaimTypes.NameIdentifier, "user-1"),
-				new Claim(ClaimTypes.Name, "user-1"),
-				new Claim(ClaimTypes.Role, role)
+				new Claim(JwtRegisteredClaimNames.Sub, "user-1"),
+				new Claim(JwtRegisteredClaimNames.Name, "user-1"),
+				new Claim("role", role)
 			]),
 			NotBefore = now.AddMinutes(-30),
 			IssuedAt = now.AddMinutes(-30),

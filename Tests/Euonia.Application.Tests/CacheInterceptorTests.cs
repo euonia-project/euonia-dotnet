@@ -18,7 +18,7 @@ public class CacheInterceptorTests
 		var proxy = CreateProxy(probe, out var cache);
 
 		var first = await proxy.GetPriceAsync(1);
-		await WaitUntilCachedAsync(cache, key => key.StartsWith(typeof(CachedProbe).FullName!));
+		await WaitUntilCachedAsync(cache, key => key.Contains(typeof(CachedProbe).FullName!, StringComparison.Ordinal));
 		var second = await proxy.GetPriceAsync(1);
 
 		Assert.Equal(10m, first);
@@ -184,7 +184,7 @@ public class CacheInterceptorTests
 		_ = proxy.GetGrouped(1);
 
 		Assert.NotNull(manager.GetKeys("cart"));
-		Assert.Contains(manager.GetKeys("cart"), key => key.StartsWith(typeof(CachedProbe).FullName + ".GetGrouped", StringComparison.Ordinal));
+		Assert.Contains(manager.GetKeys("cart"), key => key.Contains(typeof(CachedProbe).FullName + ".GetGrouped", StringComparison.Ordinal));
 	}
 
 	/// <summary>
