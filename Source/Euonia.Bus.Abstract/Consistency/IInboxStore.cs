@@ -171,11 +171,29 @@ public interface IInboxStore
 	/// <param name="handler">处理程序类型名称。</param>
 	/// <param name="now">当前时间（本地时间），用于判断租约是否已过期。</param>
 	/// <param name="leaseExpiresAt">认领成功后的租约到期时间（本地时间）。</param>
+	/// <param name="maxRetryAttempts">最大重试次数；小于等于 0 表示不限制。已超出上限的记录不可认领，必须交由死信流程处理。</param>
 	/// <param name="fence">认领成功时返回新的处理权代数，之后续租与写入必须使用该代数。</param>
-	/// <returns>认领成功返回 <c>true</c>；记录不存在、已被其他实例持有或已终结时返回 <c>false</c>。</returns>
-	bool TryAcquireLease(string messageId, string handler, DateTime now, DateTime leaseExpiresAt, out long fence)
+	/// <returns>认领成功返回 <c>true</c>；记录不存在、已被其他实例持有、已终结或已超出重试上限时返回 <c>false</c>。</returns>
+	bool TryAcquireLease(string messageId, string handler, DateTime now, DateTime leaseExpiresAt, int maxRetryAttempts, out long fence)
 	{
 		fence = 0;
+		return true;
+	}
+
+	/// <summary>
+	/// 仅当记录仍为 <see cref="InboxHandlerStatus.Failed"/> 时，原子地将其转入死信。
+	/// </summary>
+	/// <remarks>
+	/// 调度器依据快照判断是否转入死信，而快照可能已过期：记录可能已被其他实例认领为 Pending，此时不得覆盖其活跃状态。
+	/// 默认实现不做状态检查并总是返回 <c>true</c>；持久化实现应覆写为条件更新。
+	/// </remarks>
+	/// <param name="messageId">消息标识符。</param>
+	/// <param name="handler">处理程序类型名称。</param>
+	/// <param name="errorMessage">转入死信的原因。</param>
+	/// <returns>转换成功返回 <c>true</c>；记录已不再是 Failed 时返回 <c>false</c>。</returns>
+	bool TryMarkAsDeadLettered(string messageId, string handler, string errorMessage)
+	{
+		MarkAsDeadLettered(messageId, handler, errorMessage);
 		return true;
 	}
 

@@ -184,7 +184,7 @@ internal sealed class InboxDispatcher : IDisposable
 		var now = DateTime.Now;
 		var ttl = _options.PendingReclaimGracePeriod;
 		var expiresAt = ttl > TimeSpan.Zero ? now + ttl : DateTime.MaxValue;
-		return store.TryAcquireLease(messageId, handler, now, expiresAt, out fence);
+		return store.TryAcquireLease(messageId, handler, now, expiresAt, _options.MaxRetryAttempts, out fence);
 	}
 
 	/// <summary>
@@ -257,7 +257,12 @@ internal sealed class InboxDispatcher : IDisposable
 	{
 		// 必须经存储接口持久化终态：item 只是 GetFailedMessages 返回的快照，
 		// 直接调用 item.MarkAsDeadLettered 在持久化实现中不会落库，记录会每轮被重复扫描。
-		store.MarkAsDeadLettered(entry.MessageId, item.Name, error ?? string.Empty);
+		// 条件转换：快照可能已过期，记录若已被其他实例认领（Pending）则不能覆盖其活跃状态。
+		if (!store.TryMarkAsDeadLettered(entry.MessageId, item.Name, error ?? string.Empty))
+		{
+			_logger?.LogDebug("Inbox handler {Handler} for message {MessageId} is no longer failed; skipping dead-letter.", item.Name, entry.MessageId);
+			return;
+		}
 		BusTelemetry.InboxDeadLettered.Add(1, new TagList { { "messaging.channel", entry.Channel } });
 
 		if (deadLetterStore == null)

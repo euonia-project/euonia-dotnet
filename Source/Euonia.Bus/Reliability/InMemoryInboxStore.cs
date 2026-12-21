@@ -98,7 +98,7 @@ public class InMemoryInboxStore : IInboxStore
 	}
 
 	/// <inheritdoc/>
-	public bool TryAcquireLease(string messageId, string handler, DateTime now, DateTime leaseExpiresAt, out long fence)
+	public bool TryAcquireLease(string messageId, string handler, DateTime now, DateTime leaseExpiresAt, int maxRetryAttempts, out long fence)
 	{
 		lock (_sync)
 		{
@@ -116,9 +116,31 @@ public class InMemoryInboxStore : IInboxStore
 				return false;
 			}
 
+			// 重试上限与认领在同一把锁内检查：超限的记录不能再被执行，必须转入死信。
+			if (maxRetryAttempts > 0 && item.RetryAttempts > maxRetryAttempts)
+			{
+				return false;
+			}
+
 			item.Status = InboxHandlerStatus.Pending;
 			item.LeaseExpiresAt = leaseExpiresAt;
 			fence = ++item.Fence;
+			return true;
+		}
+	}
+
+	/// <inheritdoc/>
+	public bool TryMarkAsDeadLettered(string messageId, string handler, string errorMessage)
+	{
+		lock (_sync)
+		{
+			var item = Get(messageId)?.GetHandler(handler);
+			if (item is not { Status: InboxHandlerStatus.Failed })
+			{
+				return false;
+			}
+
+			item.MarkAsDeadLettered(errorMessage);
 			return true;
 		}
 	}

@@ -277,7 +277,7 @@ public class InboxStoreTests
 		store.MarkAsFailed(message.MessageId, "handler-a", "boom");
 
 		var now = DateTime.Now;
-		var results = await Task.WhenAll(Enumerable.Range(0, 32).Select(_ => Task.Run(() => store.TryAcquireLease(message.MessageId, "handler-a", now, now.AddMinutes(5), out long _))));
+		var results = await Task.WhenAll(Enumerable.Range(0, 32).Select(_ => Task.Run(() => store.TryAcquireLease(message.MessageId, "handler-a", now, now.AddMinutes(5), 0, out long _))));
 
 		Assert.Equal(1, results.Count(won => won));
 		Assert.Equal(InboxHandlerStatus.Pending, store.Get(message.MessageId)!.GetHandler("handler-a")!.Status);
@@ -294,10 +294,10 @@ public class InboxStoreTests
 		store.Insert("test.events", message, ["handler-a"]);
 		store.RenewLease(message.MessageId, "handler-a", 0, DateTime.Now.AddMinutes(5));
 
-		Assert.False(store.TryAcquireLease(message.MessageId, "handler-a", DateTime.Now, DateTime.Now.AddMinutes(5), out _));
+		Assert.False(store.TryAcquireLease(message.MessageId, "handler-a", DateTime.Now, DateTime.Now.AddMinutes(5), 0, out _));
 
 		store.RenewLease(message.MessageId, "handler-a", 0, DateTime.Now.AddMinutes(-1));
-		Assert.True(store.TryAcquireLease(message.MessageId, "handler-a", DateTime.Now, DateTime.Now.AddMinutes(5), out _));
+		Assert.True(store.TryAcquireLease(message.MessageId, "handler-a", DateTime.Now, DateTime.Now.AddMinutes(5), 0, out _));
 	}
 
 	/// <summary>
@@ -348,7 +348,7 @@ public class InboxStoreTests
 		store.RenewLease(message.MessageId, "handler-a", staleFence, DateTime.Now.AddMinutes(-1));
 
 		Assert.True(store.TryReclaim(message.MessageId, "handler-a", DateTime.Now, "stalled"));
-		Assert.True(store.TryAcquireLease(message.MessageId, "handler-a", DateTime.Now, DateTime.Now.AddMinutes(5), out var currentFence));
+		Assert.True(store.TryAcquireLease(message.MessageId, "handler-a", DateTime.Now, DateTime.Now.AddMinutes(5), 0, out var currentFence));
 		Assert.NotEqual(staleFence, currentFence);
 
 		Assert.False(store.MarkAsSuccess(message.MessageId, "handler-a", staleFence));
@@ -361,5 +361,38 @@ public class InboxStoreTests
 
 		Assert.True(store.MarkAsSuccess(message.MessageId, "handler-a", currentFence));
 		Assert.Equal(InboxHandlerStatus.Success, store.Get(message.MessageId)!.GetHandler("handler-a")!.Status);
+	}
+
+	/// <summary>
+	/// 验证已超出重试上限的失败记录不能被认领执行，即使调度器快照过期。
+	/// </summary>
+	[Fact]
+	public void TryAcquireLease_RetryLimitExceeded_IsRejected()
+	{
+		IInboxStore store = new InMemoryInboxStore();
+		var message = CreateEnvelope("limit-1");
+		store.Insert("test.events", message, ["handler-a"]);
+		store.MarkAsFailed(message.MessageId, "handler-a", "e1");
+		store.MarkAsFailed(message.MessageId, "handler-a", "e2");
+
+		Assert.False(store.TryAcquireLease(message.MessageId, "handler-a", DateTime.Now, DateTime.Now.AddMinutes(5), 1, out _));
+		Assert.Equal(InboxHandlerStatus.Failed, store.Get(message.MessageId)!.GetHandler("handler-a")!.Status);
+		Assert.True(store.TryAcquireLease(message.MessageId, "handler-a", DateTime.Now, DateTime.Now.AddMinutes(5), 0, out _));
+	}
+
+	/// <summary>
+	/// 验证死信转换只作用于仍为 Failed 的记录：已被认领为 Pending 的记录不会被覆盖。
+	/// </summary>
+	[Fact]
+	public void TryMarkAsDeadLettered_OnlyWhenStillFailed()
+	{
+		IInboxStore store = new InMemoryInboxStore();
+		var message = CreateEnvelope("dead-1");
+		store.Insert("test.events", message, ["handler-a"]);
+		store.MarkAsFailed(message.MessageId, "handler-a", "e1");
+		Assert.True(store.TryAcquireLease(message.MessageId, "handler-a", DateTime.Now, DateTime.Now.AddMinutes(5), 0, out _));
+
+		Assert.False(store.TryMarkAsDeadLettered(message.MessageId, "handler-a", "stale snapshot"));
+		Assert.Equal(InboxHandlerStatus.Pending, store.Get(message.MessageId)!.GetHandler("handler-a")!.Status);
 	}
 }
