@@ -165,11 +165,11 @@ public static partial class Extensions
 	/// <returns>返回枚举值的所有标志位。</returns>
 	private static IEnumerable<Enum> GetFlags(Enum @enum, Enum[] values)
 	{
-		var bits = System.Convert.ToUInt64(@enum);
+		var bits = ToUInt64(@enum);
 		var results = new List<Enum>();
 		for (var i = values.Length - 1; i >= 0; i--)
 		{
-			var mask = System.Convert.ToUInt64(values[i]);
+			var mask = ToUInt64(values[i]);
 			if (i == 0 && mask == 0L)
 			{
 				break;
@@ -189,17 +189,27 @@ public static partial class Extensions
 			return Enumerable.Empty<Enum>();
 		}
 
-		if (System.Convert.ToUInt64(@enum) != 0L)
+		if (ToUInt64(@enum) != 0L)
 		{
 			return results.Reverse<Enum>();
 		}
 
-		if (bits == System.Convert.ToUInt64(@enum) && values.Length > 0 && System.Convert.ToUInt64(values[0]) == 0L)
+		if (bits == ToUInt64(@enum) && values.Length > 0 && ToUInt64(values[0]) == 0L)
 		{
 			return values.Take(1);
 		}
 
 		return Enumerable.Empty<Enum>();
+	}
+
+	/// <summary>
+	/// 把枚举值转换为其底层表示的无符号 64 位整数；有符号底层类型按二进制补码处理，负值不再抛 <see cref="OverflowException"/>。
+	/// </summary>
+	private static ulong ToUInt64(Enum value)
+	{
+		return Enum.GetUnderlyingType(value.GetType()) == typeof(ulong)
+			? System.Convert.ToUInt64(value)
+			: unchecked((ulong)System.Convert.ToInt64(value));
 	}
 
 	/// <summary>
@@ -212,7 +222,7 @@ public static partial class Extensions
 		ulong flag = 0x1;
 		foreach (var value in Enum.GetValues(enumType).Cast<Enum>())
 		{
-			var bits = System.Convert.ToUInt64(value);
+			var bits = ToUInt64(value);
 			if (bits == 0L)
 			{
 				continue; // 跳过零值

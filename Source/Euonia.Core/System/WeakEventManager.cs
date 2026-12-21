@@ -161,7 +161,7 @@ public sealed class WeakEventManager
                     continue;
                 }
 
-                if (SubscriberEquals(current.Subscriber, handlerTarget) && current.Handler.Name == methodInfo.Name)
+                if (SubscriberEquals(current.Subscriber, handlerTarget) && Equals(current.Handler, methodInfo))
                 {
                     // 找到匹配项，可以中断
                     subscriptions.RemoveAt(n);

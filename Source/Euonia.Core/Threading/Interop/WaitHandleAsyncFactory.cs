@@ -57,7 +57,7 @@ public static class WaitHandleAsyncFactory
 
     private static async Task<bool> DoFromWaitHandle(WaitHandle handle, TimeSpan timeout, CancellationToken token)
     {
-        var tcs = new TaskCompletionSource<bool>();
+        var tcs = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
         using (new ThreadPoolRegistration(handle, timeout, tcs))
         using (token.Register(state => ((TaskCompletionSource<bool>)state!).TrySetCanceled(), tcs,
                    useSynchronizationContext: false))

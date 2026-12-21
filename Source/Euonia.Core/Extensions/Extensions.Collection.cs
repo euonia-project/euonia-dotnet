@@ -64,7 +64,16 @@ public static partial class Extensions
 			return true;
 		}
 
-		return !source.GetEnumerator().MoveNext();
+		var enumerator = source.GetEnumerator();
+		try
+		{
+			return !enumerator.MoveNext();
+		}
+		finally
+		{
+			// 非泛型 IEnumerator 未声明 IDisposable，但运行时枚举器（数据库读取器等）通常持有资源。
+			(enumerator as IDisposable)?.Dispose();
+		}
 	}
 
 	/// <summary>

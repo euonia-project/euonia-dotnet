@@ -24,8 +24,21 @@ public static class AssemblyHelper
 	/// <returns>找到的程序集列表。</returns>
 	public static List<Assembly> LoadAssemblies(string directory, SearchOption searchOption)
 	{
-		return GetAssemblyFiles(directory, searchOption).Select(AssemblyLoadContext.Default.LoadFromAssemblyPath)
-														.ToList();
+		var assemblies = new List<Assembly>();
+
+		foreach (var file in GetAssemblyFiles(directory, searchOption))
+		{
+			try
+			{
+				assemblies.Add(AssemblyLoadContext.Default.LoadFromAssemblyPath(file));
+			}
+			catch (BadImageFormatException)
+			{
+				// 目录中可能混有原生库（如 e_sqlite3.dll、onnxruntime）：不是托管程序集，跳过而不是让整个扫描失败。
+			}
+		}
+
+		return assemblies;
 	}
 
 	/// <summary>

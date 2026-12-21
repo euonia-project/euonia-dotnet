@@ -46,7 +46,7 @@ internal class RandomId
 		return Mixup(key, seed);
 	}
 
-	private static string Convert(string key, long value)
+	private static string Convert(string key, ulong value)
 	{
 		if (value < 62)
 		{
@@ -60,7 +60,8 @@ internal class RandomId
 
 	private static string Mixup(string key, long value)
 	{
-		var sequence = Convert(key, value);
+		// 以无符号形式处理种子：负种子同样可生成 ID，而不是索引到 key[-1]。
+		var sequence = Convert(key, unchecked((ulong)value));
 		var salt = sequence.Aggregate(0, (current, seq) => current + seq);
 
 		var x = salt % sequence.Length;

@@ -15,17 +15,19 @@ public class StatefulMutex : IDisposable
     /// <returns>当前状态。</returns>
     public State State
     {
-        get { return _state; }
+        get { return Volatile.Read(ref _state); }
     }
 
     /// <summary>
     /// 推进到下一个状态。
     /// </summary>
     /// <returns>新状态。</returns>
+    /// <remarks>可能在未持有互斥体时被调用，因此状态发布使用原子写；获取锁的一方在持有互斥体后读取。</remarks>
     public State InvalidateState()
     {
-        _state = _state.GetNextState();
-        return _state;
+        var next = _state.GetNextState();
+        Volatile.Write(ref _state, next);
+        return next;
     }
 
     /// <summary>
@@ -35,7 +37,7 @@ public class StatefulMutex : IDisposable
     /// <returns>如果给定状态是当前状态则返回 <c>true</c>，否则返回 <c>false</c>。</returns>
     public bool IsCurrent(State state)
     {
-        return _state.Equals(state);
+        return State.Equals(state);
     }
 
     /// <summary>
@@ -103,6 +105,7 @@ public class StatefulMutex : IDisposable
     public class Context : IDisposable
     {
         private readonly StatefulMutex _parent;
+        private int _disposed;
 
         /// <summary>
         /// 为指定的 <see cref="StatefulMutex"/> 创建状态上下文。
@@ -114,6 +117,13 @@ public class StatefulMutex : IDisposable
         }
 
         /// <inheritdoc/>
-        public void Dispose() => _parent._mutex.Release();
+        public void Dispose()
+        {
+            // 幂等：重复释放会让 SemaphoreSlim 计数溢出（SemaphoreFullException）。
+            if (Interlocked.Exchange(ref _disposed, 1) == 0)
+            {
+                _parent._mutex.Release();
+            }
+        }
     }
 }
