@@ -40,6 +40,11 @@ public sealed class FileAuditingSpool : IAuditingSpool
 {
 	private static readonly JsonSerializerOptions _options = new(JsonSerializerDefaults.Web);
 
+	/// <summary>
+	/// 单次启动最多重放的记录数：避免长时间停机后积压的 spool 在启动阶段全部读入内存。
+	/// </summary>
+	private const int MAX_REPLAY_BATCH = 1000;
+
 	private readonly string _directory;
 	private readonly Microsoft.Extensions.Logging.ILogger<FileAuditingSpool>? _logger;
 
@@ -109,6 +114,13 @@ public sealed class FileAuditingSpool : IAuditingSpool
 		foreach (var file in Directory.EnumerateFiles(_directory, "*.json"))
 		{
 			cancellationToken.ThrowIfCancellationRequested();
+
+			if (result.Count >= MAX_REPLAY_BATCH)
+			{
+				// 有界重放：积压很多时不在启动阶段一次性读入内存，剩余文件留待下次启动继续。
+				_logger?.LogWarning("Auditing spool backlog exceeds {Limit} records; the remaining files will be replayed on a later start.", MAX_REPLAY_BATCH);
+				break;
+			}
 
 			try
 			{

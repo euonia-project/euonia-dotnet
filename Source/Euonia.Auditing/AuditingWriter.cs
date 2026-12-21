@@ -112,6 +112,12 @@ public sealed class AuditingWriter : IAuditingWriter, IHostedService, IAsyncDisp
 					return;
 				}
 
+				if (Volatile.Read(ref _restartBlocked) != 0)
+				{
+					// 写入循环未能按时停止（存储挂起）：继续等待 _drained 会永久挂起关闭流程。
+					return;
+				}
+
 				drained = _drained.Task;
 			}
 
@@ -348,7 +354,10 @@ public sealed class AuditingWriter : IAuditingWriter, IHostedService, IAsyncDisp
 				}
 
 				using var delayCancellation = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-				var waitTask = channel.Reader.WaitToReadAsync(cancellationToken).AsTask();
+				// 等待读取的令牌必须可随批窗口到期而取消：否则每次到期都会遗留一个永不完成的等待者
+				// （SingleReader 通道只完成最新的等待者），造成无界内存与注册泄漏。
+				using var waitCancellation = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+				var waitTask = channel.Reader.WaitToReadAsync(waitCancellation.Token).AsTask();
 				var completed = await Task.WhenAny(waitTask, Task.Delay(remaining, delayCancellation.Token)).ConfigureAwait(false);
 
 				if (completed == waitTask)
@@ -369,7 +378,8 @@ public sealed class AuditingWriter : IAuditingWriter, IHostedService, IAsyncDisp
 				}
 				else
 				{
-					// 批窗口到期。
+					// 批窗口到期：取消并丢弃本次读取等待，避免遗留挂起的等待者。
+					waitCancellation.Cancel();
 					await FlushBufferAsync(buffer, cancellationToken).ConfigureAwait(false);
 					batchDeadline = null;
 				}
