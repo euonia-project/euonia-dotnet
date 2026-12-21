@@ -21,6 +21,7 @@ public partial class LazyServiceProvider
 
         return Resolve(
             new ServiceIdentifier(serviceKey, serviceType),
+            ResolutionMode.KeyedService,
             () => ServiceProvider.GetKeyedService(serviceType, serviceKey))!;
     }
 
@@ -37,6 +38,7 @@ public partial class LazyServiceProvider
 
         return Resolve(
             new ServiceIdentifier(serviceKey, serviceType),
+            ResolutionMode.KeyedService,
             () => ServiceProvider.GetRequiredKeyedService(serviceType, serviceKey))!;
     }
 
@@ -62,6 +64,7 @@ public partial class LazyServiceProvider
 
         return Resolve(
             new ServiceIdentifier(serviceKey, serviceType),
+            ResolutionMode.KeyedFactory,
             () => factory(ServiceProvider))!;
     }
 
@@ -72,6 +75,7 @@ public partial class LazyServiceProvider
 
         return Resolve(
             new ServiceIdentifier(serviceKey, serviceType),
+            ResolutionMode.KeyedFallback,
             () => ServiceProvider.GetKeyedService(serviceType, serviceKey) ?? defaultValue)!;
     }
 }

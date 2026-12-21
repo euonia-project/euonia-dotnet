@@ -13,7 +13,21 @@ namespace System;
 /// </remarks>
 public partial class LazyServiceProvider : ILazyServiceProvider
 {
-    private readonly ConcurrentDictionary<ServiceIdentifier, Lazy<object?>> _cachedServices = new();
+    /// <summary>
+    /// 解析方式：同一服务类型在不同重载下的语义不同（普通解析 / 带默认值 / 自定义工厂 / 键化），
+    /// 必须参与缓存键，否则先调用的重载会污染后续重载的结果。
+    /// </summary>
+    private enum ResolutionMode
+    {
+        Service,
+        KeyedService,
+        Fallback,
+        KeyedFallback,
+        Factory,
+        KeyedFactory
+    }
+
+    private readonly ConcurrentDictionary<(ServiceIdentifier Identifier, ResolutionMode Mode), Lazy<object?>> _cachedServices = new();
 
     /// <summary>
     /// 获取服务提供程序实例。
@@ -43,6 +57,7 @@ public partial class LazyServiceProvider : ILazyServiceProvider
 
         return Resolve(
             new ServiceIdentifier(serviceType),
+            ResolutionMode.Service,
             () => ServiceProvider.GetRequiredService(serviceType))!;
     }
 
@@ -59,6 +74,7 @@ public partial class LazyServiceProvider : ILazyServiceProvider
 
         return Resolve(
             new ServiceIdentifier(serviceType),
+            ResolutionMode.Service,
             () => ServiceProvider.GetService(serviceType))!;
     }
 
@@ -75,6 +91,7 @@ public partial class LazyServiceProvider : ILazyServiceProvider
 
         return Resolve(
             new ServiceIdentifier(serviceType),
+            ResolutionMode.Fallback,
             () => ServiceProvider.GetService(serviceType) ?? defaultValue)!;
     }
 
@@ -92,15 +109,33 @@ public partial class LazyServiceProvider : ILazyServiceProvider
 
         return Resolve(
             new ServiceIdentifier(serviceType),
+            ResolutionMode.Factory,
             () => factory(ServiceProvider))!;
     }
 
-    private object? Resolve(ServiceIdentifier identifier, Func<object?> factory)
+    private object? Resolve(ServiceIdentifier identifier, ResolutionMode mode, Func<object?> factory)
     {
-        return _cachedServices
-               .GetOrAdd(
-                   identifier,
-                   _ => new Lazy<object?>(factory, LazyThreadSafetyMode.ExecutionAndPublication))
-               .Value;
+        var key = (identifier, mode);
+        var lazy = _cachedServices.GetOrAdd(
+            key,
+            _ => new Lazy<object?>(factory, LazyThreadSafetyMode.ExecutionAndPublication));
+
+        try
+        {
+            var value = lazy.Value;
+            if (value is null)
+            {
+                // 不缓存 null：否则一次“未注册”的探测会让后续 GetRequiredService 永远拿到 null。
+                _cachedServices.TryRemove(new KeyValuePair<(ServiceIdentifier, ResolutionMode), Lazy<object?>>(key, lazy));
+            }
+
+            return value;
+        }
+        catch
+        {
+            // 不缓存失败的解析：Lazy 会永久保留异常，一次瞬时故障会让该服务在提供程序生命周期内不可用。
+            _cachedServices.TryRemove(new KeyValuePair<(ServiceIdentifier, ResolutionMode), Lazy<object?>>(key, lazy));
+            throw;
+        }
     }
 }
