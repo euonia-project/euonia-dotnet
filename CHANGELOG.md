@@ -7,6 +7,8 @@
 
 <!-- 在此累积下一个版本的变更，发布时改写为正式版本号与日期 -->
 
+## [2026.6.3] - 2026-12-24
+
 ### 应用层（Euonia.Application）
 
 - **破坏性变更**：`BaseApplicationService` 不再默认注入 `IBus`，派生应用服务需通过构造函数自行注入；原 `Bus` 属性仅为兼容保留并标记为 `[Obsolete]`，将在下个主版本移除。
@@ -1176,7 +1178,8 @@ Actuator 支持任意业务对象类型，小幅重构。
 - 新增 `ScopePolicy` 单元测试、缓存分组失效测试、缓存类型无关性测试、Redis 缓存服务测试、
   重试组合测试、熔断半开探测测试、UoW 作用域回归测试等。
 
-[未发布]: https://github.com/Nerosoft/Euonia/compare/v2026.6.2...HEAD
+[未发布]: https://github.com/Nerosoft/Euonia/compare/v2026.6.3...HEAD
+[2026.6.3]: https://github.com/Nerosoft/Euonia/compare/v2026.6.2...v2026.6.3
 [2026.6.2]: https://github.com/Nerosoft/Euonia/compare/v2026.6.1...v2026.6.2
 [2026.6.1]: https://github.com/Nerosoft/Euonia/compare/v2026.6.0...v2026.6.1
 [2026.6.0]: https://github.com/Nerosoft/Euonia/compare/v2026.5.6...v2026.6.0
