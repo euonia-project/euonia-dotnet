@@ -6,7 +6,7 @@
 | 项 | 值 |
 |---|---|
 | 程序集 | Euonia.Core |
-| 公共类型 | 161 |
+| 公共类型 | 174 |
 | 命名空间 | 15 |
 
 ## 命名空间 (global)
@@ -1554,6 +1554,33 @@ _无公共成员。_
 - static Nerosoft.Euonia.Threading.TimeoutValue operator Implicit(Nullable<System.TimeSpan> timeout)
 - static System.Boolean operator Inequality(Nerosoft.Euonia.Threading.TimeoutValue a, Nerosoft.Euonia.Threading.TimeoutValue b)
 - System.String ToString()
+
+### TimeQueue<T>
+
+**类型**：class
+接口 System.IDisposable、System.IAsyncDisposable
+
+- new TimeQueue<T>(System.TimeProvider timeProvider = null)
+- System.Int32 Count { get; }
+- System.Boolean IsCompleted { get; }
+- System.Nullable<System.DateTimeOffset> NextDueTime { get; }
+- Nerosoft.Euonia.Threading.TimeQueueEntry<T> Enqueue(T item)
+- Nerosoft.Euonia.Threading.TimeQueueEntry<T> Enqueue(T item, System.TimeSpan delay)
+- Nerosoft.Euonia.Threading.TimeQueueEntry<T> Enqueue(T item, System.DateTimeOffset dueTime)
+- System.Boolean TryDequeue(out Nerosoft.Euonia.Threading.TimeQueueEntry<T> entry)
+- System.Threading.Tasks.ValueTask<Nerosoft.Euonia.Threading.TimeQueueEntry<T>> DequeueAsync(System.Threading.CancellationToken cancellationToken = default)
+- void Complete()
+- void Dispose()
+- System.Threading.Tasks.ValueTask DisposeAsync()
+
+### TimeQueueEntry<T>
+
+**类型**：class
+
+- T Value { get; }
+- System.DateTimeOffset DueTime { get; }
+- System.Boolean IsPending { get; }
+- System.Boolean TryCancel()
 
 ## 命名空间 Nerosoft.Euonia.Threading.Interop
 

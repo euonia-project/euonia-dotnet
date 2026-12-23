@@ -43,10 +43,11 @@ public sealed class SalesServiceContext : ServiceContextBase
 
 ```csharp
 using Nerosoft.Euonia.Application;
+using Nerosoft.Euonia.Bus;
 
 public sealed record OrderDto(long Id);
 
-public sealed class OrderApplicationService : BaseApplicationService, IApplicationService
+public sealed class OrderApplicationService(IBus bus) : BaseApplicationService, IApplicationService
 {
     [Cache(Key = "order:{0}", TimeoutSeconds = 60, Groups = new[] { "orders" })]
     public virtual Task<OrderDto?> GetAsync(long id, CancellationToken cancellationToken)
@@ -58,6 +59,8 @@ public sealed class OrderApplicationService : BaseApplicationService, IApplicati
         => Task.CompletedTask;
 }
 ```
+
+`IBus` 由派生应用服务自行通过构造函数注入；`BaseApplicationService.Bus` 仅为兼容保留并已标记为 `[Obsolete]`。
 
 实现一个类型化用例：
 
@@ -76,7 +79,7 @@ public sealed class CancelOrderUseCase : IUseCase<CancelOrderInput, CancelOrderO
 ## 主要功能
 
 - **用例模型**：`IUseCase<TInput, TOutput>`、无输入/无输出变体与 `IUseCaseExecutor`，统一执行并分发到 presenter。
-- **应用服务**：`BaseApplicationService` 通过 `ILazyServiceProvider` 懒加载总线、当前用户、请求上下文、日志与用例执行器。
+- **应用服务**：`BaseApplicationService` 通过 `ILazyServiceProvider` 懒加载当前用户、请求上下文、日志与用例执行器；`IBus` 由派生类通过构造函数自行注入。
 - **自动注册**：`ServiceContextBase` + `services.Register<TContext>()` 按程序集扫描应用服务与管道行为，并为实现类型与接口生成共享目标实例的代理。
 - **拦截器**：日志、授权、校验、追踪、锁、计时、缓存、缓存失效、幂等、重试与熔断。
 - **管道行为**：`ValidationBehavior`、`UserContextBehavior`、`CorrelationIdBehavior`、`RequestInfoBehavior`，可挂到消息总线的处理管道上。
@@ -88,7 +91,7 @@ public sealed class CancelOrderUseCase : IUseCase<CancelOrderInput, CancelOrderO
 |------|------|
 | `IServiceContext` / `ServiceContextBase` | 描述应用服务所在程序集、生命周期与自动注册开关 |
 | `Register<TContext>()` | 注册服务上下文并自动扫描应用服务与管道行为 |
-| `IApplicationService` / `BaseApplicationService` | 应用服务契约与基类（懒加载 `IBus`、`UserPrincipal`、日志等） |
+| `IApplicationService` / `BaseApplicationService` | 应用服务契约与基类（懒加载 `UserPrincipal`、日志等；`IBus` 由派生类注入，旧 `Bus` 属性已过时） |
 | `IUseCase<TInput, TOutput>` | 类型化用例契约，另有 `INonInputUseCase<T>`、`INonOutputUseCase<T>`、`IParameterlessUseCase` |
 | `IUseCaseExecutor` / `UseCaseExecutor` | 执行用例并把成功/失败结果分发给 presenter；容器重载每次创建新作用域 |
 | `IUseCasePresenter<TOutput>` / `DefaultUseCasePresenter<TOutput>` | 结果呈现器及其默认实现 |

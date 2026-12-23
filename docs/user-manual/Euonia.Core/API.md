@@ -48,6 +48,17 @@ Euonia 的基础库：断言、ID 生成、异步协调原语、对象池、释�
 | `IObjectPoolPolicy<T>.CreateNew()` / `Return(T)` | 池化策略 | `Return` 返回 `false` 表示丢弃 |
 | `DisposableObject` | 幂等释放基类，重写 `Dispose(bool)` | 提供 `Disposed` 事件 |
 | `Singleton<T>.Get(Func<T>)` / `Instance` | 进程级单例容器 | 未初始化直接读 `Instance` 抛 `KeyNotFoundException` |
+| `TimeQueue<T>(TimeProvider?)` | 线程安全的内存定时队列；按到期时间与入队顺序出队 | `Count` / `IsCompleted` / `NextDueTime`；默认使用 `TimeProvider.System` |
+| `TimeQueue<T>.Enqueue(T, TimeSpan)` / `Enqueue(T, DateTimeOffset)` / `Enqueue(T)` | 入队并返回条目句柄；负延迟抛 `ArgumentOutOfRangeException` | 立即条目、相对延迟、绝对时间三种重载 |
+| `TimeQueue<T>.DequeueAsync(CancellationToken)` / `TryDequeue(out …)` | 异步等待到期条目或非阻塞取出当前到期队首 | 完成后返回 `null`；取消令牌只取消本次等待 |
+| `TimeQueueEntry<T>` | 条目句柄：`Value`、`DueTime`、`IsPending`、`TryCancel()` | 仅待处理条目可取消；`Dispose` 会取消全部待处理条目 |
+
+`TimeQueue<T>` 行为约束：
+
+- `Enqueue` 的 `delay` 必须非负；绝对时间按 UTC 比较，已过时刻立即可取。到期时间相同的条目严格按入队顺序出队。
+- `Complete` 幂等，停止接收新条目但仍排空已入队条目；排空后 `DequeueAsync` 返回 `null`。`Complete` 后入队抛 `InvalidOperationException`。
+- `Dispose` / `DisposeAsync` 幂等，清空待处理条目、释放定时器并让等待中的 `DequeueAsync` 抛 `ObjectDisposedException`；此后除 `TimeQueueEntry<T>.TryCancel()` 返回 `false` 和只读状态外，操作均抛 `ObjectDisposedException`。
+- 等待按 `TimeProvider` 的单调时间计算；`TimeQueue<T>` 不自动执行回调、不持久化、不跨进程。
 
 ### 集合、反射与扩展
 

@@ -201,6 +201,33 @@ dotnet test Tests/Euonia.Core.Tests/Euonia.Core.Tests.csproj
 | `CryptographicException` | 密文被篡改、密钥不匹配或填充非法 | 检查密钥与完整性校验 |
 | RSA 构造抛 `CryptographicException` | 密钥不是 PEM / PKCS#1 / PKCS#8 / SPKI | 用 `RSA.ExportRSAPrivateKeyPem()` 等平台 API 重新导出 |
 
+## 定时队列
+
+`TimeQueue<T>` 适合“先入队，到期后才能被取走”的进程内任务：它不会自动执行回调，由消费者调用 `DequeueAsync` 等待条目，再自行处理业务逻辑。以下示例先等待 1 秒取到 `welcome`，取消安排在 30 秒后的 `order-42`，最后关闭入队并排空 2 秒后的 `audit`：
+
+```csharp
+using Nerosoft.Euonia.Threading;
+
+using var queue = new TimeQueue<string>();
+var reminder = queue.Enqueue("order-42", TimeSpan.FromSeconds(30));
+queue.Enqueue("welcome", TimeSpan.FromSeconds(1));
+
+var first = await queue.DequeueAsync();   // 等待约 1 秒
+Console.WriteLine(first!.Value);           // welcome
+Console.WriteLine(reminder.TryCancel());  // True
+
+queue.Enqueue("audit", TimeSpan.FromSeconds(2));
+queue.Complete();
+while (await queue.DequeueAsync() is { } item)
+{
+    Console.WriteLine(item.Value);         // audit
+}
+```
+
+- 测试或宿主有虚拟时钟时，把 `TimeProvider` 传入构造函数即可；等待长度按单调时间计算，默认使用 `TimeProvider.System`。
+- `Complete` 只停止接收新条目，已入队条目仍会按到期时间交付；`Dispose` / `DisposeAsync` 才会中止等待、取消待处理句柄并清空队列。
+- 条目句柄的 `TryCancel()` 在成功取消时返回 `true`；取消、已出队或队列已释放时返回 `false`。
+
 ## 相关文档
 
 - [API 参考](API.md)

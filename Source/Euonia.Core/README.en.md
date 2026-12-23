@@ -31,7 +31,7 @@ var deque = new DequeCollection<int>();   // double-ended queue
 | (global namespace + `System`) | Assertions, `Optional<T>`, ID generators, singletons/object pools, weak references, exceptions, extension methods |
 | `Nerosoft.Euonia.Collections` | Deque, type lists, observable groups, paged collections, trees |
 | `Nerosoft.Euonia.Reflection` | Type introspection, reflected get/set, enum helpers, assembly loading |
-| `Nerosoft.Euonia.Threading` | `AsyncLock`, semaphores, events, monitors, `AsyncContext` and more async primitives |
+| `Nerosoft.Euonia.Threading` | `AsyncLock`, semaphores, events, monitors, `TimeQueue<T>`, `AsyncContext` and more async primitives |
 | `Nerosoft.Euonia.Threading.Interop` | `WaitHandle` / .NET events as `Task` |
 | `Nerosoft.Euonia.Disposing` | Synchronous / asynchronous idempotent disposal primitives |
 | `Nerosoft.Euonia.Security` | User principal, claim types, account/credential exceptions |
@@ -618,6 +618,33 @@ var collection = new AsyncCollection<int>(maxCount: 5);
 await collection.AddAsync(1);
 int item = await collection.TakeAsync();
 ```
+
+## `TimeQueue<T>`
+
+A thread-safe, in-process timed queue that delivers entries in due-time order (FIFO for equal due times). It uses an injected `TimeProvider` (default: `TimeProvider.System`), owns a single timer, adds no third-party dependency, and does not execute callbacks automatically.
+
+```csharp
+using Nerosoft.Euonia.Threading;
+
+using var queue = new TimeQueue<string>();
+var reminder = queue.Enqueue("order-42", TimeSpan.FromSeconds(30));
+queue.Enqueue("welcome", TimeSpan.FromSeconds(1));
+
+var first = await queue.DequeueAsync();  // becomes due after ~1 second: welcome
+Console.WriteLine(first!.Value);
+Console.WriteLine(reminder.TryCancel()); // True; the entry will not be delivered
+
+queue.Enqueue("audit", TimeSpan.FromSeconds(2));
+queue.Complete();                        // stop enqueueing; still drain existing entries
+while (await queue.DequeueAsync() is { } item)
+{
+    Console.WriteLine(item.Value);       // audit; then DequeueAsync returns null
+}
+```
+
+- `Enqueue` supports immediate items, relative delays and absolute `DateTimeOffset` values, and returns a cancellable `TimeQueueEntry<T>`. Observe `Count`, `NextDueTime` and `IsCompleted`; `TryDequeue` only removes entries that are already due.
+- `Complete` rejects new enqueues while existing entries continue to be delivered at their original due times. `Dispose` / `DisposeAsync` clear pending entries, release the timer and make waiting consumers receive `ObjectDisposedException`.
+- Waiting is measured with the `TimeProvider`'s monotonic clock, so wall-clock changes do not move already queued relative delays. Delays beyond the single-timer limit are split into re-armed segments. The queue is neither persistent nor cross-process.
 
 ## `PauseToken` / `PauseTokenSource`
 
