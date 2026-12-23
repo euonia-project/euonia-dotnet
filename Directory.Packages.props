@@ -24,8 +24,8 @@
         <PackageVersion Include="FluentValidation" Version="12.2.0" />
         <PackageVersion Include="Duende.IdentityModel" Version="8.1.0" />
         <PackageVersion Include="Duende.AspNetCore.Authentication.OAuth2Introspection" Version="7.0.3" />
-        <PackageVersion Include="Mapster" Version="10.0.15" />
-        <PackageVersion Include="Mapster.DependencyInjection" Version="10.0.15" />
+        <PackageVersion Include="Mapster" Version="10.0.16" />
+        <PackageVersion Include="Mapster.DependencyInjection" Version="10.0.16" />
         <PackageVersion Include="MediatR" Version="15.0.0" />
         <PackageVersion Include="MediatR.Contracts" Version="2.0.1" />
         <PackageVersion Include="MongoDB.Driver" Version="3.14.2" />
