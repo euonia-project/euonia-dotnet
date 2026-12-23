@@ -32,7 +32,7 @@ var snowflakeId = ObjectId.Snowflake();   // 时间有序的唯一 ID
 | （全局命名空间 + `System`） | 断言、`Optional<T>`、ID 生成、单例/对象池、弱引用、异常类型、扩展方法等 |
 | `Nerosoft.Euonia.Collections` | 双端队列、类型列表、可观测分组、分页集合、树等 |
 | `Nerosoft.Euonia.Reflection` | 类型内省、反射读写、枚举辅助、程序集加载 |
-| `Nerosoft.Euonia.Threading` | `AsyncLock`、信号量、事件、监视器、`AsyncContext` 等异步原语 |
+| `Nerosoft.Euonia.Threading` | `AsyncLock`、信号量、事件、监视器、`TimeQueue<T>`、`AsyncContext` 等异步原语 |
 | `Nerosoft.Euonia.Threading.Interop` | 将 `WaitHandle` / .NET 事件转为 `Task` |
 | `Nerosoft.Euonia.Disposing` | 同步/异步幂等释放原语 |
 | `Nerosoft.Euonia.Security` | 用户主体、声明类型、权限声明与契约、账号/凭据异常 |
@@ -54,6 +54,7 @@ var snowflakeId = ObjectId.Snowflake();   // 时间有序的唯一 ID
 | `DequeCollection<T>` / `TypeList<T>` | `Nerosoft.Euonia.Collections` | 双端队列、类型列表 |
 | `Reflect` / `PropertyAccessorCache<T>` | `Nerosoft.Euonia.Reflection` | 反射读写与访问器缓存 |
 | `AsyncLock` / `AsyncSemaphore` / `AsyncLazy<T>` | `Nerosoft.Euonia.Threading` | 异步协调原语 |
+| `TimeQueue<T>` / `TimeQueueEntry<T>` | `Nerosoft.Euonia.Threading` | 按到期时间出队的线程安全内存定时队列 |
 | `UserPrincipal` / `UserClaimTypes` | `Nerosoft.Euonia.Security` | 当前用户主体与声明常量 |
 | `PermissionAttribute` / `PermissionRequirements` / `IPermissionRequirementSource` | `Nerosoft.Euonia.Security` | 权限声明、内建读取器与可选的要求来源 |
 | `Extensions` | 全局 | 字符串、集合、反射、Task、JSON 路径读取等扩展方法 |
@@ -521,6 +522,33 @@ int value = await queue.DequeueAsync();
 queue.CompleteAdding();
 foreach (var item in queue.GetConsumingEnumerable()) { }
 ```
+
+### `TimeQueue<T>`
+
+线程安全、进程内的定时队列：按“到期时间优先、同到期时间先进先出”的顺序交付条目。使用 `TimeProvider`（默认 `TimeProvider.System`）计时，内部只保留一个定时器，不引入第三方依赖，也不自动执行回调。
+
+```csharp
+using Nerosoft.Euonia.Threading;
+
+using var queue = new TimeQueue<string>();
+var reminder = queue.Enqueue("order-42", TimeSpan.FromSeconds(30));
+queue.Enqueue("welcome", TimeSpan.FromSeconds(1));
+
+var first = await queue.DequeueAsync();  // 约 1 秒后到期：welcome
+Console.WriteLine(first!.Value);
+Console.WriteLine(reminder.TryCancel()); // True；取消后不再出队
+
+queue.Enqueue("audit", TimeSpan.FromSeconds(2));
+queue.Complete();                        // 停止入队，仍按到期顺序排空既有条目
+while (await queue.DequeueAsync() is { } item)
+{
+    Console.WriteLine(item.Value);       // audit；随后 DequeueAsync 返回 null
+}
+```
+
+- `Enqueue` 支持立即可取、相对延迟和绝对 `DateTimeOffset`，返回可取消的 `TimeQueueEntry<T>`；`Count` / `NextDueTime` / `IsCompleted` 可观察状态，`TryDequeue` 只取已到期条目。
+- `Complete` 只拒绝新入队，已入队条目继续按原到期时间交付；`Dispose` / `DisposeAsync` 会清空待处理条目、释放定时器，并让等待者收到 `ObjectDisposedException`。
+- 等待长度按 `TimeProvider` 的单调时间计算，墙钟跳变不会移动已入队条目的相对延迟；超过单次定时器上限的长延迟会分段唤醒。队列不持久化、不跨进程。
 
 ### `PauseToken` / `PauseTokenSource`
 
@@ -991,6 +1019,7 @@ SynchronizationContextSwitcher.NoContext(() => { });
 - `ObjectId.Snowflake()` 使用进程内单例 `SnowflakeId`，而 `SnowflakeId` 是 `internal`，machineId 与 datacenterId 固定为 0、外部无法配置（`Source/Euonia.Core/System/SnowflakeId.cs:4`）；多进程/多机部署需要自行保证唯一性（例如改用 `ObjectId.Ulid()` / `ObjectId.Guid(GuidType)`），否则同一毫秒内可能生成相同 ID。
 - `SnowflakeId.Next()` 在同一毫秒内自增序列号，序列耗尽时忙等下一毫秒；检测到时钟回拨会抛异常（`IDS_TIMESTAMP_EARLIER_THAN_LAST`），不会静默重试。
 - `AsyncLock` / `AsyncSemaphore` 等原语是**进程内**且**不可重入**的（`Source/Euonia.Core/Threading/Coordination/AsyncLock.cs:10-12`）；跨进程互斥请使用 `Euonia.Concurrency` 系列包。
+- `TimeQueue<T>` 是**进程内**定时队列，不持久化、不自动执行或重试回调；需要重启恢复或分布式调度时，请使用持久化发件箱或 `Euonia.Quartz`。
 - 本包没有 DI 注册入口（没有 `AddCore`）：类型要么是静态工具，要么可直接 `new`，直接调用即可，不要期待 `services.AddCore()`。
 - 目标框架为 `net10.0` / `net11.0`；更低 TFM 不在支持范围。
 
