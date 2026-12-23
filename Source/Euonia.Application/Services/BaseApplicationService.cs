@@ -9,9 +9,10 @@ namespace Nerosoft.Euonia.Application;
 /// 应用服务的基础类型。
 /// </summary>
 /// <remarks>
-/// 通过 <see cref="LazyServiceProvider"/> 懒加载解析常用服务（消息总线、当前用户、请求上下文、日志），
-/// 派生应用服务可直接使用 <see cref="Bus"/>、<see cref="User"/>、<see cref="HttpRequestAccessor"/>、
+/// 通过 <see cref="LazyServiceProvider"/> 懒加载解析常用服务（当前用户、请求上下文、日志），
+/// 派生应用服务可直接使用 <see cref="User"/>、<see cref="HttpRequestAccessor"/>、
 /// <see cref="RequestContext"/> 与 <see cref="Logger"/>。
+/// <see cref="IBus"/> 应由派生类通过构造函数自行注入；<see cref="Bus"/> 仅为兼容保留并已过时。
 /// </remarks>
 public abstract class BaseApplicationService : IApplicationService
 {
@@ -23,6 +24,7 @@ public abstract class BaseApplicationService : IApplicationService
 	/// <summary>
 	/// 获取 <see cref="IBus"/> 实例。
 	/// </summary>
+	[Obsolete("请改由派生类通过构造函数注入 IBus；此属性仅为兼容保留，将在下个主版本移除。")]
 	protected virtual IBus? Bus => LazyServiceProvider.GetService<IBus>();
 
 	/// <summary>

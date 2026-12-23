@@ -1,5 +1,6 @@
 using System.Reactive.Subjects;
 using Nerosoft.Euonia.Application;
+using Nerosoft.Euonia.Bus;
 using Nerosoft.Euonia.Osba;
 using Nerosoft.Euonia.Sample.Domain.Aggregates;
 using Nerosoft.Euonia.Sample.Domain.Commands;
@@ -17,13 +18,13 @@ namespace Nerosoft.Euonia.Sample.Facade.Implements;
 /// 越权（<see cref="System.Security.SecurityException"/>）与不存在（<see cref="NotFoundException"/>）
 /// 原样上抛，由全局异常中间件映射为 403 / 404。
 /// </summary>
-internal class ProjectApplicationService(IProjectStore store, IScopeGuard guard, IObjectFactory factory)
+internal class ProjectApplicationService(IProjectStore store, IScopeGuard guard, IObjectFactory factory, IBus bus)
 	: BaseApplicationService, IProjectApplicationService
 {
 	/// <inheritdoc/>
 	public Task<PagedResult<ProjectDto>> FindAsync(string? keyword, string? sortBy, int page, int pageSize, CancellationToken cancellationToken = default)
 	{
-		return Bus!.CallAsync(new ProjectListQueryRequest(keyword, sortBy, page, pageSize), cancellationToken);
+		return bus.CallAsync(new ProjectListQueryRequest(keyword, sortBy, page, pageSize), cancellationToken);
 	}
 
 	/// <inheritdoc/>
@@ -61,7 +62,7 @@ internal class ProjectApplicationService(IProjectStore store, IScopeGuard guard,
 		return await CallAsync(command, cancellationToken);
 	}
 
-	// 命令类不归类为请求类型，无法用 Bus!.CallAsync 直接取回结果；与仓库切片一致，
+	// 命令类不归类为请求类型，无法用 bus.CallAsync 直接取回结果；与仓库切片一致，
 	// 用 SendAsync(command, Subject<T>) 感知命令完成并回收处理器返回值。
 	private async Task<string> CallAsync(CreateProjectCommand command, CancellationToken cancellationToken)
 	{
@@ -69,7 +70,7 @@ internal class ProjectApplicationService(IProjectStore store, IScopeGuard guard,
 		var subject = new Subject<string>();
 		subject.Subscribe(tcs.SetResult, tcs.SetException, () => tcs.TrySetResult(null!));
 
-		await Bus!.SendAsync(command, subject, cancellationToken);
+		await bus.SendAsync(command, subject, cancellationToken);
 		return await tcs.Task;
 	}
 
@@ -82,7 +83,7 @@ internal class ProjectApplicationService(IProjectStore store, IScopeGuard guard,
 			Name = input.Name,
 			Description = input.Description
 		};
-		return Bus!.SendAsync(command, cancellationToken);
+		return bus.SendAsync(command, cancellationToken);
 	}
 
 	/// <inheritdoc/>
@@ -95,7 +96,7 @@ internal class ProjectApplicationService(IProjectStore store, IScopeGuard guard,
 	/// <inheritdoc/>
 	public Task DeleteAsync(string id, CancellationToken cancellationToken = default)
 	{
-		return Bus!.SendAsync(new DeleteProjectCommand { Id = id }, cancellationToken);
+		return bus.SendAsync(new DeleteProjectCommand { Id = id }, cancellationToken);
 	}
 
 	/// <inheritdoc/>

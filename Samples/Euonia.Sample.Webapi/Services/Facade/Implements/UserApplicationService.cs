@@ -13,20 +13,20 @@ namespace Nerosoft.Euonia.Sample.Facade.Implements;
 /// <summary>
 /// 用户应用服务实现：详情与列表走查询请求，创建经命令总线，改密经对象工厂执行命令对象。
 /// </summary>
-internal class UserApplicationService : BaseApplicationService, IUserApplicationService
+internal class UserApplicationService(IBus bus) : BaseApplicationService, IUserApplicationService
 {
 	/// <inheritdoc/>
 	public async Task<UserDetailDto> GetAsync(string id, CancellationToken cancellationToken = default)
 	{
 		var request = new UserDetailQueryRequest(id);
-		return await Bus!.CallAsync(request, new CallOptions(), cancellationToken);
+		return await bus.CallAsync(request, new CallOptions(), cancellationToken);
 	}
 
 	/// <inheritdoc/>
 	public Task<List<UserListDto>> FindAsync(string keyword, int skip, int take, CancellationToken cancellationToken = default)
 	{
 		var request = new UserListQueryRequest(keyword) { Skip = skip, Take = take };
-		return Bus!.CallAsync(request, new CallOptions(), cancellationToken);
+		return bus.CallAsync(request, new CallOptions(), cancellationToken);
 	}
 
 	/// <inheritdoc/>
@@ -38,7 +38,7 @@ internal class UserApplicationService : BaseApplicationService, IUserApplication
 		var subject = new Subject<string>();
 		subject.Subscribe(tcs.SetResult, tcs.SetException, () => tcs.TrySetResult(null!));
 
-		await Bus!.SendAsync(command, subject, cancellationToken);
+		await bus.SendAsync(command, subject, cancellationToken);
 		return await tcs.Task;
 	}
 
@@ -52,7 +52,7 @@ internal class UserApplicationService : BaseApplicationService, IUserApplication
 
 		// 处理程序返回 Task（无返回值），故走「不期望响应」的重载；
 		// 若挂 Subject<bool>，总线回填的是 Unit，回调强转会失败。
-		return Bus!.SendAsync(command, cancellationToken);
+		return bus.SendAsync(command, cancellationToken);
 	}
 
 	/// <summary>
