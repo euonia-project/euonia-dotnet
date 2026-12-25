@@ -4,8 +4,9 @@ namespace Nerosoft.Euonia.Osba;
 /// Osba 的装配选项。
 /// </summary>
 /// <remarks>
-/// 选项只影响<b>装配与诊断</b>，不改变业务对象的运行时语义。默认值偏向兼容：
-/// 启动期校验需要显式开启，因为宿主可能把测试/设计期类型也扫描进来。
+/// 选项影响装配、诊断与全局默认校验时机；单个业务对象仍可通过覆写
+/// <see cref="ObjectBase.CheckRuleOnPropertyChanged"/> 覆盖全局设置。
+/// 默认值偏向安全与显式：启动期校验默认关闭，属性变更即检查也默认关闭。
 /// </remarks>
 public sealed class OsbaOptions
 {
@@ -22,6 +23,21 @@ public sealed class OsbaOptions
 	/// <c>AddBusinessObject(typeof(Startup).Assembly)</c> 直接失败。生产宿主应显式开启。
 	/// </remarks>
 	public bool ValidateOnStartup { get; set; }
+
+	/// <summary>
+	/// 获取或设置属性变更时是否立即执行该属性的属性级规则。
+	/// </summary>
+	/// <remarks>
+	/// <para>
+	/// 默认 <see langword="false"/>：属性赋值只负责变更追踪与通知，属性级规则推迟到保存、命令执行、
+	/// 显式校验或完整图校验时执行。这避免中间编辑状态误报、setter 中产生 I/O 副作用以及阻塞调用线程。
+	/// </para>
+	/// <para>
+	/// 业务类型可覆写 <see cref="ObjectBase.CheckRuleOnPropertyChanged"/> 以显式开启或关闭即时检查；
+	/// 类型覆写优先于本全局设置。对象图校验不受该开关影响，始终完整检查可读且存在规则的属性。
+	/// </para>
+	/// </remarks>
+	public bool CheckRuleOnPropertyChanged { get; set; }
 
 	/// <summary>
 	/// 获取或设置是否对缺少持久化工厂方法（Insert/Update/Delete）的对象抛错。

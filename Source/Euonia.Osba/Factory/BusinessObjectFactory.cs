@@ -3,6 +3,7 @@ using System.Diagnostics;
 using System.Reflection;
 using System.Runtime.ExceptionServices;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 using Nerosoft.Euonia.Threading;
 using Nerosoft.Euonia.Security;
 
@@ -24,7 +25,7 @@ public class BusinessObjectFactory : IObjectFactory
 	public BusinessObjectFactory(IServiceProvider provider)
 	{
 		_provider = provider;
-		_options = provider.GetService<OsbaOptions>() ?? OsbaOptions.Default;
+		_options = ResolveOptions(provider);
 	}
 
 	/// <summary>
@@ -36,7 +37,12 @@ public class BusinessObjectFactory : IObjectFactory
 	{
 		_provider = provider;
 		_activator = activator;
-		_options = provider.GetService<OsbaOptions>() ?? OsbaOptions.Default;
+		_options = ResolveOptions(provider);
+	}
+
+	private static OsbaOptions ResolveOptions(IServiceProvider provider)
+	{
+		return provider.GetService<IOptions<OsbaOptions>>()?.Value ?? OsbaOptions.Default;
 	}
 
 	/// <inheritdoc/>

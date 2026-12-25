@@ -180,7 +180,7 @@ finally
 
 | 服务 | 生命周期 | 说明 |
 |---|---|---|
-| `OsbaOptions` | Singleton | 第一次注册为准，`TryAddSingleton` |
+| `IOptions<OsbaOptions>` | Singleton | 标准 Options 管线；`AddBusinessObject` 通过 `services.Configure<OsbaOptions>(...)` 注册，业务对象与工厂通过 `IOptions<OsbaOptions>` 读取 |
 | `IActuator` | Scoped | 执行器入口，内部实现 `Actuator` 是 `internal` |
 | `IRuleRegistry` | Singleton | 容器级规则注册表，默认 `RuleRegistry` |
 | `IObjectOperationResolver` | Singleton | 对象状态 → 业务操作，默认 `ObjectOperationResolver` |
@@ -782,14 +782,14 @@ sequenceDiagram
 
 | 类别 | `Property` | 何时执行 | 说明 |
 |---|---|---|---|
-| 属性级 | 非 `null` | 默认在属性变更时（`SetProperty`）；推迟模式在保存时补跑 | 未修改的属性不校验；违规按属性归因 |
+| 属性级 | 非 `null` | 默认推迟到保存 / 命令 / 显式校验时补跑（仅已变更属性）；开启即时检查后在属性变更时（`SetProperty`）同步执行 | 未修改的属性不校验；违规按属性归因；完整图校验始终重跑所有可读属性规则 |
 | 对象级 | `null` | 保存 / 命令执行时 | 整体一致性、跨字段校验 |
 
 > 实例级 / 操作级规则不按 `Property` 过滤，全部纳入**对象级**检查；`Property` 只用于结果归因与变更通知。
 >
-> 属性级规则在 setter 上**同步执行**；包含 I/O 的校验应写成对象级规则，或覆写 `CheckRuleOnPropertyChanged => false` 推迟到保存时的异步路径。
+> 即时检查默认关闭（`OsbaOptions.CheckRuleOnPropertyChanged = false`）。属性级规则默认**推迟**到保存、命令执行、`ValidateAsync` / `EnsureValidAsync` 或完整图校验时补跑：先属性级（只跑 `ChangedProperties`），再对象级。顺序不能颠倒，否则对象级先抛异常会让字段级错误整批丢失。
 >
-> 如果类型覆写 `CheckRuleOnPropertyChanged => false`，属性级规则**推迟到保存时**补跑：先属性级（只跑 `ChangedProperties`），再对象级。顺序不能颠倒，否则对象级先抛异常会让字段级错误整批丢失。
+> 如需要纯本地、同步、单属性的即时反馈，可通过 `AddBusinessObject(options => options.CheckRuleOnPropertyChanged = true)` 全局开启，或在类型上覆写 `CheckRuleOnPropertyChanged => true`；类型覆写优先于全局设置。开启后在 setter 上**同步执行**，包含 I/O、跨字段或重成本的校验仍应写成对象级规则或保持在默认延迟路径。
 
 #### 3.6.2 执行流程
 
@@ -1166,6 +1166,7 @@ services.AddBusinessObject(options =>
     options.StrictFactoryMethods = true;   // 默认 true
     options.EnableDiagnostics = true;      // 默认 true
     options.DiagnosticLevel = OsbaDiagnosticLevel.Warning;
+    options.CheckRuleOnPropertyChanged = false; // 默认 false；true 时属性变更即同步检查属性级规则
 }, typeof(Repo).Assembly);
 ```
 
@@ -1175,10 +1176,11 @@ services.AddBusinessObject(options =>
 | `StrictFactoryMethods` | `true` | 缺少 Insert/Update/Delete/Execute 时是否抛错 |
 | `EnableDiagnostics` | `true` | 是否启用 `ActivitySource` / `Meter` |
 | `DiagnosticLevel` | `Warning` | 诊断日志最低级别（`Trace` / `Debug` / `Information` / `Warning` / `Error` / `None`） |
+| `CheckRuleOnPropertyChanged` | `false` | 属性变更时是否立即执行属性级规则；业务类型可覆写 `ObjectBase.CheckRuleOnPropertyChanged` 覆盖该全局设置 |
 
 `AddBusinessObject` 返回 `IServiceCollection`，可链式调用；内部全部使用 `TryAdd*`，已注册的服务不会被覆盖。
 
-`OsbaOptions` 没有对应的配置节：本包不读取 `IConfiguration`，全部选项都在 `AddBusinessObject(options => ...)` 回调里以代码给出（选项以第一次装配为准，见 [§7 注意事项 / 限制](#7-注意事项--限制)）。
+`OsbaOptions` 直接通过 .NET DI 的 `services.Configure<OsbaOptions>(...)` 注册，内部与调用方通过 `IOptions<OsbaOptions>` 读取。`OsbaOptions` 没有对应的配置节：本包不读取 `IConfiguration`，全部选项都在 `AddBusinessObject(options => ...)` 回调里以代码给出；重复配置遵循标准 Options 顺序，后注册的回调覆盖先前字段值。
 
 ### 4.2 属性注册
 
@@ -1581,7 +1583,7 @@ flowchart TB
 
     R --> R1["Euonia.Osba.csproj<br/>项目文件：net10.0;net11.0，引用 Core / Modularity / Pipeline / Validation，配置 resx 生成"]
     R --> R2["ServiceCollectionExtensions.cs<br/>AddBusinessObject 装配入口：注册上下文、工厂、执行器、规则注册表与业务对象"]
-    R --> R3["OsbaOptions.cs<br/>装配选项：ValidateOnStartup / StrictFactoryMethods / EnableDiagnostics / DiagnosticLevel"]
+    R --> R3["OsbaOptions.cs<br/>通过 IOptions<OsbaOptions> 注入的装配与运行时选项：ValidateOnStartup / StrictFactoryMethods / EnableDiagnostics / DiagnosticLevel / CheckRuleOnPropertyChanged"]
     R --> R4["OsbaStartupValidator.cs<br/>启动期反射校验：工厂签名、Inject、属性元数据、持久化方法；OsbaConfigurationException"]
     R --> R5["BusinessObjectTypeScanner.cs<br/>扫描程序集中可实例化的 IOsbaObject 类型，容错 ReflectionTypeLoadException"]
     R --> R6["README.md<br/>本文件：架构设计、使用方法、文件结构"]
@@ -1822,7 +1824,7 @@ flowchart TB
 9. `MarkAsNew` / `MarkAsChanged` / `MarkAsDeleted` 都是 **virtual**，统一经过 `TransitionTo`；可重写 `CanTransitionTo` / `OnStateChanged`，并订阅 `StateChanged`。
 10. `MarkAsDeleted(true)` 才让删除也执行对象级规则；执行器用 `WithRuleChecksOnDelete()`。
 11. `ObjectBase.Rules` 是 `protected`；`Rules.RuleManager` / `Rules.BrokenRules` 是 `internal`。外部用 `IsValid` / `GetBrokenRules()` / `ValidateAsync()` / `EnsureValidAsync()`。
-12. `CheckRuleOnPropertyChanged` 默认 `true`；覆写为 `false` 表示**推迟到保存时**，不是不检查。
+12. `OsbaOptions.CheckRuleOnPropertyChanged` 与 `ObjectBase.CheckRuleOnPropertyChanged` 默认均为 `false`：属性级规则推迟到保存 / 命令 / 显式校验时补跑（不是不检查）。全局设为 `true` 或类型覆写为 `true` 才会在 setter 上即时检查；类型覆写优先于全局设置。
 13. 赋同一个值不算变更：不标脏、不触发规则、不发通知。
 14. 未修改的属性不校验、也不应回写数据库；持久化只取 `ChangedProperties`。
 15. 服务对象不是可编辑实体：没有变更追踪，属性级规则对它不适用；校验写成对象级规则。
@@ -1880,7 +1882,7 @@ flowchart TB
 以下边界与 §6 的逐条陷阱互补，都是跨切面的使用约束：
 
 - **作用域**：`BusinessContext` / `BusinessContextAccessor` 是 scoped 并按异步流传播；后台任务必须通过 `IServiceScopeFactory` 新建作用域，复用请求作用域会把业务上下文泄漏到其他工作项（§3.9）。
-- **装配选项首次注册为准**：`AddBusinessObject` 用 `TryAddSingleton(options)` 注册 `OsbaOptions`，重复调用不会覆盖宿主已经做出的选择；需要改选项请在第一次装配时给出（`ServiceCollectionExtensions.cs:44`）。
+- **装配选项通过 `Configure` + `IOptions`**：`AddBusinessObject` 内部调用 `services.Configure<OsbaOptions>(...)`；业务对象与工厂通过 `IOptions<OsbaOptions>` 读取选项。遵循标准 Options 语义，重复的 `Configure<OsbaOptions>`（含多次 `AddBusinessObject`）按注册顺序累加，后注册回调可覆盖先前字段值。
 - **启动期校验默认关闭**：`OsbaOptions.ValidateOnStartup` 默认 `false`，测试程序集里的半成品对象不会让启动失败；生产宿主应显式开启，否则「缺持久化方法」这类问题要到第一次保存才暴露（`OsbaOptions.cs:24`、`ServiceCollectionExtensions.cs:67`）。
 - **不注册权限服务**：`AddBusinessObject` 只注册对象模型、工厂、执行器与规则注册表；需要权限时由宿主 `AddPermission(...)` 接引擎或自建 `IPermissionChecker` / `IObjectScopeAuthorizer`，未接时声明了 `[Permission]` 的类型会在强制点抛异常（§3.8、§6）。
 - **规则注册表的共享边界是容器**：`IRuleRegistry` 按容器注册为单例，测试、租户、插件之间互不可见；不要依赖进程级全局规则（§3.6.3）。
@@ -1945,7 +1947,7 @@ flowchart TB
 ## 最佳实践
 
 - **生产开 `ValidateOnStartup`**：把工厂签名、`[Inject]` 可解析性、属性元数据问题提前到启动阶段，配合 `DiagnosticLevel = Warning` 让警告可见。
-- **按程序集注册一次**：`services.AddBusinessObject(options, typeof(Repo).Assembly)`；选项以第一次装配为准，模块化宿主在根模块里配置。
+- **按程序集注册一次**：`services.AddBusinessObject(options, typeof(Repo).Assembly)`；选项可通过 `services.Configure<OsbaOptions>(...)` 继续扩展，遵循 .NET Options 的注册顺序语义。
 - **服务对象用对象级规则**：`ServiceObject<T>` 没有 `ChangedProperties` / `SaveAsync`，校验写成 `ObjectRuleBase` 子类而不是属性规则。
 - **读模型也要受数据权限约束**：由宿主的 `IObjectScopeAuthorizer` 实现决定如何声明模型与策略。
 - **权限只在宿主接线**：Osba 不引用具体鉴权引擎，由宿主在组合根注册判定实现；不要为了权限在业务对象里手写鉴权分支。

@@ -354,9 +354,7 @@ public abstract class BusinessObject<T> : ObjectBase<T>, IBusinessObject, IObjec
 				// 就地编辑的子对象：引用相同、内容被改过，递归回滚子图自身。
 				// RejectChanges / AcceptChanges 声明在 BusinessObject<T> 上且没有非泛型契约，只能反射调用；
 				// MethodInfo 按子对象的具体类型缓存，热路径不重复查找。
-				if (ReferenceEquals(current, original) &&
-				    current is IOsbaObject editableChild &&
-				    !ObjectGraphPropertyFilter.IsReference(property))
+				if (ReferenceEquals(current, original) && current is IOsbaObject editableChild && !ObjectGraphPropertyFilter.IsReference(property))
 				{
 					var reject = GetGraphMethod(editableChild.GetType(), nameof(RejectChanges));
 					if (reject != null)

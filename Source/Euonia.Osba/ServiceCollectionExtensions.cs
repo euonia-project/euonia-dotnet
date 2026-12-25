@@ -39,8 +39,9 @@ public static class ServiceCollectionExtensions
 
 		var options = new OsbaOptions();
 		configure?.Invoke(options);
-		// 第一次注册为准；重复调用不会覆盖宿主已经做出的选择。
-		services.TryAddSingleton(options);
+
+		// 通过 .NET DI 的 Configure 注册标准 IOptions<OsbaOptions>。
+		services.Configure(configure ?? (_ => { }));
 
 		// 指标/追踪是进程级静态仪表；以本次装配的选项为准。
 		OsbaDiagnostics.Enabled = options.EnableDiagnostics;

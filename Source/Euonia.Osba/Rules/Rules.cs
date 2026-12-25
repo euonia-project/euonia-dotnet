@@ -759,9 +759,8 @@ public class Rules : IRules
 	/// <returns>受规则影响且发生变化的属性名称列表。</returns>
 	/// <exception cref="ArgumentNullException">当 <paramref name="property"/> 为 <c>null</c> 时抛出。</exception>
 	/// <remarks>
-	/// 本方法由属性 setter 调用，会同步阻塞调用线程；属性级规则应是同步即可完成的纯校验。
-	/// 需要 I/O 的校验请使用 <see cref="CheckRulesAsync(IPropertyInfo, CancellationToken)"/>，
-	/// 并把类型配置为 <c>CheckRuleOnPropertyChanged =&gt; false</c>。
+	/// 本方法仅在开启属性变更即时检查时由 setter 调用，会同步阻塞调用线程；属性级规则应是同步即可完成的纯校验。
+	/// 需要 I/O 的校验请使用 <see cref="CheckRulesAsync(IPropertyInfo, CancellationToken)"/>（默认延迟路径）。
 	/// </remarks>
 	public List<string> CheckRules(IPropertyInfo property)
 	{

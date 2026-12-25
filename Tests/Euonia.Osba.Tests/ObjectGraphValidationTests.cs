@@ -12,7 +12,8 @@ public class ObjectGraphValidationTests
 	private static ServiceProvider CreateProvider()
 	{
 		var services = new ServiceCollection();
-		services.AddBusinessObject();
+		// 本类保留首轮/复审的行为基线（属性赋值即时记录违规）；独立用例覆盖默认 false。
+		services.AddBusinessObject(options => options.CheckRuleOnPropertyChanged = true);
 		return services.BuildServiceProvider();
 	}
 
@@ -383,7 +384,8 @@ public class ObjectGraphValidationTests
 		var explicitMember = Attach(new DeferredMember(), provider);
 		explicitMember.Role = "bad";
 		explicitFamily.Members.Add(explicitMember);
-		Assert.True(await explicitMember.ValidateAsync(cancellationToken: TestContext.Current.CancellationToken));
+		Assert.False(await explicitMember.ValidateAsync(cancellationToken: TestContext.Current.CancellationToken));
+		Assert.Equal("Role", Assert.Single(explicitMember.GetBrokenRules()).Property);
 
 		var report = await explicitFamily.ValidateGraphAsync(cancellationToken: TestContext.Current.CancellationToken);
 		Assert.Equal("$.Members[0].Role", Assert.Single(report.Failures).Path);

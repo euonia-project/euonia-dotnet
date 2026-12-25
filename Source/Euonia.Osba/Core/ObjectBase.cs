@@ -4,6 +4,7 @@ using System.Diagnostics;
 using System.Reflection;
 using System.Security;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 using Nerosoft.Euonia.Reflection;
 using Nerosoft.Euonia.Security;
 
@@ -45,6 +46,11 @@ public abstract class ObjectBase : IOsbaObject, IHasRuleCheck, IObjectLifecycle,
 	private RuleManager? _ruleManager;
 
 	/// <summary>
+	/// 当前对象解析到的 Osba 选项；未接入容器时回退到 <see cref="OsbaOptions.Default"/>。
+	/// </summary>
+	private OsbaOptions? _osbaOptions;
+
+	/// <summary>
 	/// 校验状态；用整数保存以支持无锁读写。
 	/// </summary>
 	private int _validationState = (int)ValidationState.NotValidated;
@@ -77,12 +83,18 @@ public abstract class ObjectBase : IOsbaObject, IHasRuleCheck, IObjectLifecycle,
 		set
 		{
 			field = value;
+			Volatile.Write(ref _osbaOptions, ResolveOsbaOptions(value));
 			// 上下文可能从“无”变为“容器作用域”：重新解析规则注册表。
 			Volatile.Write(ref _ruleManager, null);
 			OnBusinessContextSet();
 			Initialize();
 			InitializeRules();
 		}
+	}
+
+	private static OsbaOptions ResolveOsbaOptions(BusinessContext? context)
+	{
+		return context?.CurrentServiceProvider?.GetService<IOptions<OsbaOptions>>()?.Value ?? OsbaOptions.Default;
 	}
 
 	/// <summary>
@@ -221,12 +233,17 @@ public abstract class ObjectBase : IOsbaObject, IHasRuleCheck, IObjectLifecycle,
 	protected internal FieldDataManager FieldManagerOrNull => Volatile.Read(ref _fieldManager);
 
 	/// <summary>
-	/// 运行对象级规则检查，并返回对象是否有效。
+	/// 运行规则检查并返回对象是否有效。
 	/// </summary>
 	/// <param name="cascade">是否级联检查相关属性的规则。</param>
 	/// <param name="cancellationToken">用于取消操作的令牌。</param>
 	/// <returns>规则检查后 <see cref="IsValid"/> 的值。</returns>
 	/// <remarks>
+	/// <para>
+	/// 若 <see cref="CheckRuleOnPropertyChanged"/> 为 <see langword="false"/>（默认），先检查已变更属性的
+	/// 属性级规则，再检查对象级规则（<paramref name="cascade"/> 控制对象级规则是否沿相关属性级联）；
+	/// 若开启了属性变更即时检查，属性违规已在 setter 进入违规集合，本方法只运行对象级规则。
+	/// </para>
 	/// <para>
 	/// 本方法<b>不修改对象状态、也不抛异常</b>；失败明细经 <see cref="GetBrokenRules"/> 读取。
 	/// 需要「不合规就抛」的语义请用 <see cref="EnsureValidAsync"/>，或直接保存（保存会自行检查）。
@@ -244,32 +261,38 @@ public abstract class ObjectBase : IOsbaObject, IHasRuleCheck, IObjectLifecycle,
 	/// </remarks>
 	public virtual async Task<bool> ValidateAsync(bool cascade = true, CancellationToken cancellationToken = default)
 	{
-		await Rules.CheckObjectRulesAsync(cascade, cancellationToken).ConfigureAwait(false);
-		RefreshValidationState(completed: !Rules.IsRuleCheckingSuspended);
-		return IsValid;
-	}
-
-	/// <summary>
-	/// 运行对象级规则检查，存在 Error 级违规时抛出
-	/// <see cref="Nerosoft.Euonia.Validation.ValidationException"/>。
-	/// </summary>
-	/// <param name="cancellationToken">用于取消操作的令牌。</param>
-	/// <returns>表示异步检查操作的任务。</returns>
-	/// <remarks>
-	/// 与保存、操作执行共用同一套检查与异常形态（见 <see cref="ObjectRuleGuard"/>）。
-	/// 规则检查被挂起（<see cref="SuspendRuleChecking"/>）时不给出结论、也不抛出。
-	/// </remarks>
-	/// <exception cref="Nerosoft.Euonia.Validation.ValidationException">存在 Error 级违规时抛出。</exception>
-	public async Task EnsureValidAsync(CancellationToken cancellationToken = default)
-	{
 		try
 		{
-			await Rules.EnsureObjectRulesAsync(cascade: true, "Object not valid.", cancellationToken).ConfigureAwait(false);
+			// 默认关闭即时检查时，显式校验也必须补跑已变更属性的规则，否则会误报“有效”。
+			if (!CheckRuleOnPropertyChanged)
+			{
+				await Rules.CheckRulesAsync(RulesPropertiesToCheck, cancellationToken).ConfigureAwait(false);
+			}
+
+			await Rules.CheckObjectRulesAsync(cascade, cancellationToken).ConfigureAwait(false);
+			return IsValid;
 		}
 		finally
 		{
 			RefreshValidationState(completed: !Rules.IsRuleCheckingSuspended);
 		}
+	}
+
+	/// <summary>
+	/// 运行完整规则检查，存在 Error 级违规时抛出
+	/// <see cref="Nerosoft.Euonia.Validation.ValidationException"/>。
+	/// </summary>
+	/// <param name="cancellationToken">用于取消操作的令牌。</param>
+	/// <returns>表示异步检查操作的任务。</returns>
+	/// <remarks>
+	/// 与保存、操作执行共用同一套检查与异常形态（见 <see cref="ObjectRuleGuard"/>）：延迟模式先补跑
+	/// 已变更属性的规则，再运行对象级规则。
+	/// 规则检查被挂起（<see cref="SuspendRuleChecking"/>）时不给出结论、也不抛出。
+	/// </remarks>
+	/// <exception cref="Nerosoft.Euonia.Validation.ValidationException">存在 Error 级违规时抛出。</exception>
+	public async Task EnsureValidAsync(CancellationToken cancellationToken = default)
+	{
+		await EnsureRulesAsync("Object not valid.", cancellationToken).ConfigureAwait(false);
 	}
 
 	/// <summary>
@@ -334,8 +357,9 @@ public abstract class ObjectBase : IOsbaObject, IHasRuleCheck, IObjectLifecycle,
 	/// </para>
 	/// <para>
 	/// 属性级那一遍<b>只在 <see cref="CheckRuleOnPropertyChanged"/> 为 <see langword="false"/> 时执行</b>：
-	/// 那种类型在 setter 上不做检查（推迟到这里），因此需要在这里补上；而默认模式下属性级规则
-	/// 已在变更时跑过，其结果就在违规集合里，这里再跑一遍纯属重复。
+	/// 默认（<see cref="OsbaOptions.CheckRuleOnPropertyChanged"/> 为 <see langword="false"/>）或类型覆写为 false 时，
+	/// setter 不做检查，推迟到这里补上；而通过选项或类型覆写开启即时检查时，属性级规则已在变更时跑过，
+	/// 其结果就在违规集合里，这里再跑一遍纯属重复。
 	/// </para>
 	/// <para>
 	/// 补跑时<b>只检查变更过的属性</b>（<see cref="BusinessObject{T}.ChangedProperties"/>）：它们才是本次要落库的字段，
@@ -589,26 +613,31 @@ public abstract class ObjectBase : IOsbaObject, IHasRuleCheck, IObjectLifecycle,
 	/// </summary>
 	/// <remarks>
 	/// <para>
-	/// 默认为 <see langword="true"/>——这是属性级规则的设计原则：<b>属性级规则在属性变更时检查</b>，
-	/// 于是只有真正被修改过的属性会被校验。未修改（乃至未装载）的属性不参与校验，
-	/// 保存时也就不会因为「读出来是默认值」而被凭空拦下；
-	/// 对应地，<b>未修改的属性不应回写数据库</b>（持久化只取 <see cref="BusinessObject{T}.ChangedProperties"/>）。
+	/// 默认读取 <see cref="OsbaOptions.CheckRuleOnPropertyChanged"/>（默认 <see langword="false"/>）；
+	/// 派生类可覆写本属性以按类型覆盖全局设置。即时检查是同步阻塞路径，适合纯内存、单属性、低成本的规则；
+	/// 默认关闭时，属性级规则在保存、命令执行、显式校验或完整图校验时执行，避免中间状态误报与 setter 副作用。
+	/// </para>
+	/// <para>
+	/// 即时检查开启时只有本次修改的属性会被校验；保存路径对推迟检查的类型只补跑
+	/// <see cref="BusinessObject{T}.ChangedProperties"/>，<b>未修改的属性不参与校验</b>，
+	/// 持久化也只应回写已修改属性。完整对象图校验不受该开关影响。
 	/// </para>
 	/// <para>
 	/// 校验产生的违规会按属性归因落进 <see cref="GetBrokenRules"/>，因此保存时仍会经
-	/// <see cref="IsValid"/> 生效并抛 <see cref="Nerosoft.Euonia.Validation.ValidationException"/>。
+	/// <see cref="IsValid"/> 生效并抛 <see cref="Validation.ValidationException"/>。
 	/// </para>
 	/// <para>
 	/// 只有该属性<b>存在规则</b>时才进入规则检查（<c>Rules.HasRulesFor</c> 短路）；
 	/// 没有规则的属性走普通变更通知，不产生额外开销。
 	/// </para>
 	/// <para>
-	/// 关心性能、或属性级规则需要 I/O 的类型可以覆写为 <see langword="false"/>：
-	/// 该路径是<b>同步阻塞</b>调用线程的（见 <c>Rules.RunPropertyRules</c>），
-	/// 异步/耗时的校验请放对象级规则（保存走异步路径）。
+	/// 属性级规则需要 I/O 或跨字段判断时应保持默认关闭并使用对象级/图规则；
+	/// 如确有纯本地即时反馈需求，可覆写为 <see langword="true"/> 或通过
+	/// <see cref="ServiceCollectionExtensions.AddBusinessObject(IServiceCollection, Action{OsbaOptions}, System.Reflection.Assembly[])"/>
+	/// 全局开启。
 	/// </para>
 	/// </remarks>
-	protected internal virtual bool CheckRuleOnPropertyChanged => true;
+	protected internal virtual bool CheckRuleOnPropertyChanged => (Volatile.Read(ref _osbaOptions) ?? OsbaOptions.Default).CheckRuleOnPropertyChanged;
 
 	/// <inheritdoc/>
 	public event PropertyChangedEventHandler? PropertyChanged;
