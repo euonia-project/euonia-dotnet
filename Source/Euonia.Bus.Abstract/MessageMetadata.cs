@@ -27,10 +27,15 @@ public class MessageMetadata : IDictionary<string, object>
     /// <see cref="KeyNotFoundException"/>；需要区分“不存在”与“值为 null”时请使用
     /// <see cref="TryGetValue"/>。
     /// </remarks>
-    public object this[string key]
+    public object? this[string key]
     {
-        [return: MaybeNull]
-        get => _dictionary.TryGetValue(key, out var value) ? value : null!;
+        get => _dictionary.TryGetValue(key, out var value) ? value : null;
+        set => _dictionary[key] = Check.EnsureNotNull(value, nameof(value));
+    }
+
+    object IDictionary<string, object>.this[string key]
+    {
+        get => _dictionary.TryGetValue(key, out var value) ? value : throw new KeyNotFoundException(key);
         set => _dictionary[key] = value;
     }
 

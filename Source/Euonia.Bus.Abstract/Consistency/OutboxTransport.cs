@@ -1,4 +1,4 @@
-namespace Nerosoft.Euonia.Bus;
+﻿namespace Nerosoft.Euonia.Bus;
 
 /// <summary>
 /// 发件箱（Outbox）消息在单个传输通道上的状态记录。
@@ -12,12 +12,12 @@ public class OutboxTransport
 	/// <summary>
 	/// 获取或设置关联消息的标识符。
 	/// </summary>
-	public string MessageId { get; set; } = null!;
+	public string MessageId { get; set; } = string.Empty;
 
 	/// <summary>
 	/// 获取或设置传输器的名称。
 	/// </summary>
-	public string Name { get; set; } = null!;
+	public string Name { get; set; } = string.Empty;
 
 	/// <summary>
 	/// 获取或设置当前传输状态。

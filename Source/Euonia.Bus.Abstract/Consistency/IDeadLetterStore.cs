@@ -1,4 +1,4 @@
-namespace Nerosoft.Euonia.Bus;
+﻿namespace Nerosoft.Euonia.Bus;
 
 /// <summary>
 /// 死信（Dead Letter）持久化存储接口。
@@ -70,7 +70,7 @@ public interface IDeadLetterStore
 	bool RemoveById(string id)
 	{
 		var entry = GetById(id);
-		return entry != null && Remove(entry.MessageId);
+		return entry?.MessageId is { } messageId && Remove(messageId);
 	}
 
 	/// <summary>

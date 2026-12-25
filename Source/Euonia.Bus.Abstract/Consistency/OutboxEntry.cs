@@ -1,4 +1,4 @@
-namespace Nerosoft.Euonia.Bus;
+﻿namespace Nerosoft.Euonia.Bus;
 
 /// <summary>
 /// 发件箱（Outbox）中的一条消息记录，包含消息内容及每个传输通道的发送状态。
@@ -14,12 +14,12 @@ public class OutboxEntry
 	/// <summary>
 	/// 获取或设置消息的标识符。
 	/// </summary>
-	public string MessageId { get; set; } = null!;
+	public string MessageId { get; set; } = string.Empty;
 
 	/// <summary>
 	/// 获取或设置消息的通道名称。
 	/// </summary>
-	public string Channel { get; set; } = null!;
+	public string Channel { get; set; } = string.Empty;
 
 	/// <summary>
 	/// 获取或设置消息负载的完整类型名称。
@@ -29,7 +29,7 @@ public class OutboxEntry
 	/// <summary>
 	/// 获取或设置消息内容（信封）。
 	/// </summary>
-	public IMessageEnvelope Content { get; set; } = null!;
+	public IMessageEnvelope? Content { get; set; }
 
 	/// <summary>
 	/// 获取或设置条目的创建时间。

@@ -12,7 +12,7 @@ public class MessageProcessedEventArgs : EventArgs
 	/// <param name="message">被处理的消息实例。</param>
 	/// <param name="context">消息上下文，包含消息的处理状态与结果。</param>
 	/// <param name="processType">消息的处理类型。</param>
-	public MessageProcessedEventArgs(object message, IMessageContext context, MessageProcessType processType)
+	public MessageProcessedEventArgs(object message, IMessageContext? context, MessageProcessType processType)
 	{
 		Message = message;
 		Context = context;
@@ -29,7 +29,7 @@ public class MessageProcessedEventArgs : EventArgs
 	/// 获取消息上下文，包含消息的处理状态与结果。
 	/// </summary>
 	/// <value>消息上下文。</value>
-	public IMessageContext Context { get; }
+	public IMessageContext? Context { get; }
 
 	/// <summary>
 	/// 获取消息的处理类型。

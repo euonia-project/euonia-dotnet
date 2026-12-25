@@ -11,7 +11,7 @@ public class MessageDeliveredEventArgs : MessageProcessedEventArgs
 	/// </summary>
 	/// <param name="message">被投递的消息实例。</param>
 	/// <param name="context">消息上下文，包含消息的处理状态与结果。</param>
-	public MessageDeliveredEventArgs(object message, IMessageContext context)
+	public MessageDeliveredEventArgs(object message, IMessageContext? context)
 		: base(message, context, MessageProcessType.Dispatch)
 	{
 	}

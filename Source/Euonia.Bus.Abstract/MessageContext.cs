@@ -1,4 +1,4 @@
-using System.Security.Principal;
+﻿using System.Security.Principal;
 
 namespace Nerosoft.Euonia.Bus;
 
@@ -63,38 +63,38 @@ public sealed class MessageContext : IMessageContext
 	}
 
 	/// <inheritdoc />
-	public string MessageId
+	public string? MessageId
 	{
-		get => _headers.GetValueOrDefault(MessageHeaders.MessageId)!;
-		set => _headers[MessageHeaders.MessageId] = value;
+		get => _headers.GetValueOrDefault(MessageHeaders.MessageId);
+		set { if (value is null) _headers.Remove(MessageHeaders.MessageId); else _headers[MessageHeaders.MessageId] = value; }
 	}
 
 	/// <inheritdoc />
-	public string CorrelationId
+	public string? CorrelationId
 	{
-		get => _headers.GetValueOrDefault(MessageHeaders.CorrelationId)!;
-		set => _headers[MessageHeaders.CorrelationId] = value;
+		get => _headers.GetValueOrDefault(MessageHeaders.CorrelationId);
+		set { if (value is null) _headers.Remove(MessageHeaders.CorrelationId); else _headers[MessageHeaders.CorrelationId] = value; }
 	}
 
 	/// <inheritdoc />
-	public string ConversationId
+	public string? ConversationId
 	{
-		get => _headers.GetValueOrDefault(MessageHeaders.ConversationId)!;
-		set => _headers[MessageHeaders.ConversationId] = value;
+		get => _headers.GetValueOrDefault(MessageHeaders.ConversationId);
+		set { if (value is null) _headers.Remove(MessageHeaders.ConversationId); else _headers[MessageHeaders.ConversationId] = value; }
 	}
 
 	/// <inheritdoc />
 	public string? RequestTraceId
 	{
 		get => _headers.GetValueOrDefault(MessageHeaders.RequestTraceId);
-		set => _headers[MessageHeaders.RequestTraceId] = value!;
+		set { if (value is null) _headers.Remove(MessageHeaders.RequestTraceId); else _headers[MessageHeaders.RequestTraceId] = value; }
 	}
 
 	/// <inheritdoc />
 	public string? Authorization
 	{
 		get => _headers.GetValueOrDefault(MessageHeaders.Authorization);
-		set => _headers[MessageHeaders.Authorization] = value!;
+		set { if (value is null) _headers.Remove(MessageHeaders.Authorization); else _headers[MessageHeaders.Authorization] = value; }
 	}
 
 	/// <inheritdoc/>
@@ -106,7 +106,7 @@ public sealed class MessageContext : IMessageContext
 	/// <summary>
 	/// 获取或设置包含消息元数据信息的 <see cref="MessageMetadata"/> 实例。
 	/// </summary>
-	public MessageMetadata Metadata { get; set; } = null!;
+	public MessageMetadata Metadata { get; set; } = new();
 
 	/// <summary>
 	/// 获取或设置消息来源传输名称（如 <c>rabbitmq</c>、<c>activemq</c>、<c>http</c>、<c>grpc</c>、<c>inmemory</c>、<c>outbox</c>、<c>inbox</c>、<c>deadletter</c>）。
