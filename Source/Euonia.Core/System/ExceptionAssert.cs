@@ -14,7 +14,8 @@ public static class ExceptionAssert
 	public static void ThrowIf<TException>(bool condition, string message)
 		where TException : Exception
 	{
-		ThrowIf(condition, () => (TException)Activator.CreateInstance(typeof(TException), message)!);
+		ThrowIf(condition, () => (TException)(Activator.CreateInstance(typeof(TException), message)
+			?? throw new MissingMethodException($"无法创建 {typeof(TException)}：缺少接受消息的构造函数。")));
 	}
 
 	/// <summary>

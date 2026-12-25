@@ -99,7 +99,8 @@ public sealed class ManagedFinalizerQueue
             // （并且可能在一段时间内都不会退出）。因此，我们将一个任务作为延续排队，
             // 以便一次只有一个终结器循环在运行。
             _finalizerTask = _finalizerTask.ContinueWith(
-                                          (_, @this) => ((ManagedFinalizerQueue)@this!).FinalizerLoop(),
+                                          (_, state) => (state as ManagedFinalizerQueue
+                                              ?? throw new InvalidOperationException("终结器循环的延续状态无效。")).FinalizerLoop(),
                                           state: this,
                                           CancellationToken.None
                                       )

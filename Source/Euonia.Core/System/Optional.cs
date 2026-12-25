@@ -1,4 +1,4 @@
-using System.Diagnostics.CodeAnalysis;
+﻿using System.Diagnostics.CodeAnalysis;
 
 namespace System;
 
@@ -9,7 +9,7 @@ namespace System;
 /// <typeparam name="T">包含值的类型。</typeparam>
 public sealed class Optional<T>
 {
-	private readonly T _value;
+	private readonly T? _value;
     private readonly bool _hasValue;
 
     /// <summary>
@@ -17,7 +17,7 @@ public sealed class Optional<T>
     /// </summary>
     private Optional()
     {
-        _value = default!;
+        _value = default;
         _hasValue = false;
     }
 
@@ -44,7 +44,7 @@ public sealed class Optional<T>
     {
         get
         {
-            if (!_hasValue)
+            if (!HasValue)
             {
                 ThrowNoValueException();
             }
@@ -56,12 +56,13 @@ public sealed class Optional<T>
     /// <summary>
     /// 如果值存在，返回 <see langword="true"/>；否则返回 <see langword="false"/>。
     /// </summary>
+    [MemberNotNullWhen(true, nameof(_value))]
     public bool HasValue => _hasValue;
 
     /// <summary>
     /// 如果值不存在，返回 <see langword="true"/>；否则返回 <see langword="false"/>。
     /// </summary>
-    public bool IsEmpty => !_hasValue;
+    public bool IsEmpty => !HasValue;
 
     /// <summary>
     /// 返回包含指定非 null 值的 <see cref="Optional{T}"/>。
@@ -71,7 +72,7 @@ public sealed class Optional<T>
     /// <exception cref="ArgumentNullException"><paramref name="value"/> 为 <see langword="null"/> 时抛出。</exception>
     public static Optional<T> Of(T value)
     {
-        ArgumentNullException.ThrowIfNull(value!);
+        ArgumentNullException.ThrowIfNull(value);
         return new Optional<T>(value);
     }
 
@@ -94,7 +95,7 @@ public sealed class Optional<T>
     public Optional<T> Where(Func<T, bool> predicate)
     {
         ArgumentNullException.ThrowIfNull(predicate);
-        if (!_hasValue)
+        if (!HasValue)
         {
             return this;
         }
@@ -113,7 +114,7 @@ public sealed class Optional<T>
     public Optional<TResult> Select<TResult>(Func<T, TResult> selector)
     {
         ArgumentNullException.ThrowIfNull(selector);
-        if (!_hasValue)
+        if (!HasValue)
         {
             return Optional<TResult>.Empty;
         }
@@ -132,7 +133,7 @@ public sealed class Optional<T>
     public Optional<TResult> SelectMany<TResult>(Func<T, Optional<TResult>> selector)
     {
         ArgumentNullException.ThrowIfNull(selector);
-        if (!_hasValue)
+        if (!HasValue)
         {
             return Optional<TResult>.Empty;
         }
@@ -147,7 +148,7 @@ public sealed class Optional<T>
     /// <returns>如果存在则返回实际值，否则返回 <paramref name="other"/>。</returns>
     public T Or(T other)
     {
-        return _hasValue ? _value : other;
+        return HasValue ? _value : other;
     }
 
     /// <summary>
@@ -159,7 +160,7 @@ public sealed class Optional<T>
     public T Or(Func<T> supplier)
     {
         ArgumentNullException.ThrowIfNull(supplier);
-        return _hasValue ? _value : supplier();
+        return HasValue ? _value : supplier();
     }
 
     /// <summary>
@@ -169,7 +170,7 @@ public sealed class Optional<T>
     /// <exception cref="InvalidOperationException">值不存在时抛出。</exception>
     public T GetOrThrow()
     {
-        if (!_hasValue)
+        if (!HasValue)
         {
             ThrowNoValueException();
         }
@@ -187,7 +188,7 @@ public sealed class Optional<T>
     public T GetOrThrow<TException>(Func<TException> exceptionSupplier) where TException : Exception
     {
         ArgumentNullException.ThrowIfNull(exceptionSupplier);
-        if (!_hasValue)
+        if (!HasValue)
         {
             throw exceptionSupplier();
         }
@@ -203,7 +204,7 @@ public sealed class Optional<T>
     public void IfPresent(Action<T> action)
     {
         ArgumentNullException.ThrowIfNull(action);
-        if (_hasValue)
+        if (HasValue)
         {
             action(_value);
         }
@@ -220,7 +221,7 @@ public sealed class Optional<T>
     {
         ArgumentNullException.ThrowIfNull(action);
         ArgumentNullException.ThrowIfNull(emptyAction);
-        if (_hasValue)
+        if (HasValue)
         {
             action(_value);
         }
@@ -237,7 +238,7 @@ public sealed class Optional<T>
     [return: MaybeNull]
     public T GetValueOrDefault()
     {
-        return _hasValue ? _value : default;
+        return HasValue ? _value : default;
     }
 
     /// <summary>
@@ -247,7 +248,7 @@ public sealed class Optional<T>
     /// <returns>值或默认值。</returns>
     public T GetValueOrDefault(T defaultValue)
     {
-        return _hasValue ? _value : defaultValue;
+        return HasValue ? _value : defaultValue;
     }
 
     /// <inheritdoc />
@@ -258,12 +259,12 @@ public sealed class Optional<T>
             return false;
         }
 
-        if (!_hasValue && !other._hasValue)
+        if (!HasValue && !other.HasValue)
         {
             return true;
         }
 
-        if (_hasValue && other._hasValue)
+        if (HasValue && other.HasValue)
         {
             return EqualityComparer<T>.Default.Equals(_value, other._value);
         }
@@ -274,7 +275,7 @@ public sealed class Optional<T>
     /// <inheritdoc />
     public override int GetHashCode()
     {
-        return _hasValue ? HashCode.Combine(_value) : 0;
+        return HasValue ? HashCode.Combine(_value) : 0;
     }
 
     /// <summary>
@@ -304,7 +305,7 @@ public sealed class Optional<T>
     /// <returns>如果存在则返回 <c>Optional[value]</c>，否则返回 <c>Optional.empty</c>。</returns>
     public override string ToString()
     {
-        return _hasValue ? $"Optional[{_value}]" : "Optional.empty";
+        return HasValue ? $"Optional[{_value}]" : "Optional.empty";
     }
 
     [DoesNotReturn]
