@@ -1,4 +1,4 @@
-namespace Nerosoft.Euonia.Collections;
+﻿namespace Nerosoft.Euonia.Collections;
 
 /// <summary>
 /// 非泛型集合的只读包装器，将 <see cref="ICollection"/> 包装为 <see cref="IReadOnlyCollection{T}"/>。
@@ -15,7 +15,7 @@ internal sealed class NonGenericCollectionWrapper<T> : IReadOnlyCollection<T>
     /// <exception cref="ArgumentNullException"><paramref name="collection"/> 为 null。</exception>
     public NonGenericCollectionWrapper(ICollection collection)
     {
-        _collection = collection ?? throw new ArgumentNullException(nameof(collection));
+        _collection = Check.EnsureNotNull(collection, nameof(collection));
     }
 
     /// <summary>
@@ -60,7 +60,7 @@ internal sealed class CollectionWrapper<T> : IReadOnlyCollection<T>
     /// <exception cref="ArgumentNullException"><paramref name="collection"/> 为 null。</exception>
     public CollectionWrapper(ICollection<T> collection)
     {
-        _collection = collection ?? throw new ArgumentNullException(nameof(collection));
+        _collection = Check.EnsureNotNull(collection, nameof(collection));
     }
 
     /// <summary>
