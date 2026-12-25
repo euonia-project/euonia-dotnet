@@ -18,7 +18,7 @@ namespace Nerosoft.Euonia.Osba;
 /// 实现自定义业务逻辑和验证规则。该类管理规则检查、属性存储、业务上下文与装载作用域；
 /// <b>变更追踪</b>由 <see cref="BusinessObject{T}"/> 提供，服务对象不参与。
 /// </remarks>
-public abstract class ObjectBase : IOsbaObject, IHasRuleCheck, IObjectLifecycle, IDisposable
+public abstract class ObjectBase : IOsbaObject, IHasRuleCheck, IObjectLifecycle, IObjectGraphNode, IDisposable
 {
 	/// <summary>
 	/// 保护规则/字段管理器惰性初始化与校验状态读写的同步锁。
@@ -273,6 +273,49 @@ public abstract class ObjectBase : IOsbaObject, IHasRuleCheck, IObjectLifecycle,
 	}
 
 	/// <summary>
+	/// 校验当前对象及其可达子对象组成的对象图，并返回完整报告；存在 Error 也不抛异常。
+	/// </summary>
+	/// <param name="options">图遍历范围与边界；为 <see langword="null"/> 时校验根节点及全部可达节点。</param>
+	/// <param name="cancellationToken">取消令牌。</param>
+	/// <returns>对象图校验报告。</returns>
+	/// <exception cref="InvalidOperationException">待校验节点未接入 <see cref="BusinessContext"/>，或图节点返回了无路径段的子节点。</exception>
+	/// <exception cref="ArgumentOutOfRangeException"><see cref="ObjectGraphValidationOptions.MaxDepth"/> 小于 0。</exception>
+	/// <remarks>
+	/// 与 <see cref="ValidateAsync(bool, CancellationToken)"/> 不同：本方法会递归遍历
+	/// <see cref="IObjectGraphNode.GetGraphChildren"/> 暴露的子对象；每个已接入的 <see cref="ObjectBase"/>
+	/// 节点都会执行<b>完整</b>节点校验——重新运行所有可读且存在规则的属性规则（不因属性未修改或经
+	/// <c>LoadProperty</c> 装载而跳过），再运行对象级规则。没有读权限的属性以及
+	/// <see cref="ObjectGraphReferenceAttribute"/> 标记的外部聚合引用不参与默认遍历。
+	/// 节点必须已接入 <see cref="BusinessContext"/>，否则抛出 <see cref="InvalidOperationException"/>，
+	/// 而不是静默地视为没有规则。根节点路径统一为 <c>$</c>，后代路径形如 <c>$.Members[0].Role</c>。
+	/// </remarks>
+	public Task<ObjectGraphValidationReport> ValidateGraphAsync(
+		ObjectGraphValidationOptions? options = null,
+		CancellationToken cancellationToken = default)
+	{
+		return ObjectGraphValidator.ValidateAsync(this, options, cancellationToken);
+	}
+
+	/// <summary>
+	/// 校验当前对象及其可达子对象组成的对象图，存在 Error 级违规时抛出
+	/// <see cref="ObjectGraphValidationException"/>；若遍历因深度上限被截断且没有业务违规，则抛出
+	/// <see cref="ObjectGraphDepthExceededException"/>。
+	/// </summary>
+	/// <param name="options">图遍历范围与边界；为 <see langword="null"/> 时校验根节点及全部可达节点。</param>
+	/// <param name="cancellationToken">取消令牌。</param>
+	/// <returns>表示异步校验操作的任务。</returns>
+	/// <exception cref="ObjectGraphValidationException">对象图中存在 Error 级违规时抛出。</exception>
+	/// <exception cref="ObjectGraphDepthExceededException">遍历因最大深度限制未能完整完成时抛出。</exception>
+	/// <exception cref="InvalidOperationException">待校验节点未接入 <see cref="BusinessContext"/>，或图节点返回了无路径段的子节点。</exception>
+	/// <exception cref="ArgumentOutOfRangeException"><see cref="ObjectGraphValidationOptions.MaxDepth"/> 小于 0。</exception>
+	public Task EnsureGraphValidAsync(
+		ObjectGraphValidationOptions? options = null,
+		CancellationToken cancellationToken = default)
+	{
+		return ObjectGraphValidator.EnsureValidAsync(this, options, cancellationToken);
+	}
+
+	/// <summary>
 	/// 落库（保存 / 操作执行）前的完整校验：<b>先属性级，再对象级</b>。
 	/// </summary>
 	/// <param name="message">验证异常的说明。</param>
@@ -319,6 +362,56 @@ public abstract class ObjectBase : IOsbaObject, IHasRuleCheck, IObjectLifecycle,
 		finally
 		{
 			RefreshValidationState(completed: !Rules.IsRuleCheckingSuspended);
+		}
+	}
+
+	/// <summary>
+	/// 对象图校验使用的完整节点校验：检查所有可读且存在规则的属性，再检查对象级规则。
+	/// </summary>
+	/// <param name="message">存在 Error 级违规时的异常说明。</param>
+	/// <param name="inheritedScopes">根对象显式传入的图级操作范围；只在本次节点校验中使用，不写入全局/异步环境。</param>
+	/// <param name="cancellationToken">取消令牌。</param>
+	/// <returns>表示异步校验操作的任务。</returns>
+	/// <remarks>
+	/// 与保存路径的 <see cref="EnsureRulesAsync"/> 不同：这里不会因为属性未修改或通过
+	/// <see cref="LoadProperty{TValue}(PropertyInfo{TValue}, TValue)"/> 装载而跳过属性规则。
+	/// 图校验的目标是判断整个对象图是否合法，因此对每个节点执行完整属性检查；
+	/// 未接入读权限的属性不参与检查。规则检查被挂起时仍按既有约定不给出结论。
+	/// </remarks>
+	internal async Task EnsureGraphNodeRulesAsync(
+		string message,
+		RuleScope[]? inheritedScopes,
+		CancellationToken cancellationToken = default)
+	{
+		if (Rules.IsRuleCheckingSuspendedFor(inheritedScopes))
+		{
+			return;
+		}
+
+		try
+		{
+			// 图校验是完整重算：先清掉节点先前由 setter / LoadProperty / 历史保存留下的结果，
+			// 再按当前操作范围重跑全部适用规则，避免被本次范围排除的旧错误继续留在集合里。
+			Rules.BrokenRules.ClearRules();
+
+			foreach (var property in FieldManager.RegisteredProperties)
+			{
+				if (!CanReadProperty(property) || !Rules.HasRulesFor(property))
+				{
+					continue;
+				}
+
+				// 只跑类型级属性规则；实例级/操作级属性规则由随后的对象级检查统一执行，避免重复运行。
+				await Rules.CheckTypePropertyRulesAsync(property, inheritedScopes, cancellationToken).ConfigureAwait(false);
+			}
+
+			// 全部属性已在本轮逐项检查，对象级阶段无需再沿 RelatedProperties 级联重复执行属性规则。
+			await Rules.EnsureObjectRulesWithScopesAsync(cascade: false, message, inheritedScopes, cancellationToken)
+			           .ConfigureAwait(false);
+		}
+		finally
+		{
+			RefreshValidationState(completed: !Rules.IsRuleCheckingSuspendedFor(inheritedScopes));
 		}
 	}
 
@@ -961,6 +1054,20 @@ public abstract class ObjectBase : IOsbaObject, IHasRuleCheck, IObjectLifecycle,
 			return;
 		}
 
+		// 标量属性不涉及父子链接，先短路，避免在 setter 热路径上查外部引用标记。
+		if (oldValue is not (ObjectBase or IChildGraphNode) &&
+		    newValue is not (ObjectBase or IChildGraphNode))
+		{
+			return;
+		}
+
+		// 外部聚合引用既不参与默认图遍历/级联提交，也不建立父链接：
+		// 外部对象的变化不应把当前聚合标脏，规则的绕过状态也不应沿引用传播。
+		if (ObjectGraphPropertyFilter.IsReference(property))
+		{
+			return;
+		}
+
 		if (oldValue is ObjectBase oldChild)
 		{
 			oldChild.RemoveParent(this, property);
@@ -978,6 +1085,52 @@ public abstract class ObjectBase : IOsbaObject, IHasRuleCheck, IObjectLifecycle,
 		{
 			newNode.AddParent(this, property);
 		}
+	}
+
+	/// <summary>
+	/// 获取当前对象按注册属性持有的直接子节点快照。
+	/// </summary>
+	/// <returns>按属性注册顺序排列的直接子节点。</returns>
+	/// <remarks>
+	/// <para>
+	/// 只有已经存在于字段存储中的值才会被枚举；读取未装载属性不会为了遍历而创建默认值或触发惰性加载。
+	/// </para>
+	/// <para>
+	/// 默认只返回实现了 <see cref="IObjectGraphNode"/> 的属性值（<see cref="ObjectBase"/>、
+	/// <see cref="ObservableList{TItem}"/>、<see cref="ObservableDictionary{TKey, TValue}"/> 等），
+	/// 并跳过 <see cref="CanReadProperty(IPropertyInfo)"/> 为 <see langword="false"/> 的属性，
+	/// 以及标记了 <see cref="ObjectGraphReferenceAttribute"/> 的外部聚合引用。
+	/// 派生类可重写本方法以声明自己的聚合边界：例如排除仅作为查询引用的子对象，或加入自定义容器。
+	/// 重写结果应为快照，并使每个子节点的 <see cref="ObjectGraphChild.PathSegment"/> 非空。
+	/// </para>
+	/// </remarks>
+	public virtual IReadOnlyList<ObjectGraphChild> GetGraphChildren()
+	{
+		var manager = FieldManagerOrNull;
+		if (manager == null)
+		{
+			return Array.Empty<ObjectGraphChild>();
+		}
+
+		List<ObjectGraphChild>? children = null;
+		foreach (var property in manager.RegisteredProperties)
+		{
+			// 图遍历是“读取”：没有属性读权限的字段不暴露存在性，也不进入其子对象/规则。
+			if (!CanReadProperty(property) || ObjectGraphPropertyFilter.IsReference(property))
+			{
+				continue;
+			}
+
+			var value = manager.GetFieldData(property)?.Value;
+			if (value is not IObjectGraphNode)
+			{
+				continue;
+			}
+
+			(children ??= []).Add(new ObjectGraphChild(value, property.Name, property));
+		}
+
+		return children == null ? Array.Empty<ObjectGraphChild>() : children;
 	}
 
 	/// <summary>

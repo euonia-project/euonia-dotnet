@@ -1,4 +1,5 @@
 using System.Diagnostics.CodeAnalysis;
+using System.Globalization;
 
 namespace Nerosoft.Euonia.Osba;
 
@@ -16,7 +17,7 @@ namespace Nerosoft.Euonia.Osba;
 /// </remarks>
 /// <typeparam name="TKey">字典中键的类型。</typeparam>
 /// <typeparam name="TValue">字典中值的类型。</typeparam>
-public class ObservableDictionary<TKey, TValue> : Dictionary<TKey, TValue>, INotifyBusy, IChildGraphNode
+public class ObservableDictionary<TKey, TValue> : Dictionary<TKey, TValue>, INotifyBusy, IChildGraphNode, IObjectGraphNode
 	where TKey : notnull
 {
 	/// <summary>
@@ -53,6 +54,31 @@ public class ObservableDictionary<TKey, TValue> : Dictionary<TKey, TValue>, INot
 		{
 			AttachValue(value, parent, property);
 		}
+	}
+
+	/// <summary>
+	/// 获取当前值中可作为对象图节点的直接子项快照。
+	/// </summary>
+	/// <returns>按字典枚举顺序排列的子项；路径片段形如 <c>[key]</c>。</returns>
+	/// <remarks>
+	/// 只有实现了 <see cref="IObjectGraphNode"/> 的值才参与图遍历（业务对象默认满足）。
+	/// 键按不变文化格式化到路径片段中，仅用于错误定位，不用于反解析。
+	/// </remarks>
+	public IReadOnlyList<ObjectGraphChild> GetGraphChildren()
+	{
+		List<ObjectGraphChild>? children = null;
+		foreach (var pair in this)
+		{
+			if (pair.Value is not IObjectGraphNode)
+			{
+				continue;
+			}
+
+			var key = Convert.ToString(pair.Key, CultureInfo.InvariantCulture) ?? string.Empty;
+			(children ??= new List<ObjectGraphChild>()).Add(new ObjectGraphChild(pair.Value, $"[{key}]"));
+		}
+
+		return children == null ? Array.Empty<ObjectGraphChild>() : children;
 	}
 
 	/// <inheritdoc />

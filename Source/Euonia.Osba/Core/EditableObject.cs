@@ -37,6 +37,18 @@ public abstract class EditableObject<T> : ObservableObject<T>, ISavable, ISavabl
 	private int _savedSubscribers;
 
 	/// <summary>
+	/// 获取保存当前对象时使用的对象图校验策略。
+	/// </summary>
+	/// <remarks>
+	/// 默认 <see cref="ObjectGraphValidationMode.SelfOnly"/>，保持 Osba 原有语义：保存只校验当前对象自身。
+	/// 聚合根如需在保存前同时校验其子对象，可重写为
+	/// <see cref="ObjectGraphValidationMode.ChangedGraph"/> 或
+	/// <see cref="ObjectGraphValidationMode.ReachableGraph"/>。
+	/// 子对象图校验只决定“是否允许保存”，不会替当前对象自动保存子对象。
+	/// </remarks>
+	protected internal virtual ObjectGraphValidationMode GraphValidationMode => ObjectGraphValidationMode.SelfOnly;
+
+	/// <summary>
 	/// 当对象已被保存时调用。
 	/// </summary>
 	/// <param name="newObject">新保存的对象实例；如果保存失败则为 <see langword="null"/>。</param>
@@ -109,8 +121,25 @@ public abstract class EditableObject<T> : ObservableObject<T>, ISavable, ISavabl
 	/// <param name="cancellationToken">用于监视取消请求的令牌。</param>
 	/// <returns>表示异步保存操作的任务，包含保存后的对象实例。</returns>
 	/// <exception cref="ValidationException">当对象无效且无法保存时抛出。</exception>
+	/// <exception cref="ObjectGraphValidationException">
+	/// 启用 <see cref="GraphValidationMode"/> 的图校验后，根或后代存在 Error 级业务违规时抛出。
+	/// </exception>
+	/// <exception cref="ObjectGraphDepthExceededException">
+	/// 启用图校验且遍历因配置的最大深度被截断时抛出；它不是业务规则违规。
+	/// </exception>
+	/// <exception cref="InvalidOperationException">
+	/// 未接入 <see cref="BusinessContext"/>，或图校验命中未接线/配置非法的节点时抛出。
+	/// </exception>
 	protected virtual async Task<T> SaveAsync(bool forceUpdate, object? userState, CancellationToken cancellationToken = default)
 	{
+		var graphValidationMode = GraphValidationMode;
+		if (graphValidationMode is not (ObjectGraphValidationMode.SelfOnly
+		    or ObjectGraphValidationMode.ChangedGraph
+		    or ObjectGraphValidationMode.ReachableGraph))
+		{
+			throw new ArgumentOutOfRangeException(nameof(GraphValidationMode), graphValidationMode, "Unknown object graph validation mode.");
+		}
+
 		if (State == ObjectEditState.None)
 		{
 			if (forceUpdate || HasChangedProperties)
@@ -119,6 +148,12 @@ public abstract class EditableObject<T> : ObservableObject<T>, ISavable, ISavabl
 			}
 			else
 			{
+				// 根对象未变更时通常无需保存；但启用图校验后，即使不调用工厂也必须先确认整图合法。
+				if (graphValidationMode != ObjectGraphValidationMode.SelfOnly)
+				{
+					await ValidateForSaveAsync(graphValidationMode, cancellationToken).ConfigureAwait(false);
+				}
+
 				// 对象未更改且无未保存的属性修改，无需执行保存
 				return (T)this;
 			}
@@ -126,9 +161,7 @@ public abstract class EditableObject<T> : ObservableObject<T>, ISavable, ISavabl
 
 		if (!IsDeleted || CheckObjectRulesOnDelete)
 		{
-			// 与操作执行路径共用的强制点：先属性级（该类型把检查推迟到这里时），再对象级；
-			// 有 Error 级违规则抛 ValidationException。检查被挂起时不给结论也不抛出。
-			await EnsureRulesAsync("Object not valid for save.", cancellationToken).ConfigureAwait(false);
+			await ValidateForSaveAsync(graphValidationMode, cancellationToken).ConfigureAwait(false);
 		}
 
 		// 未接线时明确报错，而不是让 NullReferenceException 从 GetRequiredService 里冒出来：
@@ -170,6 +203,25 @@ public abstract class EditableObject<T> : ObservableObject<T>, ISavable, ISavabl
 		{
 			MarkAsIdle();
 		}
+	}
+
+	/// <summary>
+	/// 按当前保存路径校验对象：默认只走既有单对象规则；启用图策略时统一执行完整图校验并聚合错误。
+	/// </summary>
+	private Task ValidateForSaveAsync(ObjectGraphValidationMode mode, CancellationToken cancellationToken)
+	{
+		if (mode == ObjectGraphValidationMode.SelfOnly)
+		{
+			// 与操作执行路径共用的强制点：先属性级（该类型把检查推迟到这里时），再对象级；
+			// 有 Error 级违规则抛 ValidationException。检查被挂起时不给结论也不抛出。
+			return EnsureRulesAsync("Object not valid for save.", cancellationToken);
+		}
+
+		return ObjectGraphValidator.EnsureSaveGraphValidAsync(
+			this,
+			mode,
+			"Object graph is not valid for save.",
+			cancellationToken);
 	}
 
 	/// <summary>

@@ -70,6 +70,11 @@ public class FieldDataManager
 	}
 
 	/// <summary>
+	/// 获取类型元数据的只读属性列表，供内部遍历直接使用，避免每次复制列表。
+	/// </summary>
+	internal IReadOnlyList<IPropertyInfo> RegisteredProperties => _metadata.Properties;
+
+	/// <summary>
 	/// 获取业务对象中具有指定名称的已注册属性。
 	/// </summary>
 	/// <param name="propertyName">属性名称。</param>

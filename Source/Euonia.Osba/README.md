@@ -833,6 +833,21 @@ flowchart TB
 
 > **规则是验证线，不是安全线**。`BypassRuleChecks()`、`SuspendRuleChecking()` 只跳过校验，越权仍由工厂边界抛 `SecurityException`。
 
+#### 3.6.5 对象图规则校验
+
+保存默认只校验当前对象（`SelfOnly`），与既有行为一致；`ValidateAsync(cascade: true)` 的 `cascade` 只遍历 `Rule.RelatedProperties`，不会递归子对象。需要在聚合根保存时校验子对象，使用独立的图校验层：
+
+- `IObjectGraphNode.GetGraphChildren()` 暴露向下的直接子节点快照；`ObjectBase` 枚举已存在、`CanReadProperty` 允许读取且未标记 `[ObjectGraphReference]` 的注册属性值，`ObservableList<T>` / `ObservableDictionary<TKey,TValue>` 分别按索引 / 键暴露元素/值；根路径统一为 `$`，属性/元素路径形如 `$.Members[2].Role`。允许读取但不属于拥有型聚合的引用属性用 `[ObjectGraphReference]` 排除——不遍历、不建立父链接、不随父对象级联 Accept/Reject。
+- `ObjectGraphValidator.ValidateAsync(root, options, ct)` 返回 `ObjectGraphValidationReport`（全部违规、计数、`InconclusivePaths`、`TruncatedPaths`）；`EnsureValidAsync` 或实例方法 `EnsureGraphValidAsync` 有 Error 时抛出 `ObjectGraphValidationException`（继承 `ValidationException`，`Failures` 保存结构化路径，`Errors` 的 `PropertyName` 也是带路径的属性名）；无业务错误但遍历被深度截断时抛出专用的 `ObjectGraphDepthExceededException`。
+- 每个业务节点执行**完整**节点校验：先清空该节点旧违规，再重跑所有可读且存在规则的属性规则（不因属性未修改或经 `LoadProperty` 装载而跳过），最后跑对象级规则。因此默认模式下 `LoadProperty`、`BypassRuleChecks` 写入或未触碰的 `[Required]` 属性都会被图校验发现。凡实际进入校验的节点必须已接入 `BusinessContext`，否则抛出 `InvalidOperationException`，不会静默通过。
+- 根节点的 `SuspendRuleChecking()` 会令整张图无结论；**非根节点自身的挂起只影响该节点自身，不传染后代**，后代仍按各自状态校验。执行器挂在根对象上的 `BypassRuleChecks()` / `BypassRule<T>()` / `BypassRule(name)` 作用于后代；这些范围通过调用参数显式传给当前校验节点，不写入静态或 `AsyncLocal` 环境，因此规则回调里校验图外无关对象不会被根范围跳过或误排除。`WithRule(...)` 的附加规则仍只作用于根目标，不把绑定根属性的规则误用到子节点。挂起节点路径进入 `InconclusivePaths`，不产生错误；恢复后重新校验才给结论。
+- 按引用去重处理共享子对象与环；`ChangedOnly` 跳过干净业务子对象但仍借道遍历其子树，`Reachable` 校验所有可达节点；没有变更追踪的 `ServiceObject` / 直接继承 `ObjectBase` 的节点在 `ChangedOnly` 下始终校验。`MaxDepth` 默认 64，只统计业务对象层级（集合/字典容器不增加深度）；超深节点只记入 `TruncatedPaths`，不伪造业务 Error。
+- 同节点违规按确定顺序输出：属性注册顺序（对象级最后）→ 严重级别 → 消息序数，不受 setter 或异步规则完成顺序影响。
+- `EditableObject<T>.GraphValidationMode` 默认 `SelfOnly`；重写为 `ChangedGraph` 或 `ReachableGraph` 后，`SaveAsync` 统一执行一次完整图校验（根与后代），任何根/子业务违规都会聚合进同一个 `ObjectGraphValidationException`，失败时不调用工厂保存方法、根对象保持原状态。即使根对象干净（包括集合通知被抑制、基类字典修改等未标脏根的路径），启用图模式时也会先校验再决定是否跳过工厂调用。保存期默认跳过已删除且 `CheckObjectRulesOnDelete == false` 的后代；显式图校验不套用该保存策略。
+- 图校验只判定“能否保存”，不替业务方法持久化，也不会修改任何节点的 `State` / 脏追踪 / `AcceptChanges`；子图提交仍由业务持久化边界自行负责。
+
+> 详细用法见 §4.9.1。
+
 ### 3.7 执行器与管道
 
 ```mermaid
@@ -1446,6 +1461,38 @@ public sealed class Repo : EditableObject<Repo>
 - `ObservableList<T>.SuppressListChangedEvents` / `ObservableDictionary<TKey,TValue>.SuppressItemChangedEvents` 可在批量操作期间抑制通知。
 - `ObservableDictionary<TKey,TValue>` 继承 `Dictionary<TKey,TValue>` 并用 `new` 隐藏成员：只有通过 `ObservableDictionary` 引用修改才会触发通知；通过基类引用修改不会触发。
 
+#### 4.9.1 对象图校验
+
+```csharp
+// 聚合根显式启用保存期图校验；默认 SelfOnly 保持旧的“只校验当前对象”语义。
+public sealed class Family : EditableObject<Family>
+{
+    protected override ObjectGraphValidationMode GraphValidationMode
+        => ObjectGraphValidationMode.ReachableGraph;
+}
+
+// 也可以不依赖保存，显式校验整张图并检查结构化结果。
+var report = await family.ValidateGraphAsync(cancellationToken: ct);
+foreach (var failure in report.Failures)
+{
+    Console.WriteLine($"{failure.Path}: {failure.Message} ({failure.Severity})");
+}
+
+// 只有 IsValid 且 IsComplete 才是“整图完整通过”；IsValid 只看业务 Error。
+var fullyValidated = report.IsValid && report.IsComplete;
+await family.EnsureGraphValidAsync(cancellationToken: ct); // 有 Error 抛 ObjectGraphValidationException；仅深度截断抛 ObjectGraphDepthExceededException
+```
+
+- `ObjectGraphValidationScope.Reachable`（默认）校验根节点及所有可达子节点；`ChangedOnly` 只跳过干净的业务子对象，根节点始终参与显式校验，干净中间节点仍会被遍历以发现更深层的脏节点；没有变更追踪的 `ServiceObject` 等节点始终校验。
+- 保存期 `ChangedGraph` 对应 `ChangedOnly`，`ReachableGraph` 对应 `Reachable`；两种模式都会在保存前统一校验根与后代并聚合错误，根对象干净时也会先校验（合法则保持 no-op、不调用工厂）。
+- 违规路径规则：根节点与对象级路径为 `$`；根属性为 `$.Role`；后代为 `$.Members[0].Role`、`$.Branches[0].Leaves[1].Code`、`$.Members[second].Role`。
+- 每个业务节点都会完整重跑属性规则：`LoadProperty` 装载、`BypassRuleChecks` 写入或未触碰的 `[Required]` 属性都不会漏检。
+- 后代的 `BusinessContext` 不会由父对象自动注入；手工 `new` 的子对象请先接线，否则 `ReachableGraph` / `ChangedGraph` 命中该节点时抛出 `InvalidOperationException`。
+- 共享子对象只校验第一次遇到的路径；环由引用访问集合截断；同一节点内违规顺序固定为属性注册顺序（对象级最后）→严重级别→消息序数。
+- `ObjectGraphReferenceAttribute` 标记外部聚合引用（如 `Order.Customer`）：不进入默认图遍历、不建立父链接、不随当前聚合级联 Accept/Reject；如无读权限的属性同样不进入遍历。与 DataAnnotations 一致，该特性要求注册名与 CLR 属性名一致（元数据按此关联）；使用自定义注册名时请重写 `GetGraphChildren` 自定义聚合边界。
+- `MaxDepth` 只统计业务对象层级（集合/字典容器透明）；`ValidateGraphAsync` 对截断返回 `IsValid = true` 但 `IsComplete = false` 与 `TruncatedPaths`，`EnsureGraphValidAsync` / 保存抛出 `ObjectGraphDepthExceededException`，不会伪装成业务规则失败。
+- 图校验不修改任何节点的编辑状态或脏追踪，也不提供聚合级自动提交；子对象持久化与 `AcceptChanges` 仍由业务持久化逻辑负责。
+
 ### 4.10 权限接线
 
 ```csharp
@@ -1516,6 +1563,7 @@ flowchart TB
     Root --> Model["Core/ 对象模型（21）"]
     Root --> Meta["Reflection/ 属性元数据与字段存储（9）"]
     Root --> Rules["Rules/ 规则系统（20）"]
+    Root --> Graph["Graph/ 对象图校验（13）"]
     Root --> Factory["Factory/ 工厂与反射（5）"]
     Root --> Actuators["Actuators/ 执行器与管道（13）"]
     Root --> Permission["Permission/ 权限边界（5 + Scope/ 1）"]
@@ -1731,6 +1779,27 @@ flowchart TB
     R --> R18["CommonRule.Lambda.cs<br/>Lambda / Lambda&lt;T&gt; 规则"]
     R --> R19["DataAnnotationRule.cs<br/>包装 System.ComponentModel.DataAnnotations.ValidationAttribute"]
     R --> R20["RulesExtensions.cs<br/>Rules 的 Lambda 便捷扩展（同步 / 异步）"]
+```
+
+### 5.13 `Graph/` 对象图校验
+
+```mermaid
+flowchart TB
+    G["Graph/"]
+
+    G --> G1["IObjectGraphNode.cs<br/>向下的直接子节点快照契约"]
+    G --> G2["ObjectGraphChild.cs<br/>子节点 + 路径片段 + 父属性元数据"]
+    G --> G3["ObjectGraphValidationMode.cs<br/>保存期策略：SelfOnly / ChangedGraph / ReachableGraph"]
+    G --> G4["ObjectGraphValidationScope.cs<br/>显式校验范围：Reachable / ChangedOnly"]
+    G --> G5["ObjectGraphValidationOptions.cs<br/>范围、是否含根、最大深度；保存期删除跳过策略"]
+    G --> G6["ObjectGraphValidationFailure.cs<br/>带 ObjectPath / PropertyName / Type / Severity 的违规记录"]
+    G --> G7["ObjectGraphValidationReport.cs<br/>违规、计数、无结论/截断路径、IsComplete"]
+    G --> G8["ObjectGraphValidationException.cs<br/>继承 ValidationException，保留结构化 Failures"]
+    G --> G9["ObjectGraphValidator.cs<br/>确定性 DFS、引用去重、共享/环、完整节点规则、保存期图校验"]
+    G --> G10["IObjectGraphChangeSource.cs<br/>内部契约：向图校验暴露未提交字段变更"]
+    G --> G11["ObjectGraphDepthExceededException.cs<br/>深度截断专用异常（非业务验证异常）"]
+    G --> G12["ObjectGraphReferenceAttribute.cs<br/>标记外部聚合引用，排除默认遍历与父链接"]
+    G --> G13["ObjectGraphPropertyFilter.cs<br/>缓存引用标记，避免重复反射"]
 ```
 
 ---

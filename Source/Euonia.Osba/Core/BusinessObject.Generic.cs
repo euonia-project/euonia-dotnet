@@ -17,7 +17,7 @@ namespace Nerosoft.Euonia.Osba;
 /// </para>
 /// </remarks>
 /// <typeparam name="T">业务对象的具体类型。</typeparam>
-public abstract class BusinessObject<T> : ObjectBase<T>, IBusinessObject
+public abstract class BusinessObject<T> : ObjectBase<T>, IBusinessObject, IObjectGraphChangeSource
 	where T : BusinessObject<T>
 {
 	/// <summary>
@@ -227,6 +227,11 @@ public abstract class BusinessObject<T> : ObjectBase<T>, IBusinessObject
 						continue;
 					}
 
+					if (ObjectGraphPropertyFilter.IsReference(property))
+					{
+						continue;
+					}
+
 					if (FieldManager.GetFieldData(property)?.Value is not IOsbaObject child)
 					{
 						continue;
@@ -258,6 +263,9 @@ public abstract class BusinessObject<T> : ObjectBase<T>, IBusinessObject
 	/// 获取一个值，指示对象是否存在未提交的修改。
 	/// </summary>
 	public virtual bool IsDirty => HasChangedProperties;
+
+	/// <inheritdoc />
+	bool IObjectGraphChangeSource.HasPendingGraphChanges => HasChangedProperties;
 
 	/// <summary>
 	/// 获取属性的原始值（自上次 <see cref="AcceptChanges"/> 以来的基线）。
@@ -346,7 +354,9 @@ public abstract class BusinessObject<T> : ObjectBase<T>, IBusinessObject
 				// 就地编辑的子对象：引用相同、内容被改过，递归回滚子图自身。
 				// RejectChanges / AcceptChanges 声明在 BusinessObject<T> 上且没有非泛型契约，只能反射调用；
 				// MethodInfo 按子对象的具体类型缓存，热路径不重复查找。
-				if (ReferenceEquals(current, original) && current is IOsbaObject editableChild)
+				if (ReferenceEquals(current, original) &&
+				    current is IOsbaObject editableChild &&
+				    !ObjectGraphPropertyFilter.IsReference(property))
 				{
 					var reject = GetGraphMethod(editableChild.GetType(), nameof(RejectChanges));
 					if (reject != null)

@@ -17,7 +17,7 @@ namespace Nerosoft.Euonia.Osba;
 /// 确保被移出集合的元素不再引发通知，也不会泄漏对集合的引用。
 /// </remarks>
 /// <typeparam name="TItem">可观察列表中包含的元素类型。</typeparam>
-public class ObservableList<TItem> : ObservableCollection<TItem>, INotifyBusy, IChildGraphNode
+public class ObservableList<TItem> : ObservableCollection<TItem>, INotifyBusy, IChildGraphNode, IObjectGraphNode
 {
 	/// <summary>
 	/// 初始化 ObservableList 的新实例，该实例为空且具有默认的初始容量。
@@ -84,6 +84,31 @@ public class ObservableList<TItem> : ObservableCollection<TItem>, INotifyBusy, I
 		{
 			AttachItemToParent(item, parent, property);
 		}
+	}
+
+	/// <summary>
+	/// 获取当前元素中可作为对象图节点的直接子项快照。
+	/// </summary>
+	/// <returns>按集合索引升序排列的子项；路径片段形如 <c>[0]</c>。</returns>
+	/// <remarks>
+	/// 只有实现了 <see cref="IObjectGraphNode"/> 的元素才参与图遍历（业务对象默认满足）。
+	/// 原始类型等非图节点会被跳过，但后续元素的索引仍保持其在集合中的真实下标。
+	/// </remarks>
+	public IReadOnlyList<ObjectGraphChild> GetGraphChildren()
+	{
+		List<ObjectGraphChild>? children = null;
+		for (var index = 0; index < Items.Count; index++)
+		{
+			var item = Items[index];
+			if (item is not IObjectGraphNode)
+			{
+				continue;
+			}
+
+			(children ??= new List<ObjectGraphChild>()).Add(new ObjectGraphChild(item, $"[{index}]"));
+		}
+
+		return children == null ? Array.Empty<ObjectGraphChild>() : children;
 	}
 
 	/// <inheritdoc />
