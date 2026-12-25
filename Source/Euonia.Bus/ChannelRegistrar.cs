@@ -1,4 +1,4 @@
-using System.Collections.Concurrent;
+﻿using System.Collections.Concurrent;
 using System.Reflection;
 using Microsoft.Extensions.Logging;
 
@@ -20,9 +20,9 @@ internal sealed class ChannelRegistrar
 	/// </summary>
 	private readonly object _registrationSync = new();
 
-	private readonly Action<string, Type, ChannelHandler> _registerAction = null!;
+	private readonly Action<string, Type, ChannelHandler> _registerAction;
 
-	private readonly ILogger<ChannelRegistrar> _logger = null!;
+	private readonly ILogger<ChannelRegistrar> _logger;
 
 	/// <summary>
 	/// 用于把消息类型解析为通道名称的委托。
@@ -31,11 +31,7 @@ internal sealed class ChannelRegistrar
 	/// 由配置器提供，并且必须与分发时使用**同一个**解析器，否则注册与分发会落在不同通道上。
 	/// 以委托形式持有（而非解析结果），是为了让运行期的 <c>SetChannelResolver</c> 同样生效。
 	/// </remarks>
-	private readonly Func<Type, string> _channelResolver = null!;
-
-	private ChannelRegistrar()
-	{
-	}
+	private readonly Func<Type, string> _channelResolver;
 
 	/// <summary>
 	/// 初始化 <see cref="ChannelRegistrar"/> 的新实例。
@@ -44,7 +40,6 @@ internal sealed class ChannelRegistrar
 	/// <param name="channelResolver">用于把消息类型解析为通道名称的委托，须与分发时使用的解析器一致。</param>
 	/// <param name="logger">用于创建当前注册器类型化日志记录器的日志工厂。</param>
 	public ChannelRegistrar(Action<string, Type, ChannelHandler> registerAction, Func<Type, string> channelResolver, ILoggerFactory logger)
-		: this()
 	{
 		_registerAction = registerAction;
 		_channelResolver = channelResolver;
@@ -139,7 +134,7 @@ internal sealed class ChannelRegistrar
 		}, value => value != null);
 
 		// 未找到匹配方法时 method 为 null，由下层 Register 的 ThrowIfNull 抛出与之前一致的异常。
-		Register(channel, messageType, handlerType, method!);
+		Register(channel, messageType, handlerType, Check.EnsureNotNull(method, nameof(method)));
 	}
 
 	/// <summary>
@@ -211,7 +206,7 @@ internal sealed class ChannelRegistrar
 	/// <returns>返回当前的 <see cref="ChannelRegistrar"/> 实例，以便进行链式调用。</returns>
 	public void Register<TMessage, TResult>(string channel, Func<TMessage, IMessageContext, Task<TResult>> handler)
 	{
-		var method = typeof(LambdaHandler<TMessage, TResult>).GetMethod(nameof(LambdaHandler<,>.HandleAsync), BindingFlags.Public | BindingFlags.Instance)!;
+		var method = Check.EnsureNotNull(typeof(LambdaHandler<TMessage, TResult>).GetMethod(nameof(LambdaHandler<,>.HandleAsync), BindingFlags.Public | BindingFlags.Instance), () => new MissingMethodException(nameof(LambdaHandler<,>.HandleAsync)));
 		Register(channel, typeof(TMessage), new ChannelHandler(typeof(LambdaHandler<TMessage, TResult>), method, new LambdaHandler<TMessage, TResult>(handler)));
 	}
 
@@ -225,7 +220,7 @@ internal sealed class ChannelRegistrar
 	/// <returns>返回当前的 <see cref="ChannelRegistrar"/> 实例，以便进行链式调用。</returns>
 	public void Register<TMessage>(string channel, Func<TMessage, IMessageContext, Task> handler)
 	{
-		var method = typeof(LambdaHandler<TMessage>).GetMethod(nameof(LambdaHandler<>.HandleAsync), BindingFlags.Public | BindingFlags.Instance)!;
+		var method = Check.EnsureNotNull(typeof(LambdaHandler<TMessage>).GetMethod(nameof(LambdaHandler<>.HandleAsync), BindingFlags.Public | BindingFlags.Instance), () => new MissingMethodException(nameof(LambdaHandler<>.HandleAsync)));
 		Register(channel, typeof(TMessage), new ChannelHandler(typeof(LambdaHandler<TMessage>), method, new LambdaHandler<TMessage>(handler)));
 	}
 }

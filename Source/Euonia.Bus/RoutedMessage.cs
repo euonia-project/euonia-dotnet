@@ -80,7 +80,7 @@ public abstract class RoutedMessage
 	/// 反序列化时由信封数据填充；接口契约声明为非空，未携带时保持 <c>null</c>。
 	/// </remarks>
 	[DataMember]
-	public virtual string Channel { get; set; } = null!;
+	public virtual string Channel { get; set; } = string.Empty;
 
 	/// <summary>
 	/// 获取或设置消息的授权信息。
@@ -154,6 +154,7 @@ public class RoutedMessage<T> : RoutedMessage, IMessageEnvelope<T>
 	public RoutedMessage(T payload, string channel, string? messageId, string? correlationId, string? conversationId)
 		: base(messageId ?? NewId(), correlationId ?? NewId(), conversationId ?? NewId())
 	{
+		_payload = payload;
 		Payload = payload;
 		Channel = channel;
 	}
@@ -163,10 +164,10 @@ public class RoutedMessage<T> : RoutedMessage, IMessageEnvelope<T>
 	/// </summary>
 	public string TypeName => GetTypeName();
 
-	object IMessageEnvelope.Payload => Payload!;
+	object IMessageEnvelope.Payload => Check.EnsureNotNull<object>(Payload, () => new InvalidOperationException("消息负载不能为 null。"));
 
 	/// <inheritdoc cref="Payload"/>
-	private T _payload = default!;
+	private T _payload;
 
 	/// <summary>
 	/// 获取或设置消息的负载内容。

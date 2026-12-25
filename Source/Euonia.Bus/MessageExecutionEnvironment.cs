@@ -1,3 +1,4 @@
+﻿using System.Runtime.CompilerServices;
 using System.Diagnostics;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -58,7 +59,8 @@ internal sealed class MessageExecutionEnvironment
 
 		if (!ShouldExecute(result, message))
 		{
-			return default!;
+			Unsafe.SkipInit(out TResult skipped);
+			return skipped;
 		}
 
 		try
