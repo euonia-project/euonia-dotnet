@@ -39,7 +39,13 @@ public class DefaultUseCasePresenter<TOutput> : DisposableObject,
 	/// <summary>
 	/// 获取用例的输出。
 	/// </summary>
-	public TOutput Output { get; private set; } = default!;
+	public TOutput Output { get; private set; } = DefaultValue();
+
+	private static TOutput DefaultValue()
+	{
+		System.Runtime.CompilerServices.Unsafe.SkipInit(out TOutput value);
+		return value;
+	}
 
 	/// <inheritdoc/>
 	protected override void Dispose(bool disposing)

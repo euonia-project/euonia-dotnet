@@ -1,4 +1,4 @@
-using System.Collections.Concurrent;
+﻿using System.Collections.Concurrent;
 using System.Reflection;
 using Castle.DynamicProxy;
 using Nerosoft.Euonia.Auditing;
@@ -17,13 +17,13 @@ namespace Nerosoft.Euonia.Application;
 public class AuditingInterceptor : IInterceptor, IOrderedInterceptor
 {
 	private static readonly MethodInfo _awaitTaskResultMethod =
-		typeof(AuditingInterceptor).GetMethod(nameof(AwaitTaskResultAsync), BindingFlags.NonPublic | BindingFlags.Static)!;
+		typeof(AuditingInterceptor).GetMethod(nameof(AwaitTaskResultAsync), BindingFlags.NonPublic | BindingFlags.Static) ?? throw new MissingMethodException(nameof(AwaitTaskResultAsync));
 
 	private static readonly MethodInfo _awaitTaskMethod =
-		typeof(AuditingInterceptor).GetMethod(nameof(AwaitTaskAsync), BindingFlags.NonPublic | BindingFlags.Static)!;
+		typeof(AuditingInterceptor).GetMethod(nameof(AwaitTaskAsync), BindingFlags.NonPublic | BindingFlags.Static) ?? throw new MissingMethodException(nameof(AwaitTaskAsync));
 
 	private static readonly MethodInfo _awaitValueTaskResultMethod =
-		typeof(AuditingInterceptor).GetMethod(nameof(AwaitValueTaskResultAsync), BindingFlags.NonPublic | BindingFlags.Static)!;
+		typeof(AuditingInterceptor).GetMethod(nameof(AwaitValueTaskResultAsync), BindingFlags.NonPublic | BindingFlags.Static) ?? throw new MissingMethodException(nameof(AwaitValueTaskResultAsync));
 
 	private static readonly string[] _readPrefixes =
 	[
@@ -92,7 +92,7 @@ public class AuditingInterceptor : IInterceptor, IOrderedInterceptor
 			return;
 		}
 
-		var declaredType = invocation.MethodInvocationTarget?.DeclaringType ?? invocation.TargetType ?? invocation.Method.DeclaringType!;
+		var declaredType = invocation.MethodInvocationTarget?.DeclaringType ?? invocation.TargetType ?? Check.EnsureNotNull(invocation.Method.DeclaringType, () => new InvalidOperationException("拦截方法缺少声明类型。"));
 		var actionName = attribute?.ActionName ?? $"{declaredType.Name}.{invocation.Method.Name}";
 		var previousScope = _recorder.CurrentScope;
 		IAuditingScope? scope = null;
@@ -181,10 +181,10 @@ public class AuditingInterceptor : IInterceptor, IOrderedInterceptor
 					_ = task.ContinueWith(
 						(completed, state) =>
 						{
-							var (auditAction, proxy) = ((IAuditingAction, Task))state!;
+							var (auditAction, proxy) = ((IAuditingAction, Task))(Check.EnsureNotNull(state, () => new InvalidOperationException("审计延续状态不能为 null。")));
 							if (completed.IsFaulted)
 							{
-								auditAction.Fail(completed.Exception!.GetBaseException());
+								auditAction.Fail(completed.Exception.GetBaseException());
 							}
 							else
 							{

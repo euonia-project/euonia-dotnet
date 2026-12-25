@@ -19,7 +19,16 @@ public abstract class BaseApplicationService : IApplicationService
 	/// <summary>
 	/// 获取或设置懒加载服务提供程序。
 	/// </summary>
-	public virtual ILazyServiceProvider LazyServiceProvider { get; set; } = null!;
+	private ILazyServiceProvider? _lazyServiceProvider;
+
+	/// <summary>
+	/// 获取或设置懒加载服务提供程序。
+	/// </summary>
+	public virtual ILazyServiceProvider LazyServiceProvider
+	{
+		get => Check.EnsureNotNull(_lazyServiceProvider, () => new InvalidOperationException("LazyServiceProvider 尚未设置。"));
+		set => _lazyServiceProvider = value;
+	}
 
 	/// <summary>
 	/// 获取 <see cref="IBus"/> 实例。
