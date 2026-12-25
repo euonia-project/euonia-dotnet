@@ -15,8 +15,8 @@
 
 | 类型/成员 | 说明 | 关键参数/默认值 |
 |---|---|---|
-| `AddBusinessObject(params Assembly[])` / `AddBusinessObject(Action<OsbaOptions>, params Assembly[])` | 注册基础设施并扫描业务对象 | 选项以第一次注册为准 |
-| `OsbaOptions` | 装配选项（代码配置） | `ValidateOnStartup=false`、`StrictFactoryMethods=true`、`EnableDiagnostics=true`、`DiagnosticLevel=Warning` |
+| `AddBusinessObject(params Assembly[])` / `AddBusinessObject(Action<OsbaOptions>, params Assembly[])` | 注册基础设施并扫描业务对象；选项通过 .NET DI 的 `Configure<OsbaOptions>` 注册 | 遵循 Options 注册顺序，后注册回调可覆盖先前字段值 |
+| `IOptions<OsbaOptions>` | 装配选项（代码配置，通过 `IOptions<OsbaOptions>` 注入读取） | `ValidateOnStartup=false`、`StrictFactoryMethods=true`、`EnableDiagnostics=true`、`DiagnosticLevel=Warning`、`CheckRuleOnPropertyChanged=false`、`GraphValidationMode=SelfOnly`、`ObjectGraphMaxDepth=64` |
 | `EditableObject<T>` | 可编辑对象：属性 + 变更追踪 + 状态机 | `SaveAsync(bool forceUpdate, CancellationToken)` |
 | `ReadOnlyObject<T>` / `ServiceObject<T>` | 只读对象 / 服务对象 | 无 `SaveAsync`；服务对象校验写对象级规则 |
 | `RegisterProperty<TValue>` | 注册属性元数据 | 表达式 / 字符串名 / 默认值重载 |
@@ -40,7 +40,7 @@
 | `ObjectPermissionCodeSource` | 保留，标 `[Obsolete]` | 无需登记；声明自动生效 |
 | `PermissionOptions.Source(...)` | 保留，标 `[Obsolete]` | `Requirements(...)` |
 
-`OsbaOptions` **没有配置节**，不读取 `IConfiguration`：全部选项在 `AddBusinessObject(options => ...)` 回调里以代码给出。
+`OsbaOptions` **没有配置节**，不读取 `IConfiguration`：全部选项在 `AddBusinessObject(options => ...)` 回调里以代码给出；选项通过 `services.Configure<OsbaOptions>(...)` 注册并用 `IOptions<OsbaOptions>` 注入读取，遵循标准 Options 注册顺序。
 
 ## 宿主装配
 

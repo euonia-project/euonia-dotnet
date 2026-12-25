@@ -98,6 +98,12 @@ public abstract class ObjectBase : IOsbaObject, IHasRuleCheck, IObjectLifecycle,
 	}
 
 	/// <summary>
+	/// 获取当前对象解析到的 Osba 选项；未接入容器时回退 <see cref="OsbaOptions.Default"/>。
+	/// </summary>
+	/// <returns>当前对象的选项实例。</returns>
+	internal OsbaOptions GetOsbaOptions() => Volatile.Read(ref _osbaOptions) ?? OsbaOptions.Default;
+
+	/// <summary>
 	/// 当设置 BusinessContext 时处理该事件。
 	/// </summary>
 	protected virtual void OnBusinessContextSet()
@@ -298,7 +304,7 @@ public abstract class ObjectBase : IOsbaObject, IHasRuleCheck, IObjectLifecycle,
 	/// <summary>
 	/// 校验当前对象及其可达子对象组成的对象图，并返回完整报告；存在 Error 也不抛异常。
 	/// </summary>
-	/// <param name="options">图遍历范围与边界；为 <see langword="null"/> 时校验根节点及全部可达节点。</param>
+	/// <param name="options">图遍历范围与边界；为 <see langword="null"/> 时校验根节点及全部可达节点，最大深度取当前对象的 <see cref="OsbaOptions.ObjectGraphMaxDepth"/>。</param>
 	/// <param name="cancellationToken">取消令牌。</param>
 	/// <returns>对象图校验报告。</returns>
 	/// <exception cref="InvalidOperationException">待校验节点未接入 <see cref="BusinessContext"/>，或图节点返回了无路径段的子节点。</exception>
@@ -324,7 +330,7 @@ public abstract class ObjectBase : IOsbaObject, IHasRuleCheck, IObjectLifecycle,
 	/// <see cref="ObjectGraphValidationException"/>；若遍历因深度上限被截断且没有业务违规，则抛出
 	/// <see cref="ObjectGraphDepthExceededException"/>。
 	/// </summary>
-	/// <param name="options">图遍历范围与边界；为 <see langword="null"/> 时校验根节点及全部可达节点。</param>
+	/// <param name="options">图遍历范围与边界；为 <see langword="null"/> 时校验根节点及全部可达节点，最大深度取当前对象的 <see cref="OsbaOptions.ObjectGraphMaxDepth"/>。</param>
 	/// <param name="cancellationToken">取消令牌。</param>
 	/// <returns>表示异步校验操作的任务。</returns>
 	/// <exception cref="ObjectGraphValidationException">对象图中存在 Error 级违规时抛出。</exception>
@@ -637,7 +643,7 @@ public abstract class ObjectBase : IOsbaObject, IHasRuleCheck, IObjectLifecycle,
 	/// 全局开启。
 	/// </para>
 	/// </remarks>
-	protected internal virtual bool CheckRuleOnPropertyChanged => (Volatile.Read(ref _osbaOptions) ?? OsbaOptions.Default).CheckRuleOnPropertyChanged;
+	protected internal virtual bool CheckRuleOnPropertyChanged => GetOsbaOptions().CheckRuleOnPropertyChanged;
 
 	/// <inheritdoc/>
 	public event PropertyChangedEventHandler? PropertyChanged;

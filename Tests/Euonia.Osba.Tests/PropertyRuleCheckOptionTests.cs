@@ -10,13 +10,20 @@ namespace Nerosoft.Euonia.Osba.Tests;
 /// </summary>
 public class PropertyRuleCheckOptionTests
 {
-	private static ServiceProvider CreateProvider(bool? checkOnPropertyChanged = null)
+	private static ServiceProvider CreateProvider(bool? checkOnPropertyChanged = null, Action<OsbaOptions>? configure = null)
 	{
 		var services = new ServiceCollection();
-		if (checkOnPropertyChanged.HasValue)
+		if (checkOnPropertyChanged.HasValue || configure != null)
 		{
-			var enabled = checkOnPropertyChanged.Value;
-			services.AddBusinessObject(options => options.CheckRuleOnPropertyChanged = enabled);
+			services.AddBusinessObject(options =>
+			{
+				if (checkOnPropertyChanged.HasValue)
+				{
+					options.CheckRuleOnPropertyChanged = checkOnPropertyChanged.Value;
+				}
+
+				configure?.Invoke(options);
+			});
 		}
 		else
 		{
@@ -24,6 +31,81 @@ public class PropertyRuleCheckOptionTests
 		}
 
 		return services.BuildServiceProvider();
+	}
+
+	[Fact]
+	public void OsbaOptions_ShouldExposeAndValidateGraphDefaults()
+	{
+		var options = new OsbaOptions();
+		Assert.Equal(ObjectGraphValidationMode.SelfOnly, options.GraphValidationMode);
+		Assert.Equal(ObjectGraphValidationOptions.DefaultMaxDepth, options.ObjectGraphMaxDepth);
+		Assert.Throws<ArgumentOutOfRangeException>(() => options.ObjectGraphMaxDepth = -1);
+		Assert.Throws<ArgumentOutOfRangeException>(() => options.GraphValidationMode = (ObjectGraphValidationMode)999);
+	}
+
+	[Fact]
+	public async Task GlobalGraphValidationMode_ShouldApplyUnlessTypeOverrides()
+	{
+		using var defaultProvider = CreateProvider();
+		var defaultRoot = Attach(new OptionDefaultGraphRoot(), defaultProvider);
+		var defaultChild = Attach(new OptionProbe(), defaultProvider);
+		defaultChild.Name = "bad";
+		defaultRoot.Child = defaultChild;
+		defaultRoot.MarkAsChanged();
+		await defaultRoot.SaveAsync(cancellationToken: TestContext.Current.CancellationToken);
+		Assert.Equal(1, defaultRoot.UpdateCount);
+		Assert.True(defaultChild.IsValid);
+
+		using var reachableProvider = CreateProvider(configure: options => options.GraphValidationMode = ObjectGraphValidationMode.ReachableGraph);
+		var reachableRoot = Attach(new OptionDefaultGraphRoot(), reachableProvider);
+		var reachableChild = Attach(new OptionProbe(), reachableProvider);
+		reachableChild.Name = "bad";
+		reachableRoot.Child = reachableChild;
+		reachableRoot.MarkAsChanged();
+		var exception = await Assert.ThrowsAsync<ObjectGraphValidationException>(() => reachableRoot.SaveAsync(cancellationToken: TestContext.Current.CancellationToken));
+		Assert.Equal("$.Child.Name", Assert.Single(exception.Failures).Path);
+		Assert.Equal(0, reachableRoot.UpdateCount);
+
+		var optOutRoot = Attach(new OptionSelfOnlyGraphRoot(), reachableProvider);
+		var optOutChild = Attach(new OptionProbe(), reachableProvider);
+		optOutChild.Name = "bad";
+		optOutRoot.Child = optOutChild;
+		optOutRoot.MarkAsChanged();
+		await optOutRoot.SaveAsync(cancellationToken: TestContext.Current.CancellationToken);
+		Assert.Equal(1, optOutRoot.UpdateCount);
+		Assert.True(optOutChild.IsValid);
+	}
+
+	[Fact]
+	public async Task ObjectGraphMaxDepthOption_ShouldApplyUnlessExplicitOptionsOverride()
+	{
+		using var provider = CreateProvider(configure: options =>
+		{
+			options.GraphValidationMode = ObjectGraphValidationMode.ReachableGraph;
+			options.ObjectGraphMaxDepth = 0;
+		});
+		var root = Attach(new OptionDefaultGraphRoot(), provider);
+		var child = Attach(new OptionProbe(), provider);
+		child.Name = "bad";
+		root.Child = child;
+
+		var report = await root.ValidateGraphAsync(cancellationToken: TestContext.Current.CancellationToken);
+		Assert.True(report.IsValid);
+		Assert.False(report.IsComplete);
+		Assert.Empty(report.Failures);
+		Assert.Equal(new[] { "$.Child" }, report.TruncatedPaths);
+
+		var depthException = await Assert.ThrowsAsync<ObjectGraphDepthExceededException>(() => root.EnsureGraphValidAsync(cancellationToken: TestContext.Current.CancellationToken));
+		Assert.Equal(0, depthException.MaxDepth);
+
+		root.MarkAsChanged();
+		var saveException = await Assert.ThrowsAsync<ObjectGraphDepthExceededException>(() => root.SaveAsync(cancellationToken: TestContext.Current.CancellationToken));
+		Assert.Equal(0, saveException.MaxDepth);
+		Assert.Equal(0, root.UpdateCount);
+
+		var explicitReport = await root.ValidateGraphAsync(new ObjectGraphValidationOptions { MaxDepth = 1 }, TestContext.Current.CancellationToken);
+		Assert.True(explicitReport.IsComplete);
+		Assert.Equal("$.Child.Name", Assert.Single(explicitReport.Failures).Path);
 	}
 
 	private static T Attach<T>(T instance, IServiceProvider provider)
@@ -258,6 +340,48 @@ public class PropertyRuleCheckOptionTests
 		public int UpdateCount { get; private set; }
 
 		protected internal override ObjectGraphValidationMode GraphValidationMode => ObjectGraphValidationMode.ReachableGraph;
+
+		[FactoryUpdate]
+		protected internal override Task UpdateAsync(CancellationToken cancellationToken = default)
+		{
+			UpdateCount++;
+			return Task.CompletedTask;
+		}
+	}
+
+	private sealed class OptionDefaultGraphRoot : EditableObject<OptionDefaultGraphRoot>
+	{
+		public static readonly PropertyInfo<OptionProbe> ChildProperty = RegisterProperty<OptionProbe>("Child", "子对象");
+
+		public OptionProbe Child
+		{
+			get => GetProperty(ChildProperty);
+			set => SetProperty(ChildProperty, value);
+		}
+
+		public int UpdateCount { get; private set; }
+
+		[FactoryUpdate]
+		protected internal override Task UpdateAsync(CancellationToken cancellationToken = default)
+		{
+			UpdateCount++;
+			return Task.CompletedTask;
+		}
+	}
+
+	private sealed class OptionSelfOnlyGraphRoot : EditableObject<OptionSelfOnlyGraphRoot>
+	{
+		public static readonly PropertyInfo<OptionProbe> ChildProperty = RegisterProperty<OptionProbe>("Child", "子对象");
+
+		public OptionProbe Child
+		{
+			get => GetProperty(ChildProperty);
+			set => SetProperty(ChildProperty, value);
+		}
+
+		public int UpdateCount { get; private set; }
+
+		protected internal override ObjectGraphValidationMode GraphValidationMode => ObjectGraphValidationMode.SelfOnly;
 
 		[FactoryUpdate]
 		protected internal override Task UpdateAsync(CancellationToken cancellationToken = default)

@@ -4,12 +4,15 @@ namespace Nerosoft.Euonia.Osba;
 /// Osba 的装配选项。
 /// </summary>
 /// <remarks>
-/// 选项影响装配、诊断与全局默认校验时机；单个业务对象仍可通过覆写
-/// <see cref="ObjectBase.CheckRuleOnPropertyChanged"/> 覆盖全局设置。
-/// 默认值偏向安全与显式：启动期校验默认关闭，属性变更即检查也默认关闭。
+/// 选项影响装配、诊断与全局默认校验策略；单个业务类型仍可覆写
+/// <see cref="ObjectBase.CheckRuleOnPropertyChanged"/> 或 <see cref="EditableObject{T}.GraphValidationMode"/> 覆盖全局设置。
+/// 默认值偏向安全与显式：启动期校验、属性变更即检查与保存期图校验默认关闭/仅自身。
 /// </remarks>
 public sealed class OsbaOptions
 {
+	private ObjectGraphValidationMode _graphValidationMode = ObjectGraphValidationMode.SelfOnly;
+	private int _objectGraphMaxDepth = ObjectGraphValidationOptions.DefaultMaxDepth;
+
 	/// <summary>
 	/// 默认选项。
 	/// </summary>
@@ -38,6 +41,50 @@ public sealed class OsbaOptions
 	/// </para>
 	/// </remarks>
 	public bool CheckRuleOnPropertyChanged { get; set; }
+
+	/// <summary>
+	/// 获取或设置保存可编辑对象时的默认对象图校验策略。
+	/// </summary>
+	/// <remarks>
+	/// 默认 <see cref="ObjectGraphValidationMode.SelfOnly"/>，只校验当前对象自身；需要聚合根保存前校验子图时
+	/// 可设为 <see cref="ObjectGraphValidationMode.ChangedGraph"/> 或 <see cref="ObjectGraphValidationMode.ReachableGraph"/>。
+	/// 业务类型可覆写 <see cref="EditableObject{T}.GraphValidationMode"/> 覆盖该全局设置。
+	/// </remarks>
+	public ObjectGraphValidationMode GraphValidationMode
+	{
+		get => _graphValidationMode;
+		set
+		{
+			if (!Enum.IsDefined(typeof(ObjectGraphValidationMode), value))
+			{
+				throw new ArgumentOutOfRangeException(nameof(value), value, "Unknown object graph validation mode.");
+			}
+
+			_graphValidationMode = value;
+		}
+	}
+
+	/// <summary>
+	/// 获取或设置对象图校验允许的最大业务对象层级深度（根业务对象为 0；集合/字典容器不增加深度）。
+	/// </summary>
+	/// <remarks>
+	/// 默认 <see cref="ObjectGraphValidationOptions.DefaultMaxDepth"/>（64）。该值用于保存期图校验及未显式传入
+	/// <see cref="ObjectGraphValidationOptions"/> 的 <c>ValidateGraphAsync</c> / <c>EnsureGraphValidAsync</c>；
+	/// 显式传入的 <see cref="ObjectGraphValidationOptions.MaxDepth"/> 优先于本设置。不能为负数。
+	/// </remarks>
+	public int ObjectGraphMaxDepth
+	{
+		get => _objectGraphMaxDepth;
+		set
+		{
+			if (value < 0)
+			{
+				throw new ArgumentOutOfRangeException(nameof(value), value, "ObjectGraphMaxDepth cannot be negative.");
+			}
+
+			_objectGraphMaxDepth = value;
+		}
+	}
 
 	/// <summary>
 	/// 获取或设置是否对缺少持久化工厂方法（Insert/Update/Delete）的对象抛错。

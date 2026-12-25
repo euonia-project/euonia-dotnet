@@ -27,7 +27,7 @@ public static class ObjectGraphValidator
 	/// 校验对象图并返回完整报告；有 Error 也不抛异常。
 	/// </summary>
 	/// <param name="root">图的根节点，必须是 <see cref="ObjectBase"/> 或实现了 <see cref="IObjectGraphNode"/> 的容器。</param>
-	/// <param name="options">遍历范围与边界；为 <see langword="null"/> 时使用默认选项。</param>
+	/// <param name="options">遍历范围与边界；为 <see langword="null"/> 时使用根对象解析的 <see cref="OsbaOptions.ObjectGraphMaxDepth"/>。</param>
 	/// <param name="cancellationToken">取消令牌。</param>
 	/// <returns>对象图校验报告。</returns>
 	/// <exception cref="ArgumentNullException"><paramref name="root"/> 为 <see langword="null"/>。</exception>
@@ -41,7 +41,7 @@ public static class ObjectGraphValidator
 		ObjectGraphValidationOptions? options = null,
 		CancellationToken cancellationToken = default)
 	{
-		return ValidateCoreAsync(root, options ?? ObjectGraphValidationOptions.Default, cancellationToken);
+		return ValidateCoreAsync(root, options ?? ResolveDefaultOptions(root), cancellationToken);
 	}
 
 	/// <summary>
@@ -49,7 +49,7 @@ public static class ObjectGraphValidator
 	/// 没有业务违规但遍历因深度上限被截断时抛出 <see cref="ObjectGraphDepthExceededException"/>。
 	/// </summary>
 	/// <param name="root">图的根节点。</param>
-	/// <param name="options">遍历范围与边界；为 <see langword="null"/> 时使用默认选项。</param>
+	/// <param name="options">遍历范围与边界；为 <see langword="null"/> 时使用根对象解析的 <see cref="OsbaOptions.ObjectGraphMaxDepth"/>。</param>
 	/// <param name="cancellationToken">取消令牌。</param>
 	/// <returns>表示异步校验操作的任务。</returns>
 	/// <exception cref="ObjectGraphValidationException">对象图中存在 Error 级违规。</exception>
@@ -59,7 +59,7 @@ public static class ObjectGraphValidator
 		ObjectGraphValidationOptions? options = null,
 		CancellationToken cancellationToken = default)
 	{
-		var effectiveOptions = options ?? ObjectGraphValidationOptions.Default;
+		var effectiveOptions = options ?? ResolveDefaultOptions(root);
 		var report = await ValidateCoreAsync(root, effectiveOptions, cancellationToken).ConfigureAwait(false);
 		ThrowIfInvalidOrIncomplete(report, "Object graph is not valid.", effectiveOptions.MaxDepth);
 	}
@@ -89,11 +89,21 @@ public static class ObjectGraphValidator
 		{
 			Scope = scope,
 			IncludeRoot = true,
+			MaxDepth = root.GetOsbaOptions().ObjectGraphMaxDepth,
 			SkipDeletedNodesWithoutRules = true,
 		};
 
 		var report = await ValidateCoreAsync(root, options, cancellationToken).ConfigureAwait(false);
 		ThrowIfInvalidOrIncomplete(report, message, options.MaxDepth);
+	}
+
+	private static ObjectGraphValidationOptions ResolveDefaultOptions(object? root)
+	{
+		var maxDepth = root is ObjectBase node
+			? node.GetOsbaOptions().ObjectGraphMaxDepth
+			: OsbaOptions.Default.ObjectGraphMaxDepth;
+
+		return new ObjectGraphValidationOptions { MaxDepth = maxDepth };
 	}
 
 	private static async Task<ObjectGraphValidationReport> ValidateCoreAsync(

@@ -40,13 +40,13 @@ public abstract class EditableObject<T> : ObservableObject<T>, ISavable, ISavabl
 	/// 获取保存当前对象时使用的对象图校验策略。
 	/// </summary>
 	/// <remarks>
-	/// 默认 <see cref="ObjectGraphValidationMode.SelfOnly"/>，保持 Osba 原有语义：保存只校验当前对象自身。
-	/// 聚合根如需在保存前同时校验其子对象，可重写为
-	/// <see cref="ObjectGraphValidationMode.ChangedGraph"/> 或
-	/// <see cref="ObjectGraphValidationMode.ReachableGraph"/>。
+	/// 默认读取 <see cref="OsbaOptions.GraphValidationMode"/>（默认 <see cref="ObjectGraphValidationMode.SelfOnly"/>），
+	/// 保持 Osba 原有语义：保存只校验当前对象自身。
+	/// 聚合根如需在保存前同时校验其子对象，可重写为 <see cref="ObjectGraphValidationMode.ChangedGraph"/> 或
+	/// <see cref="ObjectGraphValidationMode.ReachableGraph"/>；类型覆写优先于全局设置。
 	/// 子对象图校验只决定“是否允许保存”，不会替当前对象自动保存子对象。
 	/// </remarks>
-	protected internal virtual ObjectGraphValidationMode GraphValidationMode => ObjectGraphValidationMode.SelfOnly;
+	protected internal virtual ObjectGraphValidationMode GraphValidationMode => GetOsbaOptions().GraphValidationMode;
 
 	/// <summary>
 	/// 当对象已被保存时调用。
