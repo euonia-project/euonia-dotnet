@@ -11,6 +11,7 @@
 
 ### 对象模型（Euonia.Osba）
 
+- **新增**：`OsbaOptions.GraphValidationMode`（默认 `SelfOnly`，控制保存期默认图校验策略，可被 `EditableObject<T>.GraphValidationMode` 覆写）与 `OsbaOptions.ObjectGraphMaxDepth`（默认 64，控制对象图校验最大业务层级深度，显式 `ObjectGraphValidationOptions.MaxDepth` 优先）。
 - **行为变更**：属性级规则即时检查默认关闭。新增 `OsbaOptions.CheckRuleOnPropertyChanged`（默认 `false`），作为全局默认值；`OsbaOptions` 改用 .NET DI 的 `services.Configure<OsbaOptions>(...)` 注册并用 `IOptions<OsbaOptions>` 注入读取（新增 `Microsoft.Extensions.Options` 依赖，移除直接注册具体类型）；`ObjectBase.CheckRuleOnPropertyChanged` 默认读取该选项，业务类型仍可覆写为 `true` / `false` 覆盖全局设置（类型优先）。默认模式下属性赋值只做变更追踪与通知，属性级规则在保存、命令执行、`ValidateAsync` / `EnsureValidAsync`（先补跑已变更属性规则再对象级）或完整图校验时执行。需要纯本地即时反馈时可在 `AddBusinessObject(options => options.CheckRuleOnPropertyChanged = true)` 或类型覆写中显式开启。
 - **新增**：对象图规则校验：`IObjectGraphNode` 向下子节点快照、`ObjectGraphValidator`、`ObjectGraphValidationReport`、`ObjectGraphValidationException`、`ObjectGraphDepthExceededException`、`ObjectGraphReferenceAttribute`；`ObjectBase` 新增 `ValidateGraphAsync` / `EnsureGraphValidAsync` / `GetGraphChildren`，`ObservableList<T>` 与 `ObservableDictionary<TKey,TValue>` 支持子节点枚举。
 - **新增**：`EditableObject<T>.GraphValidationMode` 可选保存期策略（默认 `SelfOnly` 保持旧行为；`ChangedGraph` / `ReachableGraph` 在工厂保存前统一完整校验根与后代并聚合错误）。图校验完整重跑所有可读属性规则（包括 `LoadProperty` / 绕过写入 / 未触碰的 `[Required]`），支持推迟属性规则、`$` 统一根路径、稳定错误排序、共享节点/环去重、业务层级深度截断、节点挂起无结论（仅根挂起向整图传播，非根挂起不传染后代）、根操作范围以显式参数传给当前校验节点（不写入异步环境污染无关对象）以及未标记脏的干净根保存前校验；失败时不调用工厂保存方法，不修改节点编辑状态或脏追踪。
