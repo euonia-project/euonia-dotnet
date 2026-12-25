@@ -1,4 +1,4 @@
-using System.Diagnostics.CodeAnalysis;
+﻿using System.Diagnostics.CodeAnalysis;
 using System.Reflection;
 using Castle.DynamicProxy;
 
@@ -19,8 +19,7 @@ public class CacheEvictionInterceptor : IInterceptor, IOrderedInterceptor
 	/// 获取执行顺序：数字越小越靠外层。
 	/// </summary>
 	public int Order => Nerosoft.Euonia.Modularity.InterceptorOrders.CacheEviction;
-	private static readonly MethodInfo _attachGenericMethod = typeof(CacheEvictionInterceptor).GetMethod(nameof(AttachGenericContinuation), BindingFlags.NonPublic | BindingFlags.Static)
-	                                                         ?? throw new InvalidOperationException(string.Format(Resources.IDS_INTERCEPTOR_MEMBER_NOT_FOUND, nameof(CacheEvictionInterceptor), nameof(AttachGenericContinuation)));
+	private static readonly MethodInfo _attachGenericMethod = Check.EnsureNotNull(typeof(CacheEvictionInterceptor).GetMethod(nameof(AttachGenericContinuation), BindingFlags.NonPublic | BindingFlags.Static), () => new InvalidOperationException(string.Format(Resources.IDS_INTERCEPTOR_MEMBER_NOT_FOUND, nameof(CacheEvictionInterceptor), nameof(AttachGenericContinuation))));
 
 	private readonly IServiceProvider _serviceProvider;
 
@@ -68,14 +67,14 @@ public class CacheEvictionInterceptor : IInterceptor, IOrderedInterceptor
 		if (returnType == typeof(Task))
 		{
 			invocation.Proceed();
-			invocation.ReturnValue = AttachContinuation((Task)invocation.ReturnValue!, groups);
+			invocation.ReturnValue = AttachContinuation(InvocationReturnValue.AsTask(invocation.ReturnValue), groups);
 			return;
 		}
 
 		if (returnType == typeof(ValueTask))
 		{
 			invocation.Proceed();
-			invocation.ReturnValue = new ValueTask(AttachContinuation(((ValueTask)invocation.ReturnValue!).AsTask(), groups));
+			invocation.ReturnValue = new ValueTask(AttachContinuation(InvocationReturnValue.AsValueTask(invocation.ReturnValue).AsTask(), groups));
 			return;
 		}
 
@@ -93,9 +92,7 @@ public class CacheEvictionInterceptor : IInterceptor, IOrderedInterceptor
 
 	private static void AttachGenericContinuation<T>(IInvocation invocation, bool isValueTask, string[] groups, CacheEvictionInterceptor interceptor)
 	{
-		var source = isValueTask
-			? ((ValueTask<T>)invocation.ReturnValue!).AsTask()
-			: (Task<T>)invocation.ReturnValue!;
+		var source = InvocationReturnValue.AsTask<T>(invocation.ReturnValue, isValueTask);
 
 		var wrapped = interceptor.EvictAfterAsync(source, groups);
 		invocation.ReturnValue = isValueTask ? new ValueTask<T>(wrapped) : wrapped;

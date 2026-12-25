@@ -1,4 +1,4 @@
-using System.Diagnostics;
+﻿using System.Diagnostics;
 using System.Reflection;
 using Castle.DynamicProxy;
 using Microsoft.Extensions.Logging;
@@ -21,8 +21,7 @@ public class TimingInterceptor : IInterceptor, IOrderedInterceptor
 	/// 获取执行顺序：数字越小越靠外层。
 	/// </summary>
 	public int Order => Nerosoft.Euonia.Modularity.InterceptorOrders.Timing;
-	private static readonly MethodInfo _attachValueTaskMethod = typeof(TimingInterceptor).GetMethod(nameof(AttachValueTask), BindingFlags.NonPublic | BindingFlags.Static)
-	                                                             ?? throw new InvalidOperationException(string.Format(Resources.IDS_INTERCEPTOR_MEMBER_NOT_FOUND, nameof(TimingInterceptor), nameof(AttachValueTask)));
+	private static readonly MethodInfo _attachValueTaskMethod = Check.EnsureNotNull(typeof(TimingInterceptor).GetMethod(nameof(AttachValueTask), BindingFlags.NonPublic | BindingFlags.Static), () => new InvalidOperationException(string.Format(Resources.IDS_INTERCEPTOR_MEMBER_NOT_FOUND, nameof(TimingInterceptor), nameof(AttachValueTask))));
 
 	private readonly ILogger _logger;
 
@@ -55,14 +54,14 @@ public class TimingInterceptor : IInterceptor, IOrderedInterceptor
 		{
 			invocation.Proceed();
 			// Proceed 之后返回 Task/Task<T> 的方法其 ReturnValue 必为任务实例。
-			((Task)invocation.ReturnValue!).ContinueWith(_ => LogIfSlow(invocation, stopwatch, attribute), TaskScheduler.Default);
+			InvocationReturnValue.AsTask(invocation.ReturnValue).ContinueWith(_ => LogIfSlow(invocation, stopwatch, attribute), TaskScheduler.Default);
 			return;
 		}
 
 		if (returnType == typeof(ValueTask))
 		{
 			invocation.Proceed();
-			((ValueTask)invocation.ReturnValue!).AsTask().ContinueWith(_ => LogIfSlow(invocation, stopwatch, attribute), TaskScheduler.Default);
+			InvocationReturnValue.AsValueTask(invocation.ReturnValue).AsTask().ContinueWith(_ => LogIfSlow(invocation, stopwatch, attribute), TaskScheduler.Default);
 			return;
 		}
 
@@ -81,7 +80,7 @@ public class TimingInterceptor : IInterceptor, IOrderedInterceptor
 	private static void AttachValueTask<T>(object? rawReturnValue, TimingInterceptor owner, Stopwatch stopwatch, IInvocation invocation, TimingAttribute attribute)
 	{
 		// 反射传入的是被拦截方法返回的非空 ValueTask<T> 装箱值。
-		((ValueTask<T>)rawReturnValue!).AsTask().ContinueWith(_ => owner.LogIfSlow(invocation, stopwatch, attribute), TaskScheduler.Default);
+		InvocationReturnValue.AsTask<T>(rawReturnValue, isValueTask: true).ContinueWith(_ => owner.LogIfSlow(invocation, stopwatch, attribute), TaskScheduler.Default);
 	}
 
 	private void LogIfSlow(IInvocation invocation, Stopwatch stopwatch, TimingAttribute attribute)

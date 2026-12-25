@@ -17,13 +17,13 @@ namespace Nerosoft.Euonia.Application;
 public class AuditingInterceptor : IInterceptor, IOrderedInterceptor
 {
 	private static readonly MethodInfo _awaitTaskResultMethod =
-		typeof(AuditingInterceptor).GetMethod(nameof(AwaitTaskResultAsync), BindingFlags.NonPublic | BindingFlags.Static) ?? throw new MissingMethodException(nameof(AwaitTaskResultAsync));
+		Check.EnsureNotNull(typeof(AuditingInterceptor).GetMethod(nameof(AwaitTaskResultAsync), BindingFlags.NonPublic | BindingFlags.Static), () => new MissingMethodException(nameof(AwaitTaskResultAsync)));
 
 	private static readonly MethodInfo _awaitTaskMethod =
-		typeof(AuditingInterceptor).GetMethod(nameof(AwaitTaskAsync), BindingFlags.NonPublic | BindingFlags.Static) ?? throw new MissingMethodException(nameof(AwaitTaskAsync));
+		Check.EnsureNotNull(typeof(AuditingInterceptor).GetMethod(nameof(AwaitTaskAsync), BindingFlags.NonPublic | BindingFlags.Static), () => new MissingMethodException(nameof(AwaitTaskAsync)));
 
 	private static readonly MethodInfo _awaitValueTaskResultMethod =
-		typeof(AuditingInterceptor).GetMethod(nameof(AwaitValueTaskResultAsync), BindingFlags.NonPublic | BindingFlags.Static) ?? throw new MissingMethodException(nameof(AwaitValueTaskResultAsync));
+		Check.EnsureNotNull(typeof(AuditingInterceptor).GetMethod(nameof(AwaitValueTaskResultAsync), BindingFlags.NonPublic | BindingFlags.Static), () => new MissingMethodException(nameof(AwaitValueTaskResultAsync)));
 
 	private static readonly string[] _readPrefixes =
 	[
@@ -181,7 +181,12 @@ public class AuditingInterceptor : IInterceptor, IOrderedInterceptor
 					_ = task.ContinueWith(
 						(completed, state) =>
 						{
-							var (auditAction, proxy) = ((IAuditingAction, Task))(Check.EnsureNotNull(state, () => new InvalidOperationException("审计延续状态不能为 null。")));
+							if (state is not ValueTuple<IAuditingAction, Task> tuple)
+							{
+								throw new InvalidOperationException("审计延续状态无效。");
+							}
+
+							var (auditAction, proxy) = tuple;
 							if (completed.IsFaulted)
 							{
 								auditAction.Fail(completed.Exception.GetBaseException());

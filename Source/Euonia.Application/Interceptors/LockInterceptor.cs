@@ -1,4 +1,4 @@
-using System.Collections.Concurrent;
+﻿using System.Collections.Concurrent;
 using System.Globalization;
 using System.Reflection;
 using Castle.DynamicProxy;
@@ -26,8 +26,7 @@ public class LockInterceptor : IInterceptor, IOrderedInterceptor
 	/// </summary>
 	public int Order => Nerosoft.Euonia.Modularity.InterceptorOrders.Lock;
 	// 缓存 WrapAsync 方法的 MethodInfo，避免每次拦截都通过反射重新查找。
-	private static readonly MethodInfo _wrapAsyncMethod = typeof(LockInterceptor).GetMethod(nameof(WrapAsync), BindingFlags.Instance | BindingFlags.NonPublic)
-	                                                      ?? throw new InvalidOperationException(string.Format(Resources.IDS_INTERCEPTOR_MEMBER_NOT_FOUND, nameof(LockInterceptor), nameof(WrapAsync)));
+	private static readonly MethodInfo _wrapAsyncMethod = Check.EnsureNotNull(typeof(LockInterceptor).GetMethod(nameof(WrapAsync), BindingFlags.Instance | BindingFlags.NonPublic), () => new InvalidOperationException(string.Format(Resources.IDS_INTERCEPTOR_MEMBER_NOT_FOUND, nameof(LockInterceptor), nameof(WrapAsync))));
 
 	// 缓存每个方法上的锁特性，避免每次拦截调用都执行反射特性查找。
 	// 方法未标注锁特性时缓存 null，避免每次重复反射。
@@ -37,8 +36,7 @@ public class LockInterceptor : IInterceptor, IOrderedInterceptor
 	private static readonly ConcurrentDictionary<Type, MethodInfo> _wrapAsyncMethods = new();
 
 	// ValueTask<T> 结果包装（把内部 Task<T> 转回 ValueTask<T>）。
-	private static readonly MethodInfo _wrapValueTaskMethod = typeof(LockInterceptor).GetMethod(nameof(WrapValueTask), BindingFlags.NonPublic | BindingFlags.Static)
-	                                                        ?? throw new InvalidOperationException(string.Format(Resources.IDS_INTERCEPTOR_MEMBER_NOT_FOUND, nameof(LockInterceptor), nameof(WrapValueTask)));
+	private static readonly MethodInfo _wrapValueTaskMethod = Check.EnsureNotNull(typeof(LockInterceptor).GetMethod(nameof(WrapValueTask), BindingFlags.NonPublic | BindingFlags.Static), () => new InvalidOperationException(string.Format(Resources.IDS_INTERCEPTOR_MEMBER_NOT_FOUND, nameof(LockInterceptor), nameof(WrapValueTask))));
 	private static readonly ConcurrentDictionary<Type, MethodInfo> _wrapValueTaskMethods = new();
 
 	private readonly IServiceProvider _serviceProvider;
@@ -111,14 +109,7 @@ public class LockInterceptor : IInterceptor, IOrderedInterceptor
 		using var lease = await AcquireAsync(attribute, token).ConfigureAwait(false);
 		proceedInfo.Invoke();
 		// Proceed 之后 ReturnValue 必为任务实例；ValueTask 需要先转为可等待形态。
-		if (isValueTask)
-		{
-			await ((ValueTask)invocation.ReturnValue!).ConfigureAwait(false);
-		}
-		else
-		{
-			await ((Task)invocation.ReturnValue!).ConfigureAwait(false);
-		}
+		await InvocationReturnValue.AsTask(invocation.ReturnValue, isValueTask).ConfigureAwait(false);
 	}
 
 	/// <summary>
@@ -136,9 +127,7 @@ public class LockInterceptor : IInterceptor, IOrderedInterceptor
 		using var lease = await AcquireAsync(attribute, token).ConfigureAwait(false);
 		proceedInfo.Invoke();
 
-		return isValueTask
-			       ? await ((ValueTask<T>)invocation.ReturnValue!).ConfigureAwait(false)
-			       : await ((Task<T>)invocation.ReturnValue!).ConfigureAwait(false);
+		return await InvocationReturnValue.AsTask<T>(invocation.ReturnValue, isValueTask).ConfigureAwait(false);
 	}
 
 	/// <summary>

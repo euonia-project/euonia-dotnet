@@ -1,4 +1,4 @@
-using System.Collections.Concurrent;
+﻿using System.Collections.Concurrent;
 using System.Globalization;
 using System.Reflection;
 using Castle.DynamicProxy;
@@ -26,18 +26,15 @@ public class CircuitBreakerInterceptor : IInterceptor, IOrderedInterceptor
 	/// 获取执行顺序：数字越小越靠外层。
 	/// </summary>
 	public int Order => Nerosoft.Euonia.Modularity.InterceptorOrders.CircuitBreaker;
-	private static readonly MethodInfo _handleTypedMethod = typeof(CircuitBreakerInterceptor).GetMethod(nameof(HandleTypedAsync), BindingFlags.NonPublic | BindingFlags.Static)
-	                                                        ?? throw new InvalidOperationException(string.Format(Resources.IDS_INTERCEPTOR_MEMBER_NOT_FOUND, nameof(CircuitBreakerInterceptor), nameof(HandleTypedAsync)));
+	private static readonly MethodInfo _handleTypedMethod = Check.EnsureNotNull(typeof(CircuitBreakerInterceptor).GetMethod(nameof(HandleTypedAsync), BindingFlags.NonPublic | BindingFlags.Static), () => new InvalidOperationException(string.Format(Resources.IDS_INTERCEPTOR_MEMBER_NOT_FOUND, nameof(CircuitBreakerInterceptor), nameof(HandleTypedAsync))));
 
 	private static readonly ConcurrentDictionary<Type, MethodInfo> _handleTypedMethods = new();
 
-	private static readonly MethodInfo _failFastTypedMethod = typeof(CircuitBreakerInterceptor).GetMethod(nameof(FailFastTyped), BindingFlags.NonPublic | BindingFlags.Static)
-	                                                          ?? throw new InvalidOperationException(string.Format(Resources.IDS_INTERCEPTOR_MEMBER_NOT_FOUND, nameof(CircuitBreakerInterceptor), nameof(FailFastTyped)));
+	private static readonly MethodInfo _failFastTypedMethod = Check.EnsureNotNull(typeof(CircuitBreakerInterceptor).GetMethod(nameof(FailFastTyped), BindingFlags.NonPublic | BindingFlags.Static), () => new InvalidOperationException(string.Format(Resources.IDS_INTERCEPTOR_MEMBER_NOT_FOUND, nameof(CircuitBreakerInterceptor), nameof(FailFastTyped))));
 
 	private static readonly ConcurrentDictionary<Type, MethodInfo> _failFastTypedMethods = new();
 
-	private static readonly MethodInfo _wrapValueTaskMethod = typeof(CircuitBreakerInterceptor).GetMethod(nameof(WrapValueTask), BindingFlags.NonPublic | BindingFlags.Static)
-	                                                          ?? throw new InvalidOperationException(string.Format(Resources.IDS_INTERCEPTOR_MEMBER_NOT_FOUND, nameof(CircuitBreakerInterceptor), nameof(WrapValueTask)));
+	private static readonly MethodInfo _wrapValueTaskMethod = Check.EnsureNotNull(typeof(CircuitBreakerInterceptor).GetMethod(nameof(WrapValueTask), BindingFlags.NonPublic | BindingFlags.Static), () => new InvalidOperationException(string.Format(Resources.IDS_INTERCEPTOR_MEMBER_NOT_FOUND, nameof(CircuitBreakerInterceptor), nameof(WrapValueTask))));
 
 	private static readonly ConcurrentDictionary<Type, MethodInfo> _wrapValueTaskMethods = new();
 
@@ -121,14 +118,14 @@ public class CircuitBreakerInterceptor : IInterceptor, IOrderedInterceptor
 	private static void HandleUntypedTask(CircuitState entry, CircuitBreakerAttribute attribute, object? rawReturnValue, bool isValueTask)
 	{
 		// 反射传入的是被拦截方法返回的非空 Task/ValueTask 装箱值。
-		var task = isValueTask ? ((ValueTask)rawReturnValue!).AsTask() : (Task)rawReturnValue!;
+		var task = InvocationReturnValue.AsTask(rawReturnValue, isValueTask);
 		task.ContinueWith(completed => Record(entry, attribute, completed.IsCompletedSuccessfully), TaskScheduler.Default);
 	}
 
 	private static void HandleTypedAsync<T>(CircuitState entry, CircuitBreakerAttribute attribute, object? rawReturnValue, bool isValueTask)
 	{
 		// 反射传入的是被拦截方法返回的非空 Task<T>/ValueTask<T> 装箱值。
-		var task = isValueTask ? ((ValueTask<T>)rawReturnValue!).AsTask() : (Task<T>)rawReturnValue!;
+		var task = InvocationReturnValue.AsTask<T>(rawReturnValue, isValueTask);
 		task.ContinueWith(completed => Record(entry, attribute, completed.IsCompletedSuccessfully), TaskScheduler.Default);
 	}
 
@@ -203,7 +200,7 @@ public class CircuitBreakerInterceptor : IInterceptor, IOrderedInterceptor
 
 	private static ValueTask<T> WrapValueTask<T>(object? rawTask)
 	{
-		return new ValueTask<T>((Task<T>)rawTask!);
+		return new ValueTask<T>(InvocationReturnValue.AsTask<T>(rawTask));
 	}
 
 	private static string BuildKey(IInvocation invocation)

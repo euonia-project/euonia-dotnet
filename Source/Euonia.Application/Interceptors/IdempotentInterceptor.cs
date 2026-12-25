@@ -1,4 +1,4 @@
-using System.Collections.Concurrent;
+﻿using System.Collections.Concurrent;
 using System.Reflection;
 using System.Text.Json;
 using Castle.DynamicProxy;
@@ -32,19 +32,15 @@ public class IdempotentInterceptor : IInterceptor, IOrderedInterceptor
 	/// 获取执行顺序：数字越小越靠外层。
 	/// </summary>
 	public int Order => InterceptorOrders.Idempotent;
-	private static readonly MethodInfo _tryServeMethod = typeof(IdempotentInterceptor).GetMethod(nameof(TryServeCached), BindingFlags.NonPublic | BindingFlags.Static)
-	                                                     ?? throw new InvalidOperationException(string.Format(Resources.IDS_INTERCEPTOR_MEMBER_NOT_FOUND, nameof(IdempotentInterceptor), nameof(TryServeCached)));
+	private static readonly MethodInfo _tryServeMethod = Check.EnsureNotNull(typeof(IdempotentInterceptor).GetMethod(nameof(TryServeCached), BindingFlags.NonPublic | BindingFlags.Static), () => new InvalidOperationException(string.Format(Resources.IDS_INTERCEPTOR_MEMBER_NOT_FOUND, nameof(IdempotentInterceptor), nameof(TryServeCached))));
 
-	private static readonly MethodInfo _writeSyncMethod = typeof(IdempotentInterceptor).GetMethod(nameof(WriteBackSync), BindingFlags.NonPublic | BindingFlags.Static)
-	                                                      ?? throw new InvalidOperationException(string.Format(Resources.IDS_INTERCEPTOR_MEMBER_NOT_FOUND, nameof(IdempotentInterceptor), nameof(WriteBackSync)));
+	private static readonly MethodInfo _writeSyncMethod = Check.EnsureNotNull(typeof(IdempotentInterceptor).GetMethod(nameof(WriteBackSync), BindingFlags.NonPublic | BindingFlags.Static), () => new InvalidOperationException(string.Format(Resources.IDS_INTERCEPTOR_MEMBER_NOT_FOUND, nameof(IdempotentInterceptor), nameof(WriteBackSync))));
 
-	private static readonly MethodInfo _wrapAsyncMethod = typeof(IdempotentInterceptor).GetMethod(nameof(InterceptTypedAsync), BindingFlags.Instance | BindingFlags.NonPublic)
-	                                                      ?? throw new InvalidOperationException(string.Format(Resources.IDS_INTERCEPTOR_MEMBER_NOT_FOUND, nameof(IdempotentInterceptor), nameof(InterceptTypedAsync)));
+	private static readonly MethodInfo _wrapAsyncMethod = Check.EnsureNotNull(typeof(IdempotentInterceptor).GetMethod(nameof(InterceptTypedAsync), BindingFlags.Instance | BindingFlags.NonPublic), () => new InvalidOperationException(string.Format(Resources.IDS_INTERCEPTOR_MEMBER_NOT_FOUND, nameof(IdempotentInterceptor), nameof(InterceptTypedAsync))));
 
 	private static readonly ConcurrentDictionary<Type, MethodInfo> _wrapAsyncMethods = new();
 
-	private static readonly MethodInfo _wrapValueTaskMethod = typeof(IdempotentInterceptor).GetMethod(nameof(WrapValueTask), BindingFlags.NonPublic | BindingFlags.Static)
-	                                                      ?? throw new InvalidOperationException(string.Format(Resources.IDS_INTERCEPTOR_MEMBER_NOT_FOUND, nameof(IdempotentInterceptor), nameof(WrapValueTask)));
+	private static readonly MethodInfo _wrapValueTaskMethod = Check.EnsureNotNull(typeof(IdempotentInterceptor).GetMethod(nameof(WrapValueTask), BindingFlags.NonPublic | BindingFlags.Static), () => new InvalidOperationException(string.Format(Resources.IDS_INTERCEPTOR_MEMBER_NOT_FOUND, nameof(IdempotentInterceptor), nameof(WrapValueTask))));
 
 	private static readonly ConcurrentDictionary<Type, MethodInfo> _wrapValueTaskMethods = new();
 
@@ -130,8 +126,8 @@ public class IdempotentInterceptor : IInterceptor, IOrderedInterceptor
 			return;
 		}
 
-		if ((bool)_tryServeMethod.MakeGenericMethod(invocation.Method.ReturnType)
-		                         .Invoke(null, [invocation, cache, key])!)
+		if (_tryServeMethod.MakeGenericMethod(invocation.Method.ReturnType)
+		                         .Invoke(null, [invocation, cache, key]) is bool served && served)
 		{
 			return;
 		}
@@ -151,14 +147,7 @@ public class IdempotentInterceptor : IInterceptor, IOrderedInterceptor
 
 		proceedInfo.Invoke();
 		// Proceed 之后 ReturnValue 必为任务实例；ValueTask 需要先转为可等待形态。
-		if (isValueTask)
-		{
-			await ((ValueTask)invocation.ReturnValue!).ConfigureAwait(false);
-		}
-		else
-		{
-			await ((Task)invocation.ReturnValue!).ConfigureAwait(false);
-		}
+		await InvocationReturnValue.AsTask(invocation.ReturnValue, isValueTask).ConfigureAwait(false);
 
 		cache.AddOrUpdate(key, DONE_MARKER, timeout);
 	}
@@ -166,15 +155,13 @@ public class IdempotentInterceptor : IInterceptor, IOrderedInterceptor
 	private async Task<T> InterceptTypedAsync<T>(IInvocation invocation, IInvocationProceedInfo proceedInfo, ICacheService cache, string key, TimeSpan? timeout, TimeSpan lockWait, bool isValueTask)
 	{
 		using var lease = await AcquireLockAsync(key, lockWait).ConfigureAwait(false);
-		if (cache.TryGet(key, out T value))
+		if (cache.TryGet(key, out T? value) && value is { } cachedValue)
 		{
-			return value;
+			return cachedValue;
 		}
 
 		proceedInfo.Invoke();
-		var result = isValueTask
-			             ? await ((ValueTask<T>)invocation.ReturnValue!).ConfigureAwait(false)
-			             : await ((Task<T>)invocation.ReturnValue!).ConfigureAwait(false);
+		var result = await InvocationReturnValue.AsTask<T>(invocation.ReturnValue, isValueTask).ConfigureAwait(false);
 		if (result != null)
 		{
 			cache.AddOrUpdate(key, result, timeout);
@@ -190,9 +177,9 @@ public class IdempotentInterceptor : IInterceptor, IOrderedInterceptor
 
 	private static bool TryServeCached<T>(IInvocation invocation, ICacheService cache, string key)
 	{
-		if (cache.TryGet(key, out T value))
+		if (cache.TryGet(key, out T? value) && value is { } cachedValue)
 		{
-			invocation.ReturnValue = value;
+			invocation.ReturnValue = cachedValue;
 			return true;
 		}
 
