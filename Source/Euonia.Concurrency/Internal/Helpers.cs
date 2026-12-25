@@ -273,72 +273,83 @@ internal static class Helpers
         );
     }
 
-    #endregion
+	#endregion
 
-    #region ---- ISemaphoreProvider implementations ----
+	#region ---- ISemaphoreProvider implementations ----
 
-    /// <summary>
-    /// 异步获取 <see cref="ISemaphoreProvider{THandle}"/> 信号量，超时或失败时抛出异常。
-    /// </summary>
-    /// <typeparam name="THandle">句柄类型。</typeparam>
-    /// <param name="lock">信号量提供程序。</param>
-    /// <param name="timeout">获取信号量的超时时间。</param>
-    /// <param name="cancellationToken">用于取消操作的令牌。</param>
-    /// <returns>表示异步操作的任务，包含获取到的句柄。</returns>
-    public static ValueTask<THandle> AcquireAsync<THandle>(ISemaphoreProvider<THandle> @lock, TimeSpan? timeout, CancellationToken cancellationToken)
-        where THandle : class, ISynchronizationHandle =>
-        @lock.TryAcquireAsync(timeout, cancellationToken).ThrowTimeoutIfNull(@object: "semaphore");
+	/// <summary>
+	/// 异步获取 <see cref="ISemaphoreProvider{THandle}"/> 信号量，超时或失败时抛出异常。
+	/// </summary>
+	/// <typeparam name="THandle">句柄类型。</typeparam>
+	/// <param name="lock">信号量提供程序。</param>
+	/// <param name="timeout">获取信号量的超时时间。</param>
+	/// <param name="cancellationToken">用于取消操作的令牌。</param>
+	/// <returns>表示异步操作的任务，包含获取到的句柄。</returns>
+	public static ValueTask<THandle> AcquireAsync<THandle>(ISemaphoreProvider<THandle> @lock, TimeSpan? timeout, CancellationToken cancellationToken)
+		where THandle : class, ISynchronizationHandle
+	{
+		return @lock.TryAcquireAsync(timeout, cancellationToken).ThrowTimeoutIfNull(@object: "semaphore");
+	}
 
-    /// <summary>
-    /// 同步获取 <see cref="ISemaphoreProvider{THandle}"/> 信号量，超时或失败时抛出异常。
-    /// </summary>
-    /// <typeparam name="THandle">句柄类型。</typeparam>
-    /// <param name="lock">信号量提供程序。</param>
-    /// <param name="timeout">获取信号量的超时时间。</param>
-    /// <param name="cancellationToken">用于取消操作的令牌。</param>
-    /// <returns>获取到的句柄。</returns>
-    public static THandle Acquire<THandle>(ISemaphoreProvider<THandle> @lock, TimeSpan? timeout, CancellationToken cancellationToken)
-        where THandle : class, ISynchronizationHandle =>
-        TaskHelper.Run(
-            state => AcquireAsync(state.@lock, state.timeout, state.cancellationToken),
-            (@lock, timeout, cancellationToken)
-        );
+	/// <summary>
+	/// 同步获取 <see cref="ISemaphoreProvider{THandle}"/> 信号量，超时或失败时抛出异常。
+	/// </summary>
+	/// <typeparam name="THandle">句柄类型。</typeparam>
+	/// <param name="lock">信号量提供程序。</param>
+	/// <param name="timeout">获取信号量的超时时间。</param>
+	/// <param name="cancellationToken">用于取消操作的令牌。</param>
+	/// <returns>获取到的句柄。</returns>
+	public static THandle Acquire<THandle>(ISemaphoreProvider<THandle> @lock, TimeSpan? timeout, CancellationToken cancellationToken)
+		where THandle : class, ISynchronizationHandle
+	{
+		return TaskHelper.Run(
+			state => AcquireAsync(state.@lock, state.timeout, state.cancellationToken),
+			(@lock, timeout, cancellationToken)
+		);
+	}
 
-    /// <summary>
-    /// 尝试同步获取 <see cref="ISemaphoreProvider{THandle}"/> 信号量，失败时返回 null。
-    /// </summary>
-    /// <typeparam name="THandle">句柄类型。</typeparam>
-    /// <param name="lock">信号量提供程序。</param>
-    /// <param name="timeout">获取信号量的超时时间。</param>
-    /// <param name="cancellationToken">用于取消操作的令牌。</param>
-    /// <returns>获取到的句柄；失败时返回 null。</returns>
-    public static THandle? TryAcquire<THandle>(ISemaphoreProvider<THandle> @lock, TimeSpan timeout, CancellationToken cancellationToken)
-        where THandle : class, ISynchronizationHandle =>
-        // 同 ILockProvider：以 TimeSpan 实参调用会绑回被 new 隐藏的槽位自身（无限递归），
-        // 必须传入 TimeoutValue 才能命中真正的实现。
-        TaskHelper.Run(
-            state => state.@lock.TryAcquireAsync(new TimeoutValue(state.timeout), state.cancellationToken),
-            (@lock, timeout, cancellationToken)
-        );
+	/// <summary>
+	/// 尝试同步获取 <see cref="ISemaphoreProvider{THandle}"/> 信号量，失败时返回 null。
+	/// </summary>
+	/// <typeparam name="THandle">句柄类型。</typeparam>
+	/// <param name="lock">信号量提供程序。</param>
+	/// <param name="timeout">获取信号量的超时时间。</param>
+	/// <param name="cancellationToken">用于取消操作的令牌。</param>
+	/// <returns>获取到的句柄；失败时返回 null。</returns>
+	public static THandle? TryAcquire<THandle>(ISemaphoreProvider<THandle> @lock, TimeSpan timeout, CancellationToken cancellationToken)
+		where THandle : class, ISynchronizationHandle
+	{
+		// 同 ILockProvider：以 TimeSpan 实参调用会绑回被 new 隐藏的槽位自身（无限递归），
+		// 必须传入 TimeoutValue 才能命中真正的实现。
+		return TaskHelper.Run(
+			state => state.@lock.TryAcquireAsync(new TimeoutValue(state.timeout), state.cancellationToken),
+			(@lock, timeout, cancellationToken)
+		);
+	}
 
-    #endregion
+	#endregion
 
-    /// <summary>
-    /// 创建获取锁或信号量超时的异常。
-    /// </summary>
-    /// <param name="object">超时的对象名称，默认值为"lock"。</param>
-    /// <returns>包含超时信息的 <see cref="TimeoutException"/>。</returns>
-    private static Exception LockTimeout(string? @object = null) => new TimeoutException($"Timeout exceeded when trying to acquire the {@object ?? "lock"}");
+	/// <summary>
+	/// 创建获取锁或信号量超时的异常。
+	/// </summary>
+	/// <param name="object">超时的对象名称，默认值为"lock"。</param>
+	/// <returns>包含超时信息的 <see cref="TimeoutException"/>。</returns>
+	private static Exception LockTimeout(string? @object = null)
+	{
+		return new TimeoutException($"Timeout exceeded when trying to acquire the {@object ?? "lock"}");
+	}
 
-    /// <summary>
-    /// 等待任务完成；若结果为 null 则抛出超时异常。
-    /// </summary>
-    /// <typeparam name="T">结果的类型。</typeparam>
-    /// <param name="task">要等待的任务。</param>
-    /// <param name="object">超时的对象名称，默认值为"lock"。</param>
-    /// <returns>表示异步操作的任务，包含结果。</returns>
-    private static async ValueTask<T> ThrowTimeoutIfNull<T>(this ValueTask<T?> task, string? @object = null) where T : class =>
-        await task.ConfigureAwait(false) ?? throw LockTimeout(@object);
+	/// <summary>
+	/// 等待任务完成；若结果为 null 则抛出超时异常。
+	/// </summary>
+	/// <typeparam name="T">结果的类型。</typeparam>
+	/// <param name="task">要等待的任务。</param>
+	/// <param name="object">超时的对象名称，默认值为"lock"。</param>
+	/// <returns>表示异步操作的任务，包含结果。</returns>
+	private static async ValueTask<T> ThrowTimeoutIfNull<T>(this ValueTask<T?> task, string? @object = null) where T : class
+	{
+		return Check.EnsureNotNull(await task.ConfigureAwait(false), () => LockTimeout(@object));
+	}
 }
 
 // ReSharper disable once UnusedTypeParameter
