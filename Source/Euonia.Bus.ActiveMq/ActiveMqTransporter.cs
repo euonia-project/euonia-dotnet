@@ -1,4 +1,4 @@
-using System.Net.Sockets;
+﻿using System.Net.Sockets;
 using Apache.NMS;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -15,7 +15,7 @@ internal class ActiveMqTransporter : ITransporter
 	/// <summary>
 	/// 当消息成功投递到 ActiveMQ 时触发。
 	/// </summary>
-	public event EventHandler<MessageDeliveredEventArgs> Delivered = null!;
+	public event EventHandler<MessageDeliveredEventArgs>? Delivered;
 
 	private readonly ActiveMqBusOptions _options;
 	private readonly IPersistentConnection _connection;
@@ -37,8 +37,7 @@ internal class ActiveMqTransporter : ITransporter
 	public ActiveMqTransporter(IServiceProvider provider, IPersistentConnection connection, IOptions<ActiveMqBusOptions> options, ILoggerFactory logger)
 	{
 		_options = options.Value;
-		_serializer = provider.GetKeyedService<IMessageSerializer>(_options.SerializerProvider)
-		              ?? throw new InvalidOperationException($"Message serializer '{_options.SerializerProvider}' is not registered.");
+		_serializer = Check.EnsureNotNull(provider.GetKeyedService<IMessageSerializer>(_options.SerializerProvider), () => new InvalidOperationException($"Message serializer '{_options.SerializerProvider}' is not registered."));
 		_logger = logger.CreateLogger<ActiveMqTransporter>();
 		_connection = connection;
 		Name = _options.Name ?? Constants.DefaultTransportName;
@@ -66,7 +65,7 @@ internal class ActiveMqTransporter : ITransporter
 		            {
 			            await producer.SendAsync(request, MsgDeliveryMode.Persistent, ActiveMqDelivery.ResolvePriority(message.GetPriority()), TimeSpan.MaxValue);
 
-			            Delivered?.Invoke(this, new MessageDeliveredEventArgs(message.Payload!, null!));
+			            Delivered?.Invoke(this, new MessageDeliveredEventArgs(Check.EnsureNotNull<object>(message.Payload, () => new InvalidOperationException("消息负载不能为 null。")), null));
 		            });
 	}
 
@@ -116,7 +115,7 @@ internal class ActiveMqTransporter : ITransporter
 			            {
 				            await producer.SendAsync(request, MsgDeliveryMode.Persistent, ActiveMqDelivery.ResolvePriority(message.GetPriority()), TimeSpan.MaxValue);
 
-				            Delivered?.Invoke(this, new MessageDeliveredEventArgs(message.Payload!, null!));
+				            Delivered?.Invoke(this, new MessageDeliveredEventArgs(Check.EnsureNotNull<object>(message.Payload, () => new InvalidOperationException("消息负载不能为 null。")), null));
 			            });
 
 			return await task.Task;
@@ -157,8 +156,8 @@ internal class ActiveMqTransporter : ITransporter
 				var response = _serializer.Deserialize<ActiveMqReply<object>>(reply.Text);
 				if (response.IsSuccess)
 				{
-					task.TrySetResult(default(TResponse)!);
-				}
+					task.TrySetResult(DefaultResponse<TResponse>());
+			}
 				else
 				{
 					task.TrySetException(response.ToException());
@@ -169,7 +168,7 @@ internal class ActiveMqTransporter : ITransporter
 				var response = _serializer.Deserialize<ActiveMqReply<TResponse>>(reply.Text);
 				if (response.IsSuccess)
 				{
-					task.TrySetResult(response.Result);
+					task.TrySetResult(Check.EnsureNotNull(response.Result, () => new InvalidOperationException("消息响应不能为 null。")));
 				}
 				else
 				{
@@ -225,7 +224,7 @@ internal class ActiveMqTransporter : ITransporter
 			            {
 				            await producer.SendAsync(request, MsgDeliveryMode.Persistent, ActiveMqDelivery.ResolvePriority(message.GetPriority()), TimeSpan.MaxValue);
 
-				            Delivered?.Invoke(this, new MessageDeliveredEventArgs(message.Payload!, null!));
+				            Delivered?.Invoke(this, new MessageDeliveredEventArgs(Check.EnsureNotNull<object>(message.Payload, () => new InvalidOperationException("消息负载不能为 null。")), null));
 			            });
 
 			return await task.Task;
@@ -264,7 +263,7 @@ internal class ActiveMqTransporter : ITransporter
 			var response = _serializer.Deserialize<ActiveMqReply<TResponse>>(reply.Text);
 			if (response.IsSuccess)
 			{
-				task.TrySetResult(response.Result);
+				task.TrySetResult(Check.EnsureNotNull(response.Result, () => new InvalidOperationException("消息响应不能为 null。")));
 			}
 			else
 			{
@@ -288,4 +287,11 @@ internal class ActiveMqTransporter : ITransporter
 		request.Properties[MessageHeaders.MessageType] = message.TypeName;
 		return request;
 	}
+
+	private static T DefaultResponse<T>()
+	{
+		System.Runtime.CompilerServices.Unsafe.SkipInit(out T value);
+		return value;
+	}
+
 }

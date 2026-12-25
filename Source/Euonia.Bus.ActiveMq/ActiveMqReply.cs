@@ -9,7 +9,8 @@ internal class ActiveMqReply<TResult>
 	/// <summary>
 	/// 获取或设置回复结果。
 	/// </summary>
-	public TResult Result { get; set; } = default!;
+	[System.Diagnostics.CodeAnalysis.MaybeNull, System.Diagnostics.CodeAnalysis.AllowNull]
+	public TResult Result { get; set; } = default;
 
 	/// <summary>
 	/// 获取或设置错误信息。

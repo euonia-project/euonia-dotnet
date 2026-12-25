@@ -1,4 +1,4 @@
-using System.Reflection;
+﻿using System.Reflection;
 using Apache.NMS;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -15,12 +15,12 @@ internal abstract class ActiveMqRecipient : DisposableObject
 	/// <summary>
 	/// 当消息被接收时触发。
 	/// </summary>
-	public event EventHandler<MessageReceivedEventArgs> MessageReceived = null!;
+	public event EventHandler<MessageReceivedEventArgs>? MessageReceived;
 
 	/// <summary>
 	/// 当消息被确认后触发。
 	/// </summary>
-	public event EventHandler<MessageAcknowledgedEventArgs> MessageAcknowledged = null!;
+	public event EventHandler<MessageAcknowledgedEventArgs>? MessageAcknowledged;
 
 	/// <summary>
 	/// 消息序列化器，用于消息信封的序列化与反序列化。
@@ -45,8 +45,7 @@ internal abstract class ActiveMqRecipient : DisposableObject
 		Connection = provider.GetRequiredService<IPersistentConnection>();
 		ChannelName = channelName;
 		MessageType = messageType;
-		_serializer = provider.GetKeyedService<IMessageSerializer>(Options.SerializerProvider)
-		              ?? throw new InvalidOperationException($"Message serializer '{Options.SerializerProvider}' is not registered.");
+		_serializer = Check.EnsureNotNull(provider.GetKeyedService<IMessageSerializer>(Options.SerializerProvider), () => new InvalidOperationException($"Message serializer '{Options.SerializerProvider}' is not registered."));
 		_logger = provider.GetService<ILoggerFactory>()?.CreateLogger(GetType());
 
 		Connection.Reconnected += OnReconnected;
@@ -166,8 +165,8 @@ internal abstract class ActiveMqRecipient : DisposableObject
 			{
 				var response = _serializer.Serialize(reply);
 
-				var session = Session!;
-				using var responder = await session.CreateProducerAsync(message.NMSReplyTo);
+				var session = Check.EnsureNotNull(Session, () => new InvalidOperationException("ActiveMQ 会话尚未初始化。"));
+				using var responder = await session.CreateProducerAsync(Check.EnsureNotNull(message.NMSReplyTo, () => new InvalidOperationException("回复目标未设置。")));
 				var responseMessage = await session.CreateTextMessageAsync(response);
 
 				// 建立关联 ID，使请求方能够将回复与原始请求消息进行对应。
@@ -202,7 +201,7 @@ internal abstract class ActiveMqRecipient : DisposableObject
 				return;
 			}
 
-			taskCompletion.TrySetResult(e.Result!);
+			taskCompletion.TrySetResult(Check.EnsureNotNull(e.Result, () => new InvalidOperationException("远程响应不能为 null。")));
 		}
 
 		void OnFailed(object? s, Exception exception)
@@ -212,7 +211,7 @@ internal abstract class ActiveMqRecipient : DisposableObject
 
 		void OnCompleted(object? s, MessageHandledEventArgs e)
 		{
-			taskCompletion.TryCompleteFromCompletedTask(Task.FromResult(default(object)!));
+			taskCompletion.TryCompleteFromCompletedTask(Task.FromResult(DefaultResponse<object>()));
 		}
 	}
 
@@ -365,4 +364,11 @@ internal abstract class ActiveMqRecipient : DisposableObject
 			// 释放阶段吞掉异常，避免在终结或清理路径中再次抛出异常。
 		}
 	}
+
+	private static T DefaultResponse<T>()
+	{
+		System.Runtime.CompilerServices.Unsafe.SkipInit(out T value);
+		return value;
+	}
+
 }
