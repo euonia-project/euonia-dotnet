@@ -1,4 +1,4 @@
-using System.Reflection;
+﻿using System.Reflection;
 using Microsoft.Extensions.DependencyInjection;
 using Nerosoft.Euonia.Auditing;
 
@@ -80,14 +80,14 @@ public sealed class AuditingMessageScopeParticipant : IMessageExecutionScopePart
 				_onCompleted = Delegate.CreateDelegate(_completedEvent.EventHandlerType, this, nameof(OnCompleted), ignoreCase: false, throwOnBindFailure: false);
 			}
 
-			if (_onFailed != null)
+			if (_failedEvent != null && _onFailed != null)
 			{
-				_failedEvent!.AddEventHandler(message, _onFailed);
+				_failedEvent.AddEventHandler(message, _onFailed);
 			}
 
-			if (_onCompleted != null)
+			if (_completedEvent != null && _onCompleted != null)
 			{
-				_completedEvent!.AddEventHandler(message, _onCompleted);
+				_completedEvent.AddEventHandler(message, _onCompleted);
 			}
 		}
 
@@ -115,14 +115,14 @@ public sealed class AuditingMessageScopeParticipant : IMessageExecutionScopePart
 
 			_disposed = true;
 
-			if (_onFailed != null)
+			if (_failedEvent != null && _onFailed != null)
 			{
-				_failedEvent!.RemoveEventHandler(_message, _onFailed);
+				_failedEvent.RemoveEventHandler(_message, _onFailed);
 			}
 
-			if (_onCompleted != null)
+			if (_completedEvent != null && _onCompleted != null)
 			{
-				_completedEvent!.RemoveEventHandler(_message, _onCompleted);
+				_completedEvent.RemoveEventHandler(_message, _onCompleted);
 			}
 
 			// 先同步分离再从后台完成，避免已完成的 scope 残留在调用方的 AsyncLocal 中；

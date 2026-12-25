@@ -74,9 +74,9 @@ internal sealed class DefaultHandlerContext : IHandlerContext, IDisposable
 			                             ?.MakeGenericMethod(args.Type, args.Handler.HandlerType.GenericTypeArguments[1], implementationType)
 			                             .Invoke(this, [args.Channel]);
 		}
-		else
+		else if (args.Handler.Method is { } method)
 		{
-			Register(args.Channel, args.Handler.HandlerType, args.Handler.Instance, args.Handler.Method);
+			Register(args.Channel, args.Handler.HandlerType, args.Handler.Instance, method);
 		}
 	}
 
@@ -94,10 +94,10 @@ internal sealed class DefaultHandlerContext : IHandlerContext, IDisposable
 		{
 			// 容器里可能未注册具体实现类型（仅通过 configurator 扫描时），回退到运行时创建。
 			var handler = ActivatorUtilities.GetServiceOrCreateInstance<THandler>(provider);
-			return async (message, context, token) => (await handler.HandleAsync((TMessage)message, context, token))!;
+			return async (message, context, token) => Check.EnsureNotNull<object>(await handler.HandleAsync((TMessage)Check.EnsureNotNull<object>(message, () => new InvalidOperationException("消息不能为 null。")), context, token), () => new InvalidOperationException("处理器响应不能为 null。"));
 		}
 
-		AddRegistration(channel, typeof(THandler).FullName!, Handling);
+		AddRegistration(channel, typeof(THandler).FullName ?? typeof(THandler).Name, Handling);
 		MessageSubscribed?.Invoke(this, new MessageSubscribedEventArgs(channel, typeof(TMessage), typeof(THandler)));
 	}
 
@@ -117,9 +117,9 @@ internal sealed class DefaultHandlerContext : IHandlerContext, IDisposable
 			return (message, context, token) => invoker(handler, message, context, token);
 		}
 
-		AddRegistration(channel, type.FullName!, Handling);
+		AddRegistration(channel, type.FullName ?? type.Name, Handling);
 		// messageType 为 null 表示“按接口/特性注册，具体消息类型由处理器自行确定”。
-		MessageSubscribed?.Invoke(this, new MessageSubscribedEventArgs(channel, null!, type));
+		MessageSubscribed?.Invoke(this, new MessageSubscribedEventArgs(channel, null, type));
 	}
 
 	/// <summary>
@@ -135,7 +135,7 @@ internal sealed class DefaultHandlerContext : IHandlerContext, IDisposable
 		if (channelHandler.HandlerType.IsInterface && channelHandler.HandlerType.IsGenericType && channelHandler.HandlerType.GetGenericTypeDefinition() == typeof(IHandler<,>))
 		{
 			var messageType = channelHandler.HandlerType.GenericTypeArguments[0];
-			var handleAsyncMethod = channelHandler.HandlerType.GetMethod(nameof(IHandler<,>.HandleAsync), [messageType, typeof(IMessageContext), typeof(CancellationToken)])!;
+			var handleAsyncMethod = Check.EnsureNotNull(channelHandler.HandlerType.GetMethod(nameof(IHandler<,>.HandleAsync), [messageType, typeof(IMessageContext), typeof(CancellationToken)]), () => new MissingMethodException(channelHandler.HandlerType.FullName, nameof(IHandler<,>.HandleAsync)));
 
 			var handlerParam = Expression.Parameter(typeof(object), "handler");
 			var messageParam = Expression.Parameter(typeof(object), "message");
@@ -161,10 +161,16 @@ internal sealed class DefaultHandlerContext : IHandlerContext, IDisposable
 		}
 		else
 		{
-			var invoker = BuildHandlerInvoker(channelHandler.Method);
+			if (channelHandler.Method is not { } method)
+			{
+				_logger.LogWarning("Handler type {HandlerType} on channel {Channel} has no handler method", channelHandler.HandlerType.FullName, channel);
+				return;
+			}
+
+			var invoker = BuildHandlerInvoker(method);
 			if (invoker == null)
 			{
-				_logger.LogWarning("Handler method {HandlerType}.{Method} on channel {Channel} has more than three parameters and cannot be registered", channelHandler.HandlerType.FullName, channelHandler.Method.Name, channel);
+				_logger.LogWarning("Handler method {HandlerType}.{Method} on channel {Channel} has more than three parameters and cannot be registered", channelHandler.HandlerType.FullName, method.Name, channel);
 				return;
 			}
 
@@ -176,8 +182,9 @@ internal sealed class DefaultHandlerContext : IHandlerContext, IDisposable
 			};
 		}
 
-		AddRegistration(channel, (channelHandler.ImplementationType ?? channelHandler.HandlerType).FullName!, handling);
-		MessageSubscribed?.Invoke(this, new MessageSubscribedEventArgs(channel, null!, channelHandler.HandlerType));
+		var handlerType = channelHandler.ImplementationType ?? channelHandler.HandlerType;
+		AddRegistration(channel, handlerType.FullName ?? handlerType.Name, handling);
+		MessageSubscribed?.Invoke(this, new MessageSubscribedEventArgs(channel, null, channelHandler.HandlerType));
 	}
 
 	/// <summary>
@@ -224,7 +231,7 @@ internal sealed class DefaultHandlerContext : IHandlerContext, IDisposable
 		{
 			if (!_handlerContainer.TryGetValue(channel, out var registrations))
 			{
-				throw new InvalidOperationException(string.Format(Resources.IDS_NO_HANDLER_REGISTERED, context.MessageId, channel));
+				throw new InvalidOperationException(string.Format(Resources.IDS_NO_HANDLER_REGISTERED, RequireMessageId(context), channel));
 			}
 
 			registration = registrations.FirstOrDefault(item => string.Equals(item.Name, handler, StringComparison.Ordinal));
@@ -232,7 +239,7 @@ internal sealed class DefaultHandlerContext : IHandlerContext, IDisposable
 
 		if (registration == null)
 		{
-			throw new InvalidOperationException(string.Format(Resources.IDS_NO_HANDLER_REGISTERED, context.MessageId, channel));
+			throw new InvalidOperationException(string.Format(Resources.IDS_NO_HANDLER_REGISTERED, RequireMessageId(context), channel));
 		}
 
 		// 重放按原消息的身份执行，而不是触发重放的管理请求身份。
@@ -246,7 +253,7 @@ internal sealed class DefaultHandlerContext : IHandlerContext, IDisposable
 				context.Response(result);
 				// 重放场景没有新的消息标识，沿用既有语义以 null 完成。
 				context.Complete(null);
-				provider.GetService<IInboxStore>()?.MarkAsSuccess(context.MessageId, registration.Name);
+				provider.GetService<IInboxStore>()?.MarkAsSuccess(RequireMessageId(context), registration.Name);
 			}).ConfigureAwait(false);
 	}
 
@@ -288,14 +295,14 @@ internal sealed class DefaultHandlerContext : IHandlerContext, IDisposable
 		{
 			if (!_handlerContainer.TryGetValue(channel, out var registered) || registered.Count == 0)
 			{
-				throw new InvalidOperationException(string.Format(Resources.IDS_NO_HANDLER_REGISTERED, context.MessageId, channel));
+				throw new InvalidOperationException(string.Format(Resources.IDS_NO_HANDLER_REGISTERED, RequireMessageId(context), channel));
 			}
 
 			registrations = [.. registered];
 		}
 
 		// 从服务提供程序获取处理程序实例
-		_logger.LogDebug("Message {Id} is being handled", context.MessageId);
+		_logger.LogDebug("Message {Id} is being handled", RequireMessageId(context));
 
 		// 收件箱全局开关启用时要求已注册收件箱存储；否则视为配置缺失，快速失败以避免静默退化。
 		var inboxStore = _inboxOptions.Enabled ? provider.GetService<IInboxStore>() : null;
@@ -321,16 +328,16 @@ internal sealed class DefaultHandlerContext : IHandlerContext, IDisposable
 
 			if (inboxStore != null)
 			{
-				var fence = CurrentFence(inboxStore, context.MessageId, registration.Name);
+				var fence = CurrentFence(inboxStore, RequireMessageId(context), registration.Name);
 				try
 				{
-					using var lease = InboxLease.Hold(inboxStore, context.MessageId, registration.Name, fence, _inboxOptions.PendingReclaimGracePeriod, _logger);
+					using var lease = InboxLease.Hold(inboxStore, RequireMessageId(context), registration.Name, fence, _inboxOptions.PendingReclaimGracePeriod, _logger);
 					result = await handler(message, context, cancellationToken);
-					inboxStore.MarkAsSuccess(context.MessageId, registration.Name, fence);
+					inboxStore.MarkAsSuccess(RequireMessageId(context), registration.Name, fence);
 				}
 				catch (Exception exception)
 				{
-					inboxStore.MarkAsFailed(context.MessageId, registration.Name, fence, exception.Message);
+					inboxStore.MarkAsFailed(RequireMessageId(context), registration.Name, fence, exception.Message);
 					throw;
 				}
 			}
@@ -347,7 +354,7 @@ internal sealed class DefaultHandlerContext : IHandlerContext, IDisposable
 
 			if (inboxStore != null && !inboxStore.Insert(channel, new InboundEnvelope(context, channel, message), names))
 			{
-				_logger.LogInformation("Message {Id} was already handled and will be skipped", context.MessageId);
+				_logger.LogInformation("Message {Id} was already handled and will be skipped", RequireMessageId(context));
 				result = Unit.Value;
 			}
 			else
@@ -358,22 +365,22 @@ internal sealed class DefaultHandlerContext : IHandlerContext, IDisposable
 					// 保持 RemoteInboundBorrowed 等场景下 scoped 服务与调用方一致。
 					var registration = registrations[0];
 					var handler = registration.Factory(provider);
-					var fence = inboxStore == null ? 0 : CurrentFence(inboxStore, context.MessageId, registration.Name);
+					var fence = inboxStore == null ? 0 : CurrentFence(inboxStore, RequireMessageId(context), registration.Name);
 
 					try
 					{
 						using var lease = inboxStore == null
 							? null
-							: InboxLease.Hold(inboxStore, context.MessageId, registration.Name, fence, _inboxOptions.PendingReclaimGracePeriod, _logger);
+							: InboxLease.Hold(inboxStore, RequireMessageId(context), registration.Name, fence, _inboxOptions.PendingReclaimGracePeriod, _logger);
 						await handler(message, context, cancellationToken);
-						inboxStore?.MarkAsSuccess(context.MessageId, registration.Name, fence);
+						inboxStore?.MarkAsSuccess(RequireMessageId(context), registration.Name, fence);
 					}
 					catch (Exception exception)
 					{
-						inboxStore?.MarkAsFailed(context.MessageId, registration.Name, fence, exception.Message);
+						inboxStore?.MarkAsFailed(RequireMessageId(context), registration.Name, fence, exception.Message);
 
 						// 与多播语义一致：单个处理器失败同样不中断，但必须留下日志。
-						_logger.LogError(exception, "Handler {Handler} failed while handling message {Id} on channel {Channel}", registration.Name, context.MessageId, channel);
+						_logger.LogError(exception, "Handler {Handler} failed while handling message {Id} on channel {Channel}", registration.Name, RequireMessageId(context), channel);
 					}
 				}
 				else
@@ -395,20 +402,20 @@ internal sealed class DefaultHandlerContext : IHandlerContext, IDisposable
 						{
 							scopedInboxStore = inboxEnabled ? scope.ServiceProvider.GetService<IInboxStore>() : null;
 							var handler = registration.Factory(scope.ServiceProvider);
-							fence = scopedInboxStore == null ? 0 : CurrentFence(scopedInboxStore, context.MessageId, registration.Name);
+							fence = scopedInboxStore == null ? 0 : CurrentFence(scopedInboxStore, RequireMessageId(context), registration.Name);
 							using var lease = scopedInboxStore == null
 								? null
-								: InboxLease.Hold(scopedInboxStore, context.MessageId, registration.Name, fence, _inboxOptions.PendingReclaimGracePeriod, _logger);
+								: InboxLease.Hold(scopedInboxStore, RequireMessageId(context), registration.Name, fence, _inboxOptions.PendingReclaimGracePeriod, _logger);
 
 							await handler(message, context, token);
-							scopedInboxStore?.MarkAsSuccess(context.MessageId, registration.Name, fence);
+							scopedInboxStore?.MarkAsSuccess(RequireMessageId(context), registration.Name, fence);
 						}
 						catch (Exception exception)
 						{
-							scopedInboxStore?.MarkAsFailed(context.MessageId, registration.Name, fence, exception.Message);
+							scopedInboxStore?.MarkAsFailed(RequireMessageId(context), registration.Name, fence, exception.Message);
 
 							// 多播不因单个处理器失败而中断，但必须留下日志，否则失败会被完全吞掉。
-							_logger.LogError(exception, "Handler {Handler} failed while handling message {Id} on channel {Channel}", registration.Name, context.MessageId, channel);
+							_logger.LogError(exception, "Handler {Handler} failed while handling message {Id} on channel {Channel}", registration.Name, RequireMessageId(context), channel);
 						}
 					}).ContinueWith(_ => Unit.Value, cancellationToken);
 				}
@@ -417,7 +424,7 @@ internal sealed class DefaultHandlerContext : IHandlerContext, IDisposable
 			}
 		}
 
-		_logger.LogDebug("Message {Id} was completed handled", context.MessageId);
+		_logger.LogDebug("Message {Id} was completed handled", RequireMessageId(context));
 
 		return result;
 	}
@@ -517,4 +524,7 @@ internal sealed class DefaultHandlerContext : IHandlerContext, IDisposable
 	}
 
 	#endregion
+
+	private static string RequireMessageId(IMessageContext context) => context.MessageId ?? string.Empty;
+
 }

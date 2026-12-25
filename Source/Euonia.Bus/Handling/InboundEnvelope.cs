@@ -1,4 +1,4 @@
-using System.Security.Claims;
+﻿using System.Security.Claims;
 
 namespace Nerosoft.Euonia.Bus;
 
@@ -23,20 +23,20 @@ internal sealed class InboundEnvelope : IMessageEnvelope
 	/// <exception cref="ArgumentNullException">当 <paramref name="context"/> 或 <paramref name="payload"/> 为 <c>null</c> 时抛出。</exception>
 	public InboundEnvelope(MessageContext context, string channel, object payload)
 	{
-		_context = context ?? throw new ArgumentNullException(nameof(context));
+		_context = Check.EnsureNotNull(context, nameof(context));
 		ArgumentNullException.ThrowIfNull(payload);
 		_payload = payload;
 		Channel = channel;
 	}
 
 	/// <inheritdoc/>
-	public string MessageId => _context.MessageId;
+	public string MessageId => _context.MessageId ?? string.Empty;
 
 	/// <inheritdoc/>
-	public string CorrelationId => _context.CorrelationId;
+	public string CorrelationId => _context.CorrelationId ?? string.Empty;
 
 	/// <inheritdoc/>
-	public string ConversationId => _context.ConversationId;
+	public string ConversationId => _context.ConversationId ?? string.Empty;
 
 	/// <inheritdoc/>
 	public string? RequestTraceId => _context.RequestTraceId;
@@ -51,7 +51,7 @@ internal sealed class InboundEnvelope : IMessageEnvelope
 	public long Timestamp => 0;
 
 	/// <inheritdoc/>
-	public string TypeName => _payload.GetType().FullName!;
+	public string TypeName => _payload.GetType().FullName ?? _payload.GetType().Name;
 
 	/// <inheritdoc/>
 	public MessageMetadata Metadata => _context.Metadata;

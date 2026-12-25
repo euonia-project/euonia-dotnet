@@ -1,4 +1,4 @@
-using System.Text.Json;
+﻿using System.Text.Json;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Nerosoft.Euonia.Bus;
@@ -66,7 +66,7 @@ public static class RemoteReceiver
 			return serializer.Serialize(RemoteReply<object>.Failure(RemoteError.Create(exception)));
 		}
 
-		var taskCompletion = new TaskCompletionSource<object>(TaskCreationOptions.RunContinuationsAsynchronously);
+		var taskCompletion = new TaskCompletionSource<object?>(TaskCreationOptions.RunContinuationsAsynchronously);
 		var cancellationRegistration = cancellationToken != CancellationToken.None
 			? cancellationToken.Register(() => taskCompletion.TrySetCanceled(), false)
 			: default;
@@ -109,7 +109,7 @@ public static class RemoteReceiver
 
 		void OnResponded(object? sender, MessageRepliedEventArgs e)
 		{
-			taskCompletion.TrySetResult(e.Result!);
+			taskCompletion.TrySetResult(e.Result);
 		}
 
 		void OnFailed(object? sender, Exception exception)
@@ -120,7 +120,7 @@ public static class RemoteReceiver
 		void OnCompleted(object? sender, MessageHandledEventArgs e)
 		{
 			// 仅完成通知而没有响应结果：以 null 结束，保持原有语义。
-			taskCompletion.TrySetResult(null!);
+			taskCompletion.TrySetResult(null);
 		}
 	}
 

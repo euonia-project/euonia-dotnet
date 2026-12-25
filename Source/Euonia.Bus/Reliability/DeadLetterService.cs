@@ -1,4 +1,4 @@
-using System.Reflection;
+﻿using System.Reflection;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 
@@ -8,7 +8,7 @@ namespace Nerosoft.Euonia.Bus;
 internal sealed class DeadLetterService : IDeadLetterService
 {
 	private static readonly MethodInfo _redeliverMethod
-		= typeof(DeadLetterService).GetMethod(nameof(RedeliverAsync), BindingFlags.Instance | BindingFlags.NonPublic)!;
+		= Check.EnsureNotNull(typeof(DeadLetterService).GetMethod(nameof(RedeliverAsync), BindingFlags.Instance | BindingFlags.NonPublic), () => new MissingMethodException(nameof(RedeliverAsync)));
 
 	/// <summary>
 	/// 重放租约时长：重放进行中由定时器续租；进程崩溃后租约过期，记录可再次重放（至少一次语义）。
@@ -148,10 +148,10 @@ internal sealed class DeadLetterService : IDeadLetterService
 	/// </summary>
 	private async Task ReplayInboxAsync(DeadLetterEntry entry, CancellationToken cancellationToken)
 	{
-		var handlerContext = _provider.GetService<IHandlerContext>()
-		                    ?? throw new InvalidOperationException($"Cannot replay dead letter '{entry.MessageId}': no {nameof(IHandlerContext)} is registered.");
+		var handlerContext = Check.EnsureNotNull(_provider.GetService<IHandlerContext>(), () => new InvalidOperationException($"Cannot replay dead letter '{entry.MessageId}': no {nameof(IHandlerContext)} is registered."));
 
-		using var context = new MessageContext(entry.Content)
+		var content = Check.EnsureNotNull(entry.Content, () => new InvalidOperationException("死信记录缺少消息内容。"));
+		using var context = new MessageContext(content)
 		{
 			ExecutionDescriptor = MessageExecutionDescriptor.Replay,
 			Transport = "deadletter",
@@ -161,11 +161,11 @@ internal sealed class DeadLetterService : IDeadLetterService
 		// 走 HandleAsync 会因 Insert 返回 false 而跳过所有处理器，然后死信却被删除。
 		if (handlerContext is DefaultHandlerContext defaultContext && !string.IsNullOrWhiteSpace(entry.Target))
 		{
-			await defaultContext.ReplayDeadLetterAsync(entry.Channel, entry.Content.Payload, context, entry.Target, cancellationToken);
+			await defaultContext.ReplayDeadLetterAsync(entry.Channel, content.Payload, context, entry.Target, cancellationToken);
 			return;
 		}
 
-		await handlerContext.HandleAsync(entry.Channel, entry.Content.Payload, context, cancellationToken);
+		await handlerContext.HandleAsync(entry.Channel, content.Payload, context, cancellationToken);
 	}
 
 	/// <summary>
@@ -177,9 +177,10 @@ internal sealed class DeadLetterService : IDeadLetterService
 	/// </remarks>
 	private Task ReplayOutboxAsync(DeadLetterEntry entry, CancellationToken cancellationToken)
 	{
-		var payloadType = EnvelopeTypeResolver.GetMessageType(entry.Content);
+		var content = Check.EnsureNotNull(entry.Content, () => new InvalidOperationException("死信记录缺少消息内容。"));
+		var payloadType = EnvelopeTypeResolver.GetMessageType(content);
 		var method = _redeliverMethod.MakeGenericMethod(payloadType);
-		return (Task)method.Invoke(this, [entry, cancellationToken])!;
+		return method.Invoke(this, [entry, cancellationToken]) is Task task ? task : throw new InvalidOperationException("重放方法未能返回任务。");
 	}
 
 	private Task RedeliverAsync<TMessage>(DeadLetterEntry entry, CancellationToken cancellationToken)
@@ -189,10 +190,11 @@ internal sealed class DeadLetterService : IDeadLetterService
 			null,
 			async provider =>
 			{
-				var transporter = provider.GetKeyedService<ITransporter>(entry.Target)
-				                  ?? throw new MessageTransportException(string.Format(Resources.IDS_TRANSPORT_NOT_REGISTERED, entry.Target));
+				var transporter = Check.EnsureNotNull(provider.GetKeyedService<ITransporter>(entry.Target), () => new MessageTransportException(string.Format(Resources.IDS_TRANSPORT_NOT_REGISTERED, entry.Target)));
 
-				await transporter.PublishAsync((IMessageEnvelope<TMessage>)entry.Content, cancellationToken).ConfigureAwait(false);
+				if (entry.Content is not IMessageEnvelope<TMessage> content)
+				throw new InvalidOperationException("死信记录缺少消息内容。");
+				await transporter.PublishAsync(content, cancellationToken).ConfigureAwait(false);
 			});
 	}
 }

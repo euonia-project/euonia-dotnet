@@ -1,4 +1,4 @@
-using Microsoft.EntityFrameworkCore;
+﻿using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 
 namespace Nerosoft.Euonia.Auditing.EfCore;
@@ -50,19 +50,20 @@ public sealed partial class EfCoreAuditingStore<TContext> : IAuditingStore
 		                  .Distinct(StringComparer.Ordinal)
 		                  .ToArray();
 
-		var scopeIds = records.Select(record => record.ScopeId!).Distinct(StringComparer.Ordinal).ToArray();
+		var scopeIds = records.Select(record => record.ScopeId).Distinct(StringComparer.Ordinal).ToArray();
 		var existingIds = new Dictionary<string, Guid>(StringComparer.Ordinal);
 		if (scopeIds.Length > 0)
 		{
 			var existingRecords = await context.Set<AuditingRecord>()
-			                                  .Where(record => scopeIds.Contains(record.ScopeId!))
-			                                  .Select(record => new { ScopeId = record.ScopeId!, record.Id })
+			                                  .Where(record => scopeIds.Contains(record.ScopeId))
+			                                  .Select(record => new { ScopeId = record.ScopeId, record.Id })
 			                                  .ToListAsync(cancellationToken)
 			                                  .ConfigureAwait(false);
 
 			foreach (var item in existingRecords)
 			{
-				existingIds[item.ScopeId] = item.Id;
+				if (item.ScopeId is { } scopeId)
+				existingIds[scopeId] = item.Id;
 			}
 		}
 
@@ -181,9 +182,9 @@ public sealed partial class EfCoreAuditingStore<TContext> : IAuditingStore
 	{
 		ArgumentException.ThrowIfNullOrWhiteSpace(record.ScopeId);
 		var set = context.Set<AuditingRecord>();
-		var existingId = existingIds != null && existingIds.TryGetValue(record.ScopeId!, out var knownId)
+		var existingId = existingIds != null && existingIds.TryGetValue(record.ScopeId, out var knownId)
 			                 ? knownId
-			                 : await set.Where(item => item.ScopeId == record.ScopeId!)
+			                 : await set.Where(item => item.ScopeId == record.ScopeId)
 			                            .Select(item => (Guid?)item.Id)
 			                            .FirstOrDefaultAsync(cancellationToken)
 			                            .ConfigureAwait(false);
@@ -196,7 +197,7 @@ public sealed partial class EfCoreAuditingStore<TContext> : IAuditingStore
 				context.Entry(action).Property("LogId").CurrentValue = record.Id;
 			}
 
-			existingIds?.Add(record.ScopeId!, record.Id);
+			existingIds?.Add(record.ScopeId, record.Id);
 			await set.AddAsync(record, cancellationToken).ConfigureAwait(false);
 
 			// 同批后续记录会命中该 Id：把动作键写入集合，避免重复插入触发唯一索引。
@@ -264,11 +265,11 @@ public sealed partial class EfCoreAuditingStore<TContext> : IAuditingStore
 			// 单条保存/降级路径也做一次动作键预取，避免每个动作一次 AnyAsync。
 			var keys = record.Actions.Select(action => action.IdempotencyKey).OfType<string>().Distinct(StringComparer.Ordinal).ToArray();
 			var storedKeys = await actions
-			                       .Where(action => EF.Property<Guid>(action, "LogId") == existingId.Value && keys.Contains(action.IdempotencyKey!))
+			                       .Where(action => EF.Property<Guid>(action, "LogId") == existingId.Value && keys.Contains(action.IdempotencyKey))
 			                       .Select(action => action.IdempotencyKey)
 			                       .ToListAsync(cancellationToken)
 			                       .ConfigureAwait(false);
-			existingActions = storedKeys.Where(key => key != null).Select(key => (existingId.Value, key!)).ToHashSet();
+			existingActions = storedKeys.OfType<string>().Select(key => (existingId.Value, key)).ToHashSet();
 		}
 
 		foreach (var action in record.Actions)
