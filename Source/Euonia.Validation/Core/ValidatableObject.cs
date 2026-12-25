@@ -20,7 +20,7 @@ public class ValidatableObject<TValue> : IValidatableObject, INotifyPropertyChan
 	/// <summary>
 	/// 被验证对象的值。
 	/// </summary>
-	private TValue _value = default!;
+	private TValue? _value;
 
 	/// <summary>
 	/// 是否有效
@@ -42,7 +42,7 @@ public class ValidatableObject<TValue> : IValidatableObject, INotifyPropertyChan
 	/// <value>值。</value>
 	public TValue Value
 	{
-		get => _value;
+		get => _value is null ? throw new InvalidOperationException("验证对象尚未设置值。") : _value;
 		set
 		{
 			if (EqualityComparer<TValue>.Default.Equals(_value, value))
