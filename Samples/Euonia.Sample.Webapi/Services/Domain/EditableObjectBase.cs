@@ -20,10 +20,10 @@ public abstract class EditableObjectBase<TTarget, TKey> : EditableObject<TTarget
 	/// <summary>
 	/// 获取或设置对象标识；写入直接落到属性存储，不标记为已修改。
 	/// </summary>
-	public virtual TKey? Id
+	public virtual TKey Id
 	{
 		get => GetProperty(IdProperty);
-		set => LoadProperty(IdProperty, value ?? throw new InvalidOperationException("对象标识不能为 null。"));
+		set => LoadProperty(IdProperty, value);
 	}
 
 	private readonly Dictionary<Type, Action<object>> _handlers = new();
