@@ -7,6 +7,14 @@
 
 <!-- 在此累积下一个版本的变更，发布时改写为正式版本号与日期 -->
 
+## [2026.6.4] - 2026-12-25
+
+### 对象模型（Euonia.Osba）
+
+- **新增**：对象图规则校验：`IObjectGraphNode` 向下子节点快照、`ObjectGraphValidator`、`ObjectGraphValidationReport`、`ObjectGraphValidationException`、`ObjectGraphDepthExceededException`、`ObjectGraphReferenceAttribute`；`ObjectBase` 新增 `ValidateGraphAsync` / `EnsureGraphValidAsync` / `GetGraphChildren`，`ObservableList<T>` 与 `ObservableDictionary<TKey,TValue>` 支持子节点枚举。
+- **新增**：`EditableObject<T>.GraphValidationMode` 可选保存期策略（默认 `SelfOnly` 保持旧行为；`ChangedGraph` / `ReachableGraph` 在工厂保存前统一完整校验根与后代并聚合错误）。图校验完整重跑所有可读属性规则（包括 `LoadProperty` / 绕过写入 / 未触碰的 `[Required]`），支持推迟属性规则、`$` 统一根路径、稳定错误排序、共享节点/环去重、业务层级深度截断、节点挂起无结论（仅根挂起向整图传播，非根挂起不传染后代）、根操作范围以显式参数传给当前校验节点（不写入异步环境污染无关对象）以及未标记脏的干净根保存前校验；失败时不调用工厂保存方法，不修改节点编辑状态或脏追踪。
+- **测试**：新增对象图校验测试，覆盖默认兼容、全属性校验、干净根、根/子聚合异常、集合/字典路径、嵌套聚合、共享节点、环、推迟属性规则、根/非根挂起、执行器作用域与不泄漏到无关对象、RelatedProperties 既有级联回归、属性规则去重、非 BusinessObject 节点、无读权限、外部聚合引用、删除策略、深度/截断/参数/取消、未接线配置错误与确定性排序。
+
 ## [2026.6.3] - 2026-12-24
 
 ### 应用层（Euonia.Application）
@@ -1178,7 +1186,8 @@ Actuator 支持任意业务对象类型，小幅重构。
 - 新增 `ScopePolicy` 单元测试、缓存分组失效测试、缓存类型无关性测试、Redis 缓存服务测试、
   重试组合测试、熔断半开探测测试、UoW 作用域回归测试等。
 
-[未发布]: https://github.com/Nerosoft/Euonia/compare/v2026.6.3...HEAD
+[未发布]: https://github.com/Nerosoft/Euonia/compare/v2026.6.4...HEAD
+[2026.6.4]: https://github.com/Nerosoft/Euonia/compare/v2026.6.3...v2026.6.4
 [2026.6.3]: https://github.com/Nerosoft/Euonia/compare/v2026.6.2...v2026.6.3
 [2026.6.2]: https://github.com/Nerosoft/Euonia/compare/v2026.6.1...v2026.6.2
 [2026.6.1]: https://github.com/Nerosoft/Euonia/compare/v2026.6.0...v2026.6.1
