@@ -1,4 +1,5 @@
-using System.Collections.Concurrent;
+﻿using System.Collections.Concurrent;
+using System.Diagnostics.CodeAnalysis;
 using System.Reflection;
 using System.Runtime.CompilerServices;
 using Castle.DynamicProxy;
@@ -20,11 +21,11 @@ public class UnitOfWorkInterceptor : IInterceptor, Nerosoft.Euonia.Modularity.IO
 	/// </summary>
 	public int Order => Nerosoft.Euonia.Modularity.InterceptorOrders.UnitOfWork;
 	// 缓存 WrapAsync 的闭包泛型 MethodInfo（按结果类型），避免每次调用 MakeGenericMethod。
-	private static readonly MethodInfo _wrapAsyncMethod = typeof(UnitOfWorkInterceptor).GetMethod(nameof(WrapAsync), BindingFlags.Instance | BindingFlags.NonPublic)!;
+	private static readonly MethodInfo _wrapAsyncMethod = typeof(UnitOfWorkInterceptor).GetMethod(nameof(WrapAsync), BindingFlags.Instance | BindingFlags.NonPublic) ?? throw new MissingMethodException(nameof(WrapAsync));
 	private static readonly ConcurrentDictionary<Type, MethodInfo> _wrapAsyncMethods = new();
 
 	// IAsyncEnumerable<T> 的包装方法按元素类型缓存。
-	private static readonly MethodInfo _wrapAsyncEnumerableMethod = typeof(UnitOfWorkInterceptor).GetMethod(nameof(WrapAsyncEnumerable), BindingFlags.Instance | BindingFlags.NonPublic)!;
+	private static readonly MethodInfo _wrapAsyncEnumerableMethod = typeof(UnitOfWorkInterceptor).GetMethod(nameof(WrapAsyncEnumerable), BindingFlags.Instance | BindingFlags.NonPublic) ?? throw new MissingMethodException(nameof(WrapAsyncEnumerable));
 	private static readonly ConcurrentDictionary<Type, MethodInfo> _wrapAsyncEnumerableMethods = new();
 
 	private readonly IServiceScopeFactory _factory;
@@ -65,7 +66,7 @@ public class UnitOfWorkInterceptor : IInterceptor, Nerosoft.Euonia.Modularity.IO
 			// IAsyncEnumerable<T> 是惰性的：UoW 必须在枚举期间存活，不能像普通方法那样在返回后立即 Complete。
 			var proceedInfo = invocation.CaptureProceedInfo();
 			invocation.ReturnValue = _wrapAsyncEnumerableMethods
-			                         .GetOrAdd(elementType!, type => _wrapAsyncEnumerableMethod.MakeGenericMethod(type))
+			                         .GetOrAdd(elementType, type => _wrapAsyncEnumerableMethod.MakeGenericMethod(type))
 			                         .Invoke(this, [invocation, proceedInfo, attribute, CancellationToken.None]);
 		}
 		else if (IsTaskMethod(method, out var resultType))
@@ -293,7 +294,7 @@ public class UnitOfWorkInterceptor : IInterceptor, Nerosoft.Euonia.Modularity.IO
 	/// <param name="method">要判断的方法。</param>
 	/// <param name="elementType">输出参数：异步流的元素类型。</param>
 	/// <returns>返回 <see cref="IAsyncEnumerable{T}"/> 时为 <c>true</c>。</returns>
-	private static bool IsAsyncEnumerableMethod(MethodInfo method, out Type? elementType)
+	private static bool IsAsyncEnumerableMethod(MethodInfo method, [NotNullWhen(true)] out Type? elementType)
 	{
 		var returnType = method.ReturnType;
 		if (returnType.IsGenericType

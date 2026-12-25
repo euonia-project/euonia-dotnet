@@ -102,8 +102,10 @@ public sealed class UnitOfWork : UnitOfWorkBase, IUnitOfWork
 	/// </summary>
 	private List<Func<Task>> CompletedHandlers { get; } = new();
 
+	private IUnitOfWorkOptions? _options;
+
 	/// <inheritdoc />
-	public IUnitOfWorkOptions Options { get; private set; } = null!;
+	public IUnitOfWorkOptions Options => _options ?? throw new InvalidOperationException("工作单元尚未初始化。");
 
 	/// <summary>
 	/// 完成过程中发生失败时捕获的异常。
@@ -137,12 +139,12 @@ public sealed class UnitOfWork : UnitOfWorkBase, IUnitOfWork
 	{
 		ArgumentNullException.ThrowIfNull(options);
 
-		if (Options != null)
+		if (_options != null)
 		{
 			throw new Exception(Resources.IDS_UOW_ALREADY_INITIALIZED);
 		}
 
-		Options = _defaultOptions.Normalize(options);
+		_options = _defaultOptions.Normalize(options);
 
 		IsReserved = false;
 	}
@@ -231,7 +233,7 @@ public sealed class UnitOfWork : UnitOfWorkBase, IUnitOfWork
 			await SaveChangesAsync(cancellationToken);
 
 			// 事务性工作单元在保存成功后提交；非事务性上下文依赖 SaveChanges 的自动提交。
-			if (Options.IsTransactional)
+			if (_options is { IsTransactional: true })
 			{
 				foreach (var (key, context) in Contexts)
 				{
@@ -368,7 +370,7 @@ public sealed class UnitOfWork : UnitOfWorkBase, IUnitOfWork
 
 		// 事务性工作单元未完成即被释放（异常/取消路径）：显式回滚，避免事务悬空。
 		// 终结器线程（disposing == false）不得访问托管对象。
-		if (disposing && Options is { IsTransactional: true } && !IsCompleted && !RolledBack)
+		if (disposing && _options is { IsTransactional: true } && !IsCompleted && !RolledBack)
 		{
 			try
 			{

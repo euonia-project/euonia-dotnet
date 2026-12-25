@@ -68,7 +68,7 @@ internal class ChildUnitOfWork : UnitOfWorkBase, IUnitOfWork
 		// 必须持有委托实例：匿名 lambda 无法从父事件上退订，长生命周期父工作单元会无限累积子对象。
 		_failedHandler = (sender, args) => Failed?.Invoke(sender, args);
 		_completedHandler = (sender, args) => Completed?.Invoke(sender, args);
-		_disposedHandler = (sender, args) => InvokeDisposedEvent(sender!, args);
+		_disposedHandler = (sender, args) => InvokeDisposedEvent(sender ?? this, args);
 
 		_parent.Failed += _failedHandler;
 		_parent.Completed += _completedHandler;
