@@ -1,4 +1,4 @@
-namespace System;
+﻿namespace System;
 
 /// <summary>
 /// 提供在代码执行中用于断言异常的实用方法。
@@ -14,8 +14,7 @@ public static class ExceptionAssert
 	public static void ThrowIf<TException>(bool condition, string message)
 		where TException : Exception
 	{
-		ThrowIf(condition, () => (TException)(Activator.CreateInstance(typeof(TException), message)
-			?? throw new MissingMethodException($"无法创建 {typeof(TException)}：缺少接受消息的构造函数。")));
+		ThrowIf(condition, () => Activator.CreateInstance(typeof(TException), message) is TException exception ? exception : throw new MissingMethodException($"无法创建 {typeof(TException)}：缺少接受消息的构造函数。"));
 	}
 
 	/// <summary>
