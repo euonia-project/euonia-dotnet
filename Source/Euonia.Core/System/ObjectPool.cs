@@ -1,4 +1,4 @@
-namespace System;
+﻿namespace System;
 
 /// <summary>
 /// <see cref="ObjectPool{T}"/> 使用的约定，用于定义如何创建实例并将其归还到池中。
@@ -42,7 +42,7 @@ public class ObjectPool<T>
             maxItems = Environment.ProcessorCount * 2;
         }
 
-        _policy = policy ?? throw new ArgumentNullException(nameof(policy));
+        _policy = Check.EnsureNotNull(policy, nameof(policy));
         _items = new T?[maxItems.Value];
     }
 

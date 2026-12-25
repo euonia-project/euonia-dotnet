@@ -1,4 +1,4 @@
-using System.Reflection;
+﻿using System.Reflection;
 using System.Runtime.CompilerServices;
 using System.Runtime.ExceptionServices;
 
@@ -397,7 +397,7 @@ public sealed class WeakEventManager
         public Subscription(WeakReference? subscriber, MethodInfo handler)
         {
             Subscriber = subscriber;
-            Handler = handler ?? throw new ArgumentNullException(nameof(handler));
+            Handler = Check.EnsureNotNull(handler, nameof(handler));
         }
 
         public readonly WeakReference? Subscriber;

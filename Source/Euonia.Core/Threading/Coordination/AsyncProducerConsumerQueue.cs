@@ -1,4 +1,4 @@
-using System.Diagnostics;
+﻿using System.Diagnostics;
 
 namespace Nerosoft.Euonia.Threading;
 
@@ -247,7 +247,7 @@ public sealed class AsyncProducerConsumerQueue<T>
 			var result = TryDoDequeueAsync(cancellationToken, sync: true).WaitAndUnwrapException();
 			if (!result.Item1)
 				yield break;
-			yield return result.Item2;
+			yield return Check.EnsureNotNull(result.Item2, () => new InvalidOperationException(Resources.IDS_QUEUE_DEQUEUE_COMPLETED_AND_EMPTY));
 		}
 	}
 
@@ -264,7 +264,7 @@ public sealed class AsyncProducerConsumerQueue<T>
 	/// </summary>
 	/// <param name="cancellationToken">可用于中止出队操作的取消令牌。</param>
 	/// <param name="sync">是否同步运行此方法。</param>
-	private async Task<Tuple<bool, T>> TryDoDequeueAsync(CancellationToken cancellationToken, bool sync)
+	private async Task<Tuple<bool, T?>> TryDoDequeueAsync(CancellationToken cancellationToken, bool sync)
 	{
 		using (sync ? _mutex.Lock() : await _mutex.LockAsync().ConfigureAwait(false))
 		{
@@ -277,11 +277,11 @@ public sealed class AsyncProducerConsumerQueue<T>
 			}
 
 			if (_completed && Empty)
-				return Tuple.Create(false, default(T)!);
+				return Tuple.Create<bool, T?>(false, default);
 
 			var item = _queue.Dequeue();
 			_completedOrNotFull.Notify();
-			return Tuple.Create(true, item);
+			return Tuple.Create<bool, T?>(true, item);
 		}
 	}
 
@@ -295,7 +295,7 @@ public sealed class AsyncProducerConsumerQueue<T>
 	{
 		var result = await TryDoDequeueAsync(cancellationToken, sync).ConfigureAwait(false);
 		if (result.Item1)
-			return result.Item2;
+			return Check.EnsureNotNull(result.Item2, () => new InvalidOperationException(Resources.IDS_QUEUE_DEQUEUE_COMPLETED_AND_EMPTY));
 		throw new InvalidOperationException(Resources.IDS_QUEUE_DEQUEUE_COMPLETED_AND_EMPTY);
 	}
 

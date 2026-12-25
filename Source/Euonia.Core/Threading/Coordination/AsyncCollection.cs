@@ -1,4 +1,4 @@
-using System.Collections.Concurrent;
+﻿using System.Collections.Concurrent;
 using System.Diagnostics;
 
 namespace Nerosoft.Euonia.Threading;
@@ -263,7 +263,7 @@ public sealed class AsyncCollection<T>
 				throw new InvalidOperationException(Resources.IDS_ASYNC_COLLECTION_TAKE_FAILED);
 
 			_completedOrNotFull.Notify();
-			return item!;
+			return item;
 		}
 	}
 

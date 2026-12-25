@@ -1,4 +1,4 @@
-using System.ComponentModel;
+﻿using System.ComponentModel;
 
 namespace Nerosoft.Euonia.Reflection;
 
@@ -93,12 +93,12 @@ public class TypeHelper
 				var cnv1 = TypeDescriptor.GetConverter(valueType);
 				if (converter.CanConvertFrom(valueType))
 				{
-					return converter.ConvertFrom(value!);
+					return converter.ConvertFrom(Check.EnsureNotNull(value, () => new InvalidOperationException($"无法将 null 转换为 {desiredType}。")));
 				}
 
 				if (cnv1.CanConvertTo(desiredType))
 				{
-					return cnv1.ConvertTo(value!, desiredType);
+					return cnv1.ConvertTo(value, desiredType);
 				}
 			}
 
@@ -113,9 +113,12 @@ public class TypeHelper
 	/// <param name="valueType">值的原始类型。</param>
 	/// <param name="value">要转换的值。</param>
 	/// <returns>转换后的 <typeparamref name="T"/> 类型值。</returns>
-	public static T CoerceValue<T>(Type valueType, object? value)
+	public static T CoerceValue<T>(Type valueType, object? value) => CoerceValue(typeof(T), valueType, value) is T result ? result : DefaultValue<T>();
+
+	private static T DefaultValue<T>()
 	{
-		return (T)CoerceValue(typeof(T), valueType, value)!;
+		System.Runtime.CompilerServices.Unsafe.SkipInit(out T value);
+		return value;
 	}
 
 	/// <summary>
@@ -125,8 +128,5 @@ public class TypeHelper
 	/// <typeparam name="TInput">输入值类型。</typeparam>
 	/// <param name="value">要转换的值。</param>
 	/// <returns>转换后的 <typeparamref name="TOutput"/> 类型值。</returns>
-	public static TOutput CoerceValue<TOutput, TInput>(TInput value)
-	{
-		return (TOutput)CoerceValue(typeof(TOutput), typeof(TInput), value)!;
-	}
+	public static TOutput CoerceValue<TOutput, TInput>(TInput value) => CoerceValue(typeof(TOutput), typeof(TInput), value) is TOutput result ? result : DefaultValue<TOutput>();
 }

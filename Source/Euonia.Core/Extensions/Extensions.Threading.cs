@@ -1,4 +1,4 @@
-using System.ComponentModel;
+﻿using System.ComponentModel;
 using System.Diagnostics.CodeAnalysis;
 using Nerosoft.Euonia.Threading;
 
@@ -356,7 +356,7 @@ public static partial class Extensions
         }
         catch (AggregateException ex)
         {
-            throw ex.InnerException!.PrepareForRethrow();
+            throw (ex.InnerException ?? ex).PrepareForRethrow();
         }
     }
 
@@ -392,7 +392,7 @@ public static partial class Extensions
         }
         catch (AggregateException ex)
         {
-            throw ex.InnerException!.PrepareForRethrow();
+            throw (ex.InnerException ?? ex).PrepareForRethrow();
         }
     }
 
@@ -444,7 +444,7 @@ public static partial class Extensions
     /// <param name="action">要执行的委托。</param>
     public static void Send(this SynchronizationContext context, Action action)
     {
-        context.Send(state => ((Action)state!)(), action);
+        context.Send(_ => action(), null);
     }
 
     /// <summary>
@@ -457,10 +457,10 @@ public static partial class Extensions
     public static T Send<T>(this SynchronizationContext context, Func<T> action)
     {
         var result = default(T);
-        context.Send(state =>
+        context.Send(_ =>
         {
-            result = ((Func<T>)state!)();
-        }, action);
+            result = action();
+        }, null);
         return result;
     }
 
@@ -471,13 +471,13 @@ public static partial class Extensions
     /// <param name="action">要执行的委托。</param>
     public static Task PostAsync(this SynchronizationContext context, Action action)
     {
-        var taskCompletionSource = CreateAsyncTaskSource<object>();
-        context.Post(state =>
+        var taskCompletionSource = CreateAsyncTaskSource<object?>();
+        context.Post(_ =>
         {
             try
             {
-                ((Action)state!)();
-                taskCompletionSource.TrySetResult(null!);
+                action();
+                taskCompletionSource.TrySetResult(null);
             }
             catch (OperationCanceledException ex)
             {
@@ -500,11 +500,11 @@ public static partial class Extensions
     public static Task<T> PostAsync<T>(this SynchronizationContext context, Func<T> action)
     {
         var taskCompletionSource = CreateAsyncTaskSource<T>();
-        context.Post(state =>
+        context.Post(_ =>
         {
             try
             {
-                taskCompletionSource.SetResult(((Func<T>)state!)());
+                taskCompletionSource.SetResult(action());
             }
             catch (OperationCanceledException ex)
             {
@@ -525,14 +525,14 @@ public static partial class Extensions
     /// <param name="action">要执行的委托。</param>
     public static Task PostAsync(this SynchronizationContext context, Func<Task> action)
     {
-        var taskCompletionSource = CreateAsyncTaskSource<object>();
+        var taskCompletionSource = CreateAsyncTaskSource<object?>();
 
-        async void PostCallback(object? state)
+        async void PostCallback(object? _)
         {
             try
             {
-                await ((Func<Task>)state!)().ConfigureAwait(false);
-                taskCompletionSource.TrySetResult(null!);
+                await action().ConfigureAwait(false);
+                taskCompletionSource.TrySetResult(null);
             }
             catch (OperationCanceledException ex)
             {
@@ -544,7 +544,7 @@ public static partial class Extensions
             }
         }
 
-        context.Post(PostCallback, action);
+        context.Post(PostCallback, null);
         return taskCompletionSource.Task;
     }
 
@@ -558,11 +558,11 @@ public static partial class Extensions
     {
         var taskCompletionSource = CreateAsyncTaskSource<T>();
 
-        async void PostCallback(object? state)
+        async void PostCallback(object? _)
         {
             try
             {
-                taskCompletionSource.SetResult(await ((Func<Task<T>>)state!)().ConfigureAwait(false));
+                taskCompletionSource.SetResult(await action().ConfigureAwait(false));
             }
             catch (OperationCanceledException ex)
             {
@@ -574,7 +574,7 @@ public static partial class Extensions
             }
         }
 
-        context.Post(PostCallback, action);
+        context.Post(PostCallback, null);
         return taskCompletionSource.Task;
     }
 

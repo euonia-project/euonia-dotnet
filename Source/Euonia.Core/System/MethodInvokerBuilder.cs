@@ -1,4 +1,4 @@
-#nullable enable
+﻿#nullable enable
 using System.Linq.Expressions;
 using System.Reflection;
 
@@ -16,8 +16,7 @@ public static class MethodInvokerBuilder
     /// <returns>返回一个可用于动态调用方法的委托。</returns>
     public static Func<object, object?[], Task<object?>> Build(MethodInfo method)
     {
-        var declaringType = method.DeclaringType
-            ?? throw new InvalidOperationException($"方法 {method.Name} 没有声明类型。");
+        var declaringType = Check.EnsureNotNull(method.DeclaringType, () => new InvalidOperationException($"方法 {method.Name} 没有声明类型。"));
         var targetExp = Expression.Parameter(typeof(object), "target");
         var argsExp = Expression.Parameter(typeof(object[]), "args");
 
@@ -85,8 +84,7 @@ public static class MethodInvokerBuilder
         }
         else
         {
-            var declaringType = method.DeclaringType
-                ?? throw new InvalidOperationException($"方法 {method.Name} 没有声明类型。");
+            var declaringType = Check.EnsureNotNull(method.DeclaringType, () => new InvalidOperationException($"方法 {method.Name} 没有声明类型。"));
             callExp = Expression.Call(Expression.Convert(target, declaringType), method, arguments);
         }
 

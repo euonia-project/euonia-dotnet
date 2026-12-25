@@ -1,4 +1,4 @@
-namespace Nerosoft.Euonia.Threading.Interop;
+﻿namespace Nerosoft.Euonia.Threading.Interop;
 
 /// <summary>
 /// 为 <see cref="WaitHandle"/> 类型提供互操作工具方法。
@@ -59,8 +59,7 @@ public static class WaitHandleAsyncFactory
     {
         var tcs = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
         using (new ThreadPoolRegistration(handle, timeout, tcs))
-        using (token.Register(state => ((TaskCompletionSource<bool>)state!).TrySetCanceled(), tcs,
-                   useSynchronizationContext: false))
+        using (token.Register(_ => tcs.TrySetCanceled(), null, useSynchronizationContext: false))
         {
             return await tcs.Task.ConfigureAwait(false);
         }
@@ -75,9 +74,7 @@ public static class WaitHandleAsyncFactory
 
         public ThreadPoolRegistration(WaitHandle handle, TimeSpan timeout, TaskCompletionSource<bool> tcs)
         {
-            _registeredWaitHandle = ThreadPool.RegisterWaitForSingleObject(handle,
-                (state, timedOut) => ((TaskCompletionSource<bool>)state!).TrySetResult(!timedOut), tcs,
-                timeout, executeOnlyOnce: true);
+            _registeredWaitHandle = ThreadPool.RegisterWaitForSingleObject(handle, (_, timedOut) => tcs.TrySetResult(!timedOut), null, timeout, executeOnlyOnce: true);
         }
 
         void IDisposable.Dispose() => _registeredWaitHandle.Unregister(null);

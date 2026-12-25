@@ -1,3 +1,4 @@
+﻿using System.Diagnostics.CodeAnalysis;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 
@@ -29,6 +30,7 @@ public static partial class Extensions
 		/// </returns>
 		/// <exception cref="ArgumentNullException"><paramref name="node"/> 为 <c>null</c>。</exception>
 		/// <exception cref="ArgumentException"><paramref name="name"/> 为 <c>null</c> 或空。</exception>
+		[return: MaybeNull]
 		public TValue GetValue<TValue>(string name)
 		{
 			if (node is null)
@@ -78,12 +80,13 @@ public static partial class Extensions
 		/// 会被捕获并返回默认值，不向调用方抛出。
 		/// </para>
 		/// </remarks>
+		[return: MaybeNull]
 		public TValue GetValue<TValue>(params string[] names)
 		{
 			ArgumentNullException.ThrowIfNull(node);
 			if (names is null || names.Length == 0)
 			{
-				return ConvertNode<TValue>(node)!;
+				return ConvertNode<TValue>(node);
 			}
 
 			var currentNode = node;
@@ -98,11 +101,11 @@ public static partial class Extensions
 						currentNode = jsonArray[index];
 						break;
 					default:
-						return default!;
+						return default;
 				}
 			}
 
-			return ConvertNode<TValue>(currentNode)!;
+			return ConvertNode<TValue>(currentNode);
 		}
 	}
 

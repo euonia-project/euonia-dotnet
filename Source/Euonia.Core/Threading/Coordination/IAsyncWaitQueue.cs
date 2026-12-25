@@ -1,4 +1,4 @@
-using System.Diagnostics;
+﻿using System.Diagnostics;
 using Nerosoft.Euonia.Collections;
 
 namespace Nerosoft.Euonia.Threading;
@@ -18,19 +18,19 @@ internal interface IAsyncWaitQueue<T>
     /// 创建一个新条目并将其排入此等待队列。返回的任务必须支持同步和异步等待。
     /// </summary>
     /// <returns>已排队的任务。</returns>
-    Task<T> Enqueue();
+    Task<T?> Enqueue();
 
     /// <summary>
     /// 移除等待队列中的单个条目并完成它。此方法只能在 <see cref="IsEmpty"/> 为 <c>false</c> 时调用。已完成任务的任务继续必须异步执行。
     /// </summary>
     /// <param name="result">用于完成等待队列条目的结果。如果不需要，请使用 <c>default(T)</c>。</param>
-    void Dequeue(T result = default!);
+    void Dequeue(T? result = default);
 
     /// <summary>
     /// 移除等待队列中的所有条目并完成它们。已完成任务的任务继续必须异步执行。
     /// </summary>
     /// <param name="result">用于完成等待队列条目的结果。如果不需要，请使用 <c>default(T)</c>。</param>
-    void DequeueAll(T result = default!);
+    void DequeueAll(T? result = default);
 
     /// <summary>
     /// 尝试从等待队列中移除一个条目并取消它。已完成任务的任务继续必须异步执行。
@@ -58,10 +58,10 @@ internal static class AsyncWaitQueueExtensions
     /// <param name="mutex">取消条目时持有的同步对象。</param>
     /// <param name="token">用于取消等待的令牌。</param>
     /// <returns>已排队的任务。</returns>
-    public static Task<T> Enqueue<T>(this IAsyncWaitQueue<T> @this, object mutex, CancellationToken token)
+    public static Task<T?> Enqueue<T>(this IAsyncWaitQueue<T> @this, object mutex, CancellationToken token)
     {
         if (token.IsCancellationRequested)
-            return Task.FromCanceled<T>(token);
+            return Task.FromCanceled<T?>(token);
 
         var ret = @this.Enqueue();
         if (!token.CanBeCanceled)
@@ -85,25 +85,25 @@ internal static class AsyncWaitQueueExtensions
 [DebuggerTypeProxy(typeof(DefaultAsyncWaitQueue<>.DebugView))]
 internal sealed class DefaultAsyncWaitQueue<T> : IAsyncWaitQueue<T>
 {
-    private readonly DequeCollection<TaskCompletionSource<T>> _queue = new();
+    private readonly DequeCollection<TaskCompletionSource<T?>> _queue = new();
 
     private int Count => _queue.Count;
 
     bool IAsyncWaitQueue<T>.IsEmpty => Count == 0;
 
-    Task<T> IAsyncWaitQueue<T>.Enqueue()
+    Task<T?> IAsyncWaitQueue<T>.Enqueue()
     {
-        var tcs = Extensions.CreateAsyncTaskSource<T>();
+        var tcs = Extensions.CreateAsyncTaskSource<T?>();
         _queue.AddToBack(tcs);
         return tcs.Task;
     }
 
-    void IAsyncWaitQueue<T>.Dequeue(T result)
+    void IAsyncWaitQueue<T>.Dequeue(T? result)
     {
         _queue.RemoveFromFront().TrySetResult(result);
     }
 
-    void IAsyncWaitQueue<T>.DequeueAll(T result)
+    void IAsyncWaitQueue<T>.DequeueAll(T? result)
     {
         foreach (var source in _queue)
             source.TrySetResult(result);
@@ -152,11 +152,11 @@ internal sealed class DefaultAsyncWaitQueue<T> : IAsyncWaitQueue<T>
         /// 获取等待队列中当前所有任务的快照。
         /// </summary>
         [DebuggerBrowsable(DebuggerBrowsableState.RootHidden)]
-        public Task<T>[] Tasks
+        public Task<T?>[] Tasks
         {
             get
             {
-                var result = new List<Task<T>>(_queue._queue.Count);
+                var result = new List<Task<T?>>(_queue._queue.Count);
                 foreach (var entry in _queue._queue)
                     result.Add(entry.Task);
                 return result.ToArray();

@@ -187,7 +187,7 @@ public static partial class Extensions
 	{
 		if (propertyType.IsGenericType && (propertyType.GetGenericTypeDefinition() == typeof(Nullable<>)))
 		{
-			return Nullable.GetUnderlyingType(propertyType)!;
+			return Nullable.GetUnderlyingType(propertyType) ?? propertyType;
 		}
 
 		return propertyType;

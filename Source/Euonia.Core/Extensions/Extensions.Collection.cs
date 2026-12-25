@@ -1,4 +1,4 @@
-using System.Collections.Concurrent;
+﻿using System.Collections.Concurrent;
 using System.Collections.ObjectModel;
 using System.Diagnostics.CodeAnalysis;
 using Nerosoft.Euonia.Collections;
@@ -990,8 +990,8 @@ public static partial class Extensions
 				return;
 			}
 
-			var refValue = (TRef)System.Convert.ChangeType(value, typeof(TRef))!;
-			func(refValue);
+			var converted = Check.EnsureNotNull(System.Convert.ChangeType(value, typeof(TRef)), () => new InvalidOperationException($"无法将值转换为 {typeof(TRef)}。"));
+			func((TRef)converted);
 		}
 
 		/// <summary>
@@ -1031,6 +1031,7 @@ public static partial class Extensions
 		/// </summary>
 		/// <param name="key">要获取的键。</param>
 		/// <returns>如果找到键，则返回对应的值；否则返回默认值。</returns>
+		[return: MaybeNull]
 		public TValue TryGetOrSetValue(TKey key)
 		{
 			if (source == null)
@@ -1043,9 +1044,7 @@ public static partial class Extensions
 				return value;
 			}
 
-			value = default!;
-			source.Add(key, value);
-			return source[key];
+			return SetDefaultValue<TKey, TValue>(source, key, default);
 		}
 
 		/// <summary>
@@ -1060,6 +1059,20 @@ public static partial class Extensions
 		}
 	}
 
+	[return: MaybeNull]
+	private static TValue SetDefaultValue<TKey, TValue>(IDictionary<TKey, TValue> dictionary, TKey key, [AllowNull] TValue value)
+	{
+		if (value is null)
+		{
+			if (dictionary is not System.Collections.IDictionary nonGeneric)
+				throw new NotSupportedException("字典必须实现非泛型 IDictionary 才能写入 null 默认值。");
+			nonGeneric.Add(key is null ? throw new ArgumentNullException(nameof(key)) : key, null);
+			return value;
+		}
+
+		dictionary.Add(key, value);
+		return value;
+	}
 
 	/// <summary>
 	/// 获取指定元素在集合中的索引。

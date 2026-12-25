@@ -1,4 +1,4 @@
-using System.Diagnostics.CodeAnalysis;
+﻿using System.Diagnostics.CodeAnalysis;
 
 namespace Nerosoft.Euonia.Threading;
 
@@ -37,7 +37,7 @@ public sealed class TimeQueue<T> : IDisposable, IAsyncDisposable
 	{
 		_timeProvider = timeProvider ?? TimeProvider.System;
 		_originTimestamp = _timeProvider.GetTimestamp();
-		_timer = _timeProvider.CreateTimer(static state => ((TimeQueue<T>)state!).OnTimer(), this, Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
+		_timer = _timeProvider.CreateTimer(_ => OnTimer(), null, Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
 	}
 
 	/// <summary>

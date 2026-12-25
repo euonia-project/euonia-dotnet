@@ -1,4 +1,4 @@
-using System.Reflection;
+﻿using System.Reflection;
 
 namespace Nerosoft.Euonia.Reflection;
 
@@ -25,7 +25,7 @@ public static class EnumHelper
         return (
             from field in type.GetRuntimeFields()
             where field.IsLiteral
-            select (TEnum)field.GetValue(type)!).ToArray();
+            select field.GetValue(type) is TEnum value ? value : throw new InvalidOperationException($"无法读取枚举字段 {field.Name} 的值。")).ToArray();
     }
 
     /// <summary>

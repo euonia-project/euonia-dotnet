@@ -179,6 +179,23 @@ public static class Check
 	}
 
 	/// <summary>
+	/// 确保可空值类型有值，失败时执行指定的异常生成函数。
+	/// </summary>
+	/// <typeparam name="T">值的类型。</typeparam>
+	/// <param name="value">要检查的可空值。</param>
+	/// <param name="failsAction">当值为 <c>null</c> 时生成异常的函数。</param>
+	/// <returns>非空的值。</returns>
+	public static T EnsureNotNull<T>(T? value, Func<Exception> failsAction) where T : struct
+	{
+		if (!value.HasValue)
+		{
+			throw failsAction();
+		}
+
+		return value.Value;
+	}
+
+	/// <summary>
 	/// 确保通过工厂函数生成的值不为 null，失败时执行指定的异常生成函数。
 	/// </summary>
 	/// <typeparam name="T">值的类型。</typeparam>
