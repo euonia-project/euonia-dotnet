@@ -1,4 +1,4 @@
-using System.Reflection;
+﻿using System.Reflection;
 using Microsoft.AspNetCore.Authorization;
 
 namespace Nerosoft.Euonia.Endpoint.Grpc;
@@ -151,7 +151,7 @@ public sealed class GrpcMetadataRegistry
 		}
 	}
 
-	private static System.Reflection.MethodInfo? FindInterfaceMethod(Type serviceType, string methodName, IReadOnlyList<Type>? parameterTypes)
+	private static MethodInfo? FindInterfaceMethod(Type serviceType, string methodName, IReadOnlyList<Type>? parameterTypes)
 	{
 		var candidates = serviceType.GetMethods()
 		                            .Where(method => method.Name == methodName)
@@ -185,13 +185,13 @@ public sealed class GrpcMetadataRegistry
 		metadata.AddRange(type.GetCustomAttributes<AllowAnonymousAttribute>(inherit: true));
 	}
 
-	private static void AddMethodMetadata(List<object> metadata, System.Reflection.MethodInfo method)
+	private static void AddMethodMetadata(List<object> metadata, MethodInfo method)
 	{
 		metadata.AddRange(method.GetCustomAttributes<AuthorizeAttribute>(inherit: true));
 		metadata.AddRange(method.GetCustomAttributes<AllowAnonymousAttribute>(inherit: true));
 	}
 
-	private static System.Reflection.MethodInfo? FindImplementationMethod(Type implementation, Type serviceType, System.Reflection.MethodInfo interfaceMethod)
+	private static MethodInfo? FindImplementationMethod(Type implementation, Type serviceType, MethodInfo interfaceMethod)
 	{
 		try
 		{
