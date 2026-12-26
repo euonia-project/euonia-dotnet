@@ -33,19 +33,21 @@ public class RedisConfigurationBuilder
     /// 根据当前指定的属性创建 <see cref="RedisConfiguration"/>（如果可行）。
     /// </summary>
     /// <returns><c>RedisConfiguration</c>。</returns>
-    public RedisConfiguration Build() =>
-        new(
-            key: _key,
-            endpoints: _endpoints,
-            database: _database,
-            password: _password,
-            isSsl: _isSsl,
-            sslHost: _sslHost,
-            connectionTimeout: _connectionTimeout,
-            allowAdmin: _allowAdmin,
-            keyspaceNotificationsEnabled: _enabledKeyspaceNotifications,
-            twemproxyEnabled: _useTwemproxy,
-            strictCompatibilityModeVersion: _useVersion);
+    public RedisConfiguration Build()
+    {
+	    return new RedisConfiguration(
+		    key: _key,
+		    endpoints: _endpoints,
+		    database: _database,
+		    password: _password,
+		    isSsl: _isSsl,
+		    sslHost: _sslHost,
+		    connectionTimeout: _connectionTimeout,
+		    allowAdmin: _allowAdmin,
+		    keyspaceNotificationsEnabled: _enabledKeyspaceNotifications,
+		    twemproxyEnabled: _useTwemproxy,
+		    strictCompatibilityModeVersion: _useVersion);
+    }
 
     /// <summary>
     /// 启用该标志，使 CacheManager 响应来自 redis 的键空间通知。

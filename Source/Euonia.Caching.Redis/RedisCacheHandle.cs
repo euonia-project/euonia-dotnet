@@ -1,3 +1,4 @@
+﻿using System.Diagnostics.CodeAnalysis;
 using Nerosoft.Euonia.Caching.Internal;
 using StackExchange.Redis;
 
@@ -143,7 +144,10 @@ return result";
 	}
 
 	/// <inheritdoc />
-	public override bool IsDistributedCache => true;
+	public override bool IsDistributedCache
+	{
+		get { return true; }
+	}
 
 	/// <summary>
 	/// 获取该缓存句柄当前维护的项数。
@@ -228,20 +232,29 @@ return result";
 	/// 获取服务器。
 	/// </summary>
 	/// <value>服务器列表。</value>
-	public IEnumerable<IServer> Servers => _connection.Servers;
+	public IEnumerable<IServer> Servers
+	{
+		get { return _connection.Servers; }
+	}
 
 	/// <summary>
 	/// 获取 Redis 服务器支持的功能。
 	/// </summary>
 	/// <value>服务器功能。</value>
-	public RedisFeatures Features => _connection.Features;
+	public RedisFeatures Features
+	{
+		get { return _connection.Features; }
+	}
 
 	/// <summary>
 	/// 获取一个值，指示是否可以使用 Lua 实现来代替手动实现。
 	/// 该标志会根据 Redis 服务器版本通过功能检测自动设置，
 	/// 或者通过 <see cref="RedisConfiguration.StrictCompatibilityModeVersion"/> 设置为不支持 Lua 脚本的版本时设置。
 	/// </summary>
-	public bool IsLuaAllowed => _isLuaAllowed;
+	public bool IsLuaAllowed
+	{
+		get { return _isLuaAllowed; }
+	}
 
 	/// <summary>
 	/// 清空此缓存，移除基础缓存和所有区域中的所有项。
@@ -330,10 +343,12 @@ return result";
 
 	/// <inheritdoc />
 	public override CacheItemUpdateResult<TValue> Update(string key, Func<TValue, TValue> updateValue, int maxRetries)
-		=> Update(key, null!, updateValue, maxRetries);
+	{
+		return Update(key, null, updateValue, maxRetries);
+	}
 
 	/// <inheritdoc />
-	public override CacheItemUpdateResult<TValue> Update(string key, string region, Func<TValue, TValue> updateValue, int maxRetries)
+	public override CacheItemUpdateResult<TValue> Update(string key, string? region, Func<TValue, TValue> updateValue, int maxRetries)
 	{
 		if (!_isLuaAllowed)
 		{
@@ -391,7 +406,7 @@ return result";
 		});
 	}
 
-	private CacheItemUpdateResult<TValue> UpdateNoScript(string key, string region, Func<TValue, TValue> updateValue, int maxRetries)
+	private CacheItemUpdateResult<TValue> UpdateNoScript(string key, string? region, Func<TValue, TValue> updateValue, int maxRetries)
 	{
 		bool committed;
 		var tries = 0;
@@ -460,8 +475,10 @@ return result";
 	/// <returns>
 	/// 如果键尚未添加到缓存则返回 <c>true</c>，否则返回 <c>false</c>。
 	/// </returns>
-	protected override bool AddInternalPrepared(CacheItem<TValue> item) =>
-		Retry(() => Set(item, When.NotExists, true));
+	protected override bool AddInternalPrepared(CacheItem<TValue> item)
+	{
+		return Retry(() => Set(item, When.NotExists, true));
+	}
 
 	/// <summary>
 	/// 执行与释放、归还或重置非托管资源相关的应用程序定义任务。
@@ -496,7 +513,9 @@ return result";
 	/// <param name="key">用于在缓存中标识该项的键。</param>
 	/// <returns>该 <c>CacheItem</c>。</returns>
 	protected override CacheItem<TValue>? GetCacheItemInternal(string key)
-		=> GetCacheItemInternal(key, null);
+	{
+		return GetCacheItemInternal(key, null);
+	}
 
 	/// <summary>
 	/// 获取指定键的 <c>CacheItem</c>。
@@ -526,10 +545,12 @@ return result";
 			throw new InvalidOperationException(string.Format(Resources.IDS_ERROR_RETRIEVING, fullKey));
 		}
 
-		var values = ((RedisValue[]?)result)!;
+		var values = Check.EnsureNotNull((RedisValue[]?)result, () => new InvalidOperationException("Redis 返回了空的 GET 结果。"));
+		if (values.Length == 0)
+			throw new InvalidOperationException("Redis 返回的 GET 结果不完整。");
 
 		// 第一项存储值
-		var item = values![0];
+		var item = values[0];
 		var expirationModeItem = values[1];
 		var timeoutItem = values[2];
 		var createdItem = values[3];
@@ -561,7 +582,7 @@ return result";
 			}
 		}
 
-		var value = FromRedisValue(item, valueTypeItem.ToString());
+		var value = Check.EnsureNotNull(FromRedisValue(item, valueTypeItem.ToString()), () => new InvalidOperationException("Redis 缓存值不能为 null。"));
 
 		var cacheItem =
 			usesDefaultExpiration ? string.IsNullOrWhiteSpace(region) ? new CacheItem<TValue>(key, value) : new CacheItem<TValue>(key, region, value) :
@@ -642,7 +663,7 @@ return result";
 				}
 			}
 
-			var value = FromRedisValue(item, valueTypeItem.ToString());
+			var value = Check.EnsureNotNull(FromRedisValue(item, valueTypeItem.ToString()), () => new InvalidOperationException("Redis 缓存值不能为 null。"));
 
 			var cacheItem =
 				usesDefaultExpiration ? string.IsNullOrWhiteSpace(region) ? new CacheItem<TValue>(key, value) : new CacheItem<TValue>(key, region, value) :
@@ -676,8 +697,10 @@ return result";
 	/// 如果该项不存在，则会将其添加到缓存。
 	/// </summary>
 	/// <param name="item">要添加到缓存的 <c>CacheItem</c>。</param>
-	protected override void PutInternalPrepared(CacheItem<TValue> item) =>
+	protected override void PutInternalPrepared(CacheItem<TValue> item)
+	{
 		Retry(() => Set(item, When.Always));
+	}
 
 	/// <summary>
 	/// 从缓存中移除指定键的值。
@@ -686,7 +709,10 @@ return result";
 	/// <returns>
 	/// 如果键被找到并从缓存中移除则返回 <c>true</c>，否则返回 <c>false</c>。
 	/// </returns>
-	protected override bool RemoveInternal(string key) => RemoveInternal(key, null);
+	protected override bool RemoveInternal(string key)
+	{
+		return RemoveInternal(key, null);
+	}
 
 	/// <summary>
 	/// 从缓存中移除指定键的值。
@@ -736,7 +762,10 @@ return result";
 
 				var tuple = ParseKey(keyValue);
 				// 我们无法在此返回原始值，因为拿不到它
-				TriggerCacheSpecificRemove(tuple.Item1!, tuple.Item2, CacheItemRemovedReason.Expired, null);
+				var cacheKey = Check.EnsureNotNull(
+					tuple.Item1,
+					() => new InvalidOperationException("Redis 键不完整。"));
+				TriggerCacheSpecificRemove(cacheKey, tuple.Item2, CacheItemRemovedReason.Expired, null);
 			});
 
 		Subscribe(
@@ -752,7 +781,10 @@ return result";
 				var tuple = ParseKey(keyValue);
 
 				// 我们无法在此返回原始值，因为拿不到它
-				TriggerCacheSpecificRemove(tuple.Item1!, tuple.Item2, CacheItemRemovedReason.Evicted, null);
+				var cacheKey = Check.EnsureNotNull(
+					tuple.Item1,
+					() => new InvalidOperationException("Redis 键不完整。"));
+				TriggerCacheSpecificRemove(cacheKey, tuple.Item2, CacheItemRemovedReason.Evicted, null);
 			});
 
 		Subscribe(
@@ -768,7 +800,10 @@ return result";
 				var tuple = ParseKey(keyValue);
 
 				// 我们无法在此返回原始值，因为拿不到它
-				TriggerCacheSpecificRemove(tuple.Item1!, tuple.Item2, CacheItemRemovedReason.ExternalDelete, null);
+				var cacheKey = Check.EnsureNotNull(
+					tuple.Item1,
+					() => new InvalidOperationException("Redis 键不完整。"));
+				TriggerCacheSpecificRemove(cacheKey, tuple.Item2, CacheItemRemovedReason.ExternalDelete, null);
 			});
 	}
 
@@ -850,11 +885,12 @@ return result";
 		return fullKey;
 	}
 
+	[return: MaybeNull]
 	private TValue FromRedisValue(RedisValue value, string valueType)
 	{
 		if (value.IsNull || !value.HasValue)
 		{
-			return default!;
+			return default;
 		}
 
 		if (_valueConverter is IRedisValueConverter<TValue> typedConverter)
@@ -875,16 +911,21 @@ return result";
 		return _valueConverter.ToRedisValue(value);
 	}
 
-	private T Retry<T>(Func<T> action) =>
-		RetryHelper.Retry(action, _managerConfiguration.RetryTimeout, _managerConfiguration.MaxRetries);
+	private T Retry<T>(Func<T> action)
+	{
+		return Check.EnsureNotNull(
+			RetryHelper.Retry(action, _managerConfiguration.RetryTimeout, _managerConfiguration.MaxRetries),
+			() => new InvalidOperationException("Redis 重试操作未能返回值。"));
+	}
 
 	private void Retry(Action action)
-		=> Retry(
-			() =>
-			{
-				action();
-				return true;
-			});
+	{
+		Retry(() =>
+		{
+			action();
+			return true;
+		});
+	}
 
 	private bool Set(CacheItem<TValue> item, When when, bool sync = false)
 	{
@@ -1022,7 +1063,7 @@ return result";
 
 	private RedisResult Eval(ScriptType scriptType, RedisKey redisKey, RedisValue[]? values = null, CommandFlags flags = CommandFlags.None)
 	{
-		LuaScript luaScript;
+		LuaScript? luaScript;
 		LoadedLuaScript? script = null;
 		bool preload;
 
@@ -1038,7 +1079,7 @@ return result";
 
 			preload = _canPreloadScripts;
 
-			if (!_luaScripts.TryGetValue(scriptType, out luaScript!))
+			if (!_luaScripts.TryGetValue(scriptType, out luaScript))
 			{
 				_scriptsLoaded = false;
 				throw new InvalidOperationException(Resources.IDS_LUA_SCRIPTS_NOT_LOADED);

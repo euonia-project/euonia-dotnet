@@ -109,8 +109,9 @@ public static class RedisConfigurationBuilderExtensions
         // 与 WithRedisCacheHandle 同理：RedisCacheBackplane 的构造函数需要连接字符串，
         // 而参数匹配只认「已知实例」。此处同样必须把它作为配置类型传入，
         // 否则背板创建会因参数匹配失败而抛异常。
-        var configuration = RedisConfigurations.GetConfiguration(redisConfigurationKey)
-            ?? throw new InvalidOperationException(string.Format(Resources.IDS_NO_REDIS_CONFIG_FOR_BACKPLANE, redisConfigurationKey));
+        var configuration = Check.EnsureNotNull(
+            RedisConfigurations.GetConfiguration(redisConfigurationKey),
+            () => new InvalidOperationException(string.Format(Resources.IDS_NO_REDIS_CONFIG_FOR_BACKPLANE, redisConfigurationKey)));
 
         // 必须显式转换为 object 以命中 params object[] 重载：
         // 直接传 string 会被解析到 WithBackplane(Type, string configurationKey, string channelName, ...)，
@@ -137,8 +138,9 @@ public static class RedisConfigurationBuilderExtensions
     {
         Check.EnsureNotNull(part, nameof(part));
 
-        var configuration = RedisConfigurations.GetConfiguration(redisConfigurationKey)
-            ?? throw new InvalidOperationException(string.Format(Resources.IDS_NO_REDIS_CONFIG_FOR_BACKPLANE, redisConfigurationKey));
+        var configuration = Check.EnsureNotNull(
+            RedisConfigurations.GetConfiguration(redisConfigurationKey),
+            () => new InvalidOperationException(string.Format(Resources.IDS_NO_REDIS_CONFIG_FOR_BACKPLANE, redisConfigurationKey)));
 
         // 连接字符串必须作为构造参数传入：RedisCacheBackplane 的构造函数为
         // (CacheManagerConfiguration, string connectionString)，不会自行查配置注册表。
@@ -171,8 +173,9 @@ public static class RedisConfigurationBuilderExtensions
         // 只从「已知实例」里按可赋值性匹配构造参数，不会去查 RedisConfigurations 注册表。
         // 此前这里调用的是不带 configurationTypes 的重载，导致该参数永远匹配不到，
         // 句柄创建直接抛 InvalidOperationException：整个 Redis 缓存后端因此完全不可用。
-        var configuration = RedisConfigurations.GetConfiguration(redisConfigurationKey)
-            ?? throw new InvalidOperationException(string.Format(Resources.IDS_NO_REDIS_CONFIG_FOR_CACHE_HANDLE, redisConfigurationKey));
+        var configuration = Check.EnsureNotNull(
+            RedisConfigurations.GetConfiguration(redisConfigurationKey),
+            () => new InvalidOperationException(string.Format(Resources.IDS_NO_REDIS_CONFIG_FOR_CACHE_HANDLE, redisConfigurationKey)));
 
         return keyPrefix == null
                    ? part.WithHandle(typeof(RedisCacheHandle<>), redisConfigurationKey, isBackplaneSource, configuration.ConnectionString)

@@ -24,7 +24,7 @@ internal interface IRedisValueConverter
 	/// <param name="value">Redis 中存储的值。</param>
 	/// <param name="valueType">原始值类型的名称，用于还原具体类型。</param>
 	/// <returns>反序列化后的值。</returns>
-	T FromRedisValue<T>(RedisValue value, string valueType);
+	T? FromRedisValue<T>(RedisValue value, string valueType);
 }
 
 /// <summary>
@@ -46,7 +46,7 @@ internal interface IRedisValueConverter<T>
 	/// <param name="value">Redis 中存储的值。</param>
 	/// <param name="valueType">原始值类型的名称，保留以兼容非泛型契约。</param>
 	/// <returns>还原后的值。</returns>
-	T FromRedisValue(RedisValue value, string valueType);
+	T? FromRedisValue(RedisValue value, string valueType);
 }
 
 /// <summary>
@@ -114,9 +114,15 @@ internal class RedisValueConverter : IRedisValueConverter,
 
 	// ulong 可能超出 Redis 可存储整数（有符号 64 位整数）的上限；
 	// 即使不超过 long.MaxValue，StackExchange.Redis 客户端也会无故按 double 存储，因此强制转换为 long。
-	RedisValue IRedisValueConverter<ulong>.ToRedisValue(ulong value) => value > long.MaxValue ? (RedisValue)value.ToString() : checked((long)value);
+	RedisValue IRedisValueConverter<ulong>.ToRedisValue(ulong value)
+	{
+		return value > long.MaxValue ? (RedisValue)value.ToString() : checked((long)value);
+	}
 
-	ulong IRedisValueConverter<ulong>.FromRedisValue(RedisValue value, string valueType) => ulong.Parse(value.ToString());
+	ulong IRedisValueConverter<ulong>.FromRedisValue(RedisValue value, string valueType)
+	{
+		return ulong.Parse(value.ToString());
+	}
 
 	RedisValue IRedisValueConverter<object>.ToRedisValue(object value)
 	{
@@ -186,7 +192,7 @@ internal class RedisValueConverter : IRedisValueConverter,
 		return JsonSerializer.Serialize(value);
 	}
 
-	object IRedisValueConverter<object>.FromRedisValue(RedisValue value, string type)
+	object? IRedisValueConverter<object>.FromRedisValue(RedisValue value, string type)
 	{
 		var valueType = TypeCache.GetType(type);
 
@@ -261,7 +267,10 @@ internal class RedisValueConverter : IRedisValueConverter,
 	/// <typeparam name="T">值的类型。</typeparam>
 	/// <param name="value">要序列化的值。</param>
 	/// <returns>JSON 文本形式的 Redis 值。</returns>
-	public RedisValue ToRedisValue<T>(T value) => JsonSerializer.Serialize(value);
+	public RedisValue ToRedisValue<T>(T value)
+	{
+		return JsonSerializer.Serialize(value);
+	}
 
 	/// <summary>
 	/// 按类型名把 Redis 中的 JSON 文本反序列化为 <typeparamref name="T"/>。
@@ -270,7 +279,10 @@ internal class RedisValueConverter : IRedisValueConverter,
 	/// <param name="value">Redis 中存储的值。</param>
 	/// <param name="valueType">原始值类型的名称。</param>
 	/// <returns>反序列化后的值。</returns>
-	public T FromRedisValue<T>(RedisValue value, string valueType) => (T)Deserialize(value.ToString(), valueType);
+	public T FromRedisValue<T>(RedisValue value, string valueType)
+	{
+		return (T)Deserialize(value.ToString(), valueType);
+	}
 
 	private static object Deserialize(string value, string valueType)
 	{
@@ -280,6 +292,6 @@ internal class RedisValueConverter : IRedisValueConverter,
 			throw new NullReferenceException(string.Format(Resources.IDS_TYPE_COULD_NOT_BE_LOADED, valueType));
 		}
 
-		return JsonSerializer.Deserialize(value, type)!;
+		return Check.EnsureNotNull(JsonSerializer.Deserialize(value, type), () => new InvalidOperationException($"无法将 Redis 值反序列化为 {type}。"));
 	}
 }

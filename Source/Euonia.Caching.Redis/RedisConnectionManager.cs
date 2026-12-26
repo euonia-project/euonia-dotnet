@@ -51,13 +51,19 @@ internal class RedisConnectionManager
     /// 获取配置指定的 Redis 数据库。
     /// </summary>
     /// <value>按 <see cref="RedisConfiguration.Database"/> 选择的数据库。</value>
-    public IDatabase Database => Connect().GetDatabase(_configuration.Database);
+    public IDatabase Database
+    {
+	    get { return Connect().GetDatabase(_configuration.Database); }
+    }
 
     /// <summary>
     /// 获取用于发布/订阅的 Redis 订阅者。
     /// </summary>
     /// <value>当前连接的多路复用器提供的订阅者。</value>
-    public ISubscriber Subscriber => Connect().GetSubscriber();
+    public ISubscriber Subscriber
+    {
+	    get { return Connect().GetSubscriber(); }
+    }
 
     /// <summary>
     /// 获取用于版本判定的 Redis 功能集。

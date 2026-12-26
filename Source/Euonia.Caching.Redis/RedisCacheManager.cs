@@ -27,10 +27,13 @@ internal class RedisCacheManager
             // 顺序重要：必须先注册 Redis 连接配置。
             // WithRedisBackplane / WithRedisCacheHandle 需要在构建时取回连接字符串，
             // 并把它作为句柄/背板的构造参数（见各自的实现说明）。
+            var connectionString = Check.EnsureNotNull(
+                options.ConnectionString,
+                () => new InvalidOperationException("Redis 连接字符串尚未配置。"));
             var handle = settings.WithUpdateMode(options.UpdateMode)
                                  .WithMaxRetries(options.MaxRetries)
                                  .WithRetryTimeout(options.RetryTimeout)
-                                 .WithRedisConfiguration(configurationKey, options.ConnectionString, options.Database)
+                                 .WithRedisConfiguration(configurationKey, connectionString, options.Database)
                                  .WithRedisBackplane(configurationKey)
                                  .WithRedisCacheHandle(configurationKey, keyPrefix: options.KeyPrefix);
 
