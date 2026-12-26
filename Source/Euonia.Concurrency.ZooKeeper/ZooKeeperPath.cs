@@ -25,7 +25,7 @@ public readonly struct ZooKeeperPath : IEquatable<ZooKeeperPath>
 
 	private ZooKeeperPath(string path, bool checkPath, string? paramName = null)
 	{
-		if (path == null) { throw new ArgumentNullException(paramName ?? nameof(path)); }
+		path = Check.EnsureNotNull(path, paramName ?? nameof(path));
 		if (checkPath && ValidatePath(path) is { } error)
 		{
 			throw new FormatException(string.Format(Resources.IDS_PATH_VALIDATION_ERROR, paramName ?? nameof(path), error.Reason, error.Index.HasValue ? string.Format(Resources.IDS_PATH_VALIDATION_ERROR_INDEX, error.Index.Value) : string.Empty));

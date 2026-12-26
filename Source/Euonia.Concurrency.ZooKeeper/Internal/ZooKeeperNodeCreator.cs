@@ -91,7 +91,9 @@ internal static class ZooKeeperNodeCreator
                 }
                 catch (KeeperException.NoNodeException) // 需要先创建父节点
                 {
-                    toCreate.Push(directoryToCreate.GetDirectory()!.Value);
+                    toCreate.Push(Check.EnsureNotNull(
+                        directoryToCreate.GetDirectory(),
+                        () => new InvalidOperationException("节点路径没有父目录。")));
                 }
                 catch
                 {

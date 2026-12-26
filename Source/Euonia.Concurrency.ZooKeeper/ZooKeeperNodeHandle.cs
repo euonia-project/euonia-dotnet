@@ -128,7 +128,13 @@ internal sealed class ZooKeeperNodeHandle : ISynchronizationHandle
 
                 if (_shouldDeleteParent)
                 {
-                    try { await _connection.ZooKeeper.deleteAsync(_nodePath.GetDirectory()!.Value.ToString()).ConfigureAwait(false); }
+                    try
+                    {
+                        var directory = Check.EnsureNotNull<ZooKeeperPath>(
+                            _nodePath.GetDirectory(),
+                            () => new InvalidOperationException("节点路径没有父目录。"));
+                        await _connection.ZooKeeper.deleteAsync(directory.ToString()).ConfigureAwait(false);
+                    }
                     catch (KeeperException.NotEmptyException) { } // 无法删除仍有其他子节点的节点
                     catch (KeeperException.NoNodeException) { } // 无法删除不存在的节点（竞态条件）
                 }

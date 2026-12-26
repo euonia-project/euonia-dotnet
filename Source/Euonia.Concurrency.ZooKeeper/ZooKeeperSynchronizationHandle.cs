@@ -25,7 +25,9 @@ public sealed class ZooKeeperSynchronizationHandle : ISynchronizationHandle
     }
 
     /// <inheritdoc />
-    public CancellationToken HandleCancellationToken => (Volatile.Read(ref _innerHandle) ?? throw this.ObjectDisposed()).HandleCancellationToken;
+    public CancellationToken HandleCancellationToken => Check.EnsureNotNull(
+        Volatile.Read(ref _innerHandle),
+        this.ObjectDisposed).HandleCancellationToken;
 
     // 显式实现，因为这里是同步等待异步调用
     void IDisposable.Dispose() => this.DisposeSyncViaAsync();

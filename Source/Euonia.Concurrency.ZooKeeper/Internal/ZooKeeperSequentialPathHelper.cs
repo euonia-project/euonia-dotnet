@@ -65,10 +65,15 @@ internal static class ZooKeeperSequentialPathHelper
             return Array.Empty<(string, int, string)>();
         }
 
-        var oldestChild = ephemeralChildrenWithPrefix.Select((t, index) => (creationTime: creationTimeTasksByChildPath[t.Path].Result!.Value, index))
-                                                     .OrderBy(t => t.creationTime)
-                                                     .ThenBy(t => t.index)
-                                                     .First();
+        var oldestChild = ephemeralChildrenWithPrefix
+                         .Select((t, index) => (
+                             creationTime: Check.EnsureNotNull<long>(
+                                 creationTimeTasksByChildPath[t.Path].Result,
+                                 () => new InvalidOperationException("子节点缺少创建时间。")),
+                             index))
+                         .OrderBy(t => t.creationTime)
+                         .ThenBy(t => t.index)
+                         .First();
         return ReorderByLowestIndex(oldestChild.index);
 
         List<(string Path, uint UnsignedSequenceNumber, string Prefix)> GetEphemeralChildrenWithPrefix()
@@ -97,7 +102,13 @@ internal static class ZooKeeperSequentialPathHelper
 
                 if (childPrefix != null)
                 {
-                    result.Add(($"{parentNode.TrimEnd(ZooKeeperPath.Separator)}/{childName}", unchecked((uint)childSequenceNumber!.Value), childPrefix));
+                    var sequenceNumber = Check.EnsureNotNull<int>(
+                        childSequenceNumber,
+                        () => new InvalidOperationException("子节点缺少序号。"));
+                    result.Add((
+                        $"{parentNode.TrimEnd(ZooKeeperPath.Separator)}/{childName}",
+                        unchecked((uint)sequenceNumber),
+                        childPrefix));
                 }
             }
 
