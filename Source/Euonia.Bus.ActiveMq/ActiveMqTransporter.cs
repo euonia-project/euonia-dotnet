@@ -40,7 +40,7 @@ internal class ActiveMqTransporter : ITransporter
 		_serializer = Check.EnsureNotNull(provider.GetKeyedService<IMessageSerializer>(_options.SerializerProvider), () => new InvalidOperationException($"Message serializer '{_options.SerializerProvider}' is not registered."));
 		_logger = logger.CreateLogger<ActiveMqTransporter>();
 		_connection = connection;
-		Name = _options.Name ?? Constants.DefaultTransportName;
+		Name = _options.Name;
 	}
 
 	/// <inheritdoc />
