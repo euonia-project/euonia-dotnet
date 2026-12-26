@@ -53,9 +53,11 @@ public class MapsterOptions
 	/// <exception cref="ArgumentException"><paramref name="registerType"/> 不可赋值给 <see cref="IRegister"/>。</exception>
 	public void AddProfile(Type registerType)
 	{
+		ArgumentNullException.ThrowIfNull(registerType);
+
 		if (!typeof(IRegister).IsAssignableFrom(registerType))
 		{
-			throw new ArgumentException(string.Format(Resources.IDS_REGISTER_TYPE_MUST_ASSIGNABLE, registerType!.FullName));
+			throw new ArgumentException(string.Format(Resources.IDS_REGISTER_TYPE_MUST_ASSIGNABLE, registerType.FullName ?? registerType.Name));
 		}
 
 		Profiles.TryAdd(registerType, (IRegister?)Activator.CreateInstance(registerType));

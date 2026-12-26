@@ -12,6 +12,17 @@ public class JsonValueConverter<TDest> : IRegister
 	/// <inheritdoc />
 	public void Register(TypeAdapterConfig config)
 	{
-		config.ForType<string, TDest>().MapWith(source => JsonConvert.DeserializeObject<TDest>(source)!);
+		config.ForType<string, TDest>().MapWith(source => Deserialize(source));
+	}
+
+	private static TDest Deserialize(string source)
+	{
+		var result = JsonConvert.DeserializeObject<TDest>(source);
+		if (result is null)
+		{
+			throw new InvalidOperationException($"无法将 JSON 字符串反序列化为 {typeof(TDest).FullName}。");
+		}
+
+		return result;
 	}
 }
