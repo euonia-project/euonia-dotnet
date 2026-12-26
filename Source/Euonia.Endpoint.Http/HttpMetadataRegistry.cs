@@ -1,4 +1,4 @@
-using System.Reflection;
+﻿using System.Reflection;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -78,11 +78,11 @@ internal sealed class HttpMetadataRegistry
 			var implementationsKnown = _implementations.TryGetValue(serviceType, out var implementations);
 			Type? implementation = null;
 
-			if (implementationsKnown && implementations!.Count == 1)
+			if (implementationsKnown && implementations is [var single])
 			{
-				implementation = implementations[0];
+				implementation = single;
 			}
-			else if (!(implementationsKnown && implementations!.Count > 1) && services != null)
+			else if (!(implementationsKnown && implementations is { Count: > 1 }) && services != null)
 			{
 				// 扫描范围内没有唯一实现：直接从 DI 解析实际实现类型，避免实现类上的
 				// [Authorize] 因扫描配置缺失而被静默丢弃。解析失败时退回接口元数据。

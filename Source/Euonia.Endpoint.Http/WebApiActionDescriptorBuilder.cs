@@ -1,10 +1,8 @@
-using System.Collections;
-using System.IO.Pipelines;
+﻿using System.IO.Pipelines;
 using System.Reflection;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing.Patterns;
-using Nerosoft.Euonia.Endpoint;
 
 namespace Nerosoft.Euonia.Endpoint.Http;
 
@@ -221,10 +219,10 @@ internal sealed class WebApiActionDescriptorBuilder
 		if (definition == typeof(HashSet<>) || definition == typeof(ISet<>) || definition == typeof(IReadOnlySet<>))
 		{
 			var setType = typeof(HashSet<>).MakeGenericType(elementType);
-			var add = setType.GetMethod(nameof(HashSet<int>.Add))!;
+			var add = setType.GetMethod(nameof(HashSet<>.Add)) ?? throw new MissingMethodException(setType.FullName, nameof(HashSet<>.Add));
 			return array =>
 			{
-				var set = Activator.CreateInstance(setType)!;
+				var set = Activator.CreateInstance(setType) ?? throw new InvalidOperationException("无法创建 HashSet 集合实例。");
 				foreach (var item in array)
 				{
 					add.Invoke(set, new[] { item });
@@ -241,7 +239,7 @@ internal sealed class WebApiActionDescriptorBuilder
 			var listType = typeof(List<>).MakeGenericType(elementType);
 			return array =>
 			{
-				var list = (IList)Activator.CreateInstance(listType)!;
+				var list = (IList)(Activator.CreateInstance(listType) ?? throw new InvalidOperationException("无法创建 List 集合实例。"));
 				foreach (var item in array)
 				{
 					list.Add(item);

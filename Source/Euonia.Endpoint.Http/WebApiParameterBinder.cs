@@ -1,4 +1,4 @@
-using System.Collections;
+﻿using System.Collections;
 using System.Globalization;
 using System.IO.Pipelines;
 using System.Security.Claims;
@@ -143,18 +143,19 @@ internal static class WebApiParameterBinder
 			var definition = type.GetGenericTypeDefinition();
 			if (definition == typeof(ISet<>) || definition == typeof(IReadOnlySet<>))
 			{
-				return Activator.CreateInstance(typeof(HashSet<>).MakeGenericType(elementType))!;
+				return Activator.CreateInstance(typeof(HashSet<>).MakeGenericType(elementType))
+					?? throw new InvalidOperationException("无法创建 HashSet 集合实例。");
 			}
 
 			if (definition == typeof(IEnumerable<>) || definition == typeof(ICollection<>)
 			    || definition == typeof(IList<>) || definition == typeof(IReadOnlyCollection<>)
 			    || definition == typeof(IReadOnlyList<>))
 			{
-				return Activator.CreateInstance(typeof(List<>).MakeGenericType(elementType))!;
+				return Activator.CreateInstance(typeof(List<>).MakeGenericType(elementType)) ?? throw new InvalidOperationException("无法创建 List 集合实例。");
 			}
 		}
 
-		return Activator.CreateInstance(type)!;
+		return Activator.CreateInstance(type) ?? throw new InvalidOperationException($"无法创建集合类型 {type}。");
 	}
 
 	private static object? GetSpecial(HttpContext context, Type type)
@@ -193,7 +194,7 @@ internal static class WebApiParameterBinder
 	{
 		if (context.Request.Query.TryGetValue(name, out var raw) && raw.Count > 0)
 		{
-			values = raw.Where(value => value != null).Select(value => value!).ToArray();
+			values = raw.OfType<string>().ToArray();
 			return true;
 		}
 
@@ -201,7 +202,7 @@ internal static class WebApiParameterBinder
 		{
 			if (pair.Value.Count > 0 && string.Equals(pair.Key, name, StringComparison.OrdinalIgnoreCase))
 			{
-				values = pair.Value.Where(value => value != null).Select(value => value!).ToArray();
+				values = pair.Value.OfType<string>().ToArray();
 				return true;
 			}
 		}
@@ -235,8 +236,9 @@ internal static class WebApiParameterBinder
 			var definition = targetType.GetGenericTypeDefinition();
 			if (definition == typeof(HashSet<>) || definition == typeof(ISet<>))
 			{
-				var set = Activator.CreateInstance(typeof(HashSet<>).MakeGenericType(elementType))!;
-				var add = set.GetType().GetMethod("Add")!;
+				var set = Activator.CreateInstance(typeof(HashSet<>).MakeGenericType(elementType))
+					?? throw new InvalidOperationException("无法创建 HashSet 集合实例。");
+				var add = set.GetType().GetMethod("Add") ?? throw new MissingMethodException(set.GetType().FullName, "Add");
 				foreach (var item in array)
 				{
 					add.Invoke(set, [item]);
@@ -246,7 +248,9 @@ internal static class WebApiParameterBinder
 			}
 		}
 
-		var list = (IList)Activator.CreateInstance(typeof(List<>).MakeGenericType(elementType))!;
+		var listInstance = Activator.CreateInstance(typeof(List<>).MakeGenericType(elementType))
+				?? throw new InvalidOperationException("无法创建 List 集合实例。");
+		var list = (IList)listInstance;
 		foreach (var item in array)
 		{
 			list.Add(item);
