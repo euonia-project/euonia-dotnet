@@ -28,7 +28,7 @@ public sealed partial class FileLockProvider : ILockProvider<FileSynchronization
     /// </summary>
     public FileLockProvider(FileInfo lockFile)
     {
-        Name = (lockFile ?? throw new ArgumentNullException(nameof(lockFile))).FullName;
+        Name = Check.EnsureNotNull(lockFile, nameof(lockFile)).FullName;
         if (lockFile.Name.Length == 0)
         {
             throw new FormatException(Resources.IDS_LOCK_FILE_EMPTY_NAME);
@@ -50,7 +50,9 @@ public sealed partial class FileLockProvider : ILockProvider<FileSynchronization
     /// <inheritdoc />
     public string Name { get; }
 
-    private string Directory => _cachedDirectory ??= Path.GetDirectoryName(Name)!;
+    private string Directory => _cachedDirectory ??= Check.EnsureNotNull(
+        Path.GetDirectoryName(Name),
+        () => new InvalidOperationException($"无法解析锁文件 {Name} 的所在目录。"));
 
     private FileSynchronizationHandle? TryAcquire(CancellationToken cancellationToken)
     {

@@ -17,7 +17,10 @@ internal class RedisSynchronizationModule : ModuleContextBase
         context.Services.TryAddSingleton(provider =>
         {
             var configuration = provider.GetRequiredService<IConfiguration>();
-            var connection = ConnectionMultiplexer.Connect(configuration.GetValue<string>("RedisSynchronization:ConnectionString")!);
+            var connectionString = Check.EnsureNotNull(
+                configuration.GetValue<string>("RedisSynchronization:ConnectionString"),
+                () => new InvalidOperationException("RedisSynchronization:ConnectionString 未配置。"));
+            var connection = ConnectionMultiplexer.Connect(connectionString);
             var database = configuration.GetValue("RedisSynchronization:Database", -1);
             var expiry = configuration.GetValue<TimeSpan?>("RedisSynchronization:Expiry");
             var cadence = configuration.GetValue<TimeSpan?>("RedisSynchronization:ExtensionCadence");
@@ -27,9 +30,9 @@ internal class RedisSynchronizationModule : ModuleContextBase
 
             return new RedisSynchronizationFactory(connection.GetDatabase(database), builder =>
             {
-                Check.Ensure(expiry, value => value.HasValue).Success(value => builder.Expiry(value!.Value));
-                Check.Ensure(cadence, value => value.HasValue).Success(value => builder.ExtensionCadence(value!.Value));
-                Check.Ensure(validityTime, value => value.HasValue).Success(value => builder.MinValidityTime(value!.Value));
+                if (expiry is { } expiryValue) builder.Expiry(expiryValue);
+                if (cadence is { } cadenceValue) builder.ExtensionCadence(cadenceValue);
+                if (validityTime is { } validityValue) builder.MinValidityTime(validityValue);
                 builder.BusyWaitSleepTime(minTimeout, maxTimeout);
             });
         });

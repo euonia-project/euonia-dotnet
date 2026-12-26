@@ -27,7 +27,7 @@ public sealed partial class RedisLockProvider : ILockProvider<RedisSynchronizati
 	/// <param name="options">用于配置同步选项的可选委托。</param>
 	/// <exception cref="ArgumentNullException">当 <paramref name="database"/> 为 <c>null</c> 时抛出。</exception>
 	public RedisLockProvider(RedisKey key, IDatabase database, Action<RedisSynchronizationOptionsBuilder>? options = null)
-		: this(key, [database ?? throw new ArgumentNullException(nameof(database))], options)
+		: this(key, [Check.EnsureNotNull(database, nameof(database))], options)
 	{
 	}
 

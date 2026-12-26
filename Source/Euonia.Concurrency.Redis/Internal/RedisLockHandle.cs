@@ -62,7 +62,8 @@ internal sealed class RedisLockHandle : ISynchronizationHandle, LeaseMonitor.ILe
 
     async Task<LeaseMonitor.LeaseState> LeaseMonitor.ILeaseHandle.RenewOrValidateLeaseAsync(CancellationToken cancellationToken)
     {
-        var extendResult = await new RedisLockExtend(_primitive, _tryAcquireTasks!, cancellationToken).TryExtendAsync().ConfigureAwait(false);
+        var tryAcquireTasks = Check.EnsureNotNull(_tryAcquireTasks, () => new InvalidOperationException("锁获取任务已释放。"));
+        var extendResult = await new RedisLockExtend(_primitive, tryAcquireTasks, cancellationToken).TryExtendAsync().ConfigureAwait(false);
         return extendResult switch
         {
             null => LeaseMonitor.LeaseState.Unknown,
