@@ -10,7 +10,7 @@ public class JwtAuthenticationOptions
 	/// <summary>
 	/// 获取或设置认证方案名称。
 	/// </summary>
-	public string Scheme { get; set; } = null!;
+	public string? Scheme { get; set; }
 
 	/// <summary>
 	/// 获取或设置令牌颁发者。
@@ -20,7 +20,7 @@ public class JwtAuthenticationOptions
 	/// <summary>
 	/// 获取或设置签名密钥。
 	/// </summary>
-	public string SigningKey { get; set; } = null!;
+	public string? SigningKey { get; set; }
 
 	/// <summary>
 	/// 获取或设置颁发机构（authority）的 URL。
