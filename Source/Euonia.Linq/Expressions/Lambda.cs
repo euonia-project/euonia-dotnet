@@ -386,7 +386,7 @@ public static class Lambda
         var parameter = CreateParameter<T>();
         return parameter.Property(propertyName)
                         .Equal(value)
-                        .ToLambda<Func<T, bool>>(parameter);
+                        .ToLambda<Func<T, bool>>(parameter) ?? throw new InvalidOperationException("无法创建 Lambda 表达式。");
     }
 
     /// <summary>
@@ -408,7 +408,7 @@ public static class Lambda
         var parameter = CreateParameter<T>();
         return parameter.Property(propertyName)
                         .NotEqual(value)
-                        .ToLambda<Func<T, bool>>(parameter);
+                        .ToLambda<Func<T, bool>>(parameter) ?? throw new InvalidOperationException("无法创建 Lambda 表达式。");
     }
 
     /// <summary>
@@ -422,7 +422,7 @@ public static class Lambda
         var parameter = CreateParameter<T>();
         return parameter.Property(propertyName)
                         .Greater(value)
-                        .ToLambda<Func<T, bool>>(parameter);
+                        .ToLambda<Func<T, bool>>(parameter) ?? throw new InvalidOperationException("无法创建 Lambda 表达式。");
     }
 
     /// <summary>
@@ -436,7 +436,7 @@ public static class Lambda
         var parameter = CreateParameter<T>();
         return parameter.Property(propertyName)
                         .GreaterEqual(value)
-                        .ToLambda<Func<T, bool>>(parameter);
+                        .ToLambda<Func<T, bool>>(parameter) ?? throw new InvalidOperationException("无法创建 Lambda 表达式。");
     }
 
     /// <summary>
@@ -450,7 +450,7 @@ public static class Lambda
         var parameter = CreateParameter<T>();
         return parameter.Property(propertyName)
                         .Less(value)
-                        .ToLambda<Func<T, bool>>(parameter);
+                        .ToLambda<Func<T, bool>>(parameter) ?? throw new InvalidOperationException("无法创建 Lambda 表达式。");
     }
 
     /// <summary>
@@ -464,7 +464,7 @@ public static class Lambda
         var parameter = CreateParameter<T>();
         return parameter.Property(propertyName)
                         .LessEqual(value)
-                        .ToLambda<Func<T, bool>>(parameter);
+                        .ToLambda<Func<T, bool>>(parameter) ?? throw new InvalidOperationException("无法创建 Lambda 表达式。");
     }
 
     /// <summary>
@@ -478,7 +478,7 @@ public static class Lambda
         var parameter = CreateParameter<T>();
         return parameter.Property(propertyName)
                         .StartsWith(value)
-                        .ToLambda<Func<T, bool>>(parameter);
+                        .ToLambda<Func<T, bool>>(parameter) ?? throw new InvalidOperationException("无法创建 Lambda 表达式。");
     }
 
     /// <summary>
@@ -492,7 +492,7 @@ public static class Lambda
         var parameter = CreateParameter<T>();
         return parameter.Property(propertyName)
                         .EndsWith(value)
-                        .ToLambda<Func<T, bool>>(parameter);
+                        .ToLambda<Func<T, bool>>(parameter) ?? throw new InvalidOperationException("无法创建 Lambda 表达式。");
     }
 
     /// <summary>
@@ -506,7 +506,7 @@ public static class Lambda
         var parameter = CreateParameter<T>();
         return parameter.Property(propertyName)
                         .Contains(value)
-                        .ToLambda<Func<T, bool>>(parameter);
+                        .ToLambda<Func<T, bool>>(parameter) ?? throw new InvalidOperationException("无法创建 Lambda 表达式。");
     }
 
     /// <summary>
@@ -519,6 +519,7 @@ public static class Lambda
     public static Expression<Func<T, bool>> ParsePredicate<T>(string propertyName, object value, QueryOperator @operator)
     {
         var parameter = Expression.Parameter(typeof(T), "t");
-        return parameter.Property(propertyName).Operation(@operator, value).ToLambda<Func<T, bool>>(parameter);
+        return parameter.Property(propertyName).Operation(@operator, value).ToLambda<Func<T, bool>>(parameter)
+               ?? throw new InvalidOperationException("无法创建 Lambda 表达式。");
     }
 }

@@ -78,6 +78,13 @@ public class PredicateExpressionBuilder<TEntity>
     /// <returns>生成的谓词表达式；未添加任何条件时返回恒真表达式。</returns>
     public Expression<Func<TEntity, bool>> ToLambda()
     {
-        return _result == null ? PredicateBuilder.True<TEntity>() : _result.ToLambda<Func<TEntity, bool>>(_parameter);
+        if (_result == null)
+        {
+            return PredicateBuilder.True<TEntity>();
+        }
+
+        return Check.EnsureNotNull(
+            _result.ToLambda<Func<TEntity, bool>>(_parameter),
+            () => new InvalidOperationException("无法创建 Lambda 表达式。"));
     }
 }

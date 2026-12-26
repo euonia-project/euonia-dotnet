@@ -26,8 +26,8 @@ public sealed class AndSpecification<T> : Specification<T>
     /// <exception cref="ArgumentNullException"><paramref name="leftSide"/> 或 <paramref name="rightSide"/> 为 <see langword="null"/>。</exception>
     public AndSpecification(ISpecification<T> leftSide, ISpecification<T> rightSide)
     {
-        _leftSideSpecification = leftSide ?? throw new ArgumentNullException(nameof(leftSide));
-        _rightSideSpecification = rightSide ?? throw new ArgumentNullException(nameof(rightSide));
+        _leftSideSpecification = Check.EnsureNotNull(leftSide, nameof(leftSide));
+        _rightSideSpecification = Check.EnsureNotNull(rightSide, nameof(rightSide));
     }
 
     #endregion

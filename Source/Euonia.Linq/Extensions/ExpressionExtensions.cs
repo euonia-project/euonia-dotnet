@@ -158,14 +158,6 @@ public static class ExpressionExtensions
     /// <returns>组合后的谓词表达式；若 <paramref name="first"/> 为 null 则返回 <paramref name="second"/>，若 <paramref name="second"/> 为 null 则返回 <paramref name="first"/>。</returns>
     public static Expression<Func<T, bool>> And<T>(this Expression<Func<T, bool>> first, Expression<Func<T, bool>> second)
     {
-        if (first == null)
-        {
-            return second;
-        }
-        if (second == null)
-        {
-            return first;
-        }
         return first.Compose(second, Expression.AndAlso);
     }
 
@@ -178,11 +170,7 @@ public static class ExpressionExtensions
     /// <returns>合并后的表达式。</returns>
     public static Expression And(this Expression left, Expression right)
     {
-        if (left == null)
-            return right;
-        if (right == null)
-            return left;
-        return Expression.AndAlso(left, right);
+	    return Expression.AndAlso(left, right);
     }
 
     #endregion
@@ -198,14 +186,6 @@ public static class ExpressionExtensions
     /// <returns>组合后的谓词表达式。</returns>
     public static Expression<Func<T, bool>> Or<T>(this Expression<Func<T, bool>> first, Expression<Func<T, bool>> second)
     {
-        if (first == null)
-        {
-            return second;
-        }
-        if (second == null)
-        {
-            return first;
-        }
         return first.Compose(second, Expression.OrElse);
     }
 
@@ -534,7 +514,7 @@ public static class ExpressionExtensions
             throw new NullReferenceException(string.Format(Resources.IDS_METHOD_NOT_FOUND, methodName));
         }
 
-        if (values == null || values.Length == 0)
+        if (values.Length == 0)
         {
             return Expression.Call(instance, method);
         }
@@ -608,13 +588,10 @@ public static class ExpressionExtensions
     /// <param name="body">表达式体。</param>
     /// <param name="parameters">参数列表。</param>
     /// <returns>委托类型的 lambda 表达式；若 <paramref name="body"/> 为 null 则返回 null。</returns>
+    [return: MaybeNull]
     public static Expression<TDelegate> ToLambda<TDelegate>(this Expression body, params ParameterExpression[] parameters)
     {
-        if (body == null)
-        {
-            return null!;
-        }
-        return Expression.Lambda<TDelegate>(body, parameters);
+	    return Expression.Lambda<TDelegate>(body, parameters);
     }
 
     #endregion
