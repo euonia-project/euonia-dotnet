@@ -34,7 +34,7 @@ public interface IEvent : IMessage
 	/// <returns>
 	/// 事件发起方的 .NET CLR 类型。
 	/// </returns>
-	string OriginatorType { get; set; }
+	string? OriginatorType { get; set; }
 
 	/// <summary>
 	/// 获取发起方标识符。
@@ -42,5 +42,5 @@ public interface IEvent : IMessage
 	/// <returns>
 	/// 发起方标识符。
 	/// </returns>
-	string OriginatorId { get; set; }
+	string? OriginatorId { get; set; }
 }

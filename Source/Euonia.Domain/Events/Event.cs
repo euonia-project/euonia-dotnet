@@ -1,4 +1,5 @@
-﻿using Nerosoft.Euonia.Reflection;
+﻿using System.Diagnostics.CodeAnalysis;
+using Nerosoft.Euonia.Reflection;
 
 namespace Nerosoft.Euonia.Domain;
 
@@ -31,10 +32,10 @@ public abstract class Event : IEvent
 	/// 获取或设置具有指定名称的事件属性。
 	/// </summary>
 	/// <param name="name">属性名称。</param>
-	public string this[string name]
+	public string? this[string name]
 	{
-		get => Properties.TryGetValue(name, out var value) ? value : default!;
-		set => Properties[name] = value;
+		get => Properties.TryGetValue(name, out var value) ? value : null;
+		set => Properties[name] = Check.EnsureNotNull(value, nameof(value));
 	}
 
 	/// <summary>
@@ -43,17 +44,15 @@ public abstract class Event : IEvent
 	/// <param name="name">属性名称。</param>
 	/// <typeparam name="T">属性值的类型。</typeparam>
 	/// <returns>转换后的属性值。</returns>
-	public virtual T GetProperty<T>(string name)
-	{
-		return TypeHelper.CoerceValue<T, string>(this[name]);
-	}
+	[return: MaybeNull]
+	public virtual T GetProperty<T>(string name) => TypeHelper.CoerceValue<T, string?>(this[name]);
 
 	/// <summary>
 	/// 获取或设置事件标识符。
 	/// </summary>
 	public string EventId
 	{
-		get => this[PROPERTY_ID];
+		get => Check.EnsureNotNull(this[PROPERTY_ID], () => new InvalidOperationException("事件标识符尚未初始化。"));
 		set => this[PROPERTY_ID] = value;
 	}
 
@@ -62,7 +61,7 @@ public abstract class Event : IEvent
 	/// </summary>
 	public string CorrelationId
 	{
-		get => this[PROPERTY_CORRELATION_ID];
+		get => Check.EnsureNotNull(this[PROPERTY_CORRELATION_ID], () => new InvalidOperationException("关联标识符尚未初始化。"));
 		set => this[PROPERTY_CORRELATION_ID] = value;
 	}
 
@@ -81,11 +80,11 @@ public abstract class Event : IEvent
 	/// 获取事件发起方的 .NET CLR 类型。
 	/// </summary>
 	/// <returns>事件发起方的 .NET CLR 类型。</returns>
-	public virtual string OriginatorType { get; set; } = null!;
+	public virtual string? OriginatorType { get; set; }
 
 	/// <summary>
 	/// 获取发起方标识符。
 	/// </summary>
 	/// <returns>发起方标识符。</returns>
-	public virtual string OriginatorId { get; set; } = null!;
+	public virtual string? OriginatorId { get; set; }
 }
