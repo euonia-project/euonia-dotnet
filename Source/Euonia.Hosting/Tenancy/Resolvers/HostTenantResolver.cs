@@ -25,6 +25,6 @@ internal sealed class HostTenantResolver : ITenantResolveContributor
 			return ValueTask.FromResult<string?>(null);
 		}
 
-		return ValueTask.FromResult(TenantHostParser.Parse(context.Host!, format));
+		return ValueTask.FromResult(TenantHostParser.Parse(context.Host, format));
 	}
 }

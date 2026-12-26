@@ -71,7 +71,8 @@ internal sealed class TenancyMiddleware
 			return;
 		}
 
-		if (!await validator.CanAccessAsync(context.User, result.Tenant!, context.RequestAborted))
+		var tenant = result.Tenant;
+		if (!await validator.CanAccessAsync(context.User, tenant, context.RequestAborted))
 		{
 			context.Items[TenantHttpKeys.Failure] = TenantFailureCodes.Forbidden;
 			context.Items[TenantHttpKeys.Candidates] = result.Candidates;
@@ -82,7 +83,7 @@ internal sealed class TenancyMiddleware
 		ITenantScope scope;
 		try
 		{
-			scope = scopeFactory.Begin(result.Tenant!);
+			scope = scopeFactory.Begin(tenant);
 		}
 		catch (TenantScopeConflictException)
 		{
@@ -99,12 +100,12 @@ internal sealed class TenancyMiddleware
 		var requestContext = requestContextAccessor.Context;
 		if (requestContext != null)
 		{
-			requestContext.TenantId = result.Tenant!.Id;
+			requestContext.TenantId = tenant.Id;
 		}
 
 		if (options.EmitResponseHeader)
 		{
-			context.Response.Headers[options.HeaderName] = result.Tenant!.Id;
+			context.Response.Headers[options.HeaderName] = tenant.Id;
 		}
 
 		await _next(context);
