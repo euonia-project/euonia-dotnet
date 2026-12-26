@@ -1,4 +1,4 @@
-using Microsoft.Extensions.Options;
+﻿using Microsoft.Extensions.Options;
 
 namespace Nerosoft.Euonia.Telemetry;
 
@@ -12,7 +12,7 @@ public sealed class DefaultTelemetryRedactor : ITelemetryRedactor
 	/// </summary>
 	public const string Mask = "***";
 
-	private readonly IOptionsMonitor<TelemetryOptions>? _options;
+	private readonly IOptionsMonitor<TelemetryOptions> _options;
 	private readonly object _sync = new();
 	private volatile TelemetryRedactionOptions? _snapshot;
 	private volatile string[]? _keysSource;
@@ -30,7 +30,7 @@ public sealed class DefaultTelemetryRedactor : ITelemetryRedactor
 	/// <inheritdoc />
 	public bool ShouldRedact(string key)
 	{
-		var redaction = _options!.CurrentValue.Redaction;
+		var redaction = _options.CurrentValue.Redaction;
 		if (!ReferenceEquals(redaction, _snapshot) || !ReferenceEquals(redaction.Keys, _keysSource))
 		{
 			lock (_sync)

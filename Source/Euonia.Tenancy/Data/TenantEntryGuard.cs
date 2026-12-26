@@ -1,4 +1,4 @@
-namespace Nerosoft.Euonia.Tenancy;
+﻿namespace Nerosoft.Euonia.Tenancy;
 
 /// <summary>
 /// 租户写入规则；纯状态校验，不依赖 EF Core。
@@ -55,7 +55,7 @@ public static class TenantEntryGuard
 
 	private static string? ResolveCrossTenantAdded(in TenantEntryContext context)
 	{
-		return ResolveAdded(context, context.ScopeTenantId!);
+		return ResolveAdded(context, Check.EnsureNotNull(context.ScopeTenantId, () => new TenantRequiredException()));
 	}
 
 	private static string? ResolveAdded(in TenantEntryContext context, string scopeTenantId)

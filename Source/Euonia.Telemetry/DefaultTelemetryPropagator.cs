@@ -1,4 +1,4 @@
-using System.Diagnostics;
+﻿using System.Diagnostics;
 
 namespace Nerosoft.Euonia.Telemetry;
 
@@ -25,7 +25,11 @@ public sealed class DefaultTelemetryPropagator : ITelemetryPropagator
 			{
 				if (!string.IsNullOrEmpty(value))
 				{
-					((IDictionary<string, object>)currentCarrier!)[key] = value;
+					if (currentCarrier is not IDictionary<string, object> headers)
+					{
+						throw new InvalidOperationException("遥测载体必须实现 IDictionary<string, object>。");
+					}
+					headers[key] = value;
 				}
 			});
 	}
@@ -39,9 +43,7 @@ public sealed class DefaultTelemetryPropagator : ITelemetryPropagator
 			carrier,
 			static (object? currentCarrier, string key, out string? value, out IEnumerable<string>? values) =>
 			{
-				value = ((IDictionary<string, object>)currentCarrier!).TryGetValue(key, out var entry)
-					        ? entry as string
-					        : null;
+				value = currentCarrier is IDictionary<string, object> dictionary && dictionary.TryGetValue(key, out var entry) ? entry as string : null;
 				values = null;
 			},
 			out var traceParent,

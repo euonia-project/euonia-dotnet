@@ -1,4 +1,4 @@
-using Nerosoft.Euonia.Execution;
+﻿using Nerosoft.Euonia.Execution;
 
 namespace Nerosoft.Euonia.Tenancy;
 
@@ -175,16 +175,15 @@ public sealed class TenantScopeFactory : ITenantScopeFactory
 		public Scope(IDisposable lease)
 		{
 			_lease = lease;
+			var current = Check.EnsureNotNull(AmbientExecutionContext.Current, () => new InvalidOperationException("当前没有活动的执行上下文。"));
 			Context = new TenantContext
 			{
-				TenantId = AmbientExecutionContext.Current!.TenantId,
-				ActorTenantId = AmbientExecutionContext.Current!.ActorTenantId,
-				TargetTenantId = AmbientExecutionContext.Current!.TargetTenantId,
-				IsCrossTenant = AmbientExecutionContext.Current!.IsCrossTenant,
-				CrossTenantReason = AmbientExecutionContext.Current!.CrossTenantReason,
-				Tenant = AmbientExecutionContext.Current!.Items.TryGetValue(TenantContextKeys.Info, out var value)
-					         ? value as ITenantInfo
-					         : null,
+				TenantId = current.TenantId,
+				ActorTenantId = current.ActorTenantId,
+				TargetTenantId = current.TargetTenantId,
+				IsCrossTenant = current.IsCrossTenant,
+				CrossTenantReason = current.CrossTenantReason,
+				Tenant = current.Items.TryGetValue(TenantContextKeys.Info, out var value) ? value as ITenantInfo : null,
 			};
 		}
 

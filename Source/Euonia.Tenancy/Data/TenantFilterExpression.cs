@@ -1,4 +1,4 @@
-using System.Linq.Expressions;
+﻿using System.Linq.Expressions;
 
 namespace Nerosoft.Euonia.Tenancy;
 
@@ -35,7 +35,7 @@ public static class TenantFilterExpression
 			throw new ArgumentException("Query filters must use the same parameter type.");
 		}
 
-		var body = new ParameterReplacer(tenant.Parameters[0], parameter).Visit(tenant.Body)!;
+		var body = new ParameterReplacer(tenant.Parameters[0], parameter).Visit(tenant.Body);
 		var combined = Expression.AndAlso(existing.Body, body);
 		return Expression.Lambda(combined, parameter);
 	}
