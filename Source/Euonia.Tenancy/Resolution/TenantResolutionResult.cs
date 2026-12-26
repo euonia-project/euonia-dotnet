@@ -1,3 +1,5 @@
+using System.Diagnostics.CodeAnalysis;
+
 namespace Nerosoft.Euonia.Tenancy;
 
 /// <summary>
@@ -28,5 +30,6 @@ public sealed class TenantResolutionResult
 	/// <summary>
 	/// 获取一个值，指示解析是否成功。
 	/// </summary>
+	[MemberNotNullWhen(true, nameof(Tenant))]
 	public bool Succeeded => FailureCode == null && Tenant != null;
 }
