@@ -105,7 +105,7 @@ public sealed class UnitOfWork : UnitOfWorkBase, IUnitOfWork
 	private IUnitOfWorkOptions? _options;
 
 	/// <inheritdoc />
-	public IUnitOfWorkOptions Options => _options ?? throw new InvalidOperationException("工作单元尚未初始化。");
+	public IUnitOfWorkOptions Options => Check.EnsureNotNull(_options, static () => new InvalidOperationException("工作单元尚未初始化。"));
 
 	/// <summary>
 	/// 完成过程中发生失败时捕获的异常。
