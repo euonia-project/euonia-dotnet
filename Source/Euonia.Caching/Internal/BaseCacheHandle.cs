@@ -1,4 +1,4 @@
-namespace Nerosoft.Euonia.Caching.Internal;
+﻿namespace Nerosoft.Euonia.Caching.Internal;
 
 /// <summary>
 /// <c>BaseCacheHandle</c> 实现了所有缓存句柄可能共用的逻辑。它抽象了 <see cref="ICache{T}"/> 接口，
@@ -150,14 +150,14 @@ public abstract class BaseCacheHandle<TCacheValue> : BaseCache<TCacheValue>
     /// <remarks>
     /// 如果缓存不使用分布式缓存系统，则 Update 的行为与 Get 加 Put 完全相同。
     /// </remarks>
-    public virtual CacheItemUpdateResult<TCacheValue> Update(string key, string region, Func<TCacheValue, TCacheValue> updateValue, int maxRetries)
+    public virtual CacheItemUpdateResult<TCacheValue> Update(string key, string? region, Func<TCacheValue, TCacheValue> updateValue, int maxRetries)
     {
         Check.EnsureNotNull(updateValue, nameof(updateValue));
         CheckDisposed();
 
         lock (_updateLock)
         {
-            var original = GetCacheItem(key, region);
+            var original = region == null ? GetCacheItem(key) : GetCacheItem(key, region);
             if (original == null)
             {
                 return CacheItemUpdateResult.ForItemDidNotExist<TCacheValue>();

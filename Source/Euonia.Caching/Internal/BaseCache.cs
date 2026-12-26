@@ -1,6 +1,6 @@
+﻿using System.Diagnostics.CodeAnalysis;
 using System.Diagnostics;
 using System.Globalization;
-using Nerosoft.Euonia.Caching;
 
 namespace Nerosoft.Euonia.Caching.Internal;
 
@@ -58,6 +58,7 @@ public abstract class BaseCache<TValue> : ICache<TValue>
 	/// <param name="key">用于标识缓存中项的键。</param>
 	/// <returns>给定 <paramref name="key"/> 存储在缓存中的值。</returns>
 	/// <exception cref="ArgumentNullException">当 <paramref name="key"/> 为 <c>null</c> 时抛出。</exception>
+	[MaybeNull]
 	public virtual TValue this[string key]
 	{
 		get => Get(key);
@@ -79,6 +80,7 @@ public abstract class BaseCache<TValue> : ICache<TValue>
 	/// <exception cref="ArgumentNullException">
 	/// 当 <paramref name="key"/> 或 <paramref name="region"/> 为 <c>null</c> 时抛出。
 	/// </exception>
+	[MaybeNull]
 	public virtual TValue this[string key, string region]
 	{
 		get => Get(key, region);
@@ -187,6 +189,7 @@ public abstract class BaseCache<TValue> : ICache<TValue>
 	/// <param name="key">用于标识缓存中项的键。</param>
 	/// <returns>给定 <paramref name="key"/> 存储在缓存中的值。</returns>
 	/// <exception cref="ArgumentNullException">当 <paramref name="key"/> 为 <c>null</c> 时抛出。</exception>
+	[return: MaybeNull]
 	public virtual TValue Get(string key)
 	{
 		var item = GetCacheItem(key);
@@ -196,7 +199,7 @@ public abstract class BaseCache<TValue> : ICache<TValue>
 			return item.Value;
 		}
 
-		return default!;
+		return default;
 	}
 
 	/// <summary>
@@ -210,6 +213,7 @@ public abstract class BaseCache<TValue> : ICache<TValue>
 	/// <exception cref="ArgumentNullException">
 	/// 当 <paramref name="key"/> 或 <paramref name="region"/> 为 <c>null</c> 时抛出。
 	/// </exception>
+	[return: MaybeNull]
 	public virtual TValue Get(string key, string region)
 	{
 		var item = GetCacheItem(key, region);
@@ -219,7 +223,7 @@ public abstract class BaseCache<TValue> : ICache<TValue>
 			return item.Value;
 		}
 
-		return default!;
+		return default;
 	}
 
 	/// <summary>
@@ -232,6 +236,7 @@ public abstract class BaseCache<TValue> : ICache<TValue>
 	/// <exception cref="InvalidCastException">
 	/// 如果未定义从 <c>TCacheValue</c> 到 <c>TOut</c> 的显式转换。
 	/// </exception>
+	[return: MaybeNull]
 	public virtual TOut Get<TOut>(string key)
 	{
 		object? value = Get(key);
@@ -253,6 +258,7 @@ public abstract class BaseCache<TValue> : ICache<TValue>
 	/// <exception cref="InvalidCastException">
 	/// 如果未定义从 <c>TCacheValue</c> 到 <c>TOut</c> 的显式转换。
 	/// </exception>
+	[return: MaybeNull]
 	public virtual TOut Get<TOut>(string key, string region)
 	{
 		object? value = Get(key, region);
@@ -526,11 +532,12 @@ public abstract class BaseCache<TValue> : ICache<TValue>
 	/// <typeparam name="TOut">类型。</typeparam>
 	/// <param name="value">值。</param>
 	/// <returns>转换后的值。</returns>
+	[return: MaybeNull]
 	protected static TOut GetCasted<TOut>(object? value)
 	{
 		if (value == null)
 		{
-			return default!;
+			return default;
 		}
 
 		// 快速路径：类型已匹配时直接转换，避免 Convert.ChangeType 的开销。

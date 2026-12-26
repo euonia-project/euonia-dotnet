@@ -200,9 +200,9 @@ public static class CacheFactory
         Check.EnsureNotNull(cacheValueType, nameof(cacheValueType));
 
         var factoryType = typeof(CacheFactory).GetTypeInfo();
-        var buildMethod = factoryType.GetDeclaredMethods("Build").First(p => p.IsGenericMethod);
+        var buildMethod = factoryType.GetDeclaredMethods("Build").First(static p => p.IsGenericMethod);
         var genericMethod = buildMethod.MakeGenericMethod(cacheValueType);
-        return genericMethod.Invoke(null, [cacheName, settings])!;
+        return Check.EnsureNotNull(genericMethod.Invoke(null, [cacheName, settings]), static () => new InvalidOperationException("缓存工厂方法返回了 null。"));
     }
 
     /// <summary>
@@ -327,7 +327,7 @@ public static class CacheFactory
         cfg.Name = cacheName;
 
         var type = typeof(BaseCacheManager<>).MakeGenericType(cacheValueType);
-        return Activator.CreateInstance(type, cfg)!;
+        return Check.EnsureNotNull(Activator.CreateInstance(type, cfg), () => new InvalidOperationException($"无法创建缓存管理器 {type}。"));
     }
 
     /// <summary>

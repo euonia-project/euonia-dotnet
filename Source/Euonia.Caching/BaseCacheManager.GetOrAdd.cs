@@ -32,7 +32,7 @@ public partial class BaseCacheManager<TValue>
         Check.EnsureNotNullOrWhiteSpace(region, nameof(region));
         Check.EnsureNotNull(valueFactory, nameof(valueFactory));
 
-        return GetOrAddInternal(key, region, (k, r) => new CacheItem<TValue>(k, r, valueFactory(k, r))).Value;
+        return GetOrAddInternal(key, region, (k, _) => new CacheItem<TValue>(k, region, valueFactory(k, region))).Value;
     }
 
     /// <inheritdoc />
@@ -51,7 +51,7 @@ public partial class BaseCacheManager<TValue>
         Check.EnsureNotNullOrWhiteSpace(region, nameof(region));
         Check.EnsureNotNull(valueFactory, nameof(valueFactory));
 
-        return GetOrAddInternal(key, region, valueFactory);
+        return GetOrAddInternal(key, region, (k, _) => valueFactory(k, region));
     }
 
     /// <inheritdoc />
@@ -90,8 +90,8 @@ public partial class BaseCacheManager<TValue>
             region,
             (k, r) =>
             {
-                var newValue = valueFactory(k, r);
-                return newValue == null ? null : new CacheItem<TValue>(k, r, newValue);
+                var newValue = valueFactory(k, region);
+                return newValue == null ? null : new CacheItem<TValue>(k, region, newValue);
             },
             out var item))
         {
@@ -119,7 +119,7 @@ public partial class BaseCacheManager<TValue>
         Check.EnsureNotNullOrWhiteSpace(region, nameof(region));
         Check.EnsureNotNull(valueFactory, nameof(valueFactory));
 
-        return TryGetOrAddInternal(key, region, valueFactory, out item);
+        return TryGetOrAddInternal(key, region, (k, _) => valueFactory(k, region), out item);
     }
 
     /// <summary>
@@ -136,7 +136,11 @@ public partial class BaseCacheManager<TValue>
     /// <param name="valueFactory">用于创建缓存项的值工厂函数。</param>
     /// <param name="item">获取到或新创建的缓存项。</param>
     /// <returns>如果成功获取或添加缓存项，则为 <c>true</c>；否则为 <c>false</c>。</returns>
-    private bool TryGetOrAddInternal(string key, string? region, Func<string, string, CacheItem<TValue>?> valueFactory, [MaybeNullWhen(false)] out CacheItem<TValue> item)
+    private bool TryGetOrAddInternal(
+        string key,
+        string? region,
+        Func<string, string?, CacheItem<TValue>?> valueFactory,
+        [MaybeNullWhen(false)] out CacheItem<TValue> item)
     {
         item = GetOrAddSingleFlight(key, region, valueFactory);
         return item != null;
@@ -150,17 +154,18 @@ public partial class BaseCacheManager<TValue>
     /// <param name="valueFactory">用于创建缓存项的值工厂函数。</param>
     /// <returns>获取到或新创建的缓存项。</returns>
     /// <exception cref="InvalidOperationException">当值工厂返回 <c>null</c> 时抛出。</exception>
-    private CacheItem<TValue> GetOrAddInternal(string key, string? region, Func<string, string, CacheItem<TValue>> valueFactory)
+    private CacheItem<TValue> GetOrAddInternal(string key, string? region, Func<string, string?, CacheItem<TValue>> valueFactory)
     {
-        return GetOrAddSingleFlight(key, region, valueFactory)
-               // 显式抛出异常以保持行为一致；否则稍后最终也会抛出。
-               ?? throw new InvalidOperationException(Resources.IDS_CACHE_ITEM_MUST_NOT_BE_NULL);
+        // 显式抛出异常以保持行为一致；否则稍后最终也会抛出。
+        return Check.EnsureNotNull(
+            GetOrAddSingleFlight(key, region, valueFactory),
+			static () => new InvalidOperationException(Resources.IDS_CACHE_ITEM_MUST_NOT_BE_NULL));
     }
 
     /// <summary>
     /// 同一 (region, key) 的并发未命中只执行一次值工厂，其余调用者等待并复用结果。
     /// </summary>
-    private CacheItem<TValue>? GetOrAddSingleFlight(string key, string? region, Func<string, string, CacheItem<TValue>?> valueFactory)
+    private CacheItem<TValue>? GetOrAddSingleFlight(string key, string? region, Func<string, string?, CacheItem<TValue>?> valueFactory)
     {
         var flightKey = (region, key);
         var lazy = _getOrAddFlights.GetOrAdd(flightKey, _ => new Lazy<CacheItem<TValue>?>(
@@ -172,7 +177,7 @@ public partial class BaseCacheManager<TValue>
                     return existing;
                 }
 
-                var created = valueFactory(key, region!);
+                var created = valueFactory(key, region);
                 if (created == null)
                 {
                     return null;

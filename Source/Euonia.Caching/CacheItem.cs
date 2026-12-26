@@ -1,4 +1,5 @@
 ﻿using Nerosoft.Euonia.Caching.Internal;
+using System.Runtime.CompilerServices;
 using System.Runtime.Serialization;
 
 namespace Nerosoft.Euonia.Caching;
@@ -67,9 +68,10 @@ public class CacheItem<T> : ISerializable, ICacheItemProperties
 	/// </summary>
 	protected CacheItem()
 	{
-		Key = null!;
-		Value = default!;
-		ValueType = null!;
+		Key = string.Empty;
+		ValueType = typeof(T);
+		Unsafe.SkipInit(out T value);
+		Value = value;
 	}
 
 	/// <summary>
@@ -82,12 +84,20 @@ public class CacheItem<T> : ISerializable, ICacheItemProperties
 	{
 		Check.EnsureNotNull(info, nameof(info));
 
-		Key = info.GetString(nameof(Key))!;
-		Value = (T)info.GetValue(nameof(Value), typeof(T))!;
-		ValueType = (Type)info.GetValue(nameof(ValueType), typeof(Type))!;
+		Key = Check.EnsureNotNull(info.GetString(nameof(Key)), static () => new SerializationException("缓存项缺少 Key。"));
+		Value = info.GetValue(nameof(Value), typeof(T)) is T typedValue
+			? typedValue
+			: throw new SerializationException("缓存项缺少 Value。");
+		ValueType = info.GetValue(nameof(ValueType), typeof(Type)) is Type valueType
+			? valueType
+			: throw new SerializationException("缓存项缺少 ValueType。");
 		Region = info.GetString(nameof(Region));
-		ExpirationMode = (CacheExpirationMode)info.GetValue(nameof(ExpirationMode), typeof(CacheExpirationMode))!;
-		ExpirationTimeout = (TimeSpan)info.GetValue(nameof(ExpirationTimeout), typeof(TimeSpan))!;
+		ExpirationMode = info.GetValue(nameof(ExpirationMode), typeof(CacheExpirationMode)) is CacheExpirationMode mode
+			? mode
+			: throw new SerializationException("缓存项缺少 ExpirationMode。");
+		ExpirationTimeout = info.GetValue(nameof(ExpirationTimeout), typeof(TimeSpan)) is TimeSpan timeout
+			? timeout
+			: throw new SerializationException("缓存项缺少 ExpirationTimeout。");
 		CreatedUtc = info.GetDateTime(nameof(CreatedUtc));
 		LastAccessedUtc = info.GetDateTime(nameof(LastAccessedUtc));
 		UsesExpirationDefaults = info.GetBoolean(nameof(UsesExpirationDefaults));
@@ -101,7 +111,7 @@ public class CacheItem<T> : ISerializable, ICacheItemProperties
 		Key = key;
 		Region = region;
 		Value = value;
-		ValueType = value!.GetType();
+		ValueType = value.GetType();
 		ExpirationMode = expiration ?? CacheExpirationMode.Default;
 		ExpirationTimeout = ExpirationMode is CacheExpirationMode.None or CacheExpirationMode.Default ? TimeSpan.Zero : timeout ?? TimeSpan.Zero;
 		UsesExpirationDefaults = expirationDefaults;

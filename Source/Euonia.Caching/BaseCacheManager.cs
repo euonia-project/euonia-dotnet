@@ -1,4 +1,4 @@
-using System.Collections.ObjectModel;
+﻿using System.Collections.ObjectModel;
 using System.Globalization;
 using System.Runtime.ExceptionServices;
 using Nerosoft.Euonia.Caching.Internal;
@@ -43,7 +43,7 @@ public partial class BaseCacheManager<TValue> : BaseCache<TValue>, ICacheManager
 	/// <see cref="ConfigurationBuilder"/>
 	/// <see cref="BaseCacheHandle{TCacheValue}"/>
 	public BaseCacheManager(CacheManagerConfiguration configuration)
-		: this(configuration?.Name ?? Guid.NewGuid().ToString(), configuration!)
+		: this(configuration?.Name ?? Guid.NewGuid().ToString(), Check.EnsureNotNull(configuration, nameof(configuration)))
 	{
 	}
 
@@ -225,8 +225,10 @@ public partial class BaseCacheManager<TValue> : BaseCache<TValue>, ICacheManager
 	/// <returns>
 	/// 表示此实例的 <see cref="string"/>。
 	/// </returns>
-	public override string ToString() =>
-		string.Format(CultureInfo.InvariantCulture, "Name: {0}, Handles: [{1}]", Name, string.Join(",", _cacheHandles.Select(p => p.GetType().Name)));
+	public override string ToString()
+	{
+		return string.Format(CultureInfo.InvariantCulture, "Name: {0}, Handles: [{1}]", Name, string.Join(",", _cacheHandles.Select(static p => p.GetType().Name)));
+	}
 
 	/// <inheritdoc />
 	protected override bool AddInternal(CacheItem<TValue> item)

@@ -146,7 +146,7 @@ public class ConfigurationBuilderCachePart
             IsBackplaneSource = isBackplaneSource
         };
 
-        if (isBackplaneSource && Configuration.CacheHandleConfigurations.Any(p => p.IsBackplaneSource))
+        if (isBackplaneSource && Configuration.CacheHandleConfigurations.Any(static p => p.IsBackplaneSource))
         {
             throw new InvalidOperationException(Resources.IDS_ONLY_ONE_BACKPLANE_SOURCE);
         }

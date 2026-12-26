@@ -88,7 +88,7 @@ public sealed class CacheHandleConfiguration
     /// 获取或设置句柄的类型。
     /// </summary>
     /// <value>句柄的类型。</value>
-    public Type HandleType { get; set; } = null!;
+    public Type? HandleType { get; set; }
 
     /// <summary>
     /// 获取或设置创建缓存句柄时额外传给构造函数的配置参数。

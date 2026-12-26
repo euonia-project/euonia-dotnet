@@ -21,7 +21,7 @@ internal static class CacheReflectionHelper
 
 		if (configuration.BackplaneType != null)
 		{
-			if (!configuration.CacheHandleConfigurations.Any(p => p.IsBackplaneSource))
+			if (!configuration.CacheHandleConfigurations.Any(static p => p.IsBackplaneSource))
 			{
 				throw new InvalidOperationException(Resources.IDS_BACKPLANE_REQUIRES_SOURCE_HANDLE);
 			}
@@ -55,7 +55,7 @@ internal static class CacheReflectionHelper
 
 		foreach (var handleConfiguration in managerConfiguration.CacheHandleConfigurations)
 		{
-			var handleType = handleConfiguration.HandleType;
+			var handleType = Check.EnsureNotNull(handleConfiguration.HandleType, static () => new InvalidOperationException("缓存句柄配置缺少 HandleType。"));
 
 			Type instanceType;
 
@@ -92,7 +92,7 @@ internal static class CacheReflectionHelper
 		}
 
 		// 验证背板是缓存管理器中的最后一个句柄（仅在配置了背板时检查）
-		if (handles.Any(p => p.Configuration.IsBackplaneSource) && manager.Configuration.BackplaneType != null)
+		if (handles.Any(static p => p.Configuration.IsBackplaneSource) && manager.Configuration.BackplaneType != null)
 		{
 			if (!handles.Last().Configuration.IsBackplaneSource)
 			{
@@ -130,7 +130,7 @@ internal static class CacheReflectionHelper
 
 		try
 		{
-			return Activator.CreateInstance(instanceType, args)!;
+			return Check.EnsureNotNull(Activator.CreateInstance(instanceType, args), () => new InvalidOperationException($"无法创建实例 {instanceType}。"));
 		}
 		catch (Exception ex)
 		{
@@ -147,7 +147,7 @@ internal static class CacheReflectionHelper
 	/// <param name="instances">可用于匹配参数的已知实例列表。</param>
 	/// <returns>匹配到的构造函数参数数组。</returns>
 	/// <exception cref="InvalidOperationException">当找不到匹配的构造函数时抛出。</exception>
-	private static object[] MatchArguments(IEnumerable<ConstructorInfo> constructors, object[] instances)
+	private static object?[] MatchArguments(IEnumerable<ConstructorInfo> constructors, object[] instances)
 	{
 		ParameterInfo? lastParamMiss = null;
 		ConstructorInfo? lastCtor = null;
@@ -155,7 +155,7 @@ internal static class CacheReflectionHelper
 		foreach (var constructor in constructors)
 		{
 			lastCtor = constructor;
-			var args = new List<object>();
+			var args = new List<object?>();
 			var parameters = constructor.GetParameters();
 			var instancesCopy = new List<object>(instances);
 
@@ -171,7 +171,7 @@ internal static class CacheReflectionHelper
 					// 否则 WithRuntimeCacheHandle 这类不带 options 的重载永远匹配不到构造函数。
 					if (param.HasDefaultValue)
 					{
-						args.Add(param.DefaultValue!);
+						args.Add(param.DefaultValue);
 						continue;
 					}
 
@@ -237,7 +237,7 @@ internal static class CacheReflectionHelper
 	private static void ValidateCacheHandleGenericTypeArguments(Type handle)
 	{
 		// 由于调用方的泛型类型已被约束，此处并非严格必需
-		if (handle.GetGenericBaseTypes().All(p => p != typeof(BaseCacheHandle<>)))
+		if (handle.GetGenericBaseTypes().All(static p => p != typeof(BaseCacheHandle<>)))
 		{
 			throw new InvalidOperationException(
 				string.Format(

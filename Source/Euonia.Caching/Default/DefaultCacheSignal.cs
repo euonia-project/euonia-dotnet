@@ -19,16 +19,16 @@ public class DefaultCacheSignal : ICacheSignal
     /// </summary>
     /// <typeparam name="T">信号类型。</typeparam>
     /// <param name="signal">信号。</param>
-    public void Trigger<T>(T signal)
+    public void Trigger<T>(T signal) where T : notnull
     {
         lock (_tokens)
         {
-            if (!_tokens.TryGetValue(signal!, out var token))
+            if (!_tokens.TryGetValue(signal, out var token))
             {
                 return;
             }
 
-            _tokens.Remove(signal!);
+            _tokens.Remove(signal);
             token.Trigger();
         }
     }
@@ -39,17 +39,17 @@ public class DefaultCacheSignal : ICacheSignal
     /// <typeparam name="T">信号类型。</typeparam>
     /// <param name="signal">信号。</param>
     /// <returns>IVolatileToken。</returns>
-    public IVolatileToken When<T>(T signal)
+    public IVolatileToken When<T>(T signal) where T : notnull
     {
         lock (_tokens)
         {
-            if (_tokens.TryGetValue(signal!, out var token))
+            if (_tokens.TryGetValue(signal, out var token))
             {
                 return token;
             }
 
             token = new VolatileToken();
-            _tokens[signal!] = token;
+            _tokens[signal] = token;
 
             return token;
         }

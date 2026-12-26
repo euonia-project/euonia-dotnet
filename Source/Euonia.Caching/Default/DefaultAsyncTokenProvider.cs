@@ -121,7 +121,7 @@ public class DefaultAsyncTokenProvider : IAsyncTokenProvider
                         snapshot = [.. _taskTokens];
                     }
 
-                    return snapshot.All(t => t.IsCurrent);
+                    return snapshot.All(static t => t.IsCurrent);
                 }
 
                 return true;
