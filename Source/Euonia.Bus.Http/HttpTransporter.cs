@@ -98,7 +98,11 @@ internal class HttpTransporter : ITransporter, IDisposable
 			throw reply.Error?.ToException() ?? new MessageDeliverException("Remote call failed without detailed error information.");
 		}
 
-		Delivered?.Invoke(this, new MessageDeliveredEventArgs(Check.EnsureNotNull<object>(message.Payload, () => new InvalidOperationException("消息负载不能为 null。")), null));
+		if (Delivered != null)
+		{
+			var payload = Check.EnsureNotNull<object>(message.Payload, () => new InvalidOperationException("消息负载不能为 null。"));
+			Delivered.Invoke(this, new MessageDeliveredEventArgs(payload, null));
+		}
 
 		return Check.EnsureNotNull(reply.Result, () => new InvalidOperationException("消息响应不能为 null。"));
 	}

@@ -83,12 +83,8 @@ public class InMemoryTransporter : DisposableObject, ITransporter
 
 		if (Delivered != null)
 		{
-			if (message.Payload is null)
-			{
-				throw new InvalidOperationException("消息负载不能为 null。");
-			}
-
-			Delivered.Invoke(this, new MessageDeliveredEventArgs(message.Payload, context));
+			var payload = Check.EnsureNotNull<object>(message.Payload, () => new InvalidOperationException("消息负载不能为 null。"));
+			Delivered.Invoke(this, new MessageDeliveredEventArgs(payload, context));
 		}
 
 		await Task.CompletedTask;
@@ -131,12 +127,8 @@ public class InMemoryTransporter : DisposableObject, ITransporter
 
 			if (Delivered != null)
 			{
-				if (message.Payload is null)
-				{
-					throw new InvalidOperationException("消息负载不能为 null。");
-				}
-
-				Delivered.Invoke(this, new MessageDeliveredEventArgs(message.Payload, context));
+				var payload = Check.EnsureNotNull<object>(message.Payload, () => new InvalidOperationException("消息负载不能为 null。"));
+				Delivered.Invoke(this, new MessageDeliveredEventArgs(payload, context));
 			}
 
 			await taskCompletion.Task;
@@ -198,12 +190,8 @@ public class InMemoryTransporter : DisposableObject, ITransporter
 
 			if (Delivered != null)
 			{
-				if (message.Payload is null)
-				{
-					throw new InvalidOperationException("消息负载不能为 null。");
-				}
-
-				Delivered.Invoke(this, new MessageDeliveredEventArgs(message.Payload, context));
+				var payload = Check.EnsureNotNull<object>(message.Payload, () => new InvalidOperationException("消息负载不能为 null。"));
+				Delivered.Invoke(this, new MessageDeliveredEventArgs(payload, context));
 			}
 
 			var result = await taskCompletion.Task;
@@ -275,12 +263,8 @@ public class InMemoryTransporter : DisposableObject, ITransporter
 
 			if (Delivered != null)
 			{
-				if (message.Payload is null)
-				{
-					throw new InvalidOperationException("消息负载不能为 null。");
-				}
-
-				Delivered.Invoke(this, new MessageDeliveredEventArgs(message.Payload, context));
+				var payload = Check.EnsureNotNull<object>(message.Payload, () => new InvalidOperationException("消息负载不能为 null。"));
+				Delivered.Invoke(this, new MessageDeliveredEventArgs(payload, context));
 			}
 
 			return await taskCompletion.Task;

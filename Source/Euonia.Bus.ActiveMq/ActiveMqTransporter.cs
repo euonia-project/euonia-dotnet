@@ -65,7 +65,11 @@ internal class ActiveMqTransporter : ITransporter
 		            {
 			            await producer.SendAsync(request, MsgDeliveryMode.Persistent, ActiveMqDelivery.ResolvePriority(message.GetPriority()), TimeSpan.MaxValue);
 
-			            Delivered?.Invoke(this, new MessageDeliveredEventArgs(Check.EnsureNotNull<object>(message.Payload, () => new InvalidOperationException("消息负载不能为 null。")), null));
+			            if (Delivered != null)
+			            {
+				            var payload = Check.EnsureNotNull<object>(message.Payload, () => new InvalidOperationException("消息负载不能为 null。"));
+				            Delivered.Invoke(this, new MessageDeliveredEventArgs(payload, null));
+			            }
 		            });
 	}
 
@@ -115,7 +119,11 @@ internal class ActiveMqTransporter : ITransporter
 			            {
 				            await producer.SendAsync(request, MsgDeliveryMode.Persistent, ActiveMqDelivery.ResolvePriority(message.GetPriority()), TimeSpan.MaxValue);
 
-				            Delivered?.Invoke(this, new MessageDeliveredEventArgs(Check.EnsureNotNull<object>(message.Payload, () => new InvalidOperationException("消息负载不能为 null。")), null));
+				            if (Delivered != null)
+				            {
+					            var payload = Check.EnsureNotNull<object>(message.Payload, () => new InvalidOperationException("消息负载不能为 null。"));
+					            Delivered.Invoke(this, new MessageDeliveredEventArgs(payload, null));
+				            }
 			            });
 
 			return await task.Task;
@@ -224,7 +232,11 @@ internal class ActiveMqTransporter : ITransporter
 			            {
 				            await producer.SendAsync(request, MsgDeliveryMode.Persistent, ActiveMqDelivery.ResolvePriority(message.GetPriority()), TimeSpan.MaxValue);
 
-				            Delivered?.Invoke(this, new MessageDeliveredEventArgs(Check.EnsureNotNull<object>(message.Payload, () => new InvalidOperationException("消息负载不能为 null。")), null));
+				            if (Delivered != null)
+				            {
+					            var payload = Check.EnsureNotNull<object>(message.Payload, () => new InvalidOperationException("消息负载不能为 null。"));
+					            Delivered.Invoke(this, new MessageDeliveredEventArgs(payload, null));
+				            }
 			            });
 
 			return await task.Task;

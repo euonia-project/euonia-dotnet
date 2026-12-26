@@ -1,4 +1,4 @@
-using Microsoft.Extensions.DependencyInjection;
+﻿using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using RabbitMQ.Client;
 using RabbitMQ.Client.Events;
@@ -18,12 +18,12 @@ internal abstract class RabbitMqRecipient : DisposableObject
 	/// <summary>
 	/// 当消息被接收时触发。
 	/// </summary>
-	public event EventHandler<MessageReceivedEventArgs> MessageReceived = null!;
+	public event EventHandler<MessageReceivedEventArgs>? MessageReceived;
 
 	/// <summary>
 	/// 当消息被确认（ACK）时触发。
 	/// </summary>
-	public event EventHandler<MessageAcknowledgedEventArgs> MessageAcknowledged = null!;
+	public event EventHandler<MessageAcknowledgedEventArgs>? MessageAcknowledged;
 
 	/// <summary>
 	/// 消息序列化器，用于消息的序列化与反序列化。
@@ -39,11 +39,12 @@ internal abstract class RabbitMqRecipient : DisposableObject
 	/// <param name="options">包装在 <see cref="IOptions{T}"/> 中的 <see cref="RabbitMqBusOptions"/> 配置。</param>
 	protected RabbitMqRecipient(IServiceProvider provider, IPersistentConnection factory, IHandlerContext handler, IOptions<RabbitMqBusOptions> options)
 	{
+		MessageType = typeof(object);
+		ChannelName = string.Empty;
 		Handler = handler;
 		Options = options.Value;
 		Connection = factory;
-		_serializer = provider.GetKeyedService<IMessageSerializer>(Options.SerializerProvider)
-		              ?? throw new InvalidOperationException($"Message serializer '{Options.SerializerProvider}' is not registered.");
+		_serializer = provider.GetRequiredKeyedService<IMessageSerializer>(Options.SerializerProvider);
 	}
 
 	/// <summary>
@@ -59,8 +60,7 @@ internal abstract class RabbitMqRecipient : DisposableObject
 		Connection = provider.GetRequiredService<IPersistentConnection>();
 		ChannelName = channelName;
 		MessageType = messageType;
-		_serializer = provider.GetKeyedService<IMessageSerializer>(Options.SerializerProvider)
-		              ?? throw new InvalidOperationException($"Message serializer '{Options.SerializerProvider}' is not registered.");
+		_serializer = provider.GetRequiredKeyedService<IMessageSerializer>(Options.SerializerProvider);
 	}
 
 	/// <summary>
@@ -71,12 +71,12 @@ internal abstract class RabbitMqRecipient : DisposableObject
 	/// <summary>
 	/// 获取或设置此接收器处理的消息类型。
 	/// </summary>
-	protected Type MessageType { get; } = null!;
+	protected Type MessageType { get; }
 
 	/// <summary>
 	/// 获取或设置此接收器监听的消息通道名称。
 	/// </summary>
-	protected string ChannelName { get; } = null!;
+	protected string ChannelName { get; }
 
 	/// <summary>
 	/// 获取用于与 RabbitMQ 进行通信的持久连接。
@@ -91,7 +91,7 @@ internal abstract class RabbitMqRecipient : DisposableObject
 	/// <summary>
 	/// 获取或设置 RabbitMQ 消息通道。
 	/// </summary>
-	protected virtual IChannel Channel { get; set; } = null!;
+	protected virtual IChannel? Channel { get; set; }
 
 	/// <summary>
 	/// 获取 RabbitMQ 消费者实例。
@@ -194,7 +194,7 @@ internal abstract class RabbitMqRecipient : DisposableObject
 			{
 				try
 				{
-					await Channel.BasicNackAsync(args.DeliveryTag, false, false);
+					await ActiveChannel.BasicNackAsync(args.DeliveryTag, false, false);
 				}
 				catch (Exception nackException)
 				{
@@ -264,7 +264,9 @@ internal abstract class RabbitMqRecipient : DisposableObject
 				replyProps.Type = reply.Result?.GetType().Name;
 
 				var response = SerializeMessage(reply);
-				await Channel.BasicPublishAsync(string.Empty, props.ReplyTo!, true, replyProps, response);
+				var replyChannel = Check.EnsureNotNull(Channel, () => new InvalidOperationException("RabbitMQ 通道尚未初始化。"));
+				var replyQueue = Check.EnsureNotNull(props.ReplyTo, () => new InvalidOperationException("回复队列未设置。"));
+				await replyChannel.BasicPublishAsync(string.Empty, replyQueue, true, replyProps, response);
 			}
 
 			// 启用自动确认时，代理已确认该消息，
@@ -275,11 +277,11 @@ internal abstract class RabbitMqRecipient : DisposableObject
 				// nack(requeue: false) 交由队列的 DLX 处理。
 				if (handlerFailed && !shouldReply)
 				{
-					await Channel.BasicNackAsync(args.DeliveryTag, false, false);
+					await ActiveChannel.BasicNackAsync(args.DeliveryTag, false, false);
 				}
 				else
 				{
-					await Channel.BasicAckAsync(args.DeliveryTag, false);
+					await ActiveChannel.BasicAckAsync(args.DeliveryTag, false);
 				}
 			}
 
@@ -293,7 +295,7 @@ internal abstract class RabbitMqRecipient : DisposableObject
 			{
 				try
 				{
-					await Channel.BasicNackAsync(args.DeliveryTag, false, false);
+					await ActiveChannel.BasicNackAsync(args.DeliveryTag, false, false);
 				}
 				catch (Exception nackException)
 				{
@@ -320,7 +322,7 @@ internal abstract class RabbitMqRecipient : DisposableObject
 				return;
 			}
 
-			taskCompletion.TrySetResult(e.Result!);
+			taskCompletion.TrySetResult(Check.EnsureNotNull(e.Result, () => new InvalidOperationException("远程响应不能为 null。")));
 		}
 
 		void OnFailed(object? s, Exception exception)
@@ -330,7 +332,7 @@ internal abstract class RabbitMqRecipient : DisposableObject
 
 		void OnCompleted(object? s, MessageHandledEventArgs e)
 		{
-			taskCompletion.TryCompleteFromCompletedTask(Task.FromResult(default(object)!));
+			taskCompletion.TryCompleteFromCompletedTask(Task.FromResult(DefaultResponse<object>()));
 		}
 	}
 
@@ -358,7 +360,7 @@ internal abstract class RabbitMqRecipient : DisposableObject
 	/// </summary>
 	/// <param name="message">要序列化的消息对象。</param>
 	/// <returns>序列化后的 UTF-8 字节数组；如果 <paramref name="message"/> 为 null，则返回空数组。</returns>
-	protected virtual byte[] SerializeMessage(object message)
+	protected virtual byte[] SerializeMessage(object? message)
 	{
 		if (message == null)
 		{
@@ -402,7 +404,7 @@ internal abstract class RabbitMqRecipient : DisposableObject
 				null => string.Empty,
 				string @string => @string,
 				byte[] bytes => Encoding.UTF8.GetString(bytes),
-				_ => value.ToString()!
+				_ => value.ToString() ?? string.Empty
 			};
 		}
 
@@ -465,4 +467,14 @@ internal abstract class RabbitMqRecipient : DisposableObject
 			// 释放期间吞掉异常，以避免在终结器中抛出。
 		}
 	}
+
+	private static T DefaultResponse<T>()
+	{
+		System.Runtime.CompilerServices.Unsafe.SkipInit(out T value);
+		return value;
+	}
+
+
+	private IChannel ActiveChannel => Check.EnsureNotNull(Channel, static () => new InvalidOperationException("RabbitMQ 通道尚未初始化。"));
+
 }

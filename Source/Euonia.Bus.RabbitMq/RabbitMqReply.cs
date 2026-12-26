@@ -1,4 +1,6 @@
-﻿namespace Nerosoft.Euonia.Bus.RabbitMq;
+﻿using System.Diagnostics.CodeAnalysis;
+
+namespace Nerosoft.Euonia.Bus.RabbitMq;
 
 /// <summary>
 /// 表示 RabbitMQ 消息的回复结果。
@@ -9,7 +11,8 @@ internal class RabbitMqReply<TResult>
 	/// <summary>
 	/// 获取或设置回复结果。
 	/// </summary>
-	public TResult Result { get; set; } = default!;
+	[MaybeNull, AllowNull]
+	public TResult Result { get; set; } = default;
 
 	/// <summary>
 	/// 获取或设置错误信息。
