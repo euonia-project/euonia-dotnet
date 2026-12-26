@@ -1,4 +1,4 @@
-using System.Linq.Expressions;
+﻿using System.Linq.Expressions;
 using System.Reflection;
 using Nerosoft.Euonia.Reflection;
 
@@ -52,7 +52,7 @@ internal sealed class ScopeModelRegistryBuilder
 	{
 		foreach (var modelType in GetModelTypes(assemblies))
 		{
-			_entries.Add((modelType.Name, () => (IScopeModel)Activator.CreateInstance(modelType)!));
+			_entries.Add((modelType.Name, () => Activator.CreateInstance(modelType) as IScopeModel ?? throw new InvalidOperationException($"Failed to create scope model '{modelType}'.")));
 		}
 
 		return this;
@@ -181,15 +181,18 @@ internal sealed class ScopeModelRegistryBuilder
 			probe.Add(dimension, $"__scope_probe__{dimension}");
 		}
 
-		var compile = typeof(ScopePolicyCompiler)
-		              .GetMethod(nameof(ScopePolicyCompiler.Compile))!
-		              .MakeGenericMethod(descriptor.ResourceType);
+		var compile = Check.EnsureNotNull(
+			typeof(ScopePolicyCompiler).GetMethod(nameof(ScopePolicyCompiler.Compile)),
+			() => new MissingMethodException(nameof(ScopePolicyCompiler), nameof(ScopePolicyCompiler.Compile)))
+			.MakeGenericMethod(descriptor.ResourceType);
 
 		object compiled;
 
 		try
 		{
-			compiled = compile.Invoke(null, [policy, descriptor, probe.Build(), scopeKey])!;
+			compiled = Check.EnsureNotNull(
+				compile.Invoke(null, [policy, descriptor, probe.Build(), scopeKey]),
+				() => new InvalidOperationException("策略编译返回了 null。"));
 		}
 		catch (TargetInvocationException exception) when (exception.InnerException != null)
 		{
@@ -200,7 +203,10 @@ internal sealed class ScopeModelRegistryBuilder
 			return exception.Message;
 		}
 
-		var allow = (LambdaExpression)compiled.GetType().GetProperty(nameof(CompiledScopePolicy<object>.Allow))!.GetValue(compiled)!;
+		var allowValue = compiled.GetType().GetProperty(nameof(CompiledScopePolicy<object>.Allow))?.GetValue(compiled);
+		var allow = allowValue is LambdaExpression lambda
+		            ? lambda
+		            : throw new MissingMemberException(compiled.GetType().FullName, nameof(CompiledScopePolicy<object>.Allow));
 
 		if (allow.Body is ConstantExpression { Value: false })
 		{
@@ -212,7 +218,6 @@ internal sealed class ScopeModelRegistryBuilder
 
 	private static IEnumerable<Type> GetModelTypes(IEnumerable<Assembly> assemblies)
 	{
-		return AssemblyHelper.LoadTypes(assemblies)!
-						   .Where(type => type.IsClass && !type.IsAbstract && type.IsAssignableTo(typeof(IScopeModel)));
+		return AssemblyHelper.LoadTypes(assemblies)?.Where(type => type.IsClass && !type.IsAbstract && type.IsAssignableTo(typeof(IScopeModel))) ?? [];
 	}
 }

@@ -1,3 +1,4 @@
+﻿using System.Globalization;
 using System.Linq.Expressions;
 
 namespace Nerosoft.Euonia.Security;
@@ -49,7 +50,7 @@ public sealed class ScopeModelDescriptor
 	/// </summary>
 	/// <param name="dimension">维度名，大小写不敏感。</param>
 	/// <returns>是集合维度则返回 <see langword="true"/>；否则返回 <see langword="false"/>。</returns>
-	public bool IsCollectionDimension(string dimension)
+	public bool IsCollectionDimension(string? dimension)
 	{
 		return dimension != null && _collectionDimensions.Contains(dimension);
 	}
@@ -78,7 +79,7 @@ public sealed class ScopeModelDescriptor
 		Check.EnsureNotNull(model, nameof(model));
 
 		var builderType = typeof(ScopeModelBuilder<>).MakeGenericType(model.ResourceType);
-		var builder = (IScopeModelBuilder)Activator.CreateInstance(builderType)!;
+		var builder = Activator.CreateInstance(builderType) as IScopeModelBuilder ?? throw new InvalidOperationException($"Failed to create scope model builder for '{model.ResourceType}'.");
 
 		model.Define(builder);
 
@@ -108,14 +109,16 @@ public sealed class ScopeModelDescriptor
 	/// <exception cref="InvalidOperationException">当该维度未在本模型中映射时抛出。</exception>
 	internal ScopeDimensionMapping GetDimension(string dimension)
 	{
-		Check.Ensure(
-			_dimensions.TryGetValue(dimension, out var mapping),
-			Resources.IDS_SCOPE_DIMENSION_NOT_MAPPED,
-			ResourceType.Name,
-			dimension,
-_dimensions.Count == 0 ? Resources.IDS_COMMON_NONE : string.Join(", ", _dimensions.Keys));
+		if (!_dimensions.TryGetValue(dimension, out var mapping))
+		{
+			throw new InvalidOperationException(string.Format(
+				CultureInfo.InvariantCulture,
+				Resources.IDS_SCOPE_DIMENSION_NOT_MAPPED,
+				ResourceType.Name,
+				dimension,
+				_dimensions.Count == 0 ? Resources.IDS_COMMON_NONE : string.Join(", ", _dimensions.Keys)));
+		}
 
-		// Check.Ensure 在 TryGetValue 返回 false 时抛出，走到这里 mapping 必不为 null。
-		return mapping!;
+		return mapping;
 	}
 }

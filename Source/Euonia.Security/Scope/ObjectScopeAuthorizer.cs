@@ -1,3 +1,4 @@
+using System.Globalization;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Nerosoft.Euonia.Security;
@@ -47,7 +48,7 @@ internal sealed class ObjectScopeAuthorizer(ScopeModelRegistry registry) : IObje
 	/// </remarks>
 	public async ValueTask EnsureResolvedAsync(IServiceProvider scope, CancellationToken cancellationToken = default)
 	{
-		var guard = scope?.GetService<IScopeGuard>();
+		var guard = scope.GetService<IScopeGuard>();
 
 		if (guard == null)
 		{
@@ -66,13 +67,16 @@ internal sealed class ObjectScopeAuthorizer(ScopeModelRegistry registry) : IObje
 
 	private IScopeGuard Guard(IServiceProvider scope)
 	{
-		var guard = scope?.GetService<IScopeGuard>();
+		var guard = scope.GetService<IScopeGuard>();
 
-		Check.Ensure(
-			guard != null,
-			Resources.IDS_SCOPE_GUARD_NOT_RESOLVED,
-			nameof(IScopeGuard));
+		if (guard is null)
+		{
+			throw new InvalidOperationException(string.Format(
+				CultureInfo.InvariantCulture,
+				Resources.IDS_SCOPE_GUARD_NOT_RESOLVED,
+				nameof(IScopeGuard)));
+		}
 
-		return guard!;
+		return guard;
 	}
 }

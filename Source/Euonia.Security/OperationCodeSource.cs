@@ -137,12 +137,13 @@ internal sealed class OperationCodeSourceBuilder
 		foreach (var attributeType in attributeTypes)
 		{
 			// 在这里挡住非法元素：否则规则会带着一个永远匹配不上（或求值时才炸）的类型活到判定期
-			Check.Ensure(
-				attributeType != null && typeof(Attribute).IsAssignableFrom(attributeType),
-				Resources.IDS_OPERATION_ATTRIBUTE_TYPE_INVALID);
+			if (attributeType is null || !typeof(Attribute).IsAssignableFrom(attributeType))
+			{
+				throw new InvalidOperationException(Resources.IDS_OPERATION_ATTRIBUTE_TYPE_INVALID);
+			}
 
-			// 上面的 Check.Ensure 已拒绝 null，闭包捕获的因此是确定非空的类型。
-			OnMethod(operation, method => method.IsDefined(attributeType!, true));
+			// 上面的校验已拒绝 null，闭包捕获的因此是确定非空的类型。
+			OnMethod(operation, method => method.IsDefined(attributeType, true));
 		}
 
 		return this;

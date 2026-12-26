@@ -64,6 +64,7 @@ internal sealed record ScopeDimensionMapping
 	/// 是否为集合维度（取值来自子表）。
 	/// </summary>
 	[MemberNotNullWhen(true, nameof(Collection))]
+	[MemberNotNullWhen(false, nameof(Value))]
 	internal bool IsCollection => Collection != null;
 
 	/// <summary>
@@ -108,7 +109,10 @@ internal sealed record ScopeDimensionMapping
 		Check.Ensure(IsResourceMemberChain(body, selector.Parameters[0]), UnsupportedShape(dimension, selector));
 
 		var elementType = ResolveElementType(body.Type);
-		Check.Ensure(elementType != null, UnsupportedShape(dimension, selector));
+		if (elementType == null)
+		{
+			throw new InvalidOperationException(UnsupportedShape(dimension, selector));
+		}
 
 		if (value == null)
 		{
@@ -127,7 +131,7 @@ internal sealed record ScopeDimensionMapping
 			Expression.Lambda(body, selector.Parameters[0]),
 			filters,
 			body.ToString(),
-			elementType!);
+			elementType);
 	}
 
 	/// <summary>

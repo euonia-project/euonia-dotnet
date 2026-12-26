@@ -1,3 +1,4 @@
+﻿using System.Globalization;
 using System.Linq.Expressions;
 using System.Reflection;
 using System.Runtime.ExceptionServices;
@@ -101,7 +102,11 @@ public sealed class ScopeGuard : IScopeGuard, IDisposable
 			if (_resolved)
 			{
 				// _resolved 与 _subjects 总在同一把锁内成对更新：为 true 时快照必已发布。
-				return _subjects!;
+				var subjects = _subjects;
+				if (subjects != null)
+				{
+					return subjects;
+				}
 			}
 		}
 
@@ -265,11 +270,13 @@ public sealed class ScopeGuard : IScopeGuard, IDisposable
 	private async ValueTask<ScopeSubjectSet> ResolveAsync(bool force, CancellationToken cancellationToken)
 	{
 		var resolver = _resolver;
-
-		Check.Ensure(
-			resolver != null,
-			Resources.IDS_SCOPE_SUBJECT_RESOLVER_MISSING,
-			nameof(IScopeSubjectResolver));
+		if (resolver is null)
+		{
+			throw new InvalidOperationException(string.Format(
+				CultureInfo.InvariantCulture,
+				Resources.IDS_SCOPE_SUBJECT_RESOLVER_MISSING,
+				nameof(IScopeSubjectResolver)));
+		}
 
 		await _resolveGate.WaitAsync(cancellationToken).ConfigureAwait(false);
 
@@ -300,7 +307,7 @@ public sealed class ScopeGuard : IScopeGuard, IDisposable
 			ScopeSubjectSet? resolved = null;
 			if (User?.Identity?.IsAuthenticated == true)
 			{
-				resolved = await resolver!.ResolveAsync(User, cancellationToken).ConfigureAwait(false);
+				resolved = await resolver.ResolveAsync(User, cancellationToken).ConfigureAwait(false);
 			}
 
 			var subjects = resolved ?? ScopeSubjectSet.Empty;
@@ -423,13 +430,16 @@ public sealed class ScopeGuard : IScopeGuard, IDisposable
 
 		var policy = declared ?? registration.DefaultPolicy;
 
-		var explain = typeof(ScopeFilter)
-		              .GetMethod(nameof(ScopeFilter.Explain))!
-		              .MakeGenericMethod(declaredType);
+		var explain = Check.EnsureNotNull(
+			typeof(ScopeFilter).GetMethod(nameof(ScopeFilter.Explain)),
+			() => new MissingMethodException(typeof(ScopeFilter).FullName, nameof(ScopeFilter.Explain)))
+			.MakeGenericMethod(declaredType);
 
 		try
 		{
-			return (ScopeDecision)explain.Invoke(null, [resource, policy, registration.Descriptor, GetSubjects(), key])!;
+			return explain.Invoke(null, [resource, policy, registration.Descriptor, GetSubjects(), key]) is ScopeDecision decision
+				? decision
+				: throw new InvalidOperationException($"Scope explanation for '{declaredType}' returned null.");
 		}
 		catch (TargetInvocationException exception) when (exception.InnerException != null)
 		{
@@ -460,9 +470,10 @@ public sealed class ScopeGuard : IScopeGuard, IDisposable
 			}
 		}
 
-		var allows = GetType()
-		             .GetMethod(nameof(Allows), BindingFlags.Public | BindingFlags.Instance)!
-		             .MakeGenericMethod(declaredType);
+		var allows = Check.EnsureNotNull(
+			GetType().GetMethod(nameof(Allows), BindingFlags.Public | BindingFlags.Instance),
+			() => new MissingMethodException(GetType().FullName, nameof(Allows)))
+			.MakeGenericMethod(declaredType);
 
 		var parameter = Expression.Parameter(typeof(object), "resource");
 		var body = Expression.Call(

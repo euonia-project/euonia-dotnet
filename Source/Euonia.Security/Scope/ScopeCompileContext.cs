@@ -1,4 +1,4 @@
-using System.Collections.Concurrent;
+﻿using System.Collections.Concurrent;
 using System.Linq.Expressions;
 using System.Reflection;
 
@@ -95,7 +95,7 @@ internal sealed class ScopeCompileContext<T>
 		if (!mapping.IsCollection)
 		{
 			// 单值维度的映射必然带取值选择器（见 ScopeDimensionMapping.Create）。
-			return Contains(granted, Rebind(mapping.Value!));
+			return Contains(granted, Rebind(mapping.Value));
 		}
 
 		// 记下「本策略确实用到了这个子表维度」：加载探测只对用到的维度生效，
@@ -118,7 +118,8 @@ internal sealed class ScopeCompileContext<T>
 		var element = Expression.Parameter(mapping.ElementType, "v");
 
 		// CollectionCondition 只由 IsCollection 为真的映射进入（见 GrantCondition）。
-		var source = Rebind(mapping.Collection!);
+		var collection = Check.EnsureNotNull(mapping.Collection, () => new InvalidOperationException("集合维度的映射缺少集合导航表达式。"));
+		var source = Rebind(collection);
 
 		foreach (var filter in mapping.Filters)
 		{
@@ -141,7 +142,7 @@ internal sealed class ScopeCompileContext<T>
 	/// </summary>
 	private static Expression Contains(Expression values, Expression value)
 	{
-		return Expression.Call(ContainsMethod, values, value);
+		return Expression.Call(_containsMethod, values, value);
 	}
 
 	/// <summary>
@@ -192,7 +193,7 @@ internal sealed class ScopeCompileContext<T>
 
 	private static readonly ConcurrentDictionary<(string Name, Type ElementType), MethodInfo> Methods = new();
 
-	private static readonly MethodInfo ContainsMethod = typeof(Enumerable)
+	private static readonly MethodInfo _containsMethod = typeof(Enumerable)
 		.GetMethods(BindingFlags.Public | BindingFlags.Static)
 		.Single(method => method.Name == nameof(Enumerable.Contains) && method.GetParameters().Length == 2)
 		.MakeGenericMethod(typeof(string));
