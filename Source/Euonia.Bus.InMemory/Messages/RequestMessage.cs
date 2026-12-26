@@ -8,12 +8,13 @@ namespace Nerosoft.Euonia.Bus.InMemory;
 /// <typeparam name="T">要发起的请求类型。</typeparam>
 public class RequestMessage<T>
 {
-	private T _response = default!;
+	private T? _response;
 
 	/// <summary>
 	/// 获取消息响应。
 	/// </summary>
 	/// <exception cref="InvalidOperationException">当 <see cref="HasReceivedResponse"/> 为 <see langword="false"/> 时引发。</exception>
+	[MaybeNull, AllowNull]
 	public T Response
 	{
 		get
@@ -55,6 +56,7 @@ public class RequestMessage<T>
 	/// <param name="message">输入的 <see cref="RequestMessage{T}"/> 实例。</param>
 	/// <exception cref="System.ArgumentNullException">当 <paramref name="message"/> 为 <see langword="null"/> 时引发。</exception>
 	/// <exception cref="InvalidOperationException">当 <see cref="HasReceivedResponse"/> 为 <see langword="false"/> 时引发。</exception>
+	[return: MaybeNull]
 	public static implicit operator T(RequestMessage<T> message)
 	{
 		ArgumentNullException.ThrowIfNull(message);

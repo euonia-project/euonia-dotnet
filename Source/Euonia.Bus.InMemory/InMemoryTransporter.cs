@@ -1,4 +1,4 @@
-using Microsoft.Extensions.DependencyInjection;
+﻿using System.Runtime.CompilerServices;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Nerosoft.Euonia.Modularity;
@@ -18,7 +18,7 @@ public class InMemoryTransporter : DisposableObject, ITransporter
 	/// <summary>
 	/// 当消息被分发时触发。
 	/// </summary>
-	public event EventHandler<MessageDeliveredEventArgs> Delivered = null!;
+	public event EventHandler<MessageDeliveredEventArgs>? Delivered;
 
 	private readonly ILogger<InMemoryTransporter> _logger;
 	private readonly WeakReferenceMessenger _weakMessenger;
@@ -80,7 +80,17 @@ public class InMemoryTransporter : DisposableObject, ITransporter
 			Aborted = CancellationToken.None
 		};
 		_weakMessenger.Send(pack, message.Channel);
-		Delivered?.Invoke(this, new MessageDeliveredEventArgs(message.Payload!, context));
+
+		if (Delivered != null)
+		{
+			if (message.Payload is null)
+			{
+				throw new InvalidOperationException("消息负载不能为 null。");
+			}
+
+			Delivered.Invoke(this, new MessageDeliveredEventArgs(message.Payload, context));
+		}
+
 		await Task.CompletedTask;
 	}
 
@@ -119,7 +129,15 @@ public class InMemoryTransporter : DisposableObject, ITransporter
 		{
 			_strongMessenger.UnsafeSend(pack, message.Channel);
 
-			Delivered?.Invoke(this, new MessageDeliveredEventArgs(message.Payload!, context));
+			if (Delivered != null)
+			{
+				if (message.Payload is null)
+				{
+					throw new InvalidOperationException("消息负载不能为 null。");
+				}
+
+				Delivered.Invoke(this, new MessageDeliveredEventArgs(message.Payload, context));
+			}
 
 			await taskCompletion.Task;
 		}
@@ -177,7 +195,16 @@ public class InMemoryTransporter : DisposableObject, ITransporter
 			context.Completed += OnCompleted;
 
 			_strongMessenger.UnsafeSend(pack, message.Channel);
-			Delivered?.Invoke(this, new MessageDeliveredEventArgs(message.Payload!, context));
+
+			if (Delivered != null)
+			{
+				if (message.Payload is null)
+				{
+					throw new InvalidOperationException("消息负载不能为 null。");
+				}
+
+				Delivered.Invoke(this, new MessageDeliveredEventArgs(message.Payload, context));
+			}
 
 			var result = await taskCompletion.Task;
 			return result;
@@ -193,7 +220,7 @@ public class InMemoryTransporter : DisposableObject, ITransporter
 		void OnResponded(object? sender, MessageRepliedEventArgs args)
 		{
 			_logger.LogDebug("Message '{MessageId}' responded with result: {Result}", message.MessageId, args.Result);
-			taskCompletion.TrySetResult((TResponse)args.Result!);
+			taskCompletion.TrySetResult(args.Result is TResponse result ? result : throw new InvalidOperationException("消息响应类型不匹配或为 null。"));
 		}
 
 		void OnFailed(object? sender, Exception exception)
@@ -205,7 +232,7 @@ public class InMemoryTransporter : DisposableObject, ITransporter
 		void OnCompleted(object? sender, MessageHandledEventArgs args)
 		{
 			_logger.LogDebug("Message '{MessageId}' completed", message.MessageId);
-			taskCompletion.TryCompleteFromCompletedTask(Task.FromResult(default(TResponse)!));
+			taskCompletion.TryCompleteFromCompletedTask(Task.FromResult(DefaultResponse<TResponse>()));
 		}
 	}
 
@@ -245,7 +272,16 @@ public class InMemoryTransporter : DisposableObject, ITransporter
 		try
 		{
 			_strongMessenger.UnsafeSend(pack, message.Channel);
-			Delivered?.Invoke(this, new MessageDeliveredEventArgs(message.Payload!, context));
+
+			if (Delivered != null)
+			{
+				if (message.Payload is null)
+				{
+					throw new InvalidOperationException("消息负载不能为 null。");
+				}
+
+				Delivered.Invoke(this, new MessageDeliveredEventArgs(message.Payload, context));
+			}
 
 			return await taskCompletion.Task;
 		}
@@ -260,7 +296,7 @@ public class InMemoryTransporter : DisposableObject, ITransporter
 		void OnResponded(object? sender, MessageRepliedEventArgs args)
 		{
 			_logger.LogDebug("Message '{MessageId}' responded with result: {Result}", message.MessageId, args.Result);
-			taskCompletion.TrySetResult((TResponse)args.Result!);
+			taskCompletion.TrySetResult(args.Result is TResponse result ? result : throw new InvalidOperationException("消息响应类型不匹配或为 null。"));
 		}
 
 		void OnFailed(object? sender, Exception exception)
@@ -272,7 +308,7 @@ public class InMemoryTransporter : DisposableObject, ITransporter
 		void OnCompleted(object? sender, MessageHandledEventArgs args)
 		{
 			_logger.LogDebug("Message '{MessageId}' completed", message.MessageId);
-			taskCompletion.TryCompleteFromCompletedTask(Task.FromResult(default(TResponse)!));
+			taskCompletion.TryCompleteFromCompletedTask(Task.FromResult(DefaultResponse<TResponse>()));
 		}
 	}
 
@@ -310,9 +346,7 @@ public class InMemoryTransporter : DisposableObject, ITransporter
 		var callerProvider = _accessor.ServiceProvider;
 		var publisherContext = _requestContextAccessor?.Context;
 
-		return borrowCallerScope
-			       ? MessageExecutionDescriptor.InProcessCall(callerProvider, publisherContext)
-			       : MessageExecutionDescriptor.InProcessPublish(publisherContext);
+		return borrowCallerScope ? MessageExecutionDescriptor.InProcessCall(callerProvider, publisherContext) : MessageExecutionDescriptor.InProcessPublish(publisherContext);
 	}
 
 	/// <summary>
@@ -330,4 +364,11 @@ public class InMemoryTransporter : DisposableObject, ITransporter
 	protected override void Dispose(bool disposing)
 	{
 	}
+
+	private static T DefaultResponse<T>()
+	{
+		Unsafe.SkipInit(out T value);
+		return value;
+	}
+
 }

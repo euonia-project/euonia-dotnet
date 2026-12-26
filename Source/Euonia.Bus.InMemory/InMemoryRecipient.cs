@@ -42,12 +42,12 @@ public abstract class InMemoryRecipient<TRecipient> : DisposableObject, IRecipie
 	/// <summary>
 	/// 当消息被接收到时触发。
 	/// </summary>
-	public event EventHandler<MessageReceivedEventArgs> MessageReceived = null!;
+	public event EventHandler<MessageReceivedEventArgs>? MessageReceived;
 
 	/// <summary>
 	/// 当消息处理完成并确认时触发。
 	/// </summary>
-	public event EventHandler<MessageAcknowledgedEventArgs> MessageAcknowledged = null!;
+	public event EventHandler<MessageAcknowledgedEventArgs>? MessageAcknowledged;
 
 	#region IDisposable
 
