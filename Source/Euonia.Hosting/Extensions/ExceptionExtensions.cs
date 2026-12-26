@@ -60,12 +60,12 @@ public static class ExceptionExtensions
 						ex = targetInvocationException.InnerException;
 						continue;
 					case BusinessException { Details.Count: > 0 } inner:
-						return inner.Details.ToDictionary(item => item.Key, item => new[] { item.Value })!;
+						return inner.Details.ToDictionary(item => item.Key, item => new string?[] { item.Value });
 					case EuoniaValidationException inner:
 						return inner.Errors
 						            .Where(result => !string.IsNullOrWhiteSpace(result.PropertyName))
 						            .GroupBy(result => result.PropertyName)
-						            .ToDictionary(group => group.Key, group => group.Select(result => result.ErrorMessage).ToArray())!;
+						            .ToDictionary(group => group.Key, group => group.Select(result => (string?)result.ErrorMessage).ToArray());
 					case SystemValidationException inner:
 						// MemberNames 可能含重复或空白键，直接 ToDictionary 会在异常处理器内再次抛异常。
 						return inner.ValidationResult
@@ -80,7 +80,7 @@ public static class ExceptionExtensions
 						return inner.Errors
 						            .Where(result => !string.IsNullOrWhiteSpace(result.PropertyName))
 						            .GroupBy(result => result.PropertyName)
-						            .ToDictionary(group => group.Key, group => group.Select(result => result.ErrorMessage).ToArray())!;
+						            .ToDictionary(group => group.Key, group => group.Select(result => (string?)result.ErrorMessage).ToArray());
 					default:
 						return null;
 				}
