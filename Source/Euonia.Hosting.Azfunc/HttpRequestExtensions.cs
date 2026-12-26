@@ -1,3 +1,4 @@
+﻿using System.Diagnostics.CodeAnalysis;
 using System.Collections.Concurrent;
 using System.ComponentModel;
 using System.Globalization;
@@ -218,7 +219,7 @@ public static class HttpRequestExtensions
 	/// 空请求体包括显式长度为 0 与分块传输（chunked）的空 body。反序列化使用 MVC 配置的
 	/// <see cref="JsonOptions"/>，未注册 MVC 时回退到 Web 默认选项。
 	/// </remarks>
-	public static async Task<T> ReadBodyAsync<T>(this HttpRequest request)
+	public static async Task<T?> ReadBodyAsync<T>(this HttpRequest request)
 	{
 		ArgumentNullException.ThrowIfNull(request);
 
@@ -277,11 +278,12 @@ public static class HttpRequestExtensions
 		return await reader.ReadToEndAsync(request.HttpContext.RequestAborted).ConfigureAwait(false);
 	}
 
+	[return: MaybeNull]
 	private static T EmptyBody<T>(bool nullable)
 	{
 		if (nullable)
 		{
-			return default!;
+			return default;
 		}
 
 		throw new HttpStatusException(HttpStatusCode.BadRequest, "请求体不能为空。");
@@ -337,7 +339,7 @@ public static class HttpRequestExtensions
 	/// <summary>
 	/// 解析目标类型的必填值。
 	/// </summary>
-	private static bool TryParse<T>(string? raw, out T value)
+	private static bool TryParse<T>(string? raw, [MaybeNullWhen(false)] out T value)
 	{
 		if (TryParse(typeof(T), raw, out var parsed) && parsed is T result)
 		{
@@ -345,7 +347,7 @@ public static class HttpRequestExtensions
 			return true;
 		}
 
-		value = default!;
+		value = default;
 		return false;
 	}
 
