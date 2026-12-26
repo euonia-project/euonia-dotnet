@@ -1,4 +1,4 @@
-using Grpc.Core;
+﻿using Grpc.Core;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
@@ -25,8 +25,7 @@ public class RemoteMessageService : ReplierService.ReplierServiceBase
 	{
 		_handler = handler;
 		_provider = provider;
-		_serializer = provider.GetKeyedService<IMessageSerializer>(options.Value.SerializerProvider)
-		             ?? throw new InvalidOperationException(string.Format(Resources.IDS_SERIALIZER_NOT_REGISTERED, options.Value.SerializerProvider));
+		_serializer = Check.EnsureNotNull(provider.GetKeyedService<IMessageSerializer>(options.Value.SerializerProvider), () => new InvalidOperationException(string.Format(Resources.IDS_SERIALIZER_NOT_REGISTERED, options.Value.SerializerProvider)));
 		_logger = logger;
 	}
 

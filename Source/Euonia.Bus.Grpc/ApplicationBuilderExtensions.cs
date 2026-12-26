@@ -1,4 +1,4 @@
-using System.Reflection;
+﻿using System.Reflection;
 using Grpc.Core;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
@@ -59,7 +59,7 @@ public static class ApplicationBuilderExtensions
         var types = definedTypes.Where(t => t.IsClass)
                                 .Where(t => t.IsAbstract == false)
                                 .Where(t => t.BaseType != null && t.BaseType.IsAbstract)
-                                .Where(t => t.BaseType!.GetCustomAttributes<BindServiceMethodAttribute>().Any());
+                                .Where(t => t.BaseType?.GetCustomAttributes<BindServiceMethodAttribute>().Any() == true);
 
         foreach (var type in types)
         {

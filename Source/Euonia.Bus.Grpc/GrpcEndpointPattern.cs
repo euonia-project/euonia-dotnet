@@ -1,4 +1,4 @@
-namespace Nerosoft.Euonia.Bus.Grpc;
+﻿namespace Nerosoft.Euonia.Bus.Grpc;
 
 /// <summary>
 /// 通道 → 端点的通配符匹配：供 <see cref="GrpcBusOptions.Endpoints"/> 中带通配符的键自动推断使用。
@@ -71,7 +71,7 @@ internal sealed class GrpcEndpointPattern
 	/// <returns>命中则为 <c>true</c>；否则为 <c>false</c>。</returns>
 	public bool TryResolve(string channel, [System.Diagnostics.CodeAnalysis.MaybeNullWhen(false)] out string endpoint)
 	{
-		endpoint = null!;
+		endpoint = null;
 		if (string.IsNullOrWhiteSpace(channel))
 		{
 			return false;

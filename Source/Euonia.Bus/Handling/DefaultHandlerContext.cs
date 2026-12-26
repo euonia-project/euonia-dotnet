@@ -94,7 +94,12 @@ internal sealed class DefaultHandlerContext : IHandlerContext, IDisposable
 		{
 			// 容器里可能未注册具体实现类型（仅通过 configurator 扫描时），回退到运行时创建。
 			var handler = ActivatorUtilities.GetServiceOrCreateInstance<THandler>(provider);
-			return async (message, context, token) => Check.EnsureNotNull<object>(await handler.HandleAsync(message is TMessage typedMessage ? typedMessage : throw new InvalidOperationException("消息不能为 null。"), context, token), () => new InvalidOperationException("处理器响应不能为 null。"));
+			return async (message, context, token) =>
+			{
+				var typedMessage = message is TMessage value ? value : throw new InvalidOperationException("消息不能为 null。");
+				var response = await handler.HandleAsync(typedMessage, context, token);
+				return Check.EnsureNotNull<object>(response, () => new InvalidOperationException("处理器响应不能为 null。"));
+			};
 		}
 
 		AddRegistration(channel, typeof(THandler).FullName ?? typeof(THandler).Name, Handling);
