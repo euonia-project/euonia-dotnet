@@ -1,3 +1,4 @@
+﻿using System.Diagnostics.CodeAnalysis;
 using System.ComponentModel;
 using System.ComponentModel.DataAnnotations;
 using System.Diagnostics;
@@ -26,7 +27,7 @@ public sealed class PropertyInfo<T> : IPropertyInfo, IIndexedPropertyInfo
 	/// <summary>
 	/// 注册时指定的静态默认值。
 	/// </summary>
-	private readonly T _defaultValue = default!;
+	private readonly T _defaultValue;
 
 	/// <summary>
 	/// 注册时指定的默认值工厂；为 <see langword="null"/> 时使用 <see cref="_defaultValue"/>。
@@ -79,6 +80,7 @@ public sealed class PropertyInfo<T> : IPropertyInfo, IIndexedPropertyInfo
 		_friendlyName = friendlyName;
 		_propertyInfo = objectType?.GetProperty(name, BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance);
 		_defaultValueFactory = defaultValueFactory;
+		_defaultValue = CreateDefault();
 	}
 
 	/// <inheritdoc />
@@ -125,7 +127,9 @@ public sealed class PropertyInfo<T> : IPropertyInfo, IIndexedPropertyInfo
 	/// <inheritdoc />
 	public int CompareTo(object? obj)
 	{
-		return string.Compare(Name, ((IPropertyInfo)obj!).Name, StringComparison.InvariantCulture);
+		return obj is IPropertyInfo other
+			? string.Compare(Name, other.Name, StringComparison.InvariantCulture)
+			: throw new ArgumentException("对象必须实现 IPropertyInfo。", nameof(obj));
 	}
 
 	/// <inheritdoc />
@@ -153,7 +157,13 @@ public sealed class PropertyInfo<T> : IPropertyInfo, IIndexedPropertyInfo
 			return (T)(object)string.Empty;
 		}
 
-		return default!;
+		return CreateDefault();
+	}
+
+	private static T CreateDefault()
+	{
+		System.Runtime.CompilerServices.Unsafe.SkipInit(out T value);
+		return value;
 	}
 
 	IFieldData IPropertyInfo.NewFieldData(string name)
@@ -179,7 +189,7 @@ public sealed class PropertyInfo<T> : IPropertyInfo, IIndexedPropertyInfo
 		}
 	}
 
-	object IPropertyInfo.DefaultValue => DefaultValue!;
+	object? IPropertyInfo.DefaultValue => DefaultValue;
 
 	/// <summary>
 	/// 为可变的引用类型默认值创建独立副本；值类型与字符串直接返回原值。
@@ -190,7 +200,7 @@ public sealed class PropertyInfo<T> : IPropertyInfo, IIndexedPropertyInfo
 	{
 		if (value == null)
 		{
-			return default!;
+			return CreateDefault();
 		}
 
 		var type = typeof(T);

@@ -1,4 +1,4 @@
-using System.Collections.Concurrent;
+﻿using System.Collections.Concurrent;
 using System.Reflection;
 using Nerosoft.Euonia.Reflection;
 
@@ -33,12 +33,12 @@ public class FieldDataManager
 	/// <summary>
 	/// 按属性索引存放的字段值；首次写入/读取时才分配。
 	/// </summary>
-	private IFieldData[] _fields = null!;
+	private IFieldData[]? _fields;
 
 	/// <summary>
 	/// 未注册属性的兜底存储（仅自定义 <see cref="IPropertyInfo"/> 会用到）。
 	/// </summary>
-	private ConcurrentDictionary<string, IFieldData> _unindexed = null!;
+	private ConcurrentDictionary<string, IFieldData>? _unindexed;
 
 	/// <summary>
 	/// 初始化 <see cref="FieldDataManager"/> 类的新实例。
@@ -145,7 +145,7 @@ public class FieldDataManager
 	public object GetOriginalValue(IPropertyInfo property)
 	{
 		var field = GetFieldData(property);
-		return field?.OriginalValue ?? property.DefaultValue;
+		return field?.OriginalValue ?? Check.EnsureNotNull(property.DefaultValue, () => new InvalidOperationException("属性默认值不能为 null。"));
 	}
 
 	/// <summary>
@@ -167,7 +167,7 @@ public class FieldDataManager
 			return typed.OriginalValue;
 		}
 
-		return field != null ? (TValue)field.OriginalValue : property.DefaultValue;
+		return field?.OriginalValue is TValue originalValue ? originalValue : property.DefaultValue;
 	}
 
 	/// <summary>
@@ -193,7 +193,7 @@ public class FieldDataManager
 			if (field == null)
 			{
 				var created = property.NewFieldData(property.Name);
-				field = Interlocked.CompareExchange(ref fields[index], created, null) ?? created;
+				field = Interlocked.CompareExchange(ref fields[index], created, null);
 			}
 
 			return field;
@@ -214,7 +214,7 @@ public class FieldDataManager
 
 		var coerced = TypeHelper.CoerceValue(property.Type, valueType, value);
 		var field = GetOrCreateFieldData(property);
-		field.Value = coerced!;
+		field.Value = Check.EnsureNotNull(coerced, () => new InvalidOperationException("属性值转换失败。"));
 	}
 
 	/// <summary>
@@ -232,7 +232,7 @@ public class FieldDataManager
 		}
 		else
 		{
-			field.Value = value!;
+			field.Value = value;
 		}
 	}
 
@@ -273,7 +273,7 @@ public class FieldDataManager
 		}
 		else
 		{
-			field.Value = value!;
+			field.Value = value;
 		}
 
 		field.MarkAsUnchanged();
@@ -294,7 +294,7 @@ public class FieldDataManager
 			return;
 		}
 
-		field.Value = value!;
+		field.Value = value;
 		field.MarkAsUnchanged();
 	}
 
@@ -316,7 +316,7 @@ public class FieldDataManager
 			case IFieldData<TValue> fd:
 				return fd.Value;
 			default:
-				return (TValue)fieldData.Value;
+				return fieldData.Value is TValue typedValue ? typedValue : throw new InvalidOperationException("字段值类型不匹配。");
 		}
 	}
 
@@ -347,12 +347,7 @@ public class FieldDataManager
 	/// <returns>索引；未注册时返回 -1。</returns>
 	private int GetIndex(IPropertyInfo property)
 	{
-		if (property == null)
-		{
-			return -1;
-		}
-
-		if (property is IIndexedPropertyInfo indexed && indexed.Index >= 0 && indexed.Index < _metadata.Count)
+		if (property is IIndexedPropertyInfo { Index: >= 0 } indexed && indexed.Index < _metadata.Count)
 		{
 			var candidate = _metadata[indexed.Index];
 			if (string.Equals(candidate.Name, property.Name, StringComparison.Ordinal))
@@ -413,7 +408,7 @@ public class FieldDataManager
 		{
 			foreach (var field in fields)
 			{
-				if (field != null && field.IsBusy)
+				if (field.IsBusy)
 				{
 					return true;
 				}
@@ -447,7 +442,7 @@ public class FieldDataManager
 		{
 			foreach (var field in fields)
 			{
-				field?.MarkAsUnchanged();
+				field.MarkAsUnchanged();
 			}
 		}
 
@@ -564,7 +559,7 @@ public class FieldDataManager
 		/// <returns>属性或 <see langword="null"/>。</returns>
 		public IPropertyInfo? Find(string name)
 		{
-			return name != null && _indices.TryGetValue(name, out var index) ? Properties[index] : null;
+			return _indices.TryGetValue(name, out var index) ? Properties[index] : null;
 		}
 
 		/// <summary>
@@ -574,7 +569,7 @@ public class FieldDataManager
 		/// <returns>索引或 -1。</returns>
 		public int IndexOf(string name)
 		{
-			return name != null && _indices.TryGetValue(name, out var index) ? index : -1;
+			return _indices.GetValueOrDefault(name, -1);
 		}
 	}
 
