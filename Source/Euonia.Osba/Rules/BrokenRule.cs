@@ -13,7 +13,7 @@ public class BrokenRule
     /// <summary>
     /// 获取或设置 <see cref="BrokenRule"/> 的描述信息。
     /// </summary>
-    public string Description { get; internal set; } = null!;
+    public string Description { get; internal set; } = string.Empty;
 
     /// <summary>
     /// 获取严重级别。

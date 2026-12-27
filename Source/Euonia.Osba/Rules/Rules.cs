@@ -1,4 +1,4 @@
-using System.Collections.Concurrent;
+﻿using System.Collections.Concurrent;
 using System.ComponentModel.DataAnnotations;
 using System.Diagnostics;
 using System.Reflection;
@@ -52,7 +52,7 @@ public class Rules : IRules
 				return businessObject.GetRuleManager();
 			}
 
-			return Nerosoft.Euonia.Osba.RuleManager.GetRules(Target.GetType());
+			return RuleManager.GetRules(Target.GetType());
 		}
 	}
 
@@ -70,7 +70,7 @@ public class Rules : IRules
 	/// <summary>
 	/// 惰性创建的违规集合。
 	/// </summary>
-	private BrokenRuleCollection _brokenRules = null!;
+	private BrokenRuleCollection? _brokenRules;
 
 	/// <summary>
 	/// 获取违规集合；首次访问时创建。
@@ -195,11 +195,6 @@ public class Rules : IRules
 	/// </remarks>
 	internal void DetachOperationRules(RuleScope scope)
 	{
-		if (scope == null)
-		{
-			return;
-		}
-
 		lock (_lockObject)
 		{
 			for (var index = _operationScopes.Count - 1; index >= 0; index--)
@@ -339,11 +334,6 @@ public class Rules : IRules
 	/// <param name="rules">要添加的规则集合；为 <c>null</c> 时不执行任何操作。</param>
 	public void AddInstanceRules(IEnumerable<IRuleBase> rules)
 	{
-		if (rules == null)
-		{
-			return;
-		}
-
 		foreach (var rule in rules)
 		{
 			AddInstanceRule(rule);
@@ -705,7 +695,7 @@ public class Rules : IRules
 				return;
 			}
 
-			var existing = BrokenRules.Select(t => new ValidationResult(t.Property!, t.Description!));
+			var existing = BrokenRules.Select(t => new ValidationResult(t.Property ?? NullString(), t.Description));
 			throw new ValidationException(message, existing);
 		}
 
@@ -716,7 +706,7 @@ public class Rules : IRules
 			return;
 		}
 
-		var errors = BrokenRules.Select(t => new ValidationResult(t.Property!, t.Description!));
+		var errors = BrokenRules.Select(t => new ValidationResult(t.Property ?? NullString(), t.Description));
 		throw new ValidationException(message, errors);
 	}
 
@@ -861,9 +851,9 @@ public class Rules : IRules
 		}
 
 		var rules = FilterByScope(typed, GetEffectiveScopesSnapshot(inheritedScopes))
-			.OfType<IPropertyRule>()
-			.OrderBy(rule => rule.Priority)
-			.ToList<IRuleBase>();
+		            .OfType<IPropertyRule>()
+		            .OrderBy(rule => rule.Priority)
+		            .ToList<IRuleBase>();
 
 		if (rules.Count == 0)
 		{
@@ -888,11 +878,6 @@ public class Rules : IRules
 	/// </remarks>
 	internal async Task CheckRulesAsync(IEnumerable<IPropertyInfo> properties, CancellationToken cancellationToken = default)
 	{
-		if (properties == null)
-		{
-			return;
-		}
-
 		foreach (var property in properties)
 		{
 			await CheckRulesAsync(property, cancellationToken).ConfigureAwait(false);
@@ -1013,7 +998,7 @@ public class Rules : IRules
 			}
 		}
 
-		return (affectProperties ?? EmptyAffectedProperties, tasks ?? EmptyTasks);
+		return (affectProperties ?? _emptyAffectedProperties, tasks ?? _emptyTasks);
 	}
 
 	/// <summary>
@@ -1048,9 +1033,9 @@ public class Rules : IRules
 			return Task.CompletedTask;
 		}
 
-		if (task == null || task.IsCompletedSuccessfully)
+		if (task.IsCompletedSuccessfully)
 		{
-			var succeeded = !context.Results.Any(result => result.Severity == RuleSeverity.Error);
+			var succeeded = context.Results.All(result => result.Severity != RuleSeverity.Error);
 			OsbaDiagnostics.RecordRule(started, rule.Name, succeeded);
 			OsbaDiagnostics.CompleteOperation(activity, "rule", started, succeeded);
 			context.Complete();
@@ -1180,12 +1165,12 @@ public class Rules : IRules
 	/// <summary>
 	/// 空的受影响属性列表（只读使用，不可修改）。
 	/// </summary>
-	private static readonly List<string> EmptyAffectedProperties = [];
+	private static readonly List<string> _emptyAffectedProperties = [];
 
 	/// <summary>
 	/// 空的任务列表（只读使用，不可修改）。
 	/// </summary>
-	private static readonly List<Task> EmptyTasks = [];
+	private static readonly List<Task> _emptyTasks = [];
 
 	/// <summary>
 	/// 把规则抛出的异常渲染成错误结果描述，保留异常类型与内部异常信息。
@@ -1218,7 +1203,7 @@ public class Rules : IRules
 	{
 		var registeredProperties = ((IOsbaObject)_target).FieldManager.GetRegisteredProperties();
 
-		if (registeredProperties == null || registeredProperties.Count == 0)
+		if (registeredProperties.Count == 0)
 		{
 			return;
 		}
@@ -1242,4 +1227,10 @@ public class Rules : IRules
 	}
 
 	#endregion
+
+	private static string NullString()
+	{
+		System.Runtime.CompilerServices.Unsafe.SkipInit(out string value);
+		return value;
+	}
 }

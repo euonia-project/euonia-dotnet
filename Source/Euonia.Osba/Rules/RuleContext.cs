@@ -27,11 +27,23 @@ public class RuleContext : IRuleContext
 		_completeAction = completeAction;
 	}
 
-	/// <inheritdoc />
-	public IRuleBase Rule { get; internal set; } = null!;
+	/// <summary>
+	/// 获取当前规则。
+	/// </summary>
+	public IRuleBase Rule
+	{
+		get => Check.EnsureNotNull(field, () => new InvalidOperationException("规则上下文尚未设置规则。"));
+		internal set;
+	}
 
-	/// <inheritdoc />
-	public object Target { get; internal set; } = null!;
+	/// <summary>
+	/// 获取规则目标。
+	/// </summary>
+	public object Target
+	{
+		get => Check.EnsureNotNull(field, () => new InvalidOperationException("规则上下文尚未设置目标。"));
+		internal set;
+	}
 
 	/// <summary>
 	/// 获取或设置属性的名称。
@@ -93,6 +105,6 @@ public class RuleContext : IRuleContext
 		}
 
 		_completed = true;
-		_completeAction?.Invoke(this);
+		_completeAction(this);
 	}
 }

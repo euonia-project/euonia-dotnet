@@ -96,7 +96,7 @@ public class BrokenRuleCollection : ObservableCollection<BrokenRule>
 
                 var rule = new BrokenRule
                 {
-                    Description = result.Description!,
+                    Description = result.Description ?? string.Empty,
                     Severity = result.Severity,
                     Property = propertyName
                 };
