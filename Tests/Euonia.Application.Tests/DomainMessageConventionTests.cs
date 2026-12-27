@@ -1,4 +1,4 @@
-using Nerosoft.Euonia.Bus;
+﻿using Nerosoft.Euonia.Bus;
 using Nerosoft.Euonia.Domain;
 
 namespace Nerosoft.Euonia.Application.Tests;
@@ -89,9 +89,9 @@ public class DomainMessageConventionTests
 
 		public string EventIntent { get; set; } = string.Empty;
 
-		public string OriginatorType { get; set; } = string.Empty;
+		public string? OriginatorType { get; set; }
 
-		public string OriginatorId { get; set; } = string.Empty;
+		public string? OriginatorId { get; set; }
 	}
 
 	private sealed class TestRequest : IRequest<string>

@@ -1,4 +1,4 @@
-namespace Nerosoft.Euonia.Caching.Tests;
+﻿namespace Nerosoft.Euonia.Caching.Tests;
 
 /// <summary>
 /// 验证缓存是「按键索引」的，而不是「按值类型分区」的。
@@ -60,6 +60,7 @@ public class CacheTypeAgnosticTests
 
 		// 但用写入时的类型读取仍然正常。
 		Assert.True(_service.TryGet<SampleValue>(key, out var value));
+		Assert.NotNull(value);
 		Assert.Equal("cached", value.Name);
 	}
 
@@ -74,6 +75,7 @@ public class CacheTypeAgnosticTests
 		_service.AddOrUpdate(key, new SampleValue { Name = "value" });
 		var value = _service.Get<SampleValue>(key);
 
+		Assert.NotNull(value);
 		Assert.Equal("value", value.Name);
 	}
 

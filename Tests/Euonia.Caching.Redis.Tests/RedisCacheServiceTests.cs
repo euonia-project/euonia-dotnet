@@ -1,4 +1,4 @@
-using Microsoft.Extensions.DependencyInjection;
+﻿using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using Nerosoft.Euonia.Caching;
 using Nerosoft.Euonia.Caching.Redis;
@@ -39,7 +39,8 @@ public class RedisCacheServiceTests
 			cache.AddOrUpdate(key, new SampleValue { Name = "cached" });
 
 			var value = cache.Get<SampleValue>(key);
-			Assert.Equal("cached", value.Name);
+			Assert.NotNull(value);
+		Assert.Equal("cached", value.Name);
 		}
 		finally
 		{

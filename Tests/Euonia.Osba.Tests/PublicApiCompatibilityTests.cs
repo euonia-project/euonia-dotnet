@@ -1,4 +1,4 @@
-using System.Linq.Expressions;
+﻿using System.Linq.Expressions;
 using Microsoft.Extensions.DependencyInjection;
 using Nerosoft.Euonia.Osba;
 using Nerosoft.Euonia.Pipeline;
@@ -125,7 +125,7 @@ public sealed class LegacyFieldData : IFieldData
 	/// <summary>
 	/// 字段的当前值。
 	/// </summary>
-	public object Value { get; set; } = null!;
+	public object? Value { get; set; }
 
 	/// <summary>
 	/// 字段是否有效，桩实现恒为 <c>true</c>。
