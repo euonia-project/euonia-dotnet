@@ -4,7 +4,7 @@
 public class ObjectAccessor<TValue> : IObjectAccessor<TValue>
 {
     /// <inheritdoc />
-    public TValue Value { get; set; } = default!;
+    public TValue? Value { get; set; }
 
     /// <summary>
     /// 初始化 <see cref="ObjectAccessor{TValue}"/> 的新实例。

@@ -9,5 +9,5 @@ public interface IObjectAccessor<out TValue>
     /// <summary>
     /// 获取访问器当前持有的值。
     /// </summary>
-    TValue Value { get; }
+    TValue? Value { get; }
 }

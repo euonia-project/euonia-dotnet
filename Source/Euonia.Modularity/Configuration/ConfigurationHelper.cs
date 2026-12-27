@@ -1,4 +1,4 @@
-using Microsoft.Extensions.Configuration;
+﻿using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Configuration.EnvironmentVariables;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
@@ -59,7 +59,7 @@ namespace Nerosoft.Euonia.Modularity;
 /// </remarks>
 public static class ConfigurationHelper
 {
-    private const string DevelopmentEnvironmentName = "Development";
+    private const string DEVELOPMENT_ENVIRONMENT_NAME = "Development";
 
     /// <summary>
     /// 加载 JSON 配置文件、环境 JSON 配置文件、用户机密、命令行参数与环境变量，构建应用程序配置。
@@ -78,7 +78,7 @@ public static class ConfigurationHelper
 
         var basePath = string.IsNullOrWhiteSpace(options.BasePath)
             ? Directory.GetCurrentDirectory()
-            : options.BasePath!;
+            : options.BasePath;
 
         var environmentName = ResolveEnvironmentName(options.EnvironmentName);
 
@@ -91,11 +91,11 @@ public static class ConfigurationHelper
             builder.AddJsonFile($"{options.FileName}.{environmentName}.json", optional: true, reloadOnChange: options.ReloadOnChange);
         }
 
-        if (string.Equals(environmentName, DevelopmentEnvironmentName, StringComparison.OrdinalIgnoreCase))
+        if (string.Equals(environmentName, DEVELOPMENT_ENVIRONMENT_NAME, StringComparison.OrdinalIgnoreCase))
         {
             if (!string.IsNullOrWhiteSpace(options.UserSecretsId))
             {
-                builder.AddUserSecrets(options.UserSecretsId!);
+                builder.AddUserSecrets(options.UserSecretsId);
             }
             else if (options.UserSecretsAssembly != null)
             {
