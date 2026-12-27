@@ -1,4 +1,4 @@
-using System.Reflection;
+﻿using System.Reflection;
 
 namespace Nerosoft.Euonia.Pipeline;
 
@@ -244,7 +244,7 @@ public abstract class PipelineBase<TRequest, TResponse> : IPipeline<TRequest, TR
 		// 否则任何优先级大于 0 的组件都会被它包住且永远不会执行。
 		PipelineDelegate<TRequest, TResponse> app = terminal != null
 			                                            ? request => terminal(request)
-			                                            : _ => Task.FromResult(default(TResponse)!);
+			                                            : _ => CompletedDefault<TResponse>();
 
 		return entries
 			.OrderByDescending(c => c.Priority)
@@ -287,7 +287,8 @@ public abstract class PipelineBase<TRequest, TResponse> : IPipeline<TRequest, TR
 	/// </remarks>
 	private async Task<TResponse> RunCoreAsync(TRequest context, Func<TRequest, Task<TResponse>>? accumulate)
 	{
-		var behaviors = ResolveBehaviors(context!.GetType(), useAheadOfOthers: true);
+		ArgumentNullException.ThrowIfNull(context);
+		var behaviors = ResolveBehaviors(context.GetType(), useAheadOfOthers: true);
 
 		List<ComponentEntry> entries;
 		lock (_sync)
@@ -327,4 +328,11 @@ public abstract class PipelineBase<TRequest, TResponse> : IPipeline<TRequest, TR
 	{
 		return type.GetCustomAttribute<PipelineBehaviorAttribute>(true)?.Priority ?? 0;
 	}
+
+	private static Task<TResult> CompletedDefault<TResult>()
+	{
+		System.Runtime.CompilerServices.Unsafe.SkipInit(out TResult value);
+		return Task.FromResult(value);
+	}
+
 }

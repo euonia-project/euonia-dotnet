@@ -1,4 +1,4 @@
-namespace Nerosoft.Euonia.Pipeline;
+﻿namespace Nerosoft.Euonia.Pipeline;
 
 /// <summary>
 /// 提供用于运行管道的静态方法。
@@ -57,7 +57,7 @@ public class Pipeline
                 result = ((Func<TRequest, TResponse>)@delegate)(request);
             }
 
-            return result!;
+            return result is null ? throw new InvalidOperationException("管道响应不能为 null。") : result;
         }));
 
         return ((Func<TRequest, TResponse>)@delegate)(context);

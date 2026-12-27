@@ -1,4 +1,4 @@
-using System.Collections.Concurrent;
+﻿using System.Collections.Concurrent;
 using System.Linq.Expressions;
 using System.Reflection;
 using Microsoft.Extensions.DependencyInjection;
@@ -64,7 +64,7 @@ public class DefaultPipelineProvider<TRequest, TResponse> : PipelineBase<TReques
 			return async context =>
 			{
 				IPipelineBehavior<TRequest, TResponse> behavior;
-				if (constructorArguments == null || constructorArguments.Length == 0)
+				if (constructorArguments.Length == 0)
 				{
 					behavior = (IPipelineBehavior<TRequest, TResponse>)ActivatorUtilities.GetServiceOrCreateInstance(_provider, behaviorType); //(IPipelineBehavior)_provider.GetService(behaviorType);
 				}
@@ -204,5 +204,7 @@ public class DefaultPipelineProvider<TRequest, TResponse> : PipelineBase<TReques
 	/// <summary>
 	/// 由编译的表达式树所使用的 <see cref="GetService"/> 方法的 <see cref="MethodInfo"/>。
 	/// </summary>
-	private static readonly MethodInfo GetServiceInfo = typeof(DefaultPipelineProvider<TRequest, TResponse>).GetMethod(nameof(GetService), BindingFlags.NonPublic | BindingFlags.Static)!;
+	private static readonly MethodInfo GetServiceInfo = typeof(DefaultPipelineProvider<TRequest, TResponse>)
+		.GetMethod(nameof(GetService), BindingFlags.NonPublic | BindingFlags.Static)
+		?? throw new MissingMethodException(nameof(GetService));
 }
