@@ -131,7 +131,7 @@ public abstract class MultiTenantDataContextBase<TContext> : DataContextBase<TCo
 	protected override void SetEntryValues(IEnumerable<EntityEntry> entries)
 	{
 		var status = _tenantAccessor.Current?.Tenant?.Status ?? TenantStatus.Active;
-		var allowInactiveWrites = _options?.Value.AllowInactiveTenantWrites ?? false;
+		var allowInactiveWrites = _options.Value.AllowInactiveTenantWrites;
 
 		foreach (var entry in entries)
 		{
