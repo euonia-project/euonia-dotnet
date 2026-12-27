@@ -1,4 +1,4 @@
-using System.Diagnostics.CodeAnalysis;
+﻿using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 
 namespace Nerosoft.Euonia.Osba;
@@ -38,11 +38,6 @@ public class ObservableDictionary<TKey, TValue> : Dictionary<TKey, TValue>, INot
 	/// <inheritdoc />
 	public void AddParent(ObjectBase parent, IPropertyInfo property)
 	{
-		if (parent == null)
-		{
-			return;
-		}
-
 		if (_parentLinks.Any(link => ReferenceEquals(link.Parent, parent) && ReferenceEquals(link.Property, property)))
 		{
 			return;
@@ -84,11 +79,6 @@ public class ObservableDictionary<TKey, TValue> : Dictionary<TKey, TValue>, INot
 	/// <inheritdoc />
 	public void RemoveParent(ObjectBase parent, IPropertyInfo property)
 	{
-		if (parent == null)
-		{
-			return;
-		}
-
 		for (var index = _parentLinks.Count - 1; index >= 0; index--)
 		{
 			var link = _parentLinks[index];
@@ -184,7 +174,7 @@ public class ObservableDictionary<TKey, TValue> : Dictionary<TKey, TValue>, INot
 	/// <param name="action">发生的更改类型。</param>
 	/// <param name="oldValue">更改前与键关联的值。</param>
 	/// <param name="newValue">更改后与键关联的值。</param>
-	protected virtual void OnItemChanged(TKey key, DictionaryChangedAction action, TValue? oldValue, TValue? newValue)
+	protected virtual void OnItemChanged(TKey? key, DictionaryChangedAction action, TValue? oldValue, TValue? newValue)
 	{
 		if (RaiseItemChangedEvents)
 		{
@@ -399,7 +389,7 @@ public class ObservableDictionary<TKey, TValue> : Dictionary<TKey, TValue>, INot
 		}
 
 		base.Clear();
-		OnItemChanged(default!, DictionaryChangedAction.Clear, default, default);
+		OnItemChanged(default, DictionaryChangedAction.Clear, default, default);
 	}
 
 	/// <summary>

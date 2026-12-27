@@ -1,4 +1,4 @@
-using System.Reflection;
+﻿using System.Reflection;
 using Nerosoft.Euonia.Reflection;
 
 namespace Nerosoft.Euonia.Osba;
@@ -213,7 +213,7 @@ public abstract class BusinessObject<T> : ObjectBase<T>, IBusinessObject, IObjec
 	public override void AcceptChanges()
 	{
 		// 环形引用防护：已在提交链上的对象直接跳过。
-		var accepting = AcceptingGraphs ??= [];
+		var accepting = _acceptingGraphs ??= [];
 		if (accepting.Add(this))
 		{
 			try
@@ -245,7 +245,7 @@ public abstract class BusinessObject<T> : ObjectBase<T>, IBusinessObject, IObjec
 				accepting.Remove(this);
 				if (accepting.Count == 0)
 				{
-					AcceptingGraphs = null;
+					_acceptingGraphs = null;
 				}
 			}
 		}
@@ -333,7 +333,7 @@ public abstract class BusinessObject<T> : ObjectBase<T>, IBusinessObject, IObjec
 	public virtual void RejectChanges()
 	{
 		// 防止环形对象图（父↔子互持）导致递归死循环：同一次回滚中每个对象只处理一次。
-		var rejecting = RejectingGraphs ??= [];
+		var rejecting = _rejectingGraphs ??= [];
 		if (!rejecting.Add(this))
 		{
 			return;
@@ -389,7 +389,7 @@ public abstract class BusinessObject<T> : ObjectBase<T>, IBusinessObject, IObjec
 			rejecting.Remove(this);
 			if (rejecting.Count == 0)
 			{
-				RejectingGraphs = null;
+				_rejectingGraphs = null;
 			}
 		}
 	}
@@ -398,18 +398,18 @@ public abstract class BusinessObject<T> : ObjectBase<T>, IBusinessObject, IObjec
 	/// 当前正在回滚的对象集合；阻断环形对象图的递归。
 	/// </summary>
 	[ThreadStatic]
-	private static HashSet<object>? RejectingGraphs;
+	private static HashSet<object>? _rejectingGraphs;
 
 	/// <summary>
 	/// 当前正在提交的对象集合；阻断环形对象图的递归。
 	/// </summary>
 	[ThreadStatic]
-	private static HashSet<object>? AcceptingGraphs;
+	private static HashSet<object>? _acceptingGraphs;
 
 	/// <summary>
 	/// 图方法（<c>RejectChanges</c> / <c>AcceptChanges</c>）的反射查找缓存；按（子对象类型, 方法名）取一次。
 	/// </summary>
-	private static readonly System.Collections.Concurrent.ConcurrentDictionary<(Type Type, string Method), MethodInfo?> GraphMethodCache = new();
+	private static readonly System.Collections.Concurrent.ConcurrentDictionary<(Type Type, string Method), MethodInfo?> _graphMethodCache = new();
 
 	/// <summary>
 	/// 取子对象上可用的无参图方法（<c>RejectChanges</c> / <c>AcceptChanges</c>）；不是可编辑对象时返回 <see langword="null"/>。
@@ -423,7 +423,7 @@ public abstract class BusinessObject<T> : ObjectBase<T>, IBusinessObject, IObjec
 	/// </remarks>
 	private static MethodInfo? GetGraphMethod(Type childType, string methodName)
 	{
-		return GraphMethodCache.GetOrAdd((childType, methodName), static key =>
+		return _graphMethodCache.GetOrAdd((childType, methodName), static key =>
 		{
 			const BindingFlags flags = BindingFlags.Public | BindingFlags.Instance;
 			for (var current = key.Type; current != null && current != typeof(object); current = current.BaseType)
@@ -520,7 +520,7 @@ public abstract class BusinessObject<T> : ObjectBase<T>, IBusinessObject, IObjec
 		if (IsBypassingRuleChecks || CanReadProperty(propertyInfo, true))
 			result = ReadProperty(propertyInfo);
 		else
-			result = propertyInfo.DefaultValue;
+			result = Check.EnsureNotNull(propertyInfo.DefaultValue, () => new InvalidOperationException("属性默认值不能为 null。"));
 		return result;
 	}
 
@@ -539,7 +539,7 @@ public abstract class BusinessObject<T> : ObjectBase<T>, IBusinessObject, IObjec
 		}
 		else
 		{
-			result = propertyInfo.DefaultValue;
+			result = Check.EnsureNotNull(propertyInfo.DefaultValue, () => new InvalidOperationException("属性默认值不能为 null。"));
 		}
 
 		return result;
@@ -851,7 +851,7 @@ public abstract class BusinessObject<T> : ObjectBase<T>, IBusinessObject, IObjec
 	/// </remarks>
 	/// <param name="propertyInfo">属性信息。</param>
 	/// <param name="newValue">新值。</param>
-	public virtual void SetProperty(IPropertyInfo propertyInfo, object newValue)
+	public virtual void SetProperty(IPropertyInfo propertyInfo, object? newValue)
 	{
 		if (!IsBypassingRuleChecks && !CanWriteProperty(propertyInfo, true))
 		{
@@ -938,8 +938,8 @@ public abstract class BusinessObject<T> : ObjectBase<T>, IBusinessObject, IObjec
 	/// <param name="propertyInfo">属性信息。</param>
 	/// <param name="newValue">新值。</param>
 	/// <typeparam name="TValue">属性值的类型。</typeparam>
-	protected virtual void SetProperty<TValue>(IPropertyInfo propertyInfo, TValue newValue)
+	protected virtual void SetProperty<TValue>(IPropertyInfo propertyInfo, TValue? newValue)
 	{
-		SetProperty(propertyInfo, newValue!);
+		SetProperty(propertyInfo, newValue);
 	}
 }

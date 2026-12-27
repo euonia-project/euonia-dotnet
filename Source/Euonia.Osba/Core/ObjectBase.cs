@@ -1,4 +1,4 @@
-using System.Collections.Concurrent;
+﻿using System.Collections.Concurrent;
 using System.ComponentModel;
 using System.Diagnostics;
 using System.Reflection;
@@ -33,12 +33,12 @@ public abstract class ObjectBase : IOsbaObject, IHasRuleCheck, IObjectLifecycle,
 	/// <summary>
 	/// 惰性创建的业务规则集合。
 	/// </summary>
-	private Rules _rules = null!;
+	private Rules? _rules;
 
 	/// <summary>
 	/// 惰性创建的字段管理器。
 	/// </summary>
-	private FieldDataManager _fieldManager = null!;
+	private FieldDataManager? _fieldManager;
 
 	/// <summary>
 	/// 当前对象解析到的规则管理器；由业务上下文决定是容器级还是进程级默认。
@@ -67,7 +67,7 @@ public abstract class ObjectBase : IOsbaObject, IHasRuleCheck, IObjectLifecycle,
 	/// <summary>
 	/// 装载作用域计数（按异步流隔离）；工厂方法执行期间允许写入只读对象。
 	/// </summary>
-	private AsyncLocal<int> _loadScope = null!;
+	private AsyncLocal<int>? _loadScope;
 
 	/// <summary>
 	/// 业务对象的事件管理器。
@@ -79,7 +79,7 @@ public abstract class ObjectBase : IOsbaObject, IHasRuleCheck, IObjectLifecycle,
 	/// </summary>
 	public BusinessContext BusinessContext
 	{
-		get => field!;
+		get => field ?? NullContext();
 		set
 		{
 			field = value;
@@ -92,9 +92,15 @@ public abstract class ObjectBase : IOsbaObject, IHasRuleCheck, IObjectLifecycle,
 		}
 	}
 
+	private static BusinessContext NullContext()
+	{
+		System.Runtime.CompilerServices.Unsafe.SkipInit(out BusinessContext value);
+		return value;
+	}
+
 	private static OsbaOptions ResolveOsbaOptions(BusinessContext? context)
 	{
-		return context?.CurrentServiceProvider?.GetService<IOptions<OsbaOptions>>()?.Value ?? OsbaOptions.Default;
+		return context?.CurrentServiceProvider.GetService<IOptions<OsbaOptions>>()?.Value ?? OsbaOptions.Default;
 	}
 
 	/// <summary>
@@ -209,10 +215,6 @@ public abstract class ObjectBase : IOsbaObject, IHasRuleCheck, IObjectLifecycle,
 				{
 					_rules = new Rules(this);
 				}
-				else if (_rules.Target == null)
-				{
-					_rules.SetTarget(this);
-				}
 
 				return _rules;
 			}
@@ -236,7 +238,7 @@ public abstract class ObjectBase : IOsbaObject, IHasRuleCheck, IObjectLifecycle,
 	/// <summary>
 	/// 获取当前对象是否已创建字段管理器；不会创建实例。
 	/// </summary>
-	protected internal FieldDataManager FieldManagerOrNull => Volatile.Read(ref _fieldManager);
+	protected internal FieldDataManager? FieldManagerOrNull => Volatile.Read(ref _fieldManager);
 
 	/// <summary>
 	/// 运行规则检查并返回对象是否有效。
@@ -527,7 +529,7 @@ public abstract class ObjectBase : IOsbaObject, IHasRuleCheck, IObjectLifecycle,
 	/// <returns>规则管理器。</returns>
 	private RuleManager ResolveRuleManager()
 	{
-		var registry = BusinessContext?.GetService<IRuleRegistry>();
+		var registry = BusinessContext.GetService<IRuleRegistry>();
 		return registry?.GetRules(GetType()) ?? RuleManager.GetRules(GetType());
 	}
 
@@ -562,7 +564,7 @@ public abstract class ObjectBase : IOsbaObject, IHasRuleCheck, IObjectLifecycle,
 				// 清理当前实际使用的注册表（可能是容器级 IRuleRegistry，而不是进程级默认表），
 				// 并丢弃半初始化的管理器：否则下次会在同一个半初始化实例上重复执行 AddDataAnnotations/AddRules，
 				// 造成规则与通知重复。
-				var registry = BusinessContext?.GetService<IRuleRegistry>();
+				var registry = BusinessContext.GetService<IRuleRegistry>();
 				if (registry != null)
 				{
 					registry.CleanRules(GetType());
@@ -644,11 +646,15 @@ public abstract class ObjectBase : IOsbaObject, IHasRuleCheck, IObjectLifecycle,
 	/// </para>
 	/// </remarks>
 	protected internal virtual bool CheckRuleOnPropertyChanged => GetOsbaOptions().CheckRuleOnPropertyChanged;
-
-	/// <inheritdoc/>
+	
+	/// <summary>
+	/// 当属性值更改时发生。
+	/// </summary>
 	public event PropertyChangedEventHandler? PropertyChanged;
 
-	/// <inheritdoc/>
+	/// <summary>
+	/// 当属性值即将更改时发生。
+	/// </summary>
 	public event PropertyChangingEventHandler? PropertyChanging;
 
 	/// <summary>
@@ -885,7 +891,7 @@ public abstract class ObjectBase : IOsbaObject, IHasRuleCheck, IObjectLifecycle,
 			}
 
 			// 防御对象图里意外的环：超过深度后按“不绕过”处理。
-			if (_bypassTraversalDepth >= MaxBypassTraversalDepth)
+			if (_bypassTraversalDepth >= MAX_BYPASS_TRAVERSAL_DEPTH)
 			{
 				return false;
 			}
@@ -914,7 +920,7 @@ public abstract class ObjectBase : IOsbaObject, IHasRuleCheck, IObjectLifecycle,
 	/// <summary>
 	/// 父对象链的遍历深度上限，避免异常对象图（环）导致栈溢出。
 	/// </summary>
-	private const int MaxBypassTraversalDepth = 32;
+	private const int MAX_BYPASS_TRAVERSAL_DEPTH = 32;
 
 	/// <summary>
 	/// 当前线程的父链遍历深度。
@@ -925,7 +931,7 @@ public abstract class ObjectBase : IOsbaObject, IHasRuleCheck, IObjectLifecycle,
 	/// <summary>
 	/// 本对象作为子对象时登记的父对象链接。
 	/// </summary>
-	private List<ChildLink> _parentLinks = null!;
+	private List<ChildLink>? _parentLinks;
 
 	/// <summary>
 	/// 父链接数量；用于热路径上无锁判断“本对象是否是子对象”。
@@ -944,7 +950,7 @@ public abstract class ObjectBase : IOsbaObject, IHasRuleCheck, IObjectLifecycle,
 	/// <param name="property">父对象上持有本对象的属性。</param>
 	internal void AddParent(ObjectBase parent, IPropertyInfo property)
 	{
-		if (parent == null || ReferenceEquals(parent, this))
+		if (ReferenceEquals(parent, this))
 		{
 			return;
 		}
@@ -1191,7 +1197,7 @@ public abstract class ObjectBase : IOsbaObject, IHasRuleCheck, IObjectLifecycle,
 	/// 状态按<b>实例</b>隔离，流内传播由 <see cref="AsyncLocal{T}"/> 自己负责，因此这里不加
 	/// <c>[ThreadStatic]</c>：该特性只对静态字段生效，写在实例字段上既无效，又会让人误以为存在线程亲和。
 	/// </remarks>
-	private AsyncLocal<bool> _bypassScope = null!;
+	private AsyncLocal<bool>? _bypassScope;
 
 	/// <summary>
 	/// 获取本实例自身的绕过值（不含父对象传播）。
@@ -1260,7 +1266,8 @@ public abstract class ObjectBase : IOsbaObject, IHasRuleCheck, IObjectLifecycle,
 
 			// AsyncLocal 的值属于当前异步流，每个 using 实例独立还原即可，
 			// 不需要也不应在并发流之间共享引用计数。
-			_target!.IsBypassingRuleChecks = _captured;
+			var target = Check.EnsureNotNull(_target, () => new InvalidOperationException("规则绕过作用域目标已释放。"));
+			target.IsBypassingRuleChecks = _captured;
 			_target = null;
 		}
 
@@ -1321,11 +1328,11 @@ public abstract class ObjectBase : IOsbaObject, IHasRuleCheck, IObjectLifecycle,
 			if (data is IFieldData<TValue> fd)
 				result = fd.Value;
 			else
-				result = (TValue)data.Value;
+				result = data.Value is TValue converted ? converted : throw new InvalidOperationException("字段值类型不匹配。");
 		}
 		else
 		{
-			result = propertyInfo.DefaultValue;
+			result = Check.EnsureNotNull(propertyInfo.DefaultValue, () => new InvalidOperationException("属性默认值不能为 null。"));
 			FieldManager.LoadFieldData(propertyInfo, result);
 			AttachChild(propertyInfo, null, result);
 		}
@@ -1344,11 +1351,11 @@ public abstract class ObjectBase : IOsbaObject, IHasRuleCheck, IObjectLifecycle,
 		var info = FieldManager.GetFieldData(propertyInfo);
 		if (info != null)
 		{
-			result = info.Value;
+			result = Check.EnsureNotNull(info.Value, () => new InvalidOperationException("字段值不能为 null。"));
 		}
 		else
 		{
-			result = propertyInfo.DefaultValue;
+			result = Check.EnsureNotNull(propertyInfo.DefaultValue, () => new InvalidOperationException("属性默认值不能为 null。"));
 			FieldManager.LoadFieldData(propertyInfo, result);
 			AttachChild(propertyInfo, null, result);
 		}

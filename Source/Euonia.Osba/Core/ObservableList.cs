@@ -68,11 +68,6 @@ public class ObservableList<TItem> : ObservableCollection<TItem>, INotifyBusy, I
 	/// <inheritdoc />
 	public void AddParent(ObjectBase parent, IPropertyInfo property)
 	{
-		if (parent == null)
-		{
-			return;
-		}
-
 		if (_parentLinks.Any(link => ReferenceEquals(link.Parent, parent) && ReferenceEquals(link.Property, property)))
 		{
 			return;
@@ -114,11 +109,6 @@ public class ObservableList<TItem> : ObservableCollection<TItem>, INotifyBusy, I
 	/// <inheritdoc />
 	public void RemoveParent(ObjectBase parent, IPropertyInfo property)
 	{
-		if (parent == null)
-		{
-			return;
-		}
-
 		for (var index = _parentLinks.Count - 1; index >= 0; index--)
 		{
 			var link = _parentLinks[index];
@@ -352,18 +342,18 @@ public class ObservableList<TItem> : ObservableCollection<TItem>, INotifyBusy, I
 			return;
 		}
 
-		if (!_hookedItems.TryGetValue(item!, out var count))
+		if (!_hookedItems.TryGetValue(item, out var count))
 		{
 			return;
 		}
 
 		if (count > 1)
 		{
-			_hookedItems[item!] = count - 1;
+			_hookedItems[item] = count - 1;
 			return;
 		}
 
-		_hookedItems.Remove(item!);
+		_hookedItems.Remove(item);
 
 		if (item is INotifyBusy busy)
 		{
@@ -395,9 +385,9 @@ public class ObservableList<TItem> : ObservableCollection<TItem>, INotifyBusy, I
 			return;
 		}
 
-		if (!_hookedItems.TryAdd(item!, 1))
+		if (!_hookedItems.TryAdd(item, 1))
 		{
-			_hookedItems[item!]++;
+			_hookedItems[item]++;
 			return;
 		}
 
@@ -446,7 +436,12 @@ public class ObservableList<TItem> : ObservableCollection<TItem>, INotifyBusy, I
 
 	private void RaiseChildChanged(object? childObject, PropertyChangedEventArgs propertyChangedArgs, NotifyCollectionChangedEventArgs? collectionChangedArgs)
 	{
-		var args = new ObjectChangedEventArgs(childObject!, propertyChangedArgs, collectionChangedArgs);
+		if (childObject is null)
+		{
+			return;
+		}
+
+		var args = new ObjectChangedEventArgs(childObject, propertyChangedArgs, collectionChangedArgs);
 		OnChildChanged(args);
 	}
 

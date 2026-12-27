@@ -1,4 +1,4 @@
-using System.Collections.Concurrent;
+﻿using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.Reflection;
 using System.Runtime.ExceptionServices;
@@ -46,11 +46,11 @@ public class BusinessObjectFactory : IObjectFactory
 	}
 
 	/// <inheritdoc/>
-	public virtual TTarget Create<TTarget>(params object[] criteria)
+	public virtual TTarget Create<TTarget>(params object?[] criteria)
 	{
-		criteria ??= [null!];
 		var method = ObjectReflector.FindFactoryMethod<TTarget, FactoryCreateAttribute>(criteria);
-		var target = GetObjectInstance<TTarget>();
+		var target = RequireObjectInstance<TTarget>();
+		ArgumentNullException.ThrowIfNull(target);
 		if (target is IEditableObject editable)
 		{
 			editable.MarkAsNew();
@@ -58,7 +58,7 @@ public class BusinessObjectFactory : IObjectFactory
 
 		return WithActivator(target, initialize =>
 		{
-			ObjectAuthorization.EnsureAuthorized(target!, BusinessOperation.Create, method);
+			ObjectAuthorization.EnsureAuthorized(target, BusinessOperation.Create, method);
 			initialize();
 			using var loadScope = (target as ObjectBase)?.BeginLoad();
 			InvokeSynchronously(method, target, criteria);
@@ -70,29 +70,31 @@ public class BusinessObjectFactory : IObjectFactory
 	}
 
 	/// <inheritdoc/>
-	public virtual TTarget Fetch<TTarget>(params object[] criteria)
+	public virtual TTarget Fetch<TTarget>(params object?[] criteria)
 	{
-		criteria ??= [null!];
+		criteria ??= [null];
 		var method = ObjectReflector.FindFactoryMethod<TTarget, FactoryFetchAttribute>(criteria);
-		var target = GetObjectInstance<TTarget>();
+		var target = RequireObjectInstance<TTarget>();
+		ArgumentNullException.ThrowIfNull(target);
 		return WithActivator(target, initialize =>
 		{
-			ObjectAuthorization.EnsureAuthorized(target!, BusinessOperation.Read, method);
+			ObjectAuthorization.EnsureAuthorized(target, BusinessOperation.Read, method);
 			initialize();
 			using var loadScope = (target as ObjectBase)?.BeginLoad();
 			InvokeSynchronously(method, target, criteria);
 
 			// 目标由工厂方法填充：加载完成后才谈得上数据范围
-			ScopeAuthorization.EnsureAuthorizedAfter(target!, BusinessOperation.Read);
+			ScopeAuthorization.EnsureAuthorizedAfter(target, BusinessOperation.Read);
 		});
 	}
 
 	/// <inheritdoc/>
-	public virtual async Task<TTarget> CreateAsync<TTarget>(params object[] criteria)
+	public virtual async Task<TTarget> CreateAsync<TTarget>(params object?[] criteria)
 	{
-		criteria ??= [null!];
+		criteria ??= [null];
 		var method = ObjectReflector.FindFactoryMethod<TTarget, FactoryCreateAttribute>(criteria);
-		var target = GetObjectInstance<TTarget>();
+		var target = RequireObjectInstance<TTarget>();
+		ArgumentNullException.ThrowIfNull(target);
 		if (target is IEditableObject editable)
 		{
 			editable.MarkAsNew();
@@ -100,7 +102,7 @@ public class BusinessObjectFactory : IObjectFactory
 
 		return await WithActivatorAsync(target, async initialize =>
 		{
-			await ObjectAuthorization.EnsureAuthorizedAsync(target!, BusinessOperation.Create, default, method).ConfigureAwait(false);
+			await ObjectAuthorization.EnsureAuthorizedAsync(target, BusinessOperation.Create, default, method).ConfigureAwait(false);
 			initialize();
 			using var loadScope = (target as ObjectBase)?.BeginLoad();
 			await InvokeAsync(method, target, criteria).ConfigureAwait(false);
@@ -110,69 +112,73 @@ public class BusinessObjectFactory : IObjectFactory
 	}
 
 	/// <inheritdoc/>
-	public virtual async Task<TTarget> FetchAsync<TTarget>(params object[] criteria)
+	public virtual async Task<TTarget> FetchAsync<TTarget>(params object?[] criteria)
 	{
-		criteria ??= [null!];
+		criteria ??= [null];
 		var method = ObjectReflector.FindFactoryMethod<TTarget, FactoryFetchAttribute>(criteria);
-		var target = GetObjectInstance<TTarget>();
+		var target = RequireObjectInstance<TTarget>();
+		ArgumentNullException.ThrowIfNull(target);
 		return await WithActivatorAsync(target, async initialize =>
 		{
-			await ObjectAuthorization.EnsureAuthorizedAsync(target!, BusinessOperation.Read, default, method).ConfigureAwait(false);
+			await ObjectAuthorization.EnsureAuthorizedAsync(target, BusinessOperation.Read, default, method).ConfigureAwait(false);
 			initialize();
 			using var loadScope = (target as ObjectBase)?.BeginLoad();
 			await InvokeAsync(method, target, criteria).ConfigureAwait(false);
 
 			// 目标由工厂方法填充：加载完成后才谈得上数据范围
-			await ScopeAuthorization.EnsureAuthorizedAfterAsync(target!, BusinessOperation.Read, default).ConfigureAwait(false);
+			await ScopeAuthorization.EnsureAuthorizedAfterAsync(target, BusinessOperation.Read, default).ConfigureAwait(false);
 		}).ConfigureAwait(false);
 	}
 
 	/// <inheritdoc/>
 	[Obsolete("Use CreateAsync + SaveAsync. Criteria-based insert cannot enforce pre-write data scope checks.")]
-	public virtual async Task<TTarget> InsertAsync<TTarget>(params object[] criteria)
+	public virtual async Task<TTarget> InsertAsync<TTarget>(params object?[] criteria)
 	{
-		criteria ??= [null!];
+		criteria ??= [null];
 		var method = ObjectReflector.FindFactoryMethod<TTarget, FactoryInsertAttribute>(criteria);
 		EnsurePersistenceMethod<TTarget>(method);
-		var target = GetObjectInstance<TTarget>();
-		ScopeAuthorization.WarnIfWriteBeforeCheck(target!, BusinessOperation.Create);
+		var target = RequireObjectInstance<TTarget>();
+		ArgumentNullException.ThrowIfNull(target);
+		ScopeAuthorization.WarnIfWriteBeforeCheck(target, BusinessOperation.Create);
 		return await WithActivatorAsync(target, async initialize =>
 		{
-			await ObjectAuthorization.EnsureAuthorizedAsync(target!, BusinessOperation.Create, default, method).ConfigureAwait(false);
+			await ObjectAuthorization.EnsureAuthorizedAsync(target, BusinessOperation.Create, default, method).ConfigureAwait(false);
 			initialize();
 			using var loadScope = (target as ObjectBase)?.BeginLoad();
 			await InvokeAsync(method, target, criteria).ConfigureAwait(false);
 
 			// Insert 会落库：工厂方法填充完成后判定，越权的行不返回给调用方
-			await ScopeAuthorization.EnsureAuthorizedAfterAsync(target!, BusinessOperation.Create, default).ConfigureAwait(false);
+			await ScopeAuthorization.EnsureAuthorizedAfterAsync(target, BusinessOperation.Create, default).ConfigureAwait(false);
 		}).ConfigureAwait(false);
 	}
 
 	/// <inheritdoc/>
-	public virtual async Task<TTarget> UpdateAsync<TTarget>(params object[] criteria)
+	public virtual async Task<TTarget> UpdateAsync<TTarget>(params object?[] criteria)
 	{
-		criteria ??= [null!];
+		criteria ??= [null];
 		var method = ObjectReflector.FindFactoryMethod<TTarget, FactoryUpdateAttribute>(criteria);
 		EnsurePersistenceMethod<TTarget>(method);
-		var target = GetObjectInstance<TTarget>();
-		ScopeAuthorization.WarnIfWriteBeforeCheck(target!, BusinessOperation.Update);
+		var target = RequireObjectInstance<TTarget>();
+		ArgumentNullException.ThrowIfNull(target);
+		ScopeAuthorization.WarnIfWriteBeforeCheck(target, BusinessOperation.Update);
 		return await WithActivatorAsync(target, async initialize =>
 		{
-			await ObjectAuthorization.EnsureAuthorizedAsync(target!, BusinessOperation.Update, default, method).ConfigureAwait(false);
+			await ObjectAuthorization.EnsureAuthorizedAsync(target, BusinessOperation.Update, default, method).ConfigureAwait(false);
 			initialize();
 			using var loadScope = (target as ObjectBase)?.BeginLoad();
 			await InvokeAsync(method, target, criteria).ConfigureAwait(false);
 
 			// 目标由工厂方法填充：范围列在此之前无效，故在返回后判定
-			await ScopeAuthorization.EnsureAuthorizedAfterAsync(target!, BusinessOperation.Update, default).ConfigureAwait(false);
+			await ScopeAuthorization.EnsureAuthorizedAfterAsync(target, BusinessOperation.Update, default).ConfigureAwait(false);
 		}).ConfigureAwait(false);
 	}
 
 	/// <inheritdoc/>
 	public virtual async Task<TTarget> SaveAsync<TTarget>(TTarget target, CancellationToken cancellationToken = default)
 	{
+		ArgumentNullException.ThrowIfNull(target);
 		// 操作只由 ScopeOperationMap 这一条映射决定（见该类型的备注：三处各写一遍必然漂移）
-		var operation = ScopeOperationMap.Resolve(target!);
+		var operation = ScopeOperationMap.Resolve(target);
 
 		var method = operation switch
 		{
@@ -191,10 +197,10 @@ public class BusinessObjectFactory : IObjectFactory
 		try
 		{
 			// 判定按目标的运行时类型收集：派生 override / new 遮蔽上的声明由 ObjectAuthorization 解析并集，不会漏判。
-			await ObjectAuthorization.EnsureAuthorizedAsync(target!, operation, cancellationToken, method).ConfigureAwait(false);
+			await ObjectAuthorization.EnsureAuthorizedAsync(target, operation, cancellationToken, method).ConfigureAwait(false);
 
 			// 目标由调用方提供且已承载数据：可以前置判定，失败即无副作用地拒绝
-			await ScopeAuthorization.EnsureAuthorizedBeforeAsync(target!, operation, cancellationToken).ConfigureAwait(false);
+			await ScopeAuthorization.EnsureAuthorizedBeforeAsync(target, operation, cancellationToken).ConfigureAwait(false);
 
 			var lifecycle = operation == BusinessOperation.Execute ? target as IObjectLifecycle : null;
 
@@ -215,7 +221,7 @@ public class BusinessObjectFactory : IObjectFactory
 				// 对它们再做一次完整授权链只会增加延迟，不会增加安全性。
 				if (operation is BusinessOperation.Create or BusinessOperation.Update)
 				{
-					await ScopeAuthorization.EnsureAuthorizedAfterAsync(target!, operation, cancellationToken).ConfigureAwait(false);
+					await ScopeAuthorization.EnsureAuthorizedAfterAsync(target, operation, cancellationToken).ConfigureAwait(false);
 				}
 
 				if (lifecycle != null)
@@ -242,10 +248,10 @@ public class BusinessObjectFactory : IObjectFactory
 
 		return await WithActivatorAsync(target, async initialize =>
 		{
-			await ObjectAuthorization.EnsureAuthorizedAsync(target!, BusinessOperation.Execute, cancellationToken, method).ConfigureAwait(false);
+			await ObjectAuthorization.EnsureAuthorizedAsync(target, BusinessOperation.Execute, cancellationToken, method).ConfigureAwait(false);
 
 			// 目标由调用方提供：可以前置判定
-			await ScopeAuthorization.EnsureAuthorizedBeforeAsync(target!, BusinessOperation.Execute, cancellationToken).ConfigureAwait(false);
+			await ScopeAuthorization.EnsureAuthorizedBeforeAsync(target, BusinessOperation.Execute, cancellationToken).ConfigureAwait(false);
 
 			initialize();
 
@@ -271,18 +277,19 @@ public class BusinessObjectFactory : IObjectFactory
 
 	/// <inheritdoc/>
 	[Obsolete("Prefer CreateAsync + validation + ExecuteAsync(target); criteria-based execute cannot enforce pre-write rules.")]
-	public virtual async Task<TTarget> ExecuteAsync<TTarget>(params object[] criteria)
+	public virtual async Task<TTarget> ExecuteAsync<TTarget>(params object?[] criteria)
 		where TTarget : IServiceObject
 	{
-		criteria ??= [null!];
+		criteria ??= [null];
 		var method = ObjectReflector.FindFactoryMethod<TTarget, FactoryExecuteAttribute>(criteria);
 		EnsurePersistenceMethod<TTarget>(method);
-		var target = GetObjectInstance<TTarget>();
-		ScopeAuthorization.WarnIfWriteBeforeCheck(target!, BusinessOperation.Execute);
+		var target = RequireObjectInstance<TTarget>();
+		ArgumentNullException.ThrowIfNull(target);
+		ScopeAuthorization.WarnIfWriteBeforeCheck(target, BusinessOperation.Execute);
 
 		return await WithActivatorAsync(target, async initialize =>
 		{
-			await ObjectAuthorization.EnsureAuthorizedAsync(target!, BusinessOperation.Execute, default, method).ConfigureAwait(false);
+			await ObjectAuthorization.EnsureAuthorizedAsync(target, BusinessOperation.Execute, default, method).ConfigureAwait(false);
 			initialize();
 
 			var lifecycle = target as IObjectLifecycle;
@@ -295,7 +302,7 @@ public class BusinessObjectFactory : IObjectFactory
 			await InvokeAsync(method, target, criteria).ConfigureAwait(false);
 
 			// 目标由工厂方法填充：范围列在此之前无效，故在返回后判定
-			await ScopeAuthorization.EnsureAuthorizedAfterAsync(target!, BusinessOperation.Execute, default).ConfigureAwait(false);
+			await ScopeAuthorization.EnsureAuthorizedAfterAsync(target, BusinessOperation.Execute, default).ConfigureAwait(false);
 
 			if (lifecycle != null)
 			{
@@ -311,27 +318,35 @@ public class BusinessObjectFactory : IObjectFactory
 	}
 
 	/// <inheritdoc/>
-	public virtual async Task DeleteAsync<TTarget>(params object[] criteria)
+	public virtual async Task DeleteAsync<TTarget>(params object?[] criteria)
 	{
-		criteria ??= [null!];
+		criteria ??= [null];
 		var method = ObjectReflector.FindFactoryMethod<TTarget, FactoryDeleteAttribute>(criteria);
 		EnsurePersistenceMethod<TTarget>(method);
-		var target = GetObjectInstance<TTarget>();
-		ScopeAuthorization.WarnIfWriteBeforeCheck(target!, BusinessOperation.Delete);
+		var target = RequireObjectInstance<TTarget>();
+		ArgumentNullException.ThrowIfNull(target);
+		ScopeAuthorization.WarnIfWriteBeforeCheck(target, BusinessOperation.Delete);
 
 		await WithActivatorAsync(target, async initialize =>
 		{
-			await ObjectAuthorization.EnsureAuthorizedAsync(target!, BusinessOperation.Delete, default, method).ConfigureAwait(false);
+			await ObjectAuthorization.EnsureAuthorizedAsync(target, BusinessOperation.Delete, default, method).ConfigureAwait(false);
 			initialize();
 			using var loadScope = (target as ObjectBase)?.BeginLoad();
 			await InvokeAsync(method, target, criteria).ConfigureAwait(false);
 
 			// 目标由工厂方法填充：范围列在此之前无效，故在返回后判定
-			await ScopeAuthorization.EnsureAuthorizedAfterAsync(target!, BusinessOperation.Delete, default).ConfigureAwait(false);
+			await ScopeAuthorization.EnsureAuthorizedAfterAsync(target, BusinessOperation.Delete, default).ConfigureAwait(false);
 		}).ConfigureAwait(false);
 	}
 
 	#region Supports
+
+	private TTarget RequireObjectInstance<TTarget>()
+	{
+		var instance = GetObjectInstance<TTarget>();
+		ArgumentNullException.ThrowIfNull(instance);
+		return instance;
+	}
 
 	/// <summary>
 	/// 在激活器的初始化/终结配对中执行 <paramref name="body"/>，并原样返回 <paramref name="target"/>。
@@ -345,11 +360,12 @@ public class BusinessObjectFactory : IObjectFactory
 	/// <returns><paramref name="target"/> 本身。</returns>
 	protected virtual TTarget WithActivator<TTarget>(TTarget target, Action<Action> body)
 	{
+		ArgumentNullException.ThrowIfNull(target);
 		var initialized = false;
 
 		void Initialize()
 		{
-			_activator?.InitializeInstance(target!);
+			_activator?.InitializeInstance(target);
 			initialized = true;
 		}
 
@@ -363,7 +379,7 @@ public class BusinessObjectFactory : IObjectFactory
 			// 授权失败发生在初始化之前，此时不能调用 Finalize（否则会终结一个从未初始化的对象）。
 			if (initialized)
 			{
-				_activator?.FinalizeInstance(target!);
+				_activator?.FinalizeInstance(target);
 			}
 		}
 	}
@@ -371,11 +387,12 @@ public class BusinessObjectFactory : IObjectFactory
 	/// <inheritdoc cref="WithActivator{TTarget}"/>
 	protected virtual async Task<TTarget> WithActivatorAsync<TTarget>(TTarget target, Func<Action, Task> body)
 	{
+		ArgumentNullException.ThrowIfNull(target);
 		var initialized = false;
 
 		void Initialize()
 		{
-			_activator?.InitializeInstance(target!);
+			_activator?.InitializeInstance(target);
 			initialized = true;
 		}
 
@@ -388,7 +405,7 @@ public class BusinessObjectFactory : IObjectFactory
 		{
 			if (initialized)
 			{
-				_activator?.FinalizeInstance(target!);
+				_activator?.FinalizeInstance(target);
 			}
 		}
 	}
@@ -402,7 +419,7 @@ public class BusinessObjectFactory : IObjectFactory
 	/// 仅依赖 <c>MethodInfo.IsAsync</c> 会把 <c>ValueTask</c> 当成同步方法，表现为“保存成功但数据没落库”。
 	/// 反射调用抛出的 <see cref="TargetInvocationException"/> 会解包，避免业务异常被包一层。
 	/// </remarks>
-	private static async Task InvokeAsync<TTarget>(MethodInfo method, TTarget target, object[] parameters)
+	private static async Task InvokeAsync<TTarget>(MethodInfo method, TTarget target, object?[] parameters)
 	{
 		var normalized = NormalizeParameters(method, parameters);
 		object? result;
@@ -427,7 +444,7 @@ public class BusinessObjectFactory : IObjectFactory
 	/// <param name="method">工厂方法。</param>
 	/// <param name="target">目标实例。</param>
 	/// <param name="parameters">调用参数。</param>
-	private static void InvokeSynchronously<TTarget>(MethodInfo method, TTarget target, object[] parameters)
+	private static void InvokeSynchronously<TTarget>(MethodInfo method, TTarget target, object?[] parameters)
 	{
 		var normalized = NormalizeParameters(method, parameters);
 
@@ -448,7 +465,7 @@ public class BusinessObjectFactory : IObjectFactory
 	/// <param name="target">目标实例。</param>
 	/// <param name="normalized">已补齐的参数。</param>
 	/// <returns>调用完成的任务。</returns>
-	private static async Task InvokeAndAwaitAsync<TTarget>(MethodInfo method, TTarget target, object[] normalized)
+	private static async Task InvokeAndAwaitAsync<TTarget>(MethodInfo method, TTarget target, object?[] normalized)
 	{
 		object? result;
 		try
@@ -483,8 +500,12 @@ public class BusinessObjectFactory : IObjectFactory
 				var type = result.GetType();
 				if (type.IsGenericType && type.GetGenericTypeDefinition() == typeof(ValueTask<>))
 				{
-					var asTask = _valueTaskAsTask.GetOrAdd(type, static t => t.GetMethod(nameof(ValueTask<int>.AsTask))!);
-					return (Task)asTask.Invoke(result, null)!;
+					var asTask = _valueTaskAsTask.GetOrAdd(
+						type,
+						static t => Check.EnsureNotNull(
+							t.GetMethod(nameof(ValueTask<int>.AsTask)),
+							() => new MissingMethodException(t.FullName, nameof(ValueTask<int>.AsTask))));
+					return asTask.Invoke(result, null) is Task task ? task : throw new InvalidOperationException("ValueTask 转换任务失败。");
 				}
 
 				return Task.CompletedTask;
@@ -535,7 +556,7 @@ public class BusinessObjectFactory : IObjectFactory
 	/// <param name="method">目标方法。</param>
 	/// <param name="parameters">已提供的调用参数。</param>
 	/// <returns>补齐后的参数数组。</returns>
-	private static object[] NormalizeParameters(MethodInfo method, object[] parameters)
+	private static object?[] NormalizeParameters(MethodInfo method, object?[] parameters)
 	{
 		var shape = GetMethodShape(method);
 		var methodParameters = shape.Parameters;
@@ -548,7 +569,7 @@ public class BusinessObjectFactory : IObjectFactory
 			if (shape.HasParamsArray)
 			{
 				var fixedCount = methodParameters.Length - 1;
-				var normalized = new object[methodParameters.Length];
+				var normalized = new object?[methodParameters.Length];
 
 				for (var index = 0; index < fixedCount; index++)
 				{
@@ -581,7 +602,7 @@ public class BusinessObjectFactory : IObjectFactory
 			return parameters;
 		}
 
-		return [.. parameters, .. Enumerable.Repeat((object)Type.Missing, methodParameters.Length - parameters.Length)];
+		return [.. parameters, .. Enumerable.Repeat(Type.Missing, methodParameters.Length - parameters.Length)];
 	}
 
 	/// <summary>
@@ -620,7 +641,9 @@ public class BusinessObjectFactory : IObjectFactory
 	/// <returns>目标类型实例。</returns>
 	protected virtual TTarget GetObjectInstance<TTarget>()
 	{
-		var @object = ActivatorUtilities.GetServiceOrCreateInstance<TTarget>(_provider);
+		var @object = Check.EnsureNotNull(
+			ActivatorUtilities.GetServiceOrCreateInstance<TTarget>(_provider),
+			() => new InvalidOperationException($"无法创建对象实例 {typeof(TTarget)}。"));
 
 		// 对象可能同时实现 IHasLazyServiceProvider 和 IUseBusinessContext，两段初始化必须都要执行；
 		// 合并成 switch 只会命中第一个匹配分支，因此这里保留 ReSharper 的抑制。

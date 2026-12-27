@@ -136,7 +136,7 @@ public static class ObjectGraphValidator
 		var rootSuspended = root is ObjectBase rootObject && rootObject.RuleSet.IsRuleCheckingSuspendedFor(rootScopes);
 
 		var stack = new Stack<PendingNode>();
-		stack.Push(new PendingNode(root, RootPath, 0, IsRoot: true));
+		stack.Push(new PendingNode(root, ROOT_PATH, 0, IsRoot: true));
 
 		while (stack.Count > 0)
 		{
@@ -148,7 +148,7 @@ public static class ObjectGraphValidator
 				continue;
 			}
 
-			if (pending.Value is ObjectBase businessNode && pending.Depth > options.MaxDepth)
+			if (pending.Value is ObjectBase && pending.Depth > options.MaxDepth)
 			{
 				// 深度上限是遍历边界，不是业务规则违规：截断并记录路径，由 Ensure 抛专用异常。
 				truncatedPaths.Add(pending.Path);
@@ -168,7 +168,7 @@ public static class ObjectGraphValidator
 			IReadOnlyList<ObjectGraphChild>? children = null;
 			if (pending.Value is IObjectGraphNode graphNode)
 			{
-				children = graphNode.GetGraphChildren() ?? Array.Empty<ObjectGraphChild>();
+				children = graphNode.GetGraphChildren();
 			}
 
 			if (pending.Value is ObjectBase node)
@@ -347,7 +347,7 @@ public static class ObjectGraphValidator
 		}
 	}
 
-	private const string RootPath = "$";
+	private const string ROOT_PATH = "$";
 
 	private readonly record struct PendingNode(
 		object Value,

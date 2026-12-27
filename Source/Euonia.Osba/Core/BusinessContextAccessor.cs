@@ -21,11 +21,6 @@ public class BusinessContextAccessor
 	private static readonly AsyncLocal<IServiceProvider?> _currentServiceProvider = new();
 
 	/// <summary>
-	/// 本作用域解析时捕获的服务提供程序，作为异步流未建立时的兜底。
-	/// </summary>
-	private readonly IServiceProvider _provider;
-
-	/// <summary>
 	/// 初始化 <see cref="BusinessContextAccessor"/> 类的新实例。
 	/// </summary>
 	/// <param name="provider">用于提供服务解析的服务提供程序。</param>
@@ -38,7 +33,7 @@ public class BusinessContextAccessor
 	/// </remarks>
 	public BusinessContextAccessor(IServiceProvider provider)
 	{
-		_provider = provider;
+		ServiceProvider = provider;
 	}
 
 	/// <summary>
@@ -49,7 +44,7 @@ public class BusinessContextAccessor
 	/// <summary>
 	/// 获取当前异步流中的服务提供程序；异步流未建立时回退到本作用域的实例 provider。
 	/// </summary>
-	internal IServiceProvider ServiceProvider => _currentServiceProvider.Value ?? _provider;
+	internal IServiceProvider ServiceProvider => _currentServiceProvider.Value ?? field;
 
 	/// <summary>
 	/// 显式建立/替换当前异步流的服务提供程序。

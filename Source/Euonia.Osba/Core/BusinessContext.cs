@@ -1,4 +1,4 @@
-using System.Security.Claims;
+﻿using System.Security.Claims;
 using Microsoft.Extensions.DependencyInjection;
 using Nerosoft.Euonia.Security;
 
@@ -157,7 +157,7 @@ public class BusinessContext
 		}
 		else
 		{
-			result = Activator.CreateInstance(objectType, parameters)!;
+			result = Check.EnsureNotNull(Activator.CreateInstance(objectType, parameters), () => new InvalidOperationException($"无法创建对象 {objectType}。"));
 		}
 
 		if (result is IUseBusinessContext tmp)

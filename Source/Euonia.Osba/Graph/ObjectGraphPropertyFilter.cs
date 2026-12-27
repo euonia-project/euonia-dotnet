@@ -12,7 +12,7 @@ namespace Nerosoft.Euonia.Osba;
 /// </remarks>
 internal static class ObjectGraphPropertyFilter
 {
-	private static readonly ConcurrentDictionary<System.Reflection.PropertyInfo, bool> ReferencePropertyCache = new();
+	private static readonly ConcurrentDictionary<System.Reflection.PropertyInfo, bool> _referencePropertyCache = new();
 
 	/// <summary>
 	/// 判断指定已注册属性是否声明了 <see cref="ObjectGraphReferenceAttribute"/>。
@@ -27,7 +27,7 @@ internal static class ObjectGraphPropertyFilter
 			return false;
 		}
 
-		return ReferencePropertyCache.GetOrAdd(
+		return _referencePropertyCache.GetOrAdd(
 			reflection,
 			static clrProperty => clrProperty.IsDefined(typeof(ObjectGraphReferenceAttribute), inherit: true));
 	}
