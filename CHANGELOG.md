@@ -1,4 +1,4 @@
-# 更新日志
+﻿# 更新日志
 
 本文件记录 Euonia 各版本的更新内容，格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，
 版本号遵循 `年份.主版本.修订号`（如 `2026.4.3`）。
@@ -6,6 +6,47 @@
 ## [未发布]
 
 <!-- 在此累积下一个版本的变更，发布时改写为正式版本号与日期 -->
+
+## [2027.1.0] - 2026-12-27
+
+### 核心（Euonia.Core）
+
+- **新增**：`Check.EnsureNotNull` 新增自定义异常工厂重载，覆盖引用类型、可空值类型与延迟值工厂，统一使用 `Func<Exception>` 报告空值。
+- **新增**：`InvalidOperationException.ThrowIfNull` 静态扩展成员（仅校验并抛出异常，配合 `[NotNull]` 参与流分析），以及适用于所有异常类型的 `ThrowIf(condition, message)` / `ThrowIf(condition, factory)` 静态扩展成员（`[DoesNotReturnIf(true)]`）；`ExceptionAssert.ThrowIf` 同步补充非返回流标注。
+- **调整**：完善 `Check`、`Optional`、`RequestContext`、`MethodInvokerBuilder` 等核心类型的可空标注与空值处理，移除 null-forgiving `!` 抑制。
+
+### 应用层（Euonia.Application）
+
+- **新增**：`InvocationReturnValue` 统一解析 `Task` / `Task<T>` / `ValueTask` / `ValueTask<T>`，拦截器对非任务返回值抛出明确的 `InvalidOperationException`。
+- **修复**：审计、缓存、缓存淘汰、熔断、幂等、锁、重试、计时等拦截器统一使用任务返回值校验，避免错误类型或空值导致的隐式转换异常。
+
+### 管道（Euonia.Pipeline）
+
+- **修复**：管道响应为 `null` 时抛出 `InvalidOperationException`；泛型默认响应不再依赖 null 抑制。
+
+### 验证（Euonia.Validation）
+
+- **行为变更**：`ValidatableObject<T>.Value` 在未设置值时抛出 `InvalidOperationException`，不再返回 `default`。
+- **修复**：`ValidationRegistrar` 无法解析验证器泛型参数时抛出明确的 `InvalidOperationException`。
+
+### 工作单元（Euonia.Uow）
+
+- **修复**：`UnitOfWork.Options` 未初始化时抛出 `InvalidOperationException`；事件回调与异步工作单元包装链路补充空值保护，异步流包装方法查找失败时抛出明确异常。
+
+### 缓存（Euonia.Caching.Redis）
+
+- **修复**：`RedisConfiguration` 生成连接字符串时显式调用 `ToString(includePassword: true)`，确保连接串保留密码并消除 `SER309` 分析器警告。
+
+### 总线（Euonia.Bus / 传输适配器）
+
+- **调整**：消息上下文标识保持可空契约；各传输器触发 `Delivered` 前校验消息负载非空，并拆分为分步逻辑构造事件参数，避免深层嵌套。
+- **修复**：总线及各传输器的序列化、响应读取、消息负载与通道/会话获取补充明确空值异常。
+
+### 其他项目
+
+- **调整**：`Domain`、`Security`、`Modularity`、`Osba`、`Repository` / `EfCore` / `Mongo`、`Hosting` / `Azfunc`、`Endpoint` / `SourceGenerator`、`Concurrency`、`Tenancy`、`Telemetry`、`Linq`、`Mapping`、`Caching` 等全面补齐可空标注，移除 null-forgiving `!` 抑制，反射、反序列化、集合构造与依赖解析失败改为明确异常。
+- **修复**：修正 `HostExtensions` XML 注释中的 `Shutdown` 引用（`CS1574`）。
+- **测试**：新增异常检查扩展方法测试（`ExtensionsExceptionTests`），并同步调整测试代码以适配可空契约。
 
 ## [2026.6.4] - 2026-12-25
 
@@ -1188,7 +1229,8 @@ Actuator 支持任意业务对象类型，小幅重构。
 - 新增 `ScopePolicy` 单元测试、缓存分组失效测试、缓存类型无关性测试、Redis 缓存服务测试、
   重试组合测试、熔断半开探测测试、UoW 作用域回归测试等。
 
-[未发布]: https://github.com/Nerosoft/Euonia/compare/v2026.6.4...HEAD
+[未发布]: https://github.com/Nerosoft/Euonia/compare/v2027.1.0...HEAD
+[2027.1.0]: https://github.com/Nerosoft/Euonia/compare/v2026.6.4...v2027.1.0
 [2026.6.4]: https://github.com/Nerosoft/Euonia/compare/v2026.6.3...v2026.6.4
 [2026.6.3]: https://github.com/Nerosoft/Euonia/compare/v2026.6.2...v2026.6.3
 [2026.6.2]: https://github.com/Nerosoft/Euonia/compare/v2026.6.1...v2026.6.2
