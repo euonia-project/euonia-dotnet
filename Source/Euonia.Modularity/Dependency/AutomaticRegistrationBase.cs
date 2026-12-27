@@ -205,7 +205,12 @@ public abstract class AutomaticRegistrationBase : IAutomaticRegistration
 
             if (redirectedType != null)
             {
-                return ServiceDescriptor.Describe(serviceType, provider => provider.GetService(redirectedType)!, lifeTime);
+                return ServiceDescriptor.Describe(
+                    serviceType,
+                    provider => Check.EnsureNotNull(
+                        provider.GetService(redirectedType),
+                        () => new InvalidOperationException($"无法解析重定向服务 {redirectedType}。")),
+                    lifeTime);
             }
         }
 

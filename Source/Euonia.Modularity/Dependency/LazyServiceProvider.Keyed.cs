@@ -9,43 +9,37 @@ namespace System;
 public partial class LazyServiceProvider
 {
     /// <inheritdoc />
-    public virtual T GetKeyedService<T>(object serviceKey)
-    {
-        return (T)GetKeyedService(typeof(T), serviceKey)!;
-    }
+    public virtual T? GetKeyedService<T>(object serviceKey) => (T?)GetKeyedService(typeof(T), serviceKey);
 
     /// <inheritdoc />
-    public virtual object GetKeyedService(Type serviceType, object serviceKey)
+    public virtual object? GetKeyedService(Type serviceType, object serviceKey)
     {
         Check.EnsureNotNull(serviceType, nameof(serviceType));
 
         return Resolve(
             new ServiceIdentifier(serviceKey, serviceType),
             ResolutionMode.KeyedService,
-            () => ServiceProvider.GetKeyedService(serviceType, serviceKey))!;
+            () => ServiceProvider.GetKeyedService(serviceType, serviceKey));
     }
 
     /// <inheritdoc />
-    public virtual T GetRequiredKeyedService<T>(object serviceKey)
-    {
-        return (T)GetRequiredKeyedService(typeof(T), serviceKey)!;
-    }
+    public virtual T GetRequiredKeyedService<T>(object serviceKey) => (T)GetRequiredKeyedService(typeof(T), serviceKey);
 
     /// <inheritdoc />
     public virtual object GetRequiredKeyedService(Type serviceType, object serviceKey)
     {
         Check.EnsureNotNull(serviceType, nameof(serviceType));
 
-        return Resolve(
+        return Check.EnsureNotNull(Resolve(
             new ServiceIdentifier(serviceKey, serviceType),
             ResolutionMode.KeyedService,
-            () => ServiceProvider.GetRequiredKeyedService(serviceType, serviceKey))!;
+            () => ServiceProvider.GetRequiredKeyedService(serviceType, serviceKey)), () => new InvalidOperationException($"无法解析必需键化服务 {serviceType}。"));
     }
 
     /// <inheritdoc />
     public virtual T GetKeyedService<T>(object serviceKey, T defaultValue)
     {
-        return (T)GetKeyedService(typeof(T), serviceKey, defaultValue!)!;
+        return (T)GetKeyedService(typeof(T), serviceKey, Check.EnsureNotNull((object?)defaultValue, nameof(defaultValue)));
     }
 
     /// <inheritdoc />
@@ -53,7 +47,12 @@ public partial class LazyServiceProvider
     {
         Check.EnsureNotNull(factory, nameof(factory));
 
-        return (T)GetKeyedService(typeof(T), serviceKey, provider => factory(provider)!)!;
+        return (T)GetKeyedService(
+            typeof(T),
+            serviceKey,
+            provider => Check.EnsureNotNull(
+                (object?)factory(provider),
+                () => new InvalidOperationException("键化服务工厂返回了 null。")));
     }
 
     /// <inheritdoc />
@@ -62,10 +61,10 @@ public partial class LazyServiceProvider
         Check.EnsureNotNull(serviceType, nameof(serviceType));
         Check.EnsureNotNull(factory, nameof(factory));
 
-        return Resolve(
+        return Check.EnsureNotNull(Resolve(
             new ServiceIdentifier(serviceKey, serviceType),
             ResolutionMode.KeyedFactory,
-            () => factory(ServiceProvider))!;
+            () => factory(ServiceProvider)), () => new InvalidOperationException($"键化服务工厂为 {serviceType} 返回了 null。"));
     }
 
     /// <inheritdoc />
@@ -76,6 +75,6 @@ public partial class LazyServiceProvider
         return Resolve(
             new ServiceIdentifier(serviceKey, serviceType),
             ResolutionMode.KeyedFallback,
-            () => ServiceProvider.GetKeyedService(serviceType, serviceKey) ?? defaultValue)!;
+            () => ServiceProvider.GetKeyedService(serviceType, serviceKey) ?? defaultValue) ?? defaultValue;
     }
 }

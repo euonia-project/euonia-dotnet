@@ -299,7 +299,9 @@ public static class ServiceCollectionCommonExtensions
         public T GetObject<T>()
             where T : class
         {
-            return services.GetObjectOrNull<T>() ?? throw new InvalidOperationException(string.Format(Resources.IDS_OBJECT_NOT_FOUND_IN_SERVICES, typeof(T).AssemblyQualifiedName));
+            return Check.EnsureNotNull(
+                services.GetObjectOrNull<T>(),
+                () => new InvalidOperationException(string.Format(Resources.IDS_OBJECT_NOT_FOUND_IN_SERVICES, typeof(T).AssemblyQualifiedName)));
         }
 
         /// <summary>
@@ -488,7 +490,7 @@ public static class ServiceCollectionCommonExtensions
             where TService : class
             where TImplementation : class, TService
         {
-            var interceptorArray = interceptors?.ToArray() ?? EmptyInterceptors;
+            var interceptorArray = interceptors.ToArray() ?? EmptyInterceptors;
             AddProxiedCore(services, typeof(TService), typeof(TImplementation), ServiceLifetime.Scoped, (_, _) => interceptorArray);
             return services;
         }
@@ -559,7 +561,7 @@ public static class ServiceCollectionCommonExtensions
             where TService : class
             where TImplementation : class, TService
         {
-            var interceptorArray = interceptors?.ToArray() ?? EmptyInterceptors;
+            var interceptorArray = interceptors.ToArray() ?? EmptyInterceptors;
             AddProxiedCore(services, typeof(TService), typeof(TImplementation), ServiceLifetime.Singleton, (_, _) => interceptorArray);
             return services;
         }
@@ -630,7 +632,7 @@ public static class ServiceCollectionCommonExtensions
             where TService : class
             where TImplementation : class, TService
         {
-            var interceptorArray = interceptors?.ToArray() ?? EmptyInterceptors;
+            var interceptorArray = interceptors.ToArray() ?? EmptyInterceptors;
             AddProxiedCore(services, typeof(TService), typeof(TImplementation), ServiceLifetime.Transient, (_, _) => interceptorArray);
             return services;
         }
@@ -804,7 +806,7 @@ public static class ServiceCollectionCommonExtensions
             {
                 if (!container.TryGetValue(key, out var implementationType))
                 {
-                    return default!;
+                    return default;
                 }
 
                 return (TService)provider.GetRequiredService(implementationType);
