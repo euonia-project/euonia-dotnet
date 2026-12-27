@@ -78,7 +78,7 @@ public class RedisConfiguration
         _configurationOptions = CreateConfigurationOptions();
 
         // 稍后作为连接查找的键使用，并且该对象无论使用哪个构造函数都应保持一致
-        ConnectionString = _configurationOptions.ToString();
+        ConnectionString = _configurationOptions.ToString(includePassword: true);
     }
 
     /// <summary>
@@ -186,7 +186,7 @@ public class RedisConfiguration
             // 修复 #175
             Database = parsedOptions.DefaultDatabase ?? Database;
 
-            _connectionString = parsedOptions.ToString();
+            _connectionString = parsedOptions.ToString(includePassword: true);
             if (string.IsNullOrWhiteSpace(_connectionString))
             {
                 throw new ArgumentException(Resources.IDS_INVALID_REDIS_CONNECTION_STRING);
