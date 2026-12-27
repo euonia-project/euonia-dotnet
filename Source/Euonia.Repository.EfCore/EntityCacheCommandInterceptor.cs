@@ -1,10 +1,8 @@
-using System.Collections;
-using System.Data;
+﻿using System.Data;
 using System.Data.Common;
 using System.Globalization;
 using System.Runtime.CompilerServices;
 using System.Security.Cryptography;
-using System.Text;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Nerosoft.Euonia.Repository.EfCore.Caching;
 
@@ -31,16 +29,16 @@ namespace Nerosoft.Euonia.Repository.EfCore;
 /// </remarks>
 public sealed class EntityCacheCommandInterceptor : DbCommandInterceptor
 {
-	private const string QueryKeyPrefix = "command:";
+	private const string QUERY_KEY_PREFIX = "command:";
 
-	private static readonly string[] NonDeterministicTokens =
+	private static readonly string[] _nonDeterministicTokens =
 	[
 		"RAND(", "RANDOM(", "NEWID(", "UUID(", "GETDATE(", "GETUTCDATE(", "SYSDATETIME(", "SYSUTCDATETIME(",
 		"SYSDATETIMEOFFSET(", "NOW()", "CURRENT_TIMESTAMP", "CURRENT_DATE", "CURRENT_TIME", "LOCALTIME", "LOCALTIMESTAMP",
 		"NEXT VALUE", "NEWSEQUENTIALID(", "@@", "PG_BACKEND_PID", "TXID_CURRENT", "CURRENT_SETTING"
 	];
 
-	private static readonly string[] SessionDependentTokens =
+	private static readonly string[] _sessionDependentTokens =
 	[
 		"SESSION_CONTEXT", "CURRENT_USER", "USER_NAME", "SUSER_SNAME", "SYSTEM_USER", "CURRENT_ROLE"
 	];
@@ -61,9 +59,9 @@ public sealed class EntityCacheCommandInterceptor : DbCommandInterceptor
 	/// <inheritdoc />
 	public override InterceptionResult<DbDataReader> ReaderExecuting(DbCommand command, CommandEventData eventData, InterceptionResult<DbDataReader> result)
 	{
-		if (TryReadCache(command, eventData, out var cached))
+		if (TryReadCache(command, eventData, out var cached) && cached is not null)
 		{
-			return InterceptionResult<DbDataReader>.SuppressWithResult(cached!);
+			return InterceptionResult<DbDataReader>.SuppressWithResult(cached);
 		}
 
 		return base.ReaderExecuting(command, eventData, result);
@@ -277,7 +275,7 @@ public sealed class EntityCacheCommandInterceptor : DbCommandInterceptor
 	{
 		info = default;
 
-		if (!_cacheManager.IsEnabled || command == null)
+		if (!_cacheManager.IsEnabled)
 		{
 			return false;
 		}
@@ -316,7 +314,7 @@ public sealed class EntityCacheCommandInterceptor : DbCommandInterceptor
 			return false;
 		}
 
-		var scope = _cacheManager.ResolveQueryScope(eventData.Context!);
+		var scope = _cacheManager.ResolveQueryScope(Check.EnsureNotNull(eventData.Context, () => new InvalidOperationException("命令事件缺少数据上下文。")));
 		if (_cacheManager.RequireQueryCacheScope && string.IsNullOrEmpty(scope))
 		{
 			// 多租户/RLS 场景未提供作用域时默认不缓存，避免跨会话复用。
@@ -343,7 +341,7 @@ public sealed class EntityCacheCommandInterceptor : DbCommandInterceptor
 		}
 
 		var hash = SHA256.HashData(Encoding.UTF8.GetBytes(builder.ToString()));
-		info = new CacheQueryInfo(QueryKeyPrefix + Convert.ToHexString(hash), _cacheManager.ResolveQueryExpiration(entityTypes));
+		info = new CacheQueryInfo(QUERY_KEY_PREFIX + Convert.ToHexString(hash), _cacheManager.ResolveQueryExpiration(entityTypes));
 		return true;
 	}
 
@@ -475,7 +473,7 @@ public sealed class EntityCacheCommandInterceptor : DbCommandInterceptor
 			return false;
 		}
 
-		foreach (var token in NonDeterministicTokens.Concat(SessionDependentTokens))
+		foreach (var token in _nonDeterministicTokens.Concat(_sessionDependentTokens))
 		{
 			if (commandText.Contains(token, StringComparison.OrdinalIgnoreCase))
 			{

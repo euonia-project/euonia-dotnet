@@ -1,8 +1,5 @@
-using System.Collections;
-using System.Data;
+﻿using System.Data;
 using System.Data.Common;
-using System.IO;
-using System.Text;
 
 namespace Nerosoft.Euonia.Repository.EfCore.Caching;
 
@@ -30,10 +27,10 @@ internal sealed class TeeCachingDbDataReader : DbDataReader
 
 	public TeeCachingDbDataReader(DbDataReader inner, int maxRows, Func<CachedQueryPayload, Task> persist, Action<CachedQueryPayload> persistSync)
 	{
-		_inner = inner ?? throw new ArgumentNullException(nameof(inner));
+		_inner = Check.EnsureNotNull(inner, nameof(inner));
 		_maxRows = maxRows;
-		_persist = persist ?? throw new ArgumentNullException(nameof(persist));
-		_persistSync = persistSync ?? throw new ArgumentNullException(nameof(persistSync));
+		_persist = Check.EnsureNotNull(persist, nameof(persist));
+		_persistSync = Check.EnsureNotNull(persistSync, nameof(persistSync));
 	}
 
 	private bool CanStore => _completed && _recording;
@@ -298,10 +295,6 @@ internal sealed class TeeCachingDbDataReader : DbDataReader
 		try
 		{
 			var providerValue = _inner.GetProviderSpecificValue(index);
-			if (providerValue is null)
-			{
-				return standardValue is null;
-			}
 
 			if (providerValue is DBNull)
 			{
@@ -333,7 +326,7 @@ internal sealed class TeeCachingDbDataReader : DbDataReader
 		{
 			var providerType = reader.GetProviderSpecificFieldType(index);
 			var standardType = reader.GetFieldType(index);
-			return providerType == null || standardType == null || providerType == standardType;
+			return providerType == standardType;
 		}
 		catch
 		{
@@ -392,7 +385,7 @@ internal sealed class TeeCachingDbDataReader : DbDataReader
 			}
 
 			row[index] = value;
-			if (_currentSet.Types[index] == typeof(object) && value != null)
+			if (_currentSet.Types[index] == typeof(object))
 			{
 				_currentSet.Types[index] = value.GetType();
 			}

@@ -1,6 +1,5 @@
 using System.Runtime.CompilerServices;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.ChangeTracking;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.EntityFrameworkCore.Storage;
 
@@ -93,10 +92,6 @@ public sealed class EntityCacheSaveChangesInterceptor : SaveChangesInterceptor
 			}
 
 			var entity = entry.Entity;
-			if (entity == null)
-			{
-				continue;
-			}
 
 			// 使用模型声明的类型，避免代理类型导致策略判定/缓存键不一致。
 			var entityType = entry.Metadata.ClrType;

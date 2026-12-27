@@ -1,6 +1,4 @@
 using System.Data.Common;
-using System.Globalization;
-using System.Text;
 
 namespace Nerosoft.Euonia.Repository.EfCore.Caching;
 
@@ -60,8 +58,8 @@ internal sealed class CachedQueryPayload
 			writer.Write(set.Names.Length);
 			for (var index = 0; index < set.Names.Length; index++)
 			{
-				writer.Write(set.Names[index] ?? string.Empty);
-				writer.Write((byte)GetTag(set.Types[index] ?? typeof(object)));
+				writer.Write(set.Names[index]);
+				writer.Write((byte)GetTag(set.Types[index]));
 			}
 
 			writer.Write(set.Rows.Count);
