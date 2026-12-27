@@ -8,12 +8,12 @@ public class MongoDbOptions
     /// <summary>
     /// 获取连接字符串。
     /// </summary>
-    public string ConnectionString { get; private set; } = null!;
+    public string ConnectionString { get; private set; } = string.Empty;
 
     /// <summary>
     /// 获取数据库名称。
     /// </summary>
-    public string Database { get; private set; } = null!;
+    public string Database { get; private set; } = string.Empty;
 
     /// <summary>
     /// 获取指定的连接。

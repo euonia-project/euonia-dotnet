@@ -37,7 +37,7 @@ public class ObjectIdSerializer : IBsonSerializer
             throw new NotSupportedException("ObjectId cannot be converted to Guid losslessly; use GuidSerializer for Guid keys.");
         }
 
-        return TypeDescriptor.GetConverter(ValueType).ConvertFrom(objectId.ToString())!;
+        return Check.EnsureNotNull(TypeDescriptor.GetConverter(ValueType).ConvertFrom(objectId.ToString()), () => new InvalidOperationException($"无法转换 ObjectId 为 {ValueType}。"));
     }
 
     /// <inheritdoc />
@@ -72,7 +72,7 @@ public class ObjectIdSerializer : IBsonSerializer
                 return id;
             case string text when MongoDB.Bson.ObjectId.TryParse(text, out var parsed):
                 return parsed;
-            case byte[] bytes when bytes.Length == 12:
+            case byte[] { Length: 12 } bytes:
                 return new MongoDB.Bson.ObjectId(bytes);
         }
 
@@ -104,6 +104,6 @@ public class ObjectIdSerializer<T> : ObjectIdSerializer, IBsonSerializer<T>
 	/// <inheritdoc />
 	public void Serialize(BsonSerializationContext context, BsonSerializationArgs args, T value)
     {
-        base.Serialize(context, args, value!);
+        base.Serialize(context, args, value is null ? throw new ArgumentNullException(nameof(value)) : value);
     }
 }

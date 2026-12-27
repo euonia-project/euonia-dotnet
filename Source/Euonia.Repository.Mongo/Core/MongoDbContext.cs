@@ -150,10 +150,10 @@ public abstract class MongoDbContext : IEntityQueryCache
 	/// <param name="id">目标文档的主键值。</param>
 	/// <param name="cancellationToken">用于取消查询的取消令牌。</param>
 	/// <returns>表示异步查询的任务；结果为匹配的模型，未找到时为 <typeparamref name="T"/> 的默认值。</returns>
-	public async Task<T> FindAsync<T>(MongoDB.Bson.ObjectId id, CancellationToken cancellationToken = default)
+	public async Task<T?> FindAsync<T>(MongoDB.Bson.ObjectId id, CancellationToken cancellationToken = default)
 		where T : class
 	{
-		return (await FindByKeyAsync<T>(id, cancellationToken).ConfigureAwait(false))!;
+		return await FindByKeyAsync<T>(id, cancellationToken).ConfigureAwait(false);
 	}
 
 	/// <summary>
@@ -166,14 +166,9 @@ public abstract class MongoDbContext : IEntityQueryCache
 	public async Task<T?> FindByKeyAsync<T>(object id, CancellationToken cancellationToken = default)
 		where T : class
 	{
-		if (id == null)
-		{
-			return null;
-		}
-
 		var keyString = id.ToString() ?? string.Empty;
 		if (!TryResolveEntityKeyType<T>(out var keyType) || keyType == null
-		    || !TryConvertKey(keyString, keyType, out var typedKey) || typedKey == null)
+			|| !TryConvertKey(keyString, keyType, out var typedKey) || typedKey == null)
 		{
 			// 主键类型未知或无法转换：不猜测为 ObjectId，直接视为未找到。
 			return null;
@@ -445,7 +440,8 @@ public abstract class MongoDbContext : IEntityQueryCache
 	/// <remarks><c>_id</c> 为不可变字段，因此模型中的 <c>_id</c> 不会参与更新。</remarks>
 	public int Update<T>(MongoDB.Bson.ObjectId id, T model)
 	{
-		StampTenant(model!);
+		ArgumentNullException.ThrowIfNull(model);
+		StampTenant(model);
 
 		var type = typeof(T);
 		var profile = _container.GetProfile<T>();
@@ -645,7 +641,7 @@ public abstract class MongoDbContext : IEntityQueryCache
 	/// <returns>表示异步操作的任务。</returns>
 	internal async Task InvalidateEntityCacheAsync(object entity, CancellationToken cancellationToken = default)
 	{
-		if (_cacheManager == null || entity == null)
+		if (_cacheManager == null)
 		{
 			return;
 		}
@@ -653,7 +649,7 @@ public abstract class MongoDbContext : IEntityQueryCache
 		try
 		{
 			await _cacheManager.RemoveByEntityAsync(entity, cancellationToken);
-			await _cacheManager.InvalidateQueriesByEntityTypesAsync(new[] { entity.GetType() }, cancellationToken);
+			await _cacheManager.InvalidateQueriesByEntityTypesAsync([entity.GetType()], cancellationToken);
 		}
 		catch
 		{
@@ -692,7 +688,7 @@ public abstract class MongoDbContext : IEntityQueryCache
 	/// <returns>表示异步操作的任务。</returns>
 	protected async Task InvalidateEntityCacheByEntityAsync(object entity, Type entityType, CancellationToken cancellationToken)
 	{
-		if (_cacheManager == null || entity == null || !_cacheManager.IsEnabledFor(entityType))
+		if (_cacheManager == null || !_cacheManager.IsEnabledFor(entityType))
 		{
 			return;
 		}
@@ -776,9 +772,9 @@ public abstract class MongoDbContext : IEntityQueryCache
 	/// <param name="key">BSON 主键值。</param>
 	/// <param name="cancellationToken">取消令牌。</param>
 	/// <returns>表示异步操作的任务。</returns>
-	protected async Task InvalidateEntityCacheByKeyAsync(Type entityType, MongoDB.Bson.BsonValue key, CancellationToken cancellationToken)
+	protected async Task InvalidateEntityCacheByKeyAsync(Type entityType, BsonValue key, CancellationToken cancellationToken)
 	{
-		if (_cacheManager == null || !_cacheManager.IsEnabledFor(entityType) || key == null || key.IsBsonNull)
+		if (_cacheManager == null || !_cacheManager.IsEnabledFor(entityType) || key.IsBsonNull)
 		{
 			return;
 		}
@@ -799,11 +795,11 @@ public abstract class MongoDbContext : IEntityQueryCache
 			}
 			else if (keyType == typeof(string))
 			{
-				typedKey = key.IsString ? key.AsString : key.ToString();
+				typedKey = key.IsString ? key.AsString : Check.EnsureNotNull(key.ToString(), () => new InvalidOperationException("Mongo 键不能为 null。"));
 			}
 			else if (keyType == typeof(Guid))
 			{
-				typedKey = Guid.Parse(key.ToString()!);
+				typedKey = Guid.Parse(Check.EnsureNotNull(key.ToString(), () => new InvalidOperationException("Mongo 键不能为 null。")));
 			}
 			else
 			{
@@ -892,10 +888,7 @@ public abstract class MongoDbContext : IEntityQueryCache
 			var typedKey = keyType == typeof(string)
 				? key
 				: Convert.ChangeType(key, keyType, System.Globalization.CultureInfo.InvariantCulture);
-			if (typedKey != null)
-			{
-				await _cacheManager.RemoveAsync(entityType, keyType, typedKey, cancellationToken).ConfigureAwait(false);
-			}
+			await _cacheManager.RemoveAsync(entityType, keyType, typedKey, cancellationToken).ConfigureAwait(false);
 		}
 		catch
 		{
@@ -927,9 +920,13 @@ public abstract class MongoDbContext : IEntityQueryCache
 
 		try
 		{
-			var method = typeof(IEntityCacheManager).GetMethod(nameof(IEntityCacheManager.GetAsync));
-			var generic = method!.MakeGenericMethod(typeof(T), keyType);
-			var task = (Task)generic.Invoke(_cacheManager, new object[] { typedKey, cancellationToken })!;
+			var method = Check.EnsureNotNull(
+				typeof(IEntityCacheManager).GetMethod(nameof(IEntityCacheManager.GetAsync)),
+				() => new MissingMethodException(nameof(IEntityCacheManager), nameof(IEntityCacheManager.GetAsync)));
+			var generic = method.MakeGenericMethod(typeof(T), keyType);
+			var task = generic.Invoke(_cacheManager, new object[] { typedKey, cancellationToken }) is Task invokedTask
+					? invokedTask
+					: throw new InvalidOperationException("实体缓存调用未能返回任务。");
 			await task.ConfigureAwait(false);
 			var resultProperty = task.GetType().GetProperty("Result");
 			return resultProperty?.GetValue(task) as T;
@@ -946,7 +943,7 @@ public abstract class MongoDbContext : IEntityQueryCache
 	protected async Task TrySetCachedEntityAsync<T>(T entity, string version, CancellationToken cancellationToken = default)
 		where T : class
 	{
-		if (_cacheManager == null || entity == null || string.IsNullOrWhiteSpace(version) || !_cacheManager.IsEnabledFor(typeof(T)))
+		if (_cacheManager == null || string.IsNullOrWhiteSpace(version) || !_cacheManager.IsEnabledFor(typeof(T)))
 		{
 			return;
 		}
@@ -1075,7 +1072,7 @@ public abstract class MongoDbContext : IEntityQueryCache
 		}
 
 		var effectiveKey = string.IsNullOrEmpty(scope) ? cacheKey : $"{cacheKey}|scope:{scope}";
-		return _cacheManager.GetOrSetQueryAsync(effectiveKey, dependencyEntityTypes ?? Array.Empty<Type>(), queryFactory, expiration, cancellationToken);
+		return _cacheManager.GetOrSetQueryAsync(effectiveKey, dependencyEntityTypes, queryFactory, expiration, cancellationToken);
 	}
 
 	/// <summary>

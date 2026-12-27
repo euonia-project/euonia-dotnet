@@ -1,4 +1,4 @@
-using System.Text.Json;
+﻿using System.Text.Json;
 using System.Text.Json.Serialization;
 using Nerosoft.Euonia.Repository;
 using BsonObjectId = MongoDB.Bson.ObjectId;
@@ -29,7 +29,7 @@ internal sealed class MongoEntityCacheSerializer : IEntityCacheSerializer
 	/// <inheritdoc />
 	public TEntity? Deserialize<TEntity>(byte[] data)
 	{
-		if (data == null || data.Length == 0)
+		if (data.Length == 0)
 		{
 			return default;
 		}
@@ -48,7 +48,7 @@ internal sealed class ObjectIdJsonConverter : JsonConverter<BsonObjectId>
 	{
 		if (reader.TokenType == JsonTokenType.String)
 		{
-			return BsonObjectId.Parse(reader.GetString()!);
+			return BsonObjectId.Parse(reader.GetString());
 		}
 
 		if (reader.TokenType == JsonTokenType.StartObject)
