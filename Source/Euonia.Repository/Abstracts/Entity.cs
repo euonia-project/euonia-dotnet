@@ -1,4 +1,4 @@
-namespace Nerosoft.Euonia.Repository;
+﻿namespace Nerosoft.Euonia.Repository;
 
 /// <summary>
 /// 表示具有强类型标识（主键）的持久化实体基类。
@@ -11,7 +11,13 @@ public abstract class Entity<TKey> : Entity, IEntity<TKey>
 	/// 获取或设置实体的标识（主键）。
 	/// </summary>
 	/// <value>实体的标识值。</value>
-	public virtual TKey Id { get; set; } = default!;
+	public virtual TKey Id { get; set; } = DefaultValue();
+
+	private static TKey DefaultValue()
+	{
+		System.Runtime.CompilerServices.Unsafe.SkipInit(out TKey value);
+		return value;
+	}
 
 	/// <inheritdoc/>
 	public override object[] GetKeys()
