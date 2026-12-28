@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <root>
   <!-- 
     Microsoft ResX Schema 
@@ -131,5 +131,8 @@
   </data>
   <data name="IDS_UNEXPECTED_BLOB_CLIENT_TYPE" xml:space="preserve">
     <value>Unerwarteter Blob-Clienttyp {0}.</value>
+  </data>
+  <data name="IDS_RENEWAL_CADENCE_MUST_BE_POSITIVE" xml:space="preserve">
+    <value>Das Erneuerungsintervall muss größer als null sein. Verwenden Sie Timeout.InfiniteTimeSpan, um die Erneuerung zu deaktivieren.</value>
   </data>
 </root>

@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <root>
   <!-- 
     Microsoft ResX Schema 
@@ -131,5 +131,8 @@
   </data>
   <data name="IDS_UNEXPECTED_BLOB_CLIENT_TYPE" xml:space="preserve">
     <value>意外的 Blob 客户端类型 {0}。</value>
+  </data>
+  <data name="IDS_RENEWAL_CADENCE_MUST_BE_POSITIVE" xml:space="preserve">
+    <value>续约节奏必须大于零。使用 Timeout.InfiniteTimeSpan 可禁用续约。</value>
   </data>
 </root>

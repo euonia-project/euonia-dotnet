@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <root>
   <!-- 
     Microsoft ResX Schema 
@@ -131,5 +131,8 @@
   </data>
   <data name="IDS_UNEXPECTED_BLOB_CLIENT_TYPE" xml:space="preserve">
     <value>예기치 않은 Blob 클라이언트 형식 {0}입니다.</value>
+  </data>
+  <data name="IDS_RENEWAL_CADENCE_MUST_BE_POSITIVE" xml:space="preserve">
+    <value>갱신 간격은 0보다 커야 합니다. 갱신을 사용하지 않도록 설정하려면 Timeout.InfiniteTimeSpan을 사용하세요.</value>
   </data>
 </root>
