@@ -24,6 +24,7 @@ public abstract class BaseApplicationService : IApplicationService
 	/// <summary>
 	/// 获取或设置懒加载服务提供程序。
 	/// </summary>
+	/// <exception cref="InvalidOperationException">当属性尚未设置时抛出。</exception>
 	public virtual ILazyServiceProvider LazyServiceProvider
 	{
 		get => Check.EnsureNotNull(_lazyServiceProvider, () => new InvalidOperationException("LazyServiceProvider 尚未设置。"));
