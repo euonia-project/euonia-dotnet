@@ -178,4 +178,115 @@
   <data name="IDS_KEYED_SERVICE_NOT_SUPPORTED" xml:space="preserve">
     <value>La inyección de propiedades requiere un servicio con clave (serviceKey = '{0}'), pero el contenedor actual ({1}) no implementa IKeyedServiceProvider.</value>
   </data>
+  <data name="IDS_UNKNOWN_GRAPH_VALIDATION_MODE" xml:space="preserve">
+    <value>Modo de validación del grafo de objetos desconocido.</value>
+  </data>
+  <data name="IDS_OBJECT_GRAPH_MAX_DEPTH_NEGATIVE" xml:space="preserve">
+    <value>ObjectGraphMaxDepth no puede ser negativo.</value>
+  </data>
+  <data name="IDS_OBJECT_CREATION_FAILED" xml:space="preserve">
+    <value>No se pudo crear el objeto {0}.</value>
+  </data>
+  <data name="IDS_RULE_BYPASS_SCOPE_DISPOSED" xml:space="preserve">
+    <value>El destino del ámbito de omisión de reglas se ha liberado.</value>
+  </data>
+  <data name="IDS_FIELD_VALUE_TYPE_MISMATCH" xml:space="preserve">
+    <value>El tipo del valor del campo no coincide.</value>
+  </data>
+  <data name="IDS_OBJECT_STATE_TRANSITION_NOT_ALLOWED" xml:space="preserve">
+    <value>No se permite la transición de estado del objeto de '{0}' a '{1}'.</value>
+  </data>
+  <data name="IDS_ONLY_GRAPH_VALIDATION_MODES_ACCEPTED" xml:space="preserve">
+    <value>Solo se aceptan modos de validación de grafo.</value>
+  </data>
+  <data name="IDS_GRAPH_ROOT_INVALID" xml:space="preserve">
+    <value>La raíz del grafo debe ser ObjectBase o implementar IObjectGraphNode.</value>
+  </data>
+  <data name="IDS_MAX_DEPTH_NEGATIVE" xml:space="preserve">
+    <value>MaxDepth no puede ser negativo.</value>
+  </data>
+  <data name="IDS_GRAPH_CHILD_PATH_SEGMENT_MISSING" xml:space="preserve">
+    <value>El nodo del grafo de objetos '{0}' devolvió un elemento secundario sin segmento de ruta.</value>
+  </data>
+  <data name="IDS_OBJECT_NOT_ATTACHED_TO_CONTEXT" xml:space="preserve">
+    <value>El objeto '{0}' ({1}) no está asociado a un BusinessContext, por lo que no se pueden validar sus reglas.</value>
+  </data>
+  <data name="IDS_RULE_CONTEXT_RULE_NOT_SET" xml:space="preserve">
+    <value>No se ha establecido una regla en el contexto de regla.</value>
+  </data>
+  <data name="IDS_RULE_CONTEXT_TARGET_NOT_SET" xml:space="preserve">
+    <value>No se ha establecido un destino en el contexto de regla.</value>
+  </data>
+  <data name="IDS_ILIST_FULLNAME_MISSING" xml:space="preserve">
+    <value>A IList&lt;&gt; le falta FullName.</value>
+  </data>
+  <data name="IDS_ICOLLECTION_FULLNAME_MISSING" xml:space="preserve">
+    <value>A ICollection&lt;&gt; le falta FullName.</value>
+  </data>
+  <data name="IDS_IENUMERABLE_FULLNAME_MISSING" xml:space="preserve">
+    <value>A IEnumerable&lt;&gt; le falta FullName.</value>
+  </data>
+  <data name="IDS_VALUETASK_CONVERSION_FAILED" xml:space="preserve">
+    <value>No se pudo convertir ValueTask en Task.</value>
+  </data>
+  <data name="IDS_TYPE_DOES_NOT_IMPLEMENT_METHOD" xml:space="preserve">
+    <value>El tipo '{0}' no implementa '{1}'. Agregue el método correspondiente [FactoryInsert]/[FactoryUpdate]/[FactoryDelete]/[FactoryExecute] o invalide el método base; la implementación base no hace nada.</value>
+  </data>
+  <data name="IDS_OBJECT_INSTANCE_CREATION_FAILED" xml:space="preserve">
+    <value>No se pudo crear la instancia de objeto {0}.</value>
+  </data>
+  <data name="IDS_OBJECT_MUST_IMPLEMENT_PROPERTY_INFO" xml:space="preserve">
+    <value>El objeto debe implementar IPropertyInfo.</value>
+  </data>
+  <data name="IDS_HISTORY_BUFFER_NOT_INITIALIZED" xml:space="preserve">
+    <value>El búfer de historial no se ha inicializado.</value>
+  </data>
+  <data name="IDS_OBJECT_NOT_VALID" xml:space="preserve">
+    <value>Objeto no válido.</value>
+  </data>
+  <data name="IDS_OBJECT_NOT_VALID_FOR_SAVE" xml:space="preserve">
+    <value>Objeto no válido para guardar.</value>
+  </data>
+  <data name="IDS_OBJECT_GRAPH_NOT_VALID" xml:space="preserve">
+    <value>El grafo de objetos no es válido.</value>
+  </data>
+  <data name="IDS_OBJECT_GRAPH_NOT_VALID_FOR_SAVE" xml:space="preserve">
+    <value>El grafo de objetos no es válido para guardar.</value>
+  </data>
+  <data name="IDS_OBJECT_GRAPH_CONTAINS_INVALID_OBJECTS" xml:space="preserve">
+    <value>El grafo de objetos contiene objetos no válidos.</value>
+  </data>
+  <data name="IDS_OBJECT_NOT_VALID_FOR_EXECUTE" xml:space="preserve">
+    <value>Objeto no válido para ejecutar.</value>
+  </data>
+  <data name="IDS_OBJECT_GRAPH_DEPTH_EXCEEDED" xml:space="preserve">
+    <value>La validación del grafo de objetos se truncó porque se superó la profundidad máxima configurada de {0}. Rutas truncadas: {1}.</value>
+  </data>
+  <data name="IDS_OSBA_STARTUP_VALIDATION_FAILED" xml:space="preserve">
+    <value>Error de validación de inicio de Euonia.Osba:</value>
+  </data>
+  <data name="IDS_FACTORY_METHOD_MUST_NOT_BE_GENERIC" xml:space="preserve">
+    <value>El método de fábrica '{0}' no debe ser genérico.</value>
+  </data>
+  <data name="IDS_FACTORY_METHOD_ASYNC_ENUMERABLE_NOT_SUPPORTED" xml:space="preserve">
+    <value>El método de fábrica '{0}' devuelve IAsyncEnumerable, que no se admite.</value>
+  </data>
+  <data name="IDS_FACTORY_METHOD_BYREF_PARAMETER_NOT_SUPPORTED" xml:space="preserve">
+    <value>El método de fábrica '{0}' tiene un parámetro by-ref '{1}'.</value>
+  </data>
+  <data name="IDS_FACTORY_METHOD_MULTIPLE_ATTRIBUTES" xml:space="preserve">
+    <value>El método de fábrica '{0}' declara varios atributos de fábrica; la resolución es ambigua.</value>
+  </data>
+  <data name="IDS_FACTORY_METHOD_ABSTRACT" xml:space="preserve">
+    <value>El método de fábrica '{0}' es abstracto y no se puede invocar.</value>
+  </data>
+  <data name="IDS_INJECT_PROPERTY_NOT_RESOLVABLE" xml:space="preserve">
+    <value>La propiedad [Inject] no se puede resolver: {0}</value>
+  </data>
+  <data name="IDS_PROPERTY_METADATA_BUILD_FAILED" xml:space="preserve">
+    <value>No se pueden crear los metadatos de la propiedad: {0}</value>
+  </data>
+  <data name="IDS_EDITABLE_OBJECT_MISSING_PERSISTENCE_METHODS" xml:space="preserve">
+    <value>El objeto editable no implementa Insert/Update/Delete; guardarlo fallará con StrictFactoryMethods habilitado.</value>
+  </data>
 </root>

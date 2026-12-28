@@ -178,4 +178,115 @@
   <data name="IDS_KEYED_SERVICE_NOT_SUPPORTED" xml:space="preserve">
     <value>属性注入需要键控服务（serviceKey = '{0}'），但当前容器（{1}）不支持 IKeyedServiceProvider。</value>
   </data>
+  <data name="IDS_UNKNOWN_GRAPH_VALIDATION_MODE" xml:space="preserve">
+    <value>未知的对象图校验模式。</value>
+  </data>
+  <data name="IDS_OBJECT_GRAPH_MAX_DEPTH_NEGATIVE" xml:space="preserve">
+    <value>ObjectGraphMaxDepth 不能为负数。</value>
+  </data>
+  <data name="IDS_OBJECT_CREATION_FAILED" xml:space="preserve">
+    <value>无法创建对象 {0}。</value>
+  </data>
+  <data name="IDS_RULE_BYPASS_SCOPE_DISPOSED" xml:space="preserve">
+    <value>规则绕过作用域目标已释放。</value>
+  </data>
+  <data name="IDS_FIELD_VALUE_TYPE_MISMATCH" xml:space="preserve">
+    <value>字段值类型不匹配。</value>
+  </data>
+  <data name="IDS_OBJECT_STATE_TRANSITION_NOT_ALLOWED" xml:space="preserve">
+    <value>不允许对象状态从 '{0}' 转换为 '{1}'。</value>
+  </data>
+  <data name="IDS_ONLY_GRAPH_VALIDATION_MODES_ACCEPTED" xml:space="preserve">
+    <value>仅接受图校验模式。</value>
+  </data>
+  <data name="IDS_GRAPH_ROOT_INVALID" xml:space="preserve">
+    <value>图根必须是 ObjectBase 或实现 IObjectGraphNode。</value>
+  </data>
+  <data name="IDS_MAX_DEPTH_NEGATIVE" xml:space="preserve">
+    <value>MaxDepth 不能为负数。</value>
+  </data>
+  <data name="IDS_GRAPH_CHILD_PATH_SEGMENT_MISSING" xml:space="preserve">
+    <value>对象图节点 '{0}' 返回了没有路径段的子节点。</value>
+  </data>
+  <data name="IDS_OBJECT_NOT_ATTACHED_TO_CONTEXT" xml:space="preserve">
+    <value>对象 '{0}'（{1}）未附加到 BusinessContext，因此无法校验其规则。</value>
+  </data>
+  <data name="IDS_RULE_CONTEXT_RULE_NOT_SET" xml:space="preserve">
+    <value>规则上下文尚未设置规则。</value>
+  </data>
+  <data name="IDS_RULE_CONTEXT_TARGET_NOT_SET" xml:space="preserve">
+    <value>规则上下文尚未设置目标。</value>
+  </data>
+  <data name="IDS_ILIST_FULLNAME_MISSING" xml:space="preserve">
+    <value>IList&lt;&gt; 缺少 FullName。</value>
+  </data>
+  <data name="IDS_ICOLLECTION_FULLNAME_MISSING" xml:space="preserve">
+    <value>ICollection&lt;&gt; 缺少 FullName。</value>
+  </data>
+  <data name="IDS_IENUMERABLE_FULLNAME_MISSING" xml:space="preserve">
+    <value>IEnumerable&lt;&gt; 缺少 FullName。</value>
+  </data>
+  <data name="IDS_VALUETASK_CONVERSION_FAILED" xml:space="preserve">
+    <value>ValueTask 转换任务失败。</value>
+  </data>
+  <data name="IDS_TYPE_DOES_NOT_IMPLEMENT_METHOD" xml:space="preserve">
+    <value>类型 '{0}' 未实现 '{1}'。请添加相应的 [FactoryInsert]/[FactoryUpdate]/[FactoryDelete]/[FactoryExecute] 方法或重写基方法；基实现是空操作。</value>
+  </data>
+  <data name="IDS_OBJECT_INSTANCE_CREATION_FAILED" xml:space="preserve">
+    <value>无法创建对象实例 {0}。</value>
+  </data>
+  <data name="IDS_OBJECT_MUST_IMPLEMENT_PROPERTY_INFO" xml:space="preserve">
+    <value>对象必须实现 IPropertyInfo。</value>
+  </data>
+  <data name="IDS_HISTORY_BUFFER_NOT_INITIALIZED" xml:space="preserve">
+    <value>历史缓冲区尚未初始化。</value>
+  </data>
+  <data name="IDS_OBJECT_NOT_VALID" xml:space="preserve">
+    <value>对象无效。</value>
+  </data>
+  <data name="IDS_OBJECT_NOT_VALID_FOR_SAVE" xml:space="preserve">
+    <value>对象无效，无法保存。</value>
+  </data>
+  <data name="IDS_OBJECT_GRAPH_NOT_VALID" xml:space="preserve">
+    <value>对象图无效。</value>
+  </data>
+  <data name="IDS_OBJECT_GRAPH_NOT_VALID_FOR_SAVE" xml:space="preserve">
+    <value>对象图无效，无法保存。</value>
+  </data>
+  <data name="IDS_OBJECT_GRAPH_CONTAINS_INVALID_OBJECTS" xml:space="preserve">
+    <value>对象图包含无效对象。</value>
+  </data>
+  <data name="IDS_OBJECT_NOT_VALID_FOR_EXECUTE" xml:space="preserve">
+    <value>对象无效，无法执行。</value>
+  </data>
+  <data name="IDS_OBJECT_GRAPH_DEPTH_EXCEEDED" xml:space="preserve">
+    <value>超过了配置的最大深度 {0}，对象图校验被截断。被截断的路径：{1}。</value>
+  </data>
+  <data name="IDS_OSBA_STARTUP_VALIDATION_FAILED" xml:space="preserve">
+    <value>Euonia.Osba 启动期校验失败：</value>
+  </data>
+  <data name="IDS_FACTORY_METHOD_MUST_NOT_BE_GENERIC" xml:space="preserve">
+    <value>工厂方法 '{0}' 不能为泛型。</value>
+  </data>
+  <data name="IDS_FACTORY_METHOD_ASYNC_ENUMERABLE_NOT_SUPPORTED" xml:space="preserve">
+    <value>工厂方法 '{0}' 返回 IAsyncEnumerable，不受支持。</value>
+  </data>
+  <data name="IDS_FACTORY_METHOD_BYREF_PARAMETER_NOT_SUPPORTED" xml:space="preserve">
+    <value>工厂方法 '{0}' 具有 by-ref 参数 '{1}'。</value>
+  </data>
+  <data name="IDS_FACTORY_METHOD_MULTIPLE_ATTRIBUTES" xml:space="preserve">
+    <value>工厂方法 '{0}' 声明了多个工厂特性；解析不明确。</value>
+  </data>
+  <data name="IDS_FACTORY_METHOD_ABSTRACT" xml:space="preserve">
+    <value>工厂方法 '{0}' 是抽象的，无法调用。</value>
+  </data>
+  <data name="IDS_INJECT_PROPERTY_NOT_RESOLVABLE" xml:space="preserve">
+    <value>[Inject] 属性无法解析：{0}</value>
+  </data>
+  <data name="IDS_PROPERTY_METADATA_BUILD_FAILED" xml:space="preserve">
+    <value>无法构建属性元数据：{0}</value>
+  </data>
+  <data name="IDS_EDITABLE_OBJECT_MISSING_PERSISTENCE_METHODS" xml:space="preserve">
+    <value>可编辑对象未实现 Insert/Update/Delete；启用 StrictFactoryMethods 时保存将失败。</value>
+  </data>
 </root>

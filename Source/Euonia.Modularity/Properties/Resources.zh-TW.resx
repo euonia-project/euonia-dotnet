@@ -162,4 +162,55 @@
   <data name="IDS_KEYED_SERVICE_NOT_SUPPORTED" xml:space="preserve">
     <value>目前的服務提供者不支援具名（keyed）服務。</value>
   </data>
+  <data name="IDS_AT_LEAST_ONE_ASSEMBLY_FILE_REQUIRED" xml:space="preserve">
+    <value>至少需要一個組件檔案。</value>
+  </data>
+  <data name="IDS_FOLDER_PATH_REQUIRED" xml:space="preserve">
+    <value>資料夾路徑不能為 null 或空白。</value>
+  </data>
+  <data name="IDS_MODULE_FOLDER_NOT_FOUND" xml:space="preserve">
+    <value>找不到模組資料夾 '{0}'。</value>
+  </data>
+  <data name="IDS_MODULE_CONFIGURATION_NOT_INITIALIZED" xml:space="preserve">
+    <value>模組設定尚未初始化。</value>
+  </data>
+  <data name="IDS_REQUIRED_KEYED_SERVICE_UNRESOLVED" xml:space="preserve">
+    <value>無法解析必要索引鍵服務 {0}。</value>
+  </data>
+  <data name="IDS_REDIRECTED_SERVICE_UNRESOLVED" xml:space="preserve">
+    <value>無法解析重新導向服務 {0}。</value>
+  </data>
+  <data name="IDS_REQUIRED_SERVICE_UNRESOLVED" xml:space="preserve">
+    <value>無法解析必要服務 {0}。</value>
+  </data>
+  <data name="IDS_SERVICE_NAME_REQUIRED" xml:space="preserve">
+    <value>服務名稱不能為 null 或空白。</value>
+  </data>
+  <data name="IDS_APPLICATION_ALREADY_DISPOSED" xml:space="preserve">
+    <value>應用程式已處置。</value>
+  </data>
+  <data name="IDS_APPLICATION_ALREADY_SHUTDOWN" xml:space="preserve">
+    <value>應用程式已關閉，無法再次初始化。</value>
+  </data>
+  <data name="IDS_CONFIGURATION_NOT_AVAILABLE" xml:space="preserve">
+    <value>沒有可用的應用程式設定。請提供 IConfiguration 執行個體或設定應用程式建立選項。</value>
+  </data>
+  <data name="IDS_MODULE_CIRCULAR_DEPENDENCY" xml:space="preserve">
+    <value>解析模組 {0} 時偵測到循環相依性。</value>
+  </data>
+  <data name="IDS_MODULE_NOT_FOUND" xml:space="preserve">
+    <value>找不到模組 {0}。</value>
+  </data>
+  <data name="IDS_MODULE_SELF_DEPENDENCY" xml:space="preserve">
+    <value>模組 {0} 不能相依於自身。</value>
+  </data>
+  <data name="IDS_PROXY_SERVICE_TYPE_MUST_BE_INTERFACE" xml:space="preserve">
+    <value>被代理的服務類型 '{0}' 必須是介面。</value>
+  </data>
+  <data name="IDS_SERVICE_PROVIDER_ALREADY_SET" xml:space="preserve">
+    <value>應用程式已使用另一個服務提供者初始化。</value>
+  </data>
+  <data name="IDS_SERVICE_PROVIDER_UNAVAILABLE" xml:space="preserve">
+    <value>應用程式服務提供者無法使用。請先使用服務提供者初始化應用程式。</value>
+  </data>
 </root>

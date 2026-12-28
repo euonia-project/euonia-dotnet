@@ -178,4 +178,115 @@
   <data name="IDS_KEYED_SERVICE_NOT_SUPPORTED" xml:space="preserve">
     <value>プロパティの注入にはキーで指定されたサービス (serviceKey = '{0}') が必要ですが、現在のコンテナー ({1}) は IKeyedServiceProvider を実装していません。</value>
   </data>
+  <data name="IDS_UNKNOWN_GRAPH_VALIDATION_MODE" xml:space="preserve">
+    <value>不明なオブジェクト グラフ検証モードです。</value>
+  </data>
+  <data name="IDS_OBJECT_GRAPH_MAX_DEPTH_NEGATIVE" xml:space="preserve">
+    <value>ObjectGraphMaxDepth を負の値にすることはできません。</value>
+  </data>
+  <data name="IDS_OBJECT_CREATION_FAILED" xml:space="preserve">
+    <value>オブジェクト {0} を作成できませんでした。</value>
+  </data>
+  <data name="IDS_RULE_BYPASS_SCOPE_DISPOSED" xml:space="preserve">
+    <value>ルール バイパス スコープのターゲットは解放されました。</value>
+  </data>
+  <data name="IDS_FIELD_VALUE_TYPE_MISMATCH" xml:space="preserve">
+    <value>フィールド値の型が一致しません。</value>
+  </data>
+  <data name="IDS_OBJECT_STATE_TRANSITION_NOT_ALLOWED" xml:space="preserve">
+    <value>オブジェクトの状態を '{0}' から '{1}' に遷移することはできません。</value>
+  </data>
+  <data name="IDS_ONLY_GRAPH_VALIDATION_MODES_ACCEPTED" xml:space="preserve">
+    <value>グラフ検証モードのみを受け付けます。</value>
+  </data>
+  <data name="IDS_GRAPH_ROOT_INVALID" xml:space="preserve">
+    <value>グラフ ルートは ObjectBase であるか、IObjectGraphNode を実装する必要があります。</value>
+  </data>
+  <data name="IDS_MAX_DEPTH_NEGATIVE" xml:space="preserve">
+    <value>MaxDepth を負の値にすることはできません。</value>
+  </data>
+  <data name="IDS_GRAPH_CHILD_PATH_SEGMENT_MISSING" xml:space="preserve">
+    <value>オブジェクト グラフ ノード '{0}' がパス セグメントのない子を返しました。</value>
+  </data>
+  <data name="IDS_OBJECT_NOT_ATTACHED_TO_CONTEXT" xml:space="preserve">
+    <value>オブジェクト '{0}'（{1}）が BusinessContext にアタッチされていないため、そのルールを検証できません。</value>
+  </data>
+  <data name="IDS_RULE_CONTEXT_RULE_NOT_SET" xml:space="preserve">
+    <value>ルール コンテキストにルールが設定されていません。</value>
+  </data>
+  <data name="IDS_RULE_CONTEXT_TARGET_NOT_SET" xml:space="preserve">
+    <value>ルール コンテキストにターゲットが設定されていません。</value>
+  </data>
+  <data name="IDS_ILIST_FULLNAME_MISSING" xml:space="preserve">
+    <value>IList&lt;&gt; に FullName がありません。</value>
+  </data>
+  <data name="IDS_ICOLLECTION_FULLNAME_MISSING" xml:space="preserve">
+    <value>ICollection&lt;&gt; に FullName がありません。</value>
+  </data>
+  <data name="IDS_IENUMERABLE_FULLNAME_MISSING" xml:space="preserve">
+    <value>IEnumerable&lt;&gt; に FullName がありません。</value>
+  </data>
+  <data name="IDS_VALUETASK_CONVERSION_FAILED" xml:space="preserve">
+    <value>ValueTask を Task に変換できませんでした。</value>
+  </data>
+  <data name="IDS_TYPE_DOES_NOT_IMPLEMENT_METHOD" xml:space="preserve">
+    <value>型 '{0}' は '{1}' を実装していません。対応する [FactoryInsert]/[FactoryUpdate]/[FactoryDelete]/[FactoryExecute] メソッドを追加するか、基本メソッドをオーバーライドしてください。基本実装は何も行いません。</value>
+  </data>
+  <data name="IDS_OBJECT_INSTANCE_CREATION_FAILED" xml:space="preserve">
+    <value>オブジェクト インスタンス {0} を作成できませんでした。</value>
+  </data>
+  <data name="IDS_OBJECT_MUST_IMPLEMENT_PROPERTY_INFO" xml:space="preserve">
+    <value>オブジェクトは IPropertyInfo を実装する必要があります。</value>
+  </data>
+  <data name="IDS_HISTORY_BUFFER_NOT_INITIALIZED" xml:space="preserve">
+    <value>履歴バッファーが初期化されていません。</value>
+  </data>
+  <data name="IDS_OBJECT_NOT_VALID" xml:space="preserve">
+    <value>オブジェクトが無効です。</value>
+  </data>
+  <data name="IDS_OBJECT_NOT_VALID_FOR_SAVE" xml:space="preserve">
+    <value>オブジェクトは保存に適していません。</value>
+  </data>
+  <data name="IDS_OBJECT_GRAPH_NOT_VALID" xml:space="preserve">
+    <value>オブジェクト グラフが無効です。</value>
+  </data>
+  <data name="IDS_OBJECT_GRAPH_NOT_VALID_FOR_SAVE" xml:space="preserve">
+    <value>オブジェクト グラフは保存に適していません。</value>
+  </data>
+  <data name="IDS_OBJECT_GRAPH_CONTAINS_INVALID_OBJECTS" xml:space="preserve">
+    <value>オブジェクト グラフに無効なオブジェクトが含まれています。</value>
+  </data>
+  <data name="IDS_OBJECT_NOT_VALID_FOR_EXECUTE" xml:space="preserve">
+    <value>オブジェクトは実行に適していません。</value>
+  </data>
+  <data name="IDS_OBJECT_GRAPH_DEPTH_EXCEEDED" xml:space="preserve">
+    <value>構成された最大深さ {0} を超えたため、オブジェクト グラフの検証が切り捨てられました。切り捨てられたパス: {1}。</value>
+  </data>
+  <data name="IDS_OSBA_STARTUP_VALIDATION_FAILED" xml:space="preserve">
+    <value>Euonia.Osba の起動時検証に失敗しました:</value>
+  </data>
+  <data name="IDS_FACTORY_METHOD_MUST_NOT_BE_GENERIC" xml:space="preserve">
+    <value>ファクトリ メソッド '{0}' をジェネリックにすることはできません。</value>
+  </data>
+  <data name="IDS_FACTORY_METHOD_ASYNC_ENUMERABLE_NOT_SUPPORTED" xml:space="preserve">
+    <value>ファクトリ メソッド '{0}' は IAsyncEnumerable を返しますが、これはサポートされていません。</value>
+  </data>
+  <data name="IDS_FACTORY_METHOD_BYREF_PARAMETER_NOT_SUPPORTED" xml:space="preserve">
+    <value>ファクトリ メソッド '{0}' に by-ref パラメーター '{1}' があります。</value>
+  </data>
+  <data name="IDS_FACTORY_METHOD_MULTIPLE_ATTRIBUTES" xml:space="preserve">
+    <value>ファクトリ メソッド '{0}' が複数のファクトリ属性を宣言しているため、解決があいまいです。</value>
+  </data>
+  <data name="IDS_FACTORY_METHOD_ABSTRACT" xml:space="preserve">
+    <value>ファクトリ メソッド '{0}' は抽象メソッドのため呼び出せません。</value>
+  </data>
+  <data name="IDS_INJECT_PROPERTY_NOT_RESOLVABLE" xml:space="preserve">
+    <value>[Inject] プロパティを解決できません: {0}</value>
+  </data>
+  <data name="IDS_PROPERTY_METADATA_BUILD_FAILED" xml:space="preserve">
+    <value>プロパティ メタデータを構築できません: {0}</value>
+  </data>
+  <data name="IDS_EDITABLE_OBJECT_MISSING_PERSISTENCE_METHODS" xml:space="preserve">
+    <value>編集可能オブジェクトが Insert/Update/Delete を実装していません。StrictFactoryMethods が有効な場合、保存は失敗します。</value>
+  </data>
 </root>

@@ -162,4 +162,55 @@
   <data name="IDS_KEYED_SERVICE_NOT_SUPPORTED" xml:space="preserve">
     <value>当前服务提供程序不支持命名（keyed）服务。</value>
   </data>
+  <data name="IDS_AT_LEAST_ONE_ASSEMBLY_FILE_REQUIRED" xml:space="preserve">
+    <value>至少需要一个程序集文件。</value>
+  </data>
+  <data name="IDS_FOLDER_PATH_REQUIRED" xml:space="preserve">
+    <value>文件夹路径不能为 null 或空白。</value>
+  </data>
+  <data name="IDS_MODULE_FOLDER_NOT_FOUND" xml:space="preserve">
+    <value>未找到模块文件夹 '{0}'。</value>
+  </data>
+  <data name="IDS_MODULE_CONFIGURATION_NOT_INITIALIZED" xml:space="preserve">
+    <value>模块配置尚未初始化。</value>
+  </data>
+  <data name="IDS_REQUIRED_KEYED_SERVICE_UNRESOLVED" xml:space="preserve">
+    <value>无法解析必需键化服务 {0}。</value>
+  </data>
+  <data name="IDS_REDIRECTED_SERVICE_UNRESOLVED" xml:space="preserve">
+    <value>无法解析重定向服务 {0}。</value>
+  </data>
+  <data name="IDS_REQUIRED_SERVICE_UNRESOLVED" xml:space="preserve">
+    <value>无法解析必需服务 {0}。</value>
+  </data>
+  <data name="IDS_SERVICE_NAME_REQUIRED" xml:space="preserve">
+    <value>服务名称不能为 null 或空白。</value>
+  </data>
+  <data name="IDS_APPLICATION_ALREADY_DISPOSED" xml:space="preserve">
+    <value>应用程序已释放。</value>
+  </data>
+  <data name="IDS_APPLICATION_ALREADY_SHUTDOWN" xml:space="preserve">
+    <value>应用程序已关闭，无法再次初始化。</value>
+  </data>
+  <data name="IDS_CONFIGURATION_NOT_AVAILABLE" xml:space="preserve">
+    <value>没有可用的应用程序配置。请提供 IConfiguration 实例或配置应用程序创建选项。</value>
+  </data>
+  <data name="IDS_MODULE_CIRCULAR_DEPENDENCY" xml:space="preserve">
+    <value>解析模块 {0} 时检测到循环依赖。</value>
+  </data>
+  <data name="IDS_MODULE_NOT_FOUND" xml:space="preserve">
+    <value>未找到模块 {0}。</value>
+  </data>
+  <data name="IDS_MODULE_SELF_DEPENDENCY" xml:space="preserve">
+    <value>模块 {0} 不能依赖自身。</value>
+  </data>
+  <data name="IDS_PROXY_SERVICE_TYPE_MUST_BE_INTERFACE" xml:space="preserve">
+    <value>被代理的服务类型 '{0}' 必须是接口。</value>
+  </data>
+  <data name="IDS_SERVICE_PROVIDER_ALREADY_SET" xml:space="preserve">
+    <value>应用程序已使用另一个服务提供程序初始化。</value>
+  </data>
+  <data name="IDS_SERVICE_PROVIDER_UNAVAILABLE" xml:space="preserve">
+    <value>应用程序服务提供程序不可用。请先使用服务提供程序初始化应用程序。</value>
+  </data>
 </root>

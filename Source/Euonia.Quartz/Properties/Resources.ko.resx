@@ -126,4 +126,19 @@
   <data name="IDS_NO_TRIGGER_CONFIGURATION" xml:space="preserve">
     <value>트리거 구성을 찾을 수 없습니다.</value>
   </data>
+  <data name="IDS_ZERO_SIZE_THREAD_POOL_NOT_SUPPORTED" xml:space="preserve">
+    <value>Quartz.NET 4.x는 크기가 0인 스레드 풀을 더 이상 지원하지 않습니다.</value>
+  </data>
+  <data name="IDS_DEDICATED_THREAD_POOL_NOT_SUPPORTED" xml:space="preserve">
+    <value>Quartz.NET 4.x는 전용 스레드 풀을 더 이상 지원하지 않습니다.</value>
+  </data>
+  <data name="IDS_HOUR_OUT_OF_RANGE" xml:space="preserve">
+    <value>하루 중 시는 0에서 23 사이(포함)여야 합니다.</value>
+  </data>
+  <data name="IDS_MINUTE_OUT_OF_RANGE" xml:space="preserve">
+    <value>시간 중 분은 0에서 59 사이(포함)여야 합니다.</value>
+  </data>
+  <data name="IDS_DAY_OF_MONTH_OUT_OF_RANGE" xml:space="preserve">
+    <value>월 중 일은 1에서 31 사이(포함)여야 합니다.</value>
+  </data>
 </root>

@@ -123,4 +123,43 @@
   <data name="IDS_ENTITY_KEY_REQUIRED" xml:space="preserve">
     <value>Impossible de résoudre une clé primaire pour l’entité « {0} ». Configurez le modèle avec HasKey et attribuez une clé non vide avant d’enregistrer ou de supprimer l’entité.</value>
   </data>
+  <data name="IDS_BSON_CLASS_MAP_ALREADY_REGISTERED" xml:space="preserve">
+    <value>Un mappage de classe BSON pour '{0}' est déjà enregistré avant l'application de ce profil de modèle. Les mappages explicites de clé/générateur/propriété seraient ignorés silencieusement ; configurez l'entité avant sa première utilisation ou supprimez le profil en double.</value>
+  </data>
+  <data name="IDS_MODEL_KEY_TYPE_UNRESOLVED" xml:space="preserve">
+    <value>Impossible de résoudre le type de clé primaire du modèle {0}.</value>
+  </data>
+  <data name="IDS_OBJECT_ID_TO_GUID_NOT_SUPPORTED" xml:space="preserve">
+    <value>ObjectId ne peut pas être converti en Guid sans perte ; utilisez GuidSerializer pour les clés Guid.</value>
+  </data>
+  <data name="IDS_OBJECT_ID_CONVERSION_FAILED" xml:space="preserve">
+    <value>Impossible de convertir ObjectId en {0}.</value>
+  </data>
+  <data name="IDS_MONGO_KEY_REQUIRED" xml:space="preserve">
+    <value>La clé Mongo ne peut pas être null.</value>
+  </data>
+  <data name="IDS_ENTITY_CACHE_CALL_TASK_REQUIRED" xml:space="preserve">
+    <value>L'appel au cache d'entités n'a pas renvoyé de tâche.</value>
+  </data>
+  <data name="IDS_MONGO_ENTITY_NOT_MULTITENANT_ENTITY" xml:space="preserve">
+    <value>L'entité '{0}' implémente IMultiTenant mais pas IMultiTenantEntity ; l'isolation des locataires MongoDB requiert une propriété TenantId explicite.</value>
+  </data>
+  <data name="IDS_CROSS_TENANT_SCOPE_READ_ONLY" xml:space="preserve">
+    <value>L'étendue inter-locataires tous locataires est en lecture seule ; utilisez une étendue de locataire cible pour les écritures.</value>
+  </data>
+  <data name="IDS_MONGO_WRITE_IN_TENANT_SCOPE_FORBIDDEN" xml:space="preserve">
+    <value>Impossible d'écrire une entité du locataire '{0}' dans l'étendue de locataire '{1}'.</value>
+  </data>
+  <data name="IDS_UOW_DATA_CONTEXT_NOT_FOUND" xml:space="preserve">
+    <value>Le contexte de données de l'unité de travail actuelle est introuvable.</value>
+  </data>
+  <data name="IDS_OBJECT_ID_HEX_STRING_REQUIRED" xml:space="preserve">
+    <value>ObjectId doit être une chaîne hexadécimale de 24 caractères.</value>
+  </data>
+  <data name="IDS_MONGO_DATABASE_NOT_REGISTERED" xml:space="preserve">
+    <value>Aucune base de données Mongo n'est enregistrée.</value>
+  </data>
+  <data name="IDS_MONGO_MULTIPLE_CONTEXTS_AMBIGUOUS" xml:space="preserve">
+    <value>Plusieurs contextes Mongo sont enregistrés ; l'IMongoDatabase sans clé est ambigu. Résolvez la base de données via un seul contexte ou évitez de la résoudre depuis le conteneur racine.</value>
+  </data>
 </root>

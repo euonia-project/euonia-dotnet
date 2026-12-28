@@ -120,4 +120,16 @@
   <data name="IDS_CONTEXT_FACTORY_NOT_REGISTERED" xml:space="preserve">
     <value>La fábrica de contexto no está registrada</value>
   </data>
+  <data name="IDS_CONTEXT_TRANSACTIONS_NOT_SUPPORTED" xml:space="preserve">
+    <value>Este contexto de repositorio no admite transacciones. Invalide BeginTransactionAsync en la implementación del contexto.</value>
+  </data>
+  <data name="IDS_ENTITY_SERIALIZATION_RESULT_REQUIRED" xml:space="preserve">
+    <value>El resultado de la serialización de la entidad no puede ser null.</value>
+  </data>
+  <data name="IDS_CACHE_VALUE_TRANSFORM_RESULT_REQUIRED" xml:space="preserve">
+    <value>El resultado de la transformación del valor de caché no puede ser null.</value>
+  </data>
+  <data name="IDS_CACHE_PROVIDER_NOT_CONFIGURED" xml:space="preserve">
+    <value>El proveedor de caché no se ha configurado.</value>
+  </data>
 </root>

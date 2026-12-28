@@ -243,4 +243,28 @@
   <data name="IDS_SCOPE_SUBCOLLECTION_NOT_LOADED" xml:space="preserve">
     <value>データ スコープの評価に失敗しました。リソース型 '{1}' の子テーブル次元 '{0}' (値の取得元: {2}) は、単一行の評価では利用できません。対応する子コレクションが読み込まれていません (null 参照)。単一行の評価はメモリ上で同じ式ツリーを計算するため、完全なオブジェクト グラフが必要です。判定できない結果は失敗として扱うため、黙って拒否するのではなくここで例外をスローします。対処方法: ① 読み取り側でプッシュダウンに IScopeGuard.Apply を使用してください (データベース 側は EXISTS、推奨); ② オブジェクトと一緒に子コレクションを読み込んでください (EF Core の Include など); ③ コレクション プロパティの初期化子を削除してください (例: = [])。そうしないと「未読み込み」が「空のコレクション」になり、黙って拒否されます。</value>
   </data>
+  <data name="IDS_PERMISSION_CODE_EMPTY" xml:space="preserve">
+    <value>'{0}' の [Permission] 宣言には権限コードがありません。コードを指定する（空でない任意の文字列で可）か、属性を削除してください。ロールのみの要件には少なくとも 1 つのロールを宣言する必要があります。</value>
+  </data>
+  <data name="IDS_PERMISSION_CODE_DUPLICATE" xml:space="preserve">
+    <value>'{0}' で権限コード '{1}' が複数回宣言されています。重複した宣言を削除してください。同じメンバーに同じコードがあるのはコピー アンド ペーストの誤りにすぎません。</value>
+  </data>
+  <data name="IDS_SCOPE_MODEL_BUILDER_CREATION_FAILED" xml:space="preserve">
+    <value>'{0}' のスコープ モデル ビルダーを作成できませんでした。</value>
+  </data>
+  <data name="IDS_SCOPE_EXPLANATION_NULL" xml:space="preserve">
+    <value>'{0}' のスコープ説明が null を返しました。</value>
+  </data>
+  <data name="IDS_SCOPE_MODEL_CREATION_FAILED" xml:space="preserve">
+    <value>スコープ モデル '{0}' を作成できませんでした。</value>
+  </data>
+  <data name="IDS_SCOPE_POLICY_COMPILE_RETURNED_NULL" xml:space="preserve">
+    <value>ポリシーのコンパイルが null を返しました。</value>
+  </data>
+  <data name="IDS_ASSEMBLY_TYPES_LOAD_FAILED" xml:space="preserve">
+    <value>アセンブリ型を読み込めませんでした。</value>
+  </data>
+  <data name="IDS_SCOPE_DIMENSION_COLLECTION_NAVIGATION_MISSING" xml:space="preserve">
+    <value>コレクション ディメンションのマッピングにコレクション ナビゲーション式がありません。</value>
+  </data>
 </root>

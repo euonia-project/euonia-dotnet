@@ -123,4 +123,43 @@
   <data name="IDS_KEY_NOT_REPRESENTABLE_AS_OBJECT_ID" xml:space="preserve">
     <value>类型为 '{1}' 的键值 '{0}' 无法表示为 MongoDB ObjectId。请使用 MongoDB.Bson.ObjectId、24 位十六进制字符串或 12 字节数组，或为该模型配置其他键类型。</value>
   </data>
+  <data name="IDS_BSON_CLASS_MAP_ALREADY_REGISTERED" xml:space="preserve">
+    <value>'{0}' 的 BSON 类映射在此模型配置文件应用之前已注册。显式的键/生成器/属性映射将被静默忽略；请在使用实体前进行配置，或移除重复的配置文件。</value>
+  </data>
+  <data name="IDS_MODEL_KEY_TYPE_UNRESOLVED" xml:space="preserve">
+    <value>无法解析模型 {0} 的主键类型。</value>
+  </data>
+  <data name="IDS_OBJECT_ID_TO_GUID_NOT_SUPPORTED" xml:space="preserve">
+    <value>ObjectId 无法无损转换为 Guid；Guid 键请使用 GuidSerializer。</value>
+  </data>
+  <data name="IDS_OBJECT_ID_CONVERSION_FAILED" xml:space="preserve">
+    <value>无法将 ObjectId 转换为 {0}。</value>
+  </data>
+  <data name="IDS_MONGO_KEY_REQUIRED" xml:space="preserve">
+    <value>Mongo 键不能为 null。</value>
+  </data>
+  <data name="IDS_ENTITY_CACHE_CALL_TASK_REQUIRED" xml:space="preserve">
+    <value>实体缓存调用未能返回任务。</value>
+  </data>
+  <data name="IDS_MONGO_ENTITY_NOT_MULTITENANT_ENTITY" xml:space="preserve">
+    <value>实体 '{0}' 实现了 IMultiTenant 但未实现 IMultiTenantEntity；MongoDB 租户隔离需要显式的 TenantId 属性。</value>
+  </data>
+  <data name="IDS_CROSS_TENANT_SCOPE_READ_ONLY" xml:space="preserve">
+    <value>全租户跨租户作用域为只读；写入请使用目标租户作用域。</value>
+  </data>
+  <data name="IDS_MONGO_WRITE_IN_TENANT_SCOPE_FORBIDDEN" xml:space="preserve">
+    <value>不能在租户作用域 '{1}' 内写入租户 '{0}' 的实体。</value>
+  </data>
+  <data name="IDS_UOW_DATA_CONTEXT_NOT_FOUND" xml:space="preserve">
+    <value>未找到当前工作单元的数据上下文。</value>
+  </data>
+  <data name="IDS_OBJECT_ID_HEX_STRING_REQUIRED" xml:space="preserve">
+    <value>ObjectId 必须是 24 个字符的十六进制字符串。</value>
+  </data>
+  <data name="IDS_MONGO_DATABASE_NOT_REGISTERED" xml:space="preserve">
+    <value>未注册 Mongo 数据库。</value>
+  </data>
+  <data name="IDS_MONGO_MULTIPLE_CONTEXTS_AMBIGUOUS" xml:space="preserve">
+    <value>注册了多个 Mongo 上下文；无键 IMongoDatabase 存在歧义。请通过单一上下文解析数据库，或避免从根容器解析。</value>
+  </data>
 </root>

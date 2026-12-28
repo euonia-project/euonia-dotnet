@@ -162,4 +162,55 @@
   <data name="IDS_KEYED_SERVICE_NOT_SUPPORTED" xml:space="preserve">
     <value>Dieser Service Provider unterstützt keine benannten (keyed) Dienste.</value>
   </data>
+  <data name="IDS_AT_LEAST_ONE_ASSEMBLY_FILE_REQUIRED" xml:space="preserve">
+    <value>Mindestens eine Assembly-Datei ist erforderlich.</value>
+  </data>
+  <data name="IDS_FOLDER_PATH_REQUIRED" xml:space="preserve">
+    <value>Der Ordnerpfad darf nicht null oder leer sein.</value>
+  </data>
+  <data name="IDS_MODULE_FOLDER_NOT_FOUND" xml:space="preserve">
+    <value>Der Modulordner '{0}' wurde nicht gefunden.</value>
+  </data>
+  <data name="IDS_MODULE_CONFIGURATION_NOT_INITIALIZED" xml:space="preserve">
+    <value>Die Modulkonfiguration wurde nicht initialisiert.</value>
+  </data>
+  <data name="IDS_REQUIRED_KEYED_SERVICE_UNRESOLVED" xml:space="preserve">
+    <value>Der erforderliche Schlüsseldienst {0} konnte nicht aufgelöst werden.</value>
+  </data>
+  <data name="IDS_REDIRECTED_SERVICE_UNRESOLVED" xml:space="preserve">
+    <value>Der umgeleitete Dienst {0} konnte nicht aufgelöst werden.</value>
+  </data>
+  <data name="IDS_REQUIRED_SERVICE_UNRESOLVED" xml:space="preserve">
+    <value>Der erforderliche Dienst {0} konnte nicht aufgelöst werden.</value>
+  </data>
+  <data name="IDS_SERVICE_NAME_REQUIRED" xml:space="preserve">
+    <value>Der Dienstname darf nicht null oder leer sein.</value>
+  </data>
+  <data name="IDS_APPLICATION_ALREADY_DISPOSED" xml:space="preserve">
+    <value>Die Anwendung wurde bereits verworfen.</value>
+  </data>
+  <data name="IDS_APPLICATION_ALREADY_SHUTDOWN" xml:space="preserve">
+    <value>Die Anwendung wurde bereits heruntergefahren und kann nicht erneut initialisiert werden.</value>
+  </data>
+  <data name="IDS_CONFIGURATION_NOT_AVAILABLE" xml:space="preserve">
+    <value>Es ist keine Anwendungskonfiguration verfügbar. Geben Sie eine IConfiguration-Instanz an oder konfigurieren Sie die Anwendungserstellungsoptionen.</value>
+  </data>
+  <data name="IDS_MODULE_CIRCULAR_DEPENDENCY" xml:space="preserve">
+    <value>Beim Auflösen des Moduls {0} wurde eine Zirkelabhängigkeit erkannt.</value>
+  </data>
+  <data name="IDS_MODULE_NOT_FOUND" xml:space="preserve">
+    <value>Das Modul {0} konnte nicht gefunden werden.</value>
+  </data>
+  <data name="IDS_MODULE_SELF_DEPENDENCY" xml:space="preserve">
+    <value>Das Modul {0} kann nicht von sich selbst abhängen.</value>
+  </data>
+  <data name="IDS_PROXY_SERVICE_TYPE_MUST_BE_INTERFACE" xml:space="preserve">
+    <value>Der proxyte Diensttyp '{0}' muss eine Schnittstelle sein.</value>
+  </data>
+  <data name="IDS_SERVICE_PROVIDER_ALREADY_SET" xml:space="preserve">
+    <value>Die Anwendung wurde bereits mit einem anderen Dienstanbieter initialisiert.</value>
+  </data>
+  <data name="IDS_SERVICE_PROVIDER_UNAVAILABLE" xml:space="preserve">
+    <value>Der Dienstanbieter der Anwendung ist nicht verfügbar. Initialisieren Sie die Anwendung zuerst mit einem Dienstanbieter.</value>
+  </data>
 </root>

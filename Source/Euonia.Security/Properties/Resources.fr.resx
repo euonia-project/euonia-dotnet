@@ -243,4 +243,28 @@
   <data name="IDS_SCOPE_SUBCOLLECTION_NOT_LOADED" xml:space="preserve">
     <value>Échec de l'évaluation de la portée des données : la dimension de table enfant '{0}' du type de ressource '{1}' (source de la valeur : {2}) est indisponible lors de l'évaluation d'une seule ligne — la collection enfant correspondante n'est pas chargée (référence null). L'évaluation d'une seule ligne calcule le même arbre d'expression en mémoire et nécessite un graphe d'objets complet ; comme un résultat indécidable constitue un échec, une exception est levée ici au lieu d'un refus silencieux. Comment corriger : ① utilisez IScopeGuard.Apply pour le pushing vers le bas côté lecture (EXISTS côté base de données, recommandé) ; ② chargez la collection enfant avec l'objet (par exemple Include dans EF Core) ; ③ supprimez l'initialiseur de la propriété de collection (par exemple = []) — sinon « non chargée » devient « collection vide » et est refusé silencieusement.</value>
   </data>
+  <data name="IDS_PERMISSION_CODE_EMPTY" xml:space="preserve">
+    <value>La déclaration [Permission] sur '{0}' a un code d'autorisation vide. Attribuez-lui un code (toute chaîne non vide convient) ou supprimez l'attribut ; une exigence basée uniquement sur des rôles doit déclarer au moins un rôle.</value>
+  </data>
+  <data name="IDS_PERMISSION_CODE_DUPLICATE" xml:space="preserve">
+    <value>Le code d'autorisation '{1}' est déclaré plusieurs fois sur '{0}'. Supprimez la déclaration en double – des codes identiques sur le même membre ne peuvent être qu'une erreur de copier-coller.</value>
+  </data>
+  <data name="IDS_SCOPE_MODEL_BUILDER_CREATION_FAILED" xml:space="preserve">
+    <value>Impossible de créer le générateur de modèle d'étendue pour '{0}'.</value>
+  </data>
+  <data name="IDS_SCOPE_EXPLANATION_NULL" xml:space="preserve">
+    <value>L'explication d'étendue pour '{0}' a renvoyé null.</value>
+  </data>
+  <data name="IDS_SCOPE_MODEL_CREATION_FAILED" xml:space="preserve">
+    <value>Impossible de créer le modèle d'étendue '{0}'.</value>
+  </data>
+  <data name="IDS_SCOPE_POLICY_COMPILE_RETURNED_NULL" xml:space="preserve">
+    <value>La compilation de stratégie a renvoyé null.</value>
+  </data>
+  <data name="IDS_ASSEMBLY_TYPES_LOAD_FAILED" xml:space="preserve">
+    <value>Impossible de charger les types d'assembly.</value>
+  </data>
+  <data name="IDS_SCOPE_DIMENSION_COLLECTION_NAVIGATION_MISSING" xml:space="preserve">
+    <value>Le mappage de la dimension de collection ne contient pas d'expression de navigation de collection.</value>
+  </data>
 </root>

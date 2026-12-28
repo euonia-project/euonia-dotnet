@@ -126,4 +126,19 @@
   <data name="IDS_NO_TRIGGER_CONFIGURATION" xml:space="preserve">
     <value>Aucune configuration de déclencheur n'a été trouvée.</value>
   </data>
+  <data name="IDS_ZERO_SIZE_THREAD_POOL_NOT_SUPPORTED" xml:space="preserve">
+    <value>Quartz.NET 4.x ne prend plus en charge le pool de threads de taille zéro.</value>
+  </data>
+  <data name="IDS_DEDICATED_THREAD_POOL_NOT_SUPPORTED" xml:space="preserve">
+    <value>Quartz.NET 4.x ne prend plus en charge le pool de threads dédié.</value>
+  </data>
+  <data name="IDS_HOUR_OUT_OF_RANGE" xml:space="preserve">
+    <value>L'heure de la journée doit être comprise entre 0 et 23 inclus.</value>
+  </data>
+  <data name="IDS_MINUTE_OUT_OF_RANGE" xml:space="preserve">
+    <value>La minute de l'heure doit être comprise entre 0 et 59 inclus.</value>
+  </data>
+  <data name="IDS_DAY_OF_MONTH_OUT_OF_RANGE" xml:space="preserve">
+    <value>Le jour du mois doit être compris entre 1 et 31 inclus.</value>
+  </data>
 </root>

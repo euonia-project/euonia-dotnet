@@ -123,4 +123,43 @@
   <data name="IDS_ENTITY_KEY_REQUIRED" xml:space="preserve">
     <value>無法解析實體 '{0}' 的主鍵。請為模型設定 HasKey，並在儲存或刪除實體前為其設定非空主鍵。</value>
   </data>
+  <data name="IDS_BSON_CLASS_MAP_ALREADY_REGISTERED" xml:space="preserve">
+    <value>'{0}' 的 BSON 類別對應在此模型設定檔套用之前已註冊。明確的索引鍵/產生器/屬性對應將被默默忽略；請在首次使用實體前設定，或移除重複的設定檔。</value>
+  </data>
+  <data name="IDS_MODEL_KEY_TYPE_UNRESOLVED" xml:space="preserve">
+    <value>無法解析模型 {0} 的主鍵類型。</value>
+  </data>
+  <data name="IDS_OBJECT_ID_TO_GUID_NOT_SUPPORTED" xml:space="preserve">
+    <value>ObjectId 無法無損轉換為 Guid；Guid 索引鍵請使用 GuidSerializer。</value>
+  </data>
+  <data name="IDS_OBJECT_ID_CONVERSION_FAILED" xml:space="preserve">
+    <value>無法將 ObjectId 轉換為 {0}。</value>
+  </data>
+  <data name="IDS_MONGO_KEY_REQUIRED" xml:space="preserve">
+    <value>Mongo 索引鍵不能為 null。</value>
+  </data>
+  <data name="IDS_ENTITY_CACHE_CALL_TASK_REQUIRED" xml:space="preserve">
+    <value>實體快取呼叫未傳回工作。</value>
+  </data>
+  <data name="IDS_MONGO_ENTITY_NOT_MULTITENANT_ENTITY" xml:space="preserve">
+    <value>實體 '{0}' 實作了 IMultiTenant 但未實作 IMultiTenantEntity；MongoDB 租用戶隔離需要明確的 TenantId 屬性。</value>
+  </data>
+  <data name="IDS_CROSS_TENANT_SCOPE_READ_ONLY" xml:space="preserve">
+    <value>全租用戶跨租用戶範圍為唯讀；寫入請使用目標租用戶範圍。</value>
+  </data>
+  <data name="IDS_MONGO_WRITE_IN_TENANT_SCOPE_FORBIDDEN" xml:space="preserve">
+    <value>不能在租用戶範圍 '{1}' 內寫入租用戶 '{0}' 的實體。</value>
+  </data>
+  <data name="IDS_UOW_DATA_CONTEXT_NOT_FOUND" xml:space="preserve">
+    <value>找不到目前工作單位的資料內容。</value>
+  </data>
+  <data name="IDS_OBJECT_ID_HEX_STRING_REQUIRED" xml:space="preserve">
+    <value>ObjectId 必須是 24 個字元的十六進位字串。</value>
+  </data>
+  <data name="IDS_MONGO_DATABASE_NOT_REGISTERED" xml:space="preserve">
+    <value>未註冊 Mongo 資料庫。</value>
+  </data>
+  <data name="IDS_MONGO_MULTIPLE_CONTEXTS_AMBIGUOUS" xml:space="preserve">
+    <value>註冊了多個 Mongo 內容；無索引鍵 IMongoDatabase 存在歧義。請透過單一內容解析資料庫，或避免從根容器解析。</value>
+  </data>
 </root>

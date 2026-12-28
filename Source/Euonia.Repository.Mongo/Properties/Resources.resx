@@ -104,4 +104,43 @@
   <data name="IDS_KEY_NOT_REPRESENTABLE_AS_OBJECT_ID" xml:space="preserve">
     <value>The key value '{0}' of type '{1}' cannot be represented as a MongoDB ObjectId. Use MongoDB.Bson.ObjectId, a 24-character hexadecimal string, or a 12-byte array, or configure a different key type for this model.</value>
   </data>
+  <data name="IDS_BSON_CLASS_MAP_ALREADY_REGISTERED" xml:space="preserve">
+    <value>A BSON class map for '{0}' is already registered before this model profile was applied. Explicit key/generator/property mappings would be silently ignored; configure the entity before its first use or remove the duplicate profile.</value>
+  </data>
+  <data name="IDS_MODEL_KEY_TYPE_UNRESOLVED" xml:space="preserve">
+    <value>Unable to resolve the primary key type of model {0}.</value>
+  </data>
+  <data name="IDS_OBJECT_ID_TO_GUID_NOT_SUPPORTED" xml:space="preserve">
+    <value>ObjectId cannot be converted to Guid losslessly; use GuidSerializer for Guid keys.</value>
+  </data>
+  <data name="IDS_OBJECT_ID_CONVERSION_FAILED" xml:space="preserve">
+    <value>Unable to convert ObjectId to {0}.</value>
+  </data>
+  <data name="IDS_MONGO_KEY_REQUIRED" xml:space="preserve">
+    <value>The Mongo key cannot be null.</value>
+  </data>
+  <data name="IDS_ENTITY_CACHE_CALL_TASK_REQUIRED" xml:space="preserve">
+    <value>The entity cache call did not return a task.</value>
+  </data>
+  <data name="IDS_MONGO_ENTITY_NOT_MULTITENANT_ENTITY" xml:space="preserve">
+    <value>Entity '{0}' implements IMultiTenant but not IMultiTenantEntity; MongoDB tenant isolation requires an explicit TenantId property.</value>
+  </data>
+  <data name="IDS_CROSS_TENANT_SCOPE_READ_ONLY" xml:space="preserve">
+    <value>The all-tenant cross-tenant scope is read-only; use a target tenant scope for writes.</value>
+  </data>
+  <data name="IDS_MONGO_WRITE_IN_TENANT_SCOPE_FORBIDDEN" xml:space="preserve">
+    <value>Cannot write an entity of tenant '{0}' inside tenant scope '{1}'.</value>
+  </data>
+  <data name="IDS_UOW_DATA_CONTEXT_NOT_FOUND" xml:space="preserve">
+    <value>The data context for the current unit of work was not found.</value>
+  </data>
+  <data name="IDS_OBJECT_ID_HEX_STRING_REQUIRED" xml:space="preserve">
+    <value>ObjectId must be a 24-character hex string.</value>
+  </data>
+  <data name="IDS_MONGO_DATABASE_NOT_REGISTERED" xml:space="preserve">
+    <value>No Mongo database is registered.</value>
+  </data>
+  <data name="IDS_MONGO_MULTIPLE_CONTEXTS_AMBIGUOUS" xml:space="preserve">
+    <value>Multiple Mongo contexts are registered; the keyless IMongoDatabase is ambiguous. Resolve the database through a single context or avoid resolving it from the root container.</value>
+  </data>
 </root>

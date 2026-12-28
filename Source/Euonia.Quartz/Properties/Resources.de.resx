@@ -126,4 +126,19 @@
   <data name="IDS_NO_TRIGGER_CONFIGURATION" xml:space="preserve">
     <value>Es wurde keine Triggerkonfiguration gefunden.</value>
   </data>
+  <data name="IDS_ZERO_SIZE_THREAD_POOL_NOT_SUPPORTED" xml:space="preserve">
+    <value>Quartz.NET 4.x unterstützt den Threadpool der Größe null nicht mehr.</value>
+  </data>
+  <data name="IDS_DEDICATED_THREAD_POOL_NOT_SUPPORTED" xml:space="preserve">
+    <value>Quartz.NET 4.x unterstützt den dedizierten Threadpool nicht mehr.</value>
+  </data>
+  <data name="IDS_HOUR_OUT_OF_RANGE" xml:space="preserve">
+    <value>Die Stunde des Tages muss zwischen 0 und 23 (einschließlich) liegen.</value>
+  </data>
+  <data name="IDS_MINUTE_OUT_OF_RANGE" xml:space="preserve">
+    <value>Die Minute der Stunde muss zwischen 0 und 59 (einschließlich) liegen.</value>
+  </data>
+  <data name="IDS_DAY_OF_MONTH_OUT_OF_RANGE" xml:space="preserve">
+    <value>Der Tag des Monats muss zwischen 1 und 31 (einschließlich) liegen.</value>
+  </data>
 </root>

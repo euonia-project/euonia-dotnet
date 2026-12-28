@@ -120,4 +120,16 @@
   <data name="IDS_CONTEXT_FACTORY_NOT_REGISTERED" xml:space="preserve">
     <value>Es ist keine Context-Factory registriert</value>
   </data>
+  <data name="IDS_CONTEXT_TRANSACTIONS_NOT_SUPPORTED" xml:space="preserve">
+    <value>Dieser Repository-Kontext unterstützt keine Transaktionen. Überschreiben Sie BeginTransactionAsync in der Kontextimplementierung.</value>
+  </data>
+  <data name="IDS_ENTITY_SERIALIZATION_RESULT_REQUIRED" xml:space="preserve">
+    <value>Das Ergebnis der Entitätsserialisierung darf nicht null sein.</value>
+  </data>
+  <data name="IDS_CACHE_VALUE_TRANSFORM_RESULT_REQUIRED" xml:space="preserve">
+    <value>Das Ergebnis der Cachewerttransformation darf nicht null sein.</value>
+  </data>
+  <data name="IDS_CACHE_PROVIDER_NOT_CONFIGURED" xml:space="preserve">
+    <value>Der Cacheanbieter wurde nicht konfiguriert.</value>
+  </data>
 </root>

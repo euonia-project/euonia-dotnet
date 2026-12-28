@@ -129,4 +129,52 @@
   <data name="IDS_CONNECTION_STRING_NOT_RESOLVED" xml:space="preserve">
     <value>有効な接続文字列を解決できませんでした。構成または登録済みの IConnectionStringResolver を確認してください。</value>
   </data>
+  <data name="IDS_TENANT_FILTER_CREATION_FAILED" xml:space="preserve">
+    <value>論理削除クエリ フィルターを作成できませんでした。</value>
+  </data>
+  <data name="IDS_COMMAND_EVENT_CONTEXT_MISSING" xml:space="preserve">
+    <value>コマンド イベントにデータ コンテキストがありません。</value>
+  </data>
+  <data name="IDS_DBCONTEXT_POOL_NOT_SUPPORTED_WITH_TENANCY" xml:space="preserve">
+    <value>'{0}' は AddDbContextPool で登録されていますが、テナント対応の接続ルーティングとは互換性がありません。代わりに AddDbContext またはスコープ付きの AddDbContextFactory を使用してください。</value>
+  </data>
+  <data name="IDS_TENANT_CONNECTION_STRING_NOT_RESOLVED" xml:space="preserve">
+    <value>テナント '{0}' の接続文字列を解決できませんでした。TenantInfo.ConnectionString または MultiTenancyOptions.ConnectionStringTemplate を構成してください。</value>
+  </data>
+  <data name="IDS_ENTITY_TYPE_MODEL_NOT_FOUND" xml:space="preserve">
+    <value>エンティティ型 {0} のモデルが見つかりませんでした。</value>
+  </data>
+  <data name="IDS_SHARED_SCHEMA_CACHE_KEY_FACTORY_INVALID" xml:space="preserve">
+    <value>'{0}' は SharedSchema を使用していますが、登録されている IModelCacheKeyFactory は '{1}' です。'AddTenantDbContext' を使用するか、'Euonia:MultiTenancy:ValidateModelCacheKeyFactory=false' を設定してください。</value>
+  </data>
+  <data name="IDS_TENANCY_DISABLED" xml:space="preserve">
+    <value>'{0}' は MultiTenantDataContextBase から派生していますが、マルチテナントは無効です。'Euonia:MultiTenancy:Enabled' を有効にするか、テナント基底クラスを削除してください。</value>
+  </data>
+  <data name="IDS_UOW_DATA_CONTEXT_NOT_FOUND" xml:space="preserve">
+    <value>現在の作業単位のデータ コンテキストが見つかりませんでした。</value>
+  </data>
+  <data name="IDS_UNSUPPORTED_CACHE_VALUE_TYPE" xml:space="preserve">
+    <value>サポートされていないキャッシュ値の型 '{0}' です。</value>
+  </data>
+  <data name="IDS_NO_CURRENT_ROW" xml:space="preserve">
+    <value>現在の行がありません。</value>
+  </data>
+  <data name="IDS_COLUMN_CONTAINS_NULL" xml:space="preserve">
+    <value>列 {0} に NULL が含まれています。</value>
+  </data>
+  <data name="IDS_COLUMN_NOT_BINARY" xml:space="preserve">
+    <value>列 {0} はバイナリ データではありません。</value>
+  </data>
+  <data name="IDS_COLUMN_CONVERSION_FAILED" xml:space="preserve">
+    <value>列 {0} の値を '{1}' に変換できません。</value>
+  </data>
+  <data name="IDS_COLUMN_CONVERSION_FROM_TYPE_FAILED" xml:space="preserve">
+    <value>列 {0} の型 '{1}' の値を '{2}' に変換できません。</value>
+  </data>
+  <data name="IDS_NO_RESULT_SET" xml:space="preserve">
+    <value>結果セットがありません。</value>
+  </data>
+  <data name="IDS_DATA_READER_CLOSED" xml:space="preserve">
+    <value>データ リーダーは閉じられています。</value>
+  </data>
 </root>

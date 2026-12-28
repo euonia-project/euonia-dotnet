@@ -129,4 +129,10 @@
   <data name="IDS_CANCELLATION_TOKEN_NOT_SUPPORTED" xml:space="preserve">
     <value>請從處理常式方法中移除 CancellationToken 參數。</value>
   </data>
+  <data name="IDS_HANDLE_METHOD_RETURN_TYPE_INVALID" xml:space="preserve">
+    <value>處理方法 '{0}.{1}' 必須傳回 '{2}'。</value>
+  </data>
+  <data name="IDS_HANDLE_METHOD_FIRST_PARAMETER_INVALID" xml:space="preserve">
+    <value>'{0}.{1}' 的第一個參數必須接受 '{2}'。</value>
+  </data>
 </root>

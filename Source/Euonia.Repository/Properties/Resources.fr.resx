@@ -120,4 +120,16 @@
   <data name="IDS_CONTEXT_FACTORY_NOT_REGISTERED" xml:space="preserve">
     <value>Aucune factory de contexte enregistrée</value>
   </data>
+  <data name="IDS_CONTEXT_TRANSACTIONS_NOT_SUPPORTED" xml:space="preserve">
+    <value>Ce contexte de référentiel ne prend pas en charge les transactions. Remplacez BeginTransactionAsync dans l'implémentation du contexte.</value>
+  </data>
+  <data name="IDS_ENTITY_SERIALIZATION_RESULT_REQUIRED" xml:space="preserve">
+    <value>Le résultat de la sérialisation de l'entité ne peut pas être null.</value>
+  </data>
+  <data name="IDS_CACHE_VALUE_TRANSFORM_RESULT_REQUIRED" xml:space="preserve">
+    <value>Le résultat de la transformation de la valeur de cache ne peut pas être null.</value>
+  </data>
+  <data name="IDS_CACHE_PROVIDER_NOT_CONFIGURED" xml:space="preserve">
+    <value>Le fournisseur de cache n'a pas été configuré.</value>
+  </data>
 </root>

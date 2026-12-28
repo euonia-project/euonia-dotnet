@@ -162,4 +162,55 @@
   <data name="IDS_KEYED_SERVICE_NOT_SUPPORTED" xml:space="preserve">
     <value>Ce fournisseur de services ne prend pas en charge les services à clé.</value>
   </data>
+  <data name="IDS_AT_LEAST_ONE_ASSEMBLY_FILE_REQUIRED" xml:space="preserve">
+    <value>Au moins un fichier d'assembly est requis.</value>
+  </data>
+  <data name="IDS_FOLDER_PATH_REQUIRED" xml:space="preserve">
+    <value>Le chemin du dossier ne peut pas être null ou vide.</value>
+  </data>
+  <data name="IDS_MODULE_FOLDER_NOT_FOUND" xml:space="preserve">
+    <value>Le dossier du module '{0}' est introuvable.</value>
+  </data>
+  <data name="IDS_MODULE_CONFIGURATION_NOT_INITIALIZED" xml:space="preserve">
+    <value>La configuration du module n'a pas été initialisée.</value>
+  </data>
+  <data name="IDS_REQUIRED_KEYED_SERVICE_UNRESOLVED" xml:space="preserve">
+    <value>Impossible de résoudre le service avec clé requis {0}.</value>
+  </data>
+  <data name="IDS_REDIRECTED_SERVICE_UNRESOLVED" xml:space="preserve">
+    <value>Impossible de résoudre le service redirigé {0}.</value>
+  </data>
+  <data name="IDS_REQUIRED_SERVICE_UNRESOLVED" xml:space="preserve">
+    <value>Impossible de résoudre le service requis {0}.</value>
+  </data>
+  <data name="IDS_SERVICE_NAME_REQUIRED" xml:space="preserve">
+    <value>Le nom du service ne peut pas être null ou vide.</value>
+  </data>
+  <data name="IDS_APPLICATION_ALREADY_DISPOSED" xml:space="preserve">
+    <value>L'application a déjà été supprimée.</value>
+  </data>
+  <data name="IDS_APPLICATION_ALREADY_SHUTDOWN" xml:space="preserve">
+    <value>L'application a déjà été arrêtée et ne peut pas être initialisée à nouveau.</value>
+  </data>
+  <data name="IDS_CONFIGURATION_NOT_AVAILABLE" xml:space="preserve">
+    <value>Aucune configuration d'application n'est disponible. Fournissez une instance IConfiguration ou configurez les options de création de l'application.</value>
+  </data>
+  <data name="IDS_MODULE_CIRCULAR_DEPENDENCY" xml:space="preserve">
+    <value>Une dépendance circulaire a été détectée lors de la résolution du module {0}.</value>
+  </data>
+  <data name="IDS_MODULE_NOT_FOUND" xml:space="preserve">
+    <value>Le module {0} est introuvable.</value>
+  </data>
+  <data name="IDS_MODULE_SELF_DEPENDENCY" xml:space="preserve">
+    <value>Le module {0} ne peut pas dépendre de lui-même.</value>
+  </data>
+  <data name="IDS_PROXY_SERVICE_TYPE_MUST_BE_INTERFACE" xml:space="preserve">
+    <value>Le type de service proxy '{0}' doit être une interface.</value>
+  </data>
+  <data name="IDS_SERVICE_PROVIDER_ALREADY_SET" xml:space="preserve">
+    <value>L'application a déjà été initialisée avec un autre fournisseur de services.</value>
+  </data>
+  <data name="IDS_SERVICE_PROVIDER_UNAVAILABLE" xml:space="preserve">
+    <value>Le fournisseur de services de l'application n'est pas disponible. Initialisez d'abord l'application avec un fournisseur de services.</value>
+  </data>
 </root>

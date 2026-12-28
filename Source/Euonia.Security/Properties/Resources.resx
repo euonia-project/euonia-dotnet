@@ -249,4 +249,22 @@
   <data name="IDS_SCOPE_SUBCOLLECTION_NOT_LOADED" xml:space="preserve">
     <value>Data scope evaluation failed: the child table dimension '{0}' of resource type '{1}' (value source: {2}) is unavailable during single row evaluation — the corresponding child collection is not loaded (null reference). Single row evaluation computes the same expression tree in memory and needs a complete object graph; because an undecidable result is a failure, this throws instead of silently denying. How to fix: ① use IScopeGuard.Apply for pushdown on the read side (EXISTS on the database side, recommended); ② load the child collection together with the object (for example Include in EF Core); ③ remove the initializer of the collection property (for example = []) — otherwise "not loaded" turns into "empty collection" and is silently denied.</value>
   </data>
+  <data name="IDS_SCOPE_MODEL_BUILDER_CREATION_FAILED" xml:space="preserve">
+    <value>Failed to create scope model builder for '{0}'.</value>
+  </data>
+  <data name="IDS_SCOPE_EXPLANATION_NULL" xml:space="preserve">
+    <value>Scope explanation for '{0}' returned null.</value>
+  </data>
+  <data name="IDS_SCOPE_MODEL_CREATION_FAILED" xml:space="preserve">
+    <value>Failed to create scope model '{0}'.</value>
+  </data>
+  <data name="IDS_SCOPE_POLICY_COMPILE_RETURNED_NULL" xml:space="preserve">
+    <value>Policy compilation returned null.</value>
+  </data>
+  <data name="IDS_ASSEMBLY_TYPES_LOAD_FAILED" xml:space="preserve">
+    <value>Failed to load assembly types.</value>
+  </data>
+  <data name="IDS_SCOPE_DIMENSION_COLLECTION_NAVIGATION_MISSING" xml:space="preserve">
+    <value>The mapping for the collection dimension is missing a collection navigation expression.</value>
+  </data>
 </root>

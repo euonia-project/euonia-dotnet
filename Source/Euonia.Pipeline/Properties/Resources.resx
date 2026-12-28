@@ -110,4 +110,10 @@
   <data name="IDS_CANCELLATION_TOKEN_NOT_SUPPORTED" xml:space="preserve">
     <value>Please remove the CancellationToken parameter from handle method.</value>
   </data>
+  <data name="IDS_HANDLE_METHOD_RETURN_TYPE_INVALID" xml:space="preserve">
+    <value>The handle method '{0}.{1}' must return '{2}'.</value>
+  </data>
+  <data name="IDS_HANDLE_METHOD_FIRST_PARAMETER_INVALID" xml:space="preserve">
+    <value>The first parameter of '{0}.{1}' must accept '{2}'.</value>
+  </data>
 </root>

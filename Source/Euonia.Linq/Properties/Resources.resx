@@ -156,4 +156,13 @@
   <data name="IDS_PAGE_SIZE_MUST_BE_GREATER_THAN_OR_EQUAL_TO_ZERO" xml:space="preserve">
     <value>Page size must be greater than or equal to 0.</value>
   </data>
+  <data name="IDS_LAMBDA_CREATION_FAILED" xml:space="preserve">
+    <value>Failed to create the Lambda expression.</value>
+  </data>
+  <data name="IDS_PROPERTY_NOT_FOUND_ON_TYPE" xml:space="preserve">
+    <value>The property '{0}' was not found on '{1}'.</value>
+  </data>
+  <data name="IDS_VALUE_CONVERSION_FAILED" xml:space="preserve">
+    <value>The value '{0}' cannot be converted to '{1}' for property '{2}'.</value>
+  </data>
 </root>

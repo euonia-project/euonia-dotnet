@@ -243,4 +243,28 @@
   <data name="IDS_SCOPE_SUBCOLLECTION_NOT_LOADED" xml:space="preserve">
     <value>데이터 범위 평가에 실패했습니다. 리소스 형식 '{1}'의 자식 테이블 차원 '{0}'(값을 가져올 대상: {2})은(는) 단일 행 평가에서 사용할 수 없습니다. 해당 자식 컬렉션이 로드되지 않았습니다(null 참조). 단일 행 평가는 메모리에서 동일한 식 트리를 계산하므로 전체 개체 그래프가 필요합니다. 확인할 수 없는 결과는 실패로 처리하므로 조용히 거부하는 대신 여기에서 예외를 throw합니다. 해결 방법: ① 읽기 측에서 IScopeGuard.Apply를 사용해 조건을 내리십시오(데이터베이스 측 EXISTS, 권장됨); ② 개체와 함께 자식 컬렉션을 로드하십시오(EF Core의 Include 등); ③ 컬렉션 속성의 이니셜라이저를 제거하십시오(예: = []). 그렇지 않으면 "로드되지 않음"이 "빈 컬렉션"이 되어 조용히 거부됩니다.</value>
   </data>
+  <data name="IDS_PERMISSION_CODE_EMPTY" xml:space="preserve">
+    <value>'{0}'의 [Permission] 선언에 권한 코드가 비어 있습니다. 코드를 지정하거나(비어 있지 않은 문자열이면 됨) 특성을 제거하세요. 역할 전용 요구 사항은 역할을 하나 이상 선언해야 합니다.</value>
+  </data>
+  <data name="IDS_PERMISSION_CODE_DUPLICATE" xml:space="preserve">
+    <value>'{0}'에서 권한 코드 '{1}'이(가) 여러 번 선언되었습니다. 중복 선언을 제거하세요. 같은 멤버에 동일한 코드가 있는 것은 복사/붙여넣기 실수일 수밖에 없습니다.</value>
+  </data>
+  <data name="IDS_SCOPE_MODEL_BUILDER_CREATION_FAILED" xml:space="preserve">
+    <value>'{0}'의 범위 모델 작성기를 만들지 못했습니다.</value>
+  </data>
+  <data name="IDS_SCOPE_EXPLANATION_NULL" xml:space="preserve">
+    <value>'{0}'의 범위 설명이 null을 반환했습니다.</value>
+  </data>
+  <data name="IDS_SCOPE_MODEL_CREATION_FAILED" xml:space="preserve">
+    <value>범위 모델 '{0}'을(를) 만들지 못했습니다.</value>
+  </data>
+  <data name="IDS_SCOPE_POLICY_COMPILE_RETURNED_NULL" xml:space="preserve">
+    <value>정책 컴파일이 null을 반환했습니다.</value>
+  </data>
+  <data name="IDS_ASSEMBLY_TYPES_LOAD_FAILED" xml:space="preserve">
+    <value>어셈블리 형식을 로드하지 못했습니다.</value>
+  </data>
+  <data name="IDS_SCOPE_DIMENSION_COLLECTION_NAVIGATION_MISSING" xml:space="preserve">
+    <value>컬렉션 차원의 매핑에 컬렉션 탐색 식이 없습니다.</value>
+  </data>
 </root>

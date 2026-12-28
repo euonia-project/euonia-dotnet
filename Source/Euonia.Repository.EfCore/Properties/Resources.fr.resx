@@ -129,4 +129,52 @@
   <data name="IDS_CONNECTION_STRING_NOT_RESOLVED" xml:space="preserve">
     <value>Aucune chaîne de connexion valide n'a pu être résolue. Vérifiez la configuration ou l'IConnectionStringResolver enregistré.</value>
   </data>
+  <data name="IDS_TENANT_FILTER_CREATION_FAILED" xml:space="preserve">
+    <value>Impossible de créer le filtre de requête de suppression logique.</value>
+  </data>
+  <data name="IDS_COMMAND_EVENT_CONTEXT_MISSING" xml:space="preserve">
+    <value>L'événement de commande ne contient pas son contexte de données.</value>
+  </data>
+  <data name="IDS_DBCONTEXT_POOL_NOT_SUPPORTED_WITH_TENANCY" xml:space="preserve">
+    <value>'{0}' est enregistré avec AddDbContextPool, ce qui n'est pas compatible avec le routage des connexions sensible aux locataires. Utilisez plutôt AddDbContext ou une AddDbContextFactory limitée à la portée.</value>
+  </data>
+  <data name="IDS_TENANT_CONNECTION_STRING_NOT_RESOLVED" xml:space="preserve">
+    <value>Aucune chaîne de connexion n'a pu être résolue pour le locataire '{0}'. Configurez TenantInfo.ConnectionString ou MultiTenancyOptions.ConnectionStringTemplate.</value>
+  </data>
+  <data name="IDS_ENTITY_TYPE_MODEL_NOT_FOUND" xml:space="preserve">
+    <value>Aucun modèle n'a été trouvé pour le type d'entité {0}.</value>
+  </data>
+  <data name="IDS_SHARED_SCHEMA_CACHE_KEY_FACTORY_INVALID" xml:space="preserve">
+    <value>'{0}' utilise SharedSchema mais l'IModelCacheKeyFactory enregistrée est '{1}'. Utilisez 'AddTenantDbContext' ou définissez 'Euonia:MultiTenancy:ValidateModelCacheKeyFactory=false'.</value>
+  </data>
+  <data name="IDS_TENANCY_DISABLED" xml:space="preserve">
+    <value>'{0}' dérive de MultiTenantDataContextBase mais la multilocation est désactivée. Activez 'Euonia:MultiTenancy:Enabled' ou supprimez la classe de base de locataire.</value>
+  </data>
+  <data name="IDS_UOW_DATA_CONTEXT_NOT_FOUND" xml:space="preserve">
+    <value>Le contexte de données de l'unité de travail actuelle est introuvable.</value>
+  </data>
+  <data name="IDS_UNSUPPORTED_CACHE_VALUE_TYPE" xml:space="preserve">
+    <value>Type de valeur de cache non pris en charge '{0}'.</value>
+  </data>
+  <data name="IDS_NO_CURRENT_ROW" xml:space="preserve">
+    <value>Aucune ligne actuelle.</value>
+  </data>
+  <data name="IDS_COLUMN_CONTAINS_NULL" xml:space="preserve">
+    <value>La colonne {0} contient NULL.</value>
+  </data>
+  <data name="IDS_COLUMN_NOT_BINARY" xml:space="preserve">
+    <value>La colonne {0} ne contient pas de données binaires.</value>
+  </data>
+  <data name="IDS_COLUMN_CONVERSION_FAILED" xml:space="preserve">
+    <value>Impossible de convertir la valeur de la colonne {0} en '{1}'.</value>
+  </data>
+  <data name="IDS_COLUMN_CONVERSION_FROM_TYPE_FAILED" xml:space="preserve">
+    <value>Impossible de convertir la valeur de la colonne {0} de type '{1}' en '{2}'.</value>
+  </data>
+  <data name="IDS_NO_RESULT_SET" xml:space="preserve">
+    <value>Aucun jeu de résultats.</value>
+  </data>
+  <data name="IDS_DATA_READER_CLOSED" xml:space="preserve">
+    <value>Le lecteur de données est fermé.</value>
+  </data>
 </root>

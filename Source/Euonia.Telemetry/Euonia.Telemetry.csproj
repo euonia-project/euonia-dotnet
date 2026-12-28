@@ -1,6 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
     <Import Project="..\common.props" />
+    <Import Project="..\resource.props" />
 
     <PropertyGroup>
         <Description>Euonia 遥测能力内核：Activity/Meter 源、标签脱敏、上下文、W3C 传播与日志 Scope，不依赖 OTel SDK。 / Telemetry kernel for Euonia: activity/meter sources, tag redaction, context, W3C propagation and log scopes without an OTel SDK dependency.</Description>
