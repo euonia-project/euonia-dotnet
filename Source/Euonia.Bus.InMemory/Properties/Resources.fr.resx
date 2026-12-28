@@ -144,4 +144,28 @@
   <data name="IDS_RECIPIENT_ALREADY_SUBSCRIBED" xml:space="preserve">
     <value>Le destinataire cible s'est déjà abonné au message cible.</value>
   </data>
+  <data name="IDS_PENDING_QUEUE_FULL" xml:space="preserve">
+    <value>La file d'attente en mémoire du destinataire '{0}' est pleine (capacité {1}) ; le message a été rejeté.</value>
+  </data>
+  <data name="IDS_MESSAGE_TYPE_FULLNAME_MISSING" xml:space="preserve">
+    <value>Il manque FullName au type de message.</value>
+  </data>
+  <data name="IDS_RESPONSE_GENERATOR_UNAVAILABLE" xml:space="preserve">
+    <value>Le générateur de réponses n'est pas disponible.</value>
+  </data>
+  <data name="IDS_RESPONSE_NOT_RECEIVED" xml:space="preserve">
+    <value>Aucune réponse n'a encore été reçue.</value>
+  </data>
+  <data name="IDS_WEAK_TABLE_DISPOSED" xml:space="preserve">
+    <value>La table a déjà été supprimée.</value>
+  </data>
+  <data name="IDS_WEAK_TABLE_ENUMERATOR_DISPOSED_OR_COLLECTED" xml:space="preserve">
+    <value>L'énumérateur a été supprimé ou la table a été collectée.</value>
+  </data>
+  <data name="IDS_WEAK_TABLE_NO_CURRENT_ITEM" xml:space="preserve">
+    <value>Il n'y a aucun élément d'énumérateur actuel.</value>
+  </data>
+  <data name="IDS_MESSAGE_PAYLOAD_CANNOT_BE_NULL" xml:space="preserve">
+    <value>La charge utile du message ne peut pas être null.</value>
+  </data>
 </root>

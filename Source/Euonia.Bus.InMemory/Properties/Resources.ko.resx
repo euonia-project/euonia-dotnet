@@ -144,4 +144,28 @@
   <data name="IDS_RECIPIENT_ALREADY_SUBSCRIBED" xml:space="preserve">
     <value>대상 수신자는 대상 메시지를 이미 구독하고 있습니다.</value>
   </data>
+  <data name="IDS_PENDING_QUEUE_FULL" xml:space="preserve">
+    <value>받는 사람 '{0}'의 메모리 내 보류 큐가 가득 찼습니다(용량 {1}). 메시지가 거부되었습니다.</value>
+  </data>
+  <data name="IDS_MESSAGE_TYPE_FULLNAME_MISSING" xml:space="preserve">
+    <value>메시지 유형에 FullName이 없습니다.</value>
+  </data>
+  <data name="IDS_RESPONSE_GENERATOR_UNAVAILABLE" xml:space="preserve">
+    <value>응답 생성기를 사용할 수 없습니다.</value>
+  </data>
+  <data name="IDS_RESPONSE_NOT_RECEIVED" xml:space="preserve">
+    <value>아직 응답을 받지 못했습니다.</value>
+  </data>
+  <data name="IDS_WEAK_TABLE_DISPOSED" xml:space="preserve">
+    <value>테이블이 이미 삭제되었습니다.</value>
+  </data>
+  <data name="IDS_WEAK_TABLE_ENUMERATOR_DISPOSED_OR_COLLECTED" xml:space="preserve">
+    <value>열거자가 삭제되었거나 테이블이 수집되었습니다.</value>
+  </data>
+  <data name="IDS_WEAK_TABLE_NO_CURRENT_ITEM" xml:space="preserve">
+    <value>현재 열거자 항목이 없습니다.</value>
+  </data>
+  <data name="IDS_MESSAGE_PAYLOAD_CANNOT_BE_NULL" xml:space="preserve">
+    <value>메시지 페이로드는 null일 수 없습니다.</value>
+  </data>
 </root>

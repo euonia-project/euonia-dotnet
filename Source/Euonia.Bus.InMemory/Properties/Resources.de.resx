@@ -144,4 +144,28 @@
   <data name="IDS_RECIPIENT_ALREADY_SUBSCRIBED" xml:space="preserve">
     <value>Der Zielempfänger hat die Zielnachricht bereits abonniert.</value>
   </data>
+  <data name="IDS_PENDING_QUEUE_FULL" xml:space="preserve">
+    <value>Die ausstehende In-Memory-Warteschlange für Empfänger '{0}' ist voll (Kapazität {1}); die Nachricht wurde abgelehnt.</value>
+  </data>
+  <data name="IDS_MESSAGE_TYPE_FULLNAME_MISSING" xml:space="preserve">
+    <value>Dem Nachrichtentyp fehlt FullName.</value>
+  </data>
+  <data name="IDS_RESPONSE_GENERATOR_UNAVAILABLE" xml:space="preserve">
+    <value>Der Antwortgenerator ist nicht verfügbar.</value>
+  </data>
+  <data name="IDS_RESPONSE_NOT_RECEIVED" xml:space="preserve">
+    <value>Es wurde noch keine Antwort empfangen.</value>
+  </data>
+  <data name="IDS_WEAK_TABLE_DISPOSED" xml:space="preserve">
+    <value>Die Tabelle wurde bereits verworfen.</value>
+  </data>
+  <data name="IDS_WEAK_TABLE_ENUMERATOR_DISPOSED_OR_COLLECTED" xml:space="preserve">
+    <value>Der Enumerator wurde verworfen oder die Tabelle wurde bereinigt.</value>
+  </data>
+  <data name="IDS_WEAK_TABLE_NO_CURRENT_ITEM" xml:space="preserve">
+    <value>Es gibt kein aktuelles Enumeratorelement.</value>
+  </data>
+  <data name="IDS_MESSAGE_PAYLOAD_CANNOT_BE_NULL" xml:space="preserve">
+    <value>Die Nachrichtennutzlast darf nicht null sein.</value>
+  </data>
 </root>
