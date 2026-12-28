@@ -1,6 +1,4 @@
 ﻿using System.Collections.Concurrent;
-using System.Net.Http;
-using System.Text;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
@@ -68,6 +66,8 @@ internal class HttpTransporter : ITransporter, IDisposable
 	/// <returns>表示异步调用操作并返回强类型响应的任务。</returns>
 	public async Task<TResponse> CallAsync<TRequest, TResponse>(IMessageEnvelope<TRequest> message, CancellationToken cancellationToken = default)
 	{
+		InvalidOperationException.ThrowIf(Delivered != null && message.Payload == null, "消息负载不能为 null。");
+
 		var json = _serializer.Serialize(message);
 		var requestUri = ResolveRequestUri(message);
 		using var request = new HttpRequestMessage(HttpMethod.Post, requestUri)
@@ -98,11 +98,7 @@ internal class HttpTransporter : ITransporter, IDisposable
 			throw reply.Error?.ToException() ?? new MessageDeliverException("Remote call failed without detailed error information.");
 		}
 
-		if (Delivered != null)
-		{
-			var payload = Check.EnsureNotNull<object>(message.Payload, () => new InvalidOperationException("消息负载不能为 null。"));
-			Delivered.Invoke(this, new MessageDeliveredEventArgs(payload, null));
-		}
+		Delivered?.Invoke(this, new MessageDeliveredEventArgs(message.Payload!, null));
 
 		return reply.Result!;
 	}

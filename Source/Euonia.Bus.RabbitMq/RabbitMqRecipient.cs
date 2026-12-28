@@ -44,7 +44,9 @@ internal abstract class RabbitMqRecipient : DisposableObject
 		Handler = handler;
 		Options = options.Value;
 		Connection = factory;
-		_serializer = provider.GetRequiredKeyedService<IMessageSerializer>(Options.SerializerProvider);
+		_serializer = Check.EnsureNotNull(
+			provider.GetKeyedService<IMessageSerializer>(Options.SerializerProvider),
+			() => new InvalidOperationException($"Message serializer '{Options.SerializerProvider}' is not registered."));
 	}
 
 	/// <summary>
@@ -60,7 +62,9 @@ internal abstract class RabbitMqRecipient : DisposableObject
 		Connection = provider.GetRequiredService<IPersistentConnection>();
 		ChannelName = channelName;
 		MessageType = messageType;
-		_serializer = provider.GetRequiredKeyedService<IMessageSerializer>(Options.SerializerProvider);
+		_serializer = Check.EnsureNotNull(
+			provider.GetKeyedService<IMessageSerializer>(Options.SerializerProvider),
+			() => new InvalidOperationException($"Message serializer '{Options.SerializerProvider}' is not registered."));
 	}
 
 	/// <summary>

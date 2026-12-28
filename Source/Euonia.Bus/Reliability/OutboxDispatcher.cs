@@ -141,7 +141,7 @@ internal sealed class OutboxDispatcher : IDisposable
 					continue;
 				}
 
-				tasks.Add(RedeliverSafeAsync(Check.EnsureNotNull(entry.Content, () => new InvalidOperationException("发件箱条目缺少消息内容。")), item));
+				tasks.Add(RedeliverSafeAsync(entry, item));
 			}
 
 			if (tasks.Count > 0)
@@ -169,7 +169,7 @@ internal sealed class OutboxDispatcher : IDisposable
 		}
 	}
 
-	private async Task RedeliverSafeAsync(IMessageEnvelope envelope, OutboxTransport item)
+	private async Task RedeliverSafeAsync(OutboxEntry entry, OutboxTransport item)
 	{
 		BusTelemetry.OutboxRetries.Add(1, new TagList { { "messaging.destination.name", item.Name } });
 
@@ -181,6 +181,7 @@ internal sealed class OutboxDispatcher : IDisposable
 
 		try
 		{
+			var envelope = Check.EnsureNotNull(entry.Content, () => new InvalidOperationException("发件箱条目缺少消息内容。"));
 			await RedeliverAsync(envelope, item.Name);
 		}
 		catch (Exception exception)

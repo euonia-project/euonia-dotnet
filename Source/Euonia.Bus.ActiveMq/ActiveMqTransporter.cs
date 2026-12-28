@@ -50,6 +50,8 @@ internal class ActiveMqTransporter : ITransporter
 	/// </remarks>
 	public async Task PublishAsync<TMessage>(IMessageEnvelope<TMessage> message, CancellationToken cancellationToken = default)
 	{
+		InvalidOperationException.ThrowIf(Delivered != null && message.Payload == null, "消息负载不能为 null。");
+
 		using var session = await _connection.CreateSessionAsync();
 		var destination = await session.GetTopicAsync(message.Channel);
 		using var producer = await session.CreateProducerAsync(destination);
@@ -65,11 +67,7 @@ internal class ActiveMqTransporter : ITransporter
 		            {
 			            await producer.SendAsync(request, MsgDeliveryMode.Persistent, ActiveMqDelivery.ResolvePriority(message.GetPriority()), TimeSpan.MaxValue);
 
-			            if (Delivered != null)
-			            {
-				            var payload = Check.EnsureNotNull<object>(message.Payload, () => new InvalidOperationException("消息负载不能为 null。"));
-				            Delivered.Invoke(this, new MessageDeliveredEventArgs(payload, null));
-			            }
+			            Delivered?.Invoke(this, new MessageDeliveredEventArgs(message.Payload!, null));
 		            });
 	}
 
@@ -83,6 +81,8 @@ internal class ActiveMqTransporter : ITransporter
 	/// <returns>表示异步操作的任务，任务结果为回复的消息。</returns>
 	public async Task<TResponse> SendAsync<TMessage, TResponse>(IMessageEnvelope<TMessage> message, CancellationToken cancellationToken = default)
 	{
+		InvalidOperationException.ThrowIf(Delivered != null && message.Payload == null, "消息负载不能为 null。");
+
 		var task = new TaskCompletionSource<TResponse>(TaskCreationOptions.RunContinuationsAsynchronously);
 
 		CancellationTokenRegistration cancellationRegistration = default;
@@ -119,11 +119,7 @@ internal class ActiveMqTransporter : ITransporter
 			            {
 				            await producer.SendAsync(request, MsgDeliveryMode.Persistent, ActiveMqDelivery.ResolvePriority(message.GetPriority()), TimeSpan.MaxValue);
 
-				            if (Delivered != null)
-				            {
-					            var payload = Check.EnsureNotNull<object>(message.Payload, () => new InvalidOperationException("消息负载不能为 null。"));
-					            Delivered.Invoke(this, new MessageDeliveredEventArgs(payload, null));
-				            }
+				            Delivered?.Invoke(this, new MessageDeliveredEventArgs(message.Payload!, null));
 			            });
 
 			return await task.Task;
@@ -196,6 +192,8 @@ internal class ActiveMqTransporter : ITransporter
 	/// <returns>表示异步操作的任务，任务结果为回复的消息。</returns>
 	public async Task<TResponse> CallAsync<TRequest, TResponse>(IMessageEnvelope<TRequest> message, CancellationToken cancellationToken = default)
 	{
+		InvalidOperationException.ThrowIf(Delivered != null && message.Payload == null, "消息负载不能为 null。");
+
 		var task = new TaskCompletionSource<TResponse>(TaskCreationOptions.RunContinuationsAsynchronously);
 
 		CancellationTokenRegistration cancellationRegistration = default;
@@ -232,11 +230,7 @@ internal class ActiveMqTransporter : ITransporter
 			            {
 				            await producer.SendAsync(request, MsgDeliveryMode.Persistent, ActiveMqDelivery.ResolvePriority(message.GetPriority()), TimeSpan.MaxValue);
 
-				            if (Delivered != null)
-				            {
-					            var payload = Check.EnsureNotNull<object>(message.Payload, () => new InvalidOperationException("消息负载不能为 null。"));
-					            Delivered.Invoke(this, new MessageDeliveredEventArgs(payload, null));
-				            }
+				            Delivered?.Invoke(this, new MessageDeliveredEventArgs(message.Payload!, null));
 			            });
 
 			return await task.Task;

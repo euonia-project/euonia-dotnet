@@ -78,6 +78,10 @@ internal sealed class DefaultHandlerContext : IHandlerContext, IDisposable
 		{
 			Register(args.Channel, args.Handler.HandlerType, args.Handler.Instance, method);
 		}
+		else
+		{
+			_logger.LogWarning("Handler type {HandlerType} on channel {Channel} has no handler method", args.Handler.HandlerType.FullName, args.Channel);
+		}
 	}
 
 	/// <summary>
@@ -96,7 +100,11 @@ internal sealed class DefaultHandlerContext : IHandlerContext, IDisposable
 			var handler = ActivatorUtilities.GetServiceOrCreateInstance<THandler>(provider);
 			return async (message, context, token) =>
 			{
-				var typedMessage = message is TMessage value ? value : throw new InvalidOperationException("消息不能为 null。");
+				if (message is not TMessage typedMessage)
+				{
+					throw new InvalidCastException($"无法将消息类型 '{message?.GetType().FullName ?? "null"}' 转换为 '{typeof(TMessage).FullName}'。");
+				}
+
 				var response = await handler.HandleAsync(typedMessage, context, token);
 				return response!;
 			};

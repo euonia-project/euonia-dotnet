@@ -193,7 +193,10 @@ internal sealed class DeadLetterService : IDeadLetterService
 				var transporter = Check.EnsureNotNull(provider.GetKeyedService<ITransporter>(entry.Target), () => new MessageTransportException(string.Format(Resources.IDS_TRANSPORT_NOT_REGISTERED, entry.Target)));
 
 				if (entry.Content is not IMessageEnvelope<TMessage> content)
-				throw new InvalidOperationException("死信记录缺少消息内容。");
+				{
+					throw new InvalidOperationException($"死信记录的消息内容类型不匹配：期望 '{typeof(IMessageEnvelope<TMessage>).FullName}'，实际 '{entry.Content?.GetType().FullName ?? "null"}'。");
+				}
+
 				await transporter.PublishAsync(content, cancellationToken).ConfigureAwait(false);
 			});
 	}

@@ -77,7 +77,7 @@ public abstract class RoutedMessage
 	/// 获取或设置消息发送的目标通道。
 	/// </summary>
 	/// <remarks>
-	/// 反序列化时由信封数据填充；接口契约声明为非空，未携带时保持 <c>null</c>。
+	/// 反序列化时由信封数据填充；未携带时为空字符串。
 	/// </remarks>
 	[DataMember]
 	public virtual string Channel { get; set; } = string.Empty;
@@ -164,7 +164,7 @@ public class RoutedMessage<T> : RoutedMessage, IMessageEnvelope<T>
 	/// </summary>
 	public string TypeName => GetTypeName();
 
-	object IMessageEnvelope.Payload => Check.EnsureNotNull<object>(Payload, () => new InvalidOperationException("消息负载不能为 null。"));
+	object IMessageEnvelope.Payload => Payload!;
 
 	/// <inheritdoc cref="Payload"/>
 	private T _payload;
