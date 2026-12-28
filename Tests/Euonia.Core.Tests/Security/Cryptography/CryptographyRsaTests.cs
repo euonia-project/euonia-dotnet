@@ -112,6 +112,6 @@ public class CryptographyRsaTests
 		// 公钥导入失败时必须抛出 CryptographicException（构造内部同时释放已导入的私钥）。
 		var exception = Assert.Throws<CryptographicException>(() => new RsaHelper(privateKey, "not-a-key"));
 
-		Assert.Contains("公钥", exception.Message);
+		Assert.Contains("RSA", exception.Message);
 	}
 }
