@@ -132,4 +132,10 @@
   <data name="IDS_LOCK_FILE_DIRECTORY_CREATE_FAILED" xml:space="preserve">
     <value>Échec de la vérification de l'existence du répertoire de fichier de verrouillage {0}</value>
   </data>
+  <data name="IDS_SYNCHRONIZATION_DIRECTORY_NOT_CONFIGURED" xml:space="preserve">
+    <value>FileSynchronizationOptions.Directory n'est pas configuré. Définissez la valeur de configuration '{0}:Directory' ou la variable d'environnement '{0}__Directory'.</value>
+  </data>
+  <data name="IDS_LOCK_FILE_DIRECTORY_UNRESOLVABLE" xml:space="preserve">
+    <value>Impossible de résoudre le répertoire du fichier de verrouillage {0}.</value>
+  </data>
 </root>

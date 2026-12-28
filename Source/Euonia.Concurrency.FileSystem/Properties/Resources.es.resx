@@ -132,4 +132,10 @@
   <data name="IDS_LOCK_FILE_DIRECTORY_CREATE_FAILED" xml:space="preserve">
     <value>No se pudo comprobar que exista el directorio del archivo de bloqueo {0}</value>
   </data>
+  <data name="IDS_SYNCHRONIZATION_DIRECTORY_NOT_CONFIGURED" xml:space="preserve">
+    <value>FileSynchronizationOptions.Directory no está configurado. Establezca el valor de configuración '{0}:Directory' o la variable de entorno '{0}__Directory'.</value>
+  </data>
+  <data name="IDS_LOCK_FILE_DIRECTORY_UNRESOLVABLE" xml:space="preserve">
+    <value>No se pudo resolver el directorio del archivo de bloqueo {0}.</value>
+  </data>
 </root>

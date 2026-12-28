@@ -113,4 +113,10 @@
   <data name="IDS_LOCK_FILE_DIRECTORY_CREATE_FAILED" xml:space="preserve">
     <value>Failed to ensure that lock file directory {0} exists</value>
   </data>
+  <data name="IDS_SYNCHRONIZATION_DIRECTORY_NOT_CONFIGURED" xml:space="preserve">
+    <value>FileSynchronizationOptions.Directory is not configured. Set the '{0}:Directory' configuration value or the '{0}__Directory' environment variable.</value>
+  </data>
+  <data name="IDS_LOCK_FILE_DIRECTORY_UNRESOLVABLE" xml:space="preserve">
+    <value>Unable to resolve the directory of lock file {0}.</value>
+  </data>
 </root>
