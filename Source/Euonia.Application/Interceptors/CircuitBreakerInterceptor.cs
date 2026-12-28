@@ -76,7 +76,7 @@ public class CircuitBreakerInterceptor : IInterceptor, IOrderedInterceptor
 				throw;
 			}
 
-			HandleUntypedTask(entry, attribute, invocation.ReturnValue, returnType == typeof(ValueTask));
+			HandleUntypedTask(entry, attribute, invocation, returnType == typeof(ValueTask));
 			return;
 		}
 
@@ -98,7 +98,7 @@ public class CircuitBreakerInterceptor : IInterceptor, IOrderedInterceptor
 			}
 
 			_handleTypedMethods.GetOrAdd(resultType, type => _handleTypedMethod.MakeGenericMethod(type))
-			                   .Invoke(null, [entry, attribute, invocation.ReturnValue, isValueTask]);
+			                   .Invoke(null, [entry, attribute, invocation, isValueTask]);
 			return;
 		}
 
@@ -115,17 +115,28 @@ public class CircuitBreakerInterceptor : IInterceptor, IOrderedInterceptor
 		}
 	}
 
-	private static void HandleUntypedTask(CircuitState entry, CircuitBreakerAttribute attribute, object? rawReturnValue, bool isValueTask)
+	private static void HandleUntypedTask(CircuitState entry, CircuitBreakerAttribute attribute, IInvocation invocation, bool isValueTask)
 	{
-		// 反射传入的是被拦截方法返回的非空 Task/ValueTask 装箱值。
-		var task = InvocationReturnValue.AsTask(rawReturnValue, isValueTask);
+		// Proceed 之后返回 Task/ValueTask 的方法其 ReturnValue 必为任务实例。
+		var task = InvocationReturnValue.AsTask(invocation.ReturnValue, isValueTask);
+		if (isValueTask)
+		{
+			// AsTask 已消费原 ValueTask 的 IValueTaskSource：回写由 Task 支持的实例，避免调用方双重消费。
+			invocation.ReturnValue = new ValueTask(task);
+		}
+
 		task.ContinueWith(completed => Record(entry, attribute, completed.IsCompletedSuccessfully), TaskScheduler.Default);
 	}
 
-	private static void HandleTypedAsync<T>(CircuitState entry, CircuitBreakerAttribute attribute, object? rawReturnValue, bool isValueTask)
+	private static void HandleTypedAsync<T>(CircuitState entry, CircuitBreakerAttribute attribute, IInvocation invocation, bool isValueTask)
 	{
-		// 反射传入的是被拦截方法返回的非空 Task<T>/ValueTask<T> 装箱值。
-		var task = InvocationReturnValue.AsTask<T>(rawReturnValue, isValueTask);
+		// 反射传入的是被拦截方法返回的 Task<T>/ValueTask<T>。
+		var task = InvocationReturnValue.AsTask<T>(invocation.ReturnValue, isValueTask);
+		if (isValueTask)
+		{
+			invocation.ReturnValue = new ValueTask<T>(task);
+		}
+
 		task.ContinueWith(completed => Record(entry, attribute, completed.IsCompletedSuccessfully), TaskScheduler.Default);
 	}
 

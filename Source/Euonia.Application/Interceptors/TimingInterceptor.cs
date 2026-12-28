@@ -61,7 +61,10 @@ public class TimingInterceptor : IInterceptor, IOrderedInterceptor
 		if (returnType == typeof(ValueTask))
 		{
 			invocation.Proceed();
-			InvocationReturnValue.AsValueTask(invocation.ReturnValue).AsTask().ContinueWith(_ => LogIfSlow(invocation, stopwatch, attribute), TaskScheduler.Default);
+			var task = InvocationReturnValue.AsValueTask(invocation.ReturnValue).AsTask();
+			// AsTask 已消费原 ValueTask 的 IValueTaskSource：回写由 Task 支持的实例，避免调用方再次 await 同一源。
+			invocation.ReturnValue = new ValueTask(task);
+			task.ContinueWith(_ => LogIfSlow(invocation, stopwatch, attribute), TaskScheduler.Default);
 			return;
 		}
 
@@ -80,7 +83,10 @@ public class TimingInterceptor : IInterceptor, IOrderedInterceptor
 	private static void AttachValueTask<T>(object? rawReturnValue, TimingInterceptor owner, Stopwatch stopwatch, IInvocation invocation, TimingAttribute attribute)
 	{
 		// 反射传入的是被拦截方法返回的非空 ValueTask<T> 装箱值。
-		InvocationReturnValue.AsTask<T>(rawReturnValue, isValueTask: true).ContinueWith(_ => owner.LogIfSlow(invocation, stopwatch, attribute), TaskScheduler.Default);
+		var task = InvocationReturnValue.AsTask<T>(rawReturnValue, isValueTask: true);
+		// 回写由 Task 支持的 ValueTask<T>，避免调用方再次消费已被 AsTask 消费的 IValueTaskSource。
+		invocation.ReturnValue = new ValueTask<T>(task);
+		task.ContinueWith(_ => owner.LogIfSlow(invocation, stopwatch, attribute), TaskScheduler.Default);
 	}
 
 	private void LogIfSlow(IInvocation invocation, Stopwatch stopwatch, TimingAttribute attribute)
