@@ -259,6 +259,7 @@ public abstract class ModularityApplicationBase : IModularityApplication
     {
         var additionalModuleTypes = options.ModuleSources
                                            .SelectMany(source => source.GetModules())
+                                           .Where(type => type != null)
                                            .Distinct()
                                            .ToArray();
 

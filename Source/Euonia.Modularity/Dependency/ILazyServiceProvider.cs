@@ -119,7 +119,8 @@ public interface ILazyServiceProvider
 	/// <param name="defaultValue">服务不存在时返回的默认值。</param>
 	/// <returns>与 <paramref name="serviceKey"/> 关联的服务实例，或 <paramref name="defaultValue"/>。</returns>
 	/// <remarks>
-	/// 该重载先查询服务容器；服务不存在时返回并缓存 <paramref name="defaultValue"/>。
+	/// 该重载先查询服务容器；服务不存在时返回 <paramref name="defaultValue"/>。
+	/// 解析结果会按服务标识缓存，但 <c>null</c> 结果不会被缓存。
 	/// </remarks>
 	T GetKeyedService<T>(object serviceKey, T defaultValue);
 
@@ -155,7 +156,8 @@ public interface ILazyServiceProvider
 	/// <param name="defaultValue">服务不存在时返回的默认值。</param>
 	/// <returns>与 <paramref name="serviceKey"/> 关联的服务实例，或 <paramref name="defaultValue"/>。</returns>
 	/// <remarks>
-	/// 该重载先查询服务容器；服务不存在时返回并缓存 <paramref name="defaultValue"/>。
+	/// 该重载先查询服务容器；服务不存在时返回 <paramref name="defaultValue"/>。
+	/// 解析结果会按服务标识缓存，但 <c>null</c> 结果不会被缓存。
 	/// </remarks>
 	object GetKeyedService(Type serviceType, object serviceKey, object defaultValue);
 }

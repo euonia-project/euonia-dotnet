@@ -10,6 +10,7 @@ namespace System;
 /// <remarks>
 /// 服务实例在首次访问时解析，并按服务标识（服务类型及可选服务键）缓存，后续请求返回同一实例。
 /// 缓存使用 <see cref="LazyThreadSafetyMode.ExecutionAndPublication"/>，保证并发访问只创建一次实例。
+/// 解析结果为 <c>null</c> 时不写入缓存，避免一次未注册探测遮蔽后续解析。
 /// </remarks>
 public partial class LazyServiceProvider : ILazyServiceProvider
 {
