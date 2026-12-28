@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <root>
   <!-- 
     Microsoft ResX Schema 
@@ -131,5 +131,8 @@
   </data>
   <data name="IDS_SHOULD_NEVER_GET_HERE" xml:space="preserve">
     <value>No debería alcanzarse nunca este punto</value>
+  </data>
+  <data name="IDS_LOCK_ACQUIRE_TIMEOUT_EXCEEDED" xml:space="preserve">
+    <value>Se agotó el tiempo de espera al intentar adquirir {0}</value>
   </data>
 </root>
