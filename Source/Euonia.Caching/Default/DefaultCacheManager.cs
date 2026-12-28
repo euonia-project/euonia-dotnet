@@ -43,9 +43,10 @@ public class DefaultCacheManager : ICacheManager
     }
 
     /// <inheritdoc />
+    [return: MaybeNull]
     public TResult Get<TKey, TResult>(TKey key) where TKey : notnull
     {
-        return TryGet<TKey, TResult>(key, out var result) ? result : default!;
+        return TryGet<TKey, TResult>(key, out var result) ? result : default;
     }
 
     /// <summary>

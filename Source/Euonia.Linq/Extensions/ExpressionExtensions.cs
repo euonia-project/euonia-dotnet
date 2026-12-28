@@ -496,11 +496,16 @@ public static class ExpressionExtensions
 
         var method = instance.Type.GetTypeInfo()
                                   .GetMethods(BindingFlags.Public | BindingFlags.Instance)
-                                  .FirstOrDefault(t => t.Name == methodName && t.GetParameters().Length == values.Length);
+                                  .FirstOrDefault(t => t.Name == methodName && t.GetParameters().Length == (values?.Length ?? 0));
 
         if (method == null)
         {
             throw new NullReferenceException(string.Format(Resources.IDS_METHOD_NOT_FOUND, methodName));
+        }
+
+        if (values == null || values.Length == 0)
+        {
+            return Expression.Call(instance, method);
         }
 
         return Expression.Call(instance, method, values);
@@ -608,6 +613,7 @@ public static class ExpressionExtensions
     /// <param name="body">表达式体。</param>
     /// <param name="parameters">参数列表。</param>
     /// <returns>委托类型的 lambda 表达式；若 <paramref name="body"/> 为 null 则返回 null。</returns>
+    [return: MaybeNull]
     public static Expression<TDelegate> ToLambda<TDelegate>(this Expression body, params ParameterExpression[] parameters)
     {
         if (body == null)

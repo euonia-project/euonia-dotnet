@@ -18,7 +18,7 @@ public interface IPropertyInfo : IMemberInfo, IComparable
 	/// <summary>
 	/// 获取属性的默认初始值。
 	/// </summary>
-	object DefaultValue { get; }
+	object? DefaultValue { get; }
 
 	/// <summary>
 	/// 获取一个具有指定名称的新 <see cref="IFieldData"/>。

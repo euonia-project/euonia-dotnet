@@ -1,3 +1,4 @@
+using System.Globalization;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Nerosoft.Euonia.Security;
@@ -68,11 +69,14 @@ internal sealed class ObjectScopeAuthorizer(ScopeModelRegistry registry) : IObje
 	{
 		var guard = scope?.GetService<IScopeGuard>();
 
-		Check.Ensure(
-			guard != null,
-			Resources.IDS_SCOPE_GUARD_NOT_RESOLVED,
-			nameof(IScopeGuard));
+		if (guard is null)
+		{
+			throw new InvalidOperationException(string.Format(
+				CultureInfo.InvariantCulture,
+				Resources.IDS_SCOPE_GUARD_NOT_RESOLVED,
+				nameof(IScopeGuard)));
+		}
 
-		return guard!;
+		return guard;
 	}
 }

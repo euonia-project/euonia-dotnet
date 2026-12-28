@@ -1,4 +1,5 @@
-﻿using Microsoft.Extensions.DependencyInjection;
+﻿using System.Diagnostics.CodeAnalysis;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Configuration;
 
 namespace Nerosoft.Euonia.Modularity;
@@ -17,6 +18,7 @@ public abstract class ModuleContextBase : IModuleContext
     /// 获取或设置服务配置上下文。
     /// </summary>
     /// <exception cref="InvalidOperationException">当配置上下文尚未初始化（即模块尚未执行服务配置）时引发。</exception>
+    [AllowNull]
     protected internal ServiceConfigurationContext ConfigurationContext
     {
         get
@@ -42,7 +44,17 @@ public abstract class ModuleContextBase : IModuleContext
     /// <summary>
     /// 获取或设置应用程序配置服务。
     /// </summary>
-    protected internal IConfiguration Configuration { get; internal set; } = null!;
+    private IConfiguration? _configuration;
+
+    /// <summary>
+    /// 获取或设置应用程序配置服务。
+    /// </summary>
+    /// <exception cref="InvalidOperationException">当配置尚未初始化时抛出。</exception>
+    protected internal IConfiguration Configuration
+    {
+        get => Check.EnsureNotNull(_configuration, static () => new InvalidOperationException("模块配置尚未初始化。"));
+        internal set => _configuration = value;
+    }
 
     /// <inheritdoc />
     public virtual void AheadConfigureServices(ServiceConfigurationContext context)

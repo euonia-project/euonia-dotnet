@@ -166,7 +166,7 @@ internal class User : EditableObjectBase<User, string>
 	[FactoryFetch]
 	private async Task FetchAsync(string id, CancellationToken cancellationToken = default)
 	{
-		var repository = BusinessContext.GetRequiredService<IUserRepository>();
+		var repository = BusinessContext!.GetRequiredService<IUserRepository>();
 		var user = await repository.GetAsync(id, true, cancellationToken);
 		if (user == null)
 		{
@@ -186,7 +186,7 @@ internal class User : EditableObjectBase<User, string>
 		var entity = UserEntity.Create(Id, Username, Nickname, Cryptography.SHA.Encrypt(salt + Password), salt);
 		entity.SetEmail(Email);
 		entity.SetPhone(Phone);
-		await BusinessContext.GetRequiredService<IUserRepository>().InsertAsync(entity, true, cancellationToken);
+		await BusinessContext!.GetRequiredService<IUserRepository>().InsertAsync(entity, true, cancellationToken);
 	}
 
 	/// <inheritdoc/>

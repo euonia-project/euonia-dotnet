@@ -1,5 +1,3 @@
-using System.Linq.Expressions;
-using System.Reflection;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.ChangeTracking;
 using Microsoft.EntityFrameworkCore.Infrastructure;
@@ -69,7 +67,7 @@ public abstract class MultiTenantDataContextBase<TContext> : DataContextBase<TCo
 			                   || (tenant == null && _options.Value.DefaultIsolation == TenantIsolation.SharedSchema);
 			if (validate && sharedSchema)
 			{
-				var cacheKeyFactory = this.GetService<Microsoft.EntityFrameworkCore.Infrastructure.IModelCacheKeyFactory>();
+				var cacheKeyFactory = this.GetService<IModelCacheKeyFactory>();
 				if (cacheKeyFactory != null && cacheKeyFactory is not TenantModelCacheKeyFactory)
 				{
 					throw new ConfigurationException(
@@ -133,7 +131,7 @@ public abstract class MultiTenantDataContextBase<TContext> : DataContextBase<TCo
 	protected override void SetEntryValues(IEnumerable<EntityEntry> entries)
 	{
 		var status = _tenantAccessor.Current?.Tenant?.Status ?? TenantStatus.Active;
-		var allowInactiveWrites = _options?.Value.AllowInactiveTenantWrites ?? false;
+		var allowInactiveWrites = _options.Value.AllowInactiveTenantWrites;
 
 		foreach (var entry in entries)
 		{

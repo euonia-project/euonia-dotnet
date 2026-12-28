@@ -86,7 +86,7 @@ internal class UnitOfWorkContextFactory : IContextFactory
 
 		var key = $"{contextType.FullName}_{connectionString}";
 
-		var dbContext = unitOfWork.ServiceProvider.GetService<TContext>()!;
+		var dbContext = Check.EnsureNotNull(unitOfWork.ServiceProvider.GetService<TContext>(), () => new InvalidOperationException("未找到当前工作单元的数据上下文。"));
 
 		// 同一 DbContext 可能被多个仓储/线程同时首次使用：以 DbContext 实例为粒度串行化，
 		// 避免 check-then-act 竞态导致重复开启事务或重复键。

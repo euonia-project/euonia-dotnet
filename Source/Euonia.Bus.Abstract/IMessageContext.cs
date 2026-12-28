@@ -1,4 +1,4 @@
-using System.Security.Principal;
+﻿using System.Security.Principal;
 
 namespace Nerosoft.Euonia.Bus;
 
@@ -10,17 +10,17 @@ public interface IMessageContext : IDisposable
 	/// <summary>
 	/// 获取或设置消息的唯一标识符。
 	/// </summary>
-	string MessageId { get; }
+	string? MessageId { get; }
 
 	/// <summary>
 	/// 获取或设置关联标识符。
 	/// </summary>
-	string CorrelationId { get; }
+	string? CorrelationId { get; }
 
 	/// <summary>
 	/// 获取或设置会话标识符。
 	/// </summary>
-	string ConversationId { get; }
+	string? ConversationId { get; }
 
 	/// <summary>
 	/// 获取或设置请求追踪标识符；消息未携带时为 <c>null</c>。

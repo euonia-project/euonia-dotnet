@@ -1,4 +1,4 @@
-using System.Security.Claims;
+﻿using System.Security.Claims;
 
 namespace Nerosoft.Euonia.Tenancy;
 
@@ -10,7 +10,7 @@ public sealed class TenantResolveContext
 	/// <summary>
 	/// 获取或设置当前服务提供程序。
 	/// </summary>
-	public IServiceProvider Services { get; set; } = null!;
+	public IServiceProvider? Services { get; set; }
 
 	/// <summary>
 	/// 获取或设置当前用户；匿名时为 <c>null</c>。

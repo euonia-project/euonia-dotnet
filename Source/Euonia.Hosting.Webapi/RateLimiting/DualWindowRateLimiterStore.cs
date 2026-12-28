@@ -1,4 +1,4 @@
-using Microsoft.Extensions.Caching.Memory;
+﻿using Microsoft.Extensions.Caching.Memory;
 
 namespace Nerosoft.Euonia.Hosting.RateLimiting;
 
@@ -71,7 +71,7 @@ internal sealed class DualWindowRateLimiterStore : IDisposable
 			}
 		}
 
-		return lazy!.Value;
+		return Check.EnsureNotNull(lazy?.Value, () => new InvalidOperationException("分区限流器未能创建。"));
 	}
 
 	/// <summary>

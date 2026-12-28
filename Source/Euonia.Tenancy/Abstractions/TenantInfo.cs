@@ -1,4 +1,4 @@
-namespace Nerosoft.Euonia.Tenancy;
+﻿namespace Nerosoft.Euonia.Tenancy;
 
 /// <summary>
 /// <see cref="ITenantInfo"/> 的默认可变实现，便于配置绑定与测试构造。
@@ -6,7 +6,7 @@ namespace Nerosoft.Euonia.Tenancy;
 public sealed class TenantInfo : ITenantInfo
 {
 	/// <inheritdoc />
-	public string Id { get; set; } = null!;
+	public required string Id { get; set; }
 
 	/// <inheritdoc />
 	public string? Identifier { get; set; }

@@ -29,7 +29,7 @@ public class GuidAttribute : ValidationAttribute
 			string str when Guid.TryParse(str, out _) => ValidationResult.Success,
 			_ => new ValidationResult(
 				ErrorMessage ?? string.Format(Nerosoft.Euonia.Core.Properties.Resources.IDS_INVALID_GUID, validationContext.MemberName),
-				[validationContext.MemberName!])
+				validationContext.MemberName is { } memberName ? new[] { memberName } : Array.Empty<string>())
 		};
 	}
 }

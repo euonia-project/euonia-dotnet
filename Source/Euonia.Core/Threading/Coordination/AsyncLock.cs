@@ -1,4 +1,4 @@
-// 原始想法来自 Stephen Toub: http://blogs.msdn.com/b/pfxteam/archive/2012/02/12/10266988.aspx
+﻿// 原始想法来自 Stephen Toub: http://blogs.msdn.com/b/pfxteam/archive/2012/02/12/10266988.aspx
 
 using System.Diagnostics;
 using Nerosoft.Euonia.Disposing;
@@ -105,7 +105,7 @@ public sealed class AsyncLock
             else
             {
                 // 等待锁变为可用或取消。
-                return _queue.Enqueue(_mutex, cancellationToken);
+                return RequireResultAsync(_queue.Enqueue(_mutex, cancellationToken));
             }
         }
     }
@@ -160,10 +160,15 @@ public sealed class AsyncLock
         }
     }
 
-    /// <summary>
-    /// 释放锁的可释放对象。
-    /// </summary>
-    private sealed class Key : SingleDisposable<AsyncLock>
+	private static async Task<T> RequireResultAsync<T>(Task<T?> task) where T : class
+	{
+		return Check.EnsureNotNull(await task.ConfigureAwait(false), () => new InvalidOperationException("等待队列返回了 null 结果。"));
+	}
+
+	/// <summary>
+	/// 释放锁的可释放对象。
+	/// </summary>
+	private sealed class Key : SingleDisposable<AsyncLock>
     {
         /// <summary>
         /// 为锁创建密钥。

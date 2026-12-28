@@ -80,7 +80,7 @@ internal class TypeDictionary<TKey, TValue> : ITypeDictionary<TKey, TValue>
 
 			ThrowArgumentExceptionForKeyNotFound(key);
 
-			return default!;
+			return default;
 		}
 	}
 
@@ -91,13 +91,13 @@ internal class TypeDictionary<TKey, TValue> : ITypeDictionary<TKey, TValue>
 
 		if (count > 0)
 		{
-			Array.Clear(_buckets!);
+			Array.Clear(_buckets);
 
 			_count = 0;
 			_freeList = -1;
 			_freeCount = 0;
 
-			Array.Clear(_entries!, 0, count);
+			Array.Clear(_entries, 0, count);
 		}
 	}
 
@@ -160,12 +160,12 @@ internal class TypeDictionary<TKey, TValue> : ITypeDictionary<TKey, TValue>
 
 				if (RuntimeHelpers.IsReferenceOrContainsReferences<TKey>())
 				{
-					entry.Key = default!;
+					Clear(ref entry.Key);
 				}
 
 				if (RuntimeHelpers.IsReferenceOrContainsReferences<TValue>())
 				{
-					entry.Value = default!;
+					Clear(ref entry.Value);
 				}
 
 				_freeList = i;
@@ -203,7 +203,7 @@ internal class TypeDictionary<TKey, TValue> : ITypeDictionary<TKey, TValue>
 
 			if (entries[i].HashCode == hashCode && entries[i].Key.Equals(key))
 			{
-				return ref entries[i].Value!;
+				return ref entries[i].Value;
 			}
 
 			i = entries[i].Next;
@@ -235,15 +235,15 @@ internal class TypeDictionary<TKey, TValue> : ITypeDictionary<TKey, TValue>
 			entries = _entries;
 		}
 
-		ref var entry = ref entries![index];
+		ref var entry = ref entries[index];
 
 		entry.HashCode = hashCode;
 		entry.Next = bucket - 1;
 		entry.Key = key;
-		entry.Value = default!;
+		Clear(ref entry.Value);
 		bucket = index + 1;
 
-		return ref entry.Value!;
+		return ref entry.Value;
 	}
 
 	/// <inheritdoc cref="IEnumerable{T}.GetEnumerator"/>
@@ -292,7 +292,7 @@ internal class TypeDictionary<TKey, TValue> : ITypeDictionary<TKey, TValue>
 				// 改为直接公开 Key/Value 属性并尽量减少内存复制。出于同样的原因，我们也
 				// 移除了此处的 KeyValuePair<TKey, TValue> 字段，而是依赖这些属性从索引属性
 				// 所指向的当前条目中按需直接访问目标实例（为抵消此处的递增而向后调整）。
-				if (_entries![_index++].Next >= -1)
+				if (_entries[_index++].Next >= -1)
 				{
 					return true;
 				}
@@ -318,7 +318,7 @@ internal class TypeDictionary<TKey, TValue> : ITypeDictionary<TKey, TValue>
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
 		public TValue GetValue()
 		{
-			return _entries[_index - 1].Value!;
+			return _entries[_index - 1].Value;
 		}
 	}
 
@@ -355,7 +355,7 @@ internal class TypeDictionary<TKey, TValue> : ITypeDictionary<TKey, TValue>
 		while (true);
 
 		ReturnFound:
-		return ref entry.Value!;
+		return ref entry.Value;
 
 		ReturnNotFound:
 		return ref *(TValue*)(void*)0;
@@ -415,7 +415,7 @@ internal class TypeDictionary<TKey, TValue> : ITypeDictionary<TKey, TValue>
 	[MethodImpl(MethodImplOptions.AggressiveInlining)]
 	private ref int GetBucket(uint hashCode)
 	{
-		var buckets = _buckets!;
+		var buckets = _buckets;
 
 		return ref buckets[HashHelpers.FastMod(hashCode, (uint)buckets.Length, _fastModMultiplier)];
 	}
@@ -451,9 +451,15 @@ internal class TypeDictionary<TKey, TValue> : ITypeDictionary<TKey, TValue>
 	/// <summary>
 	/// 当尝试加载缺少键的元素时引发 <see cref="ArgumentException"/>。
 	/// </summary>
+	[DoesNotReturn]
 	private static void ThrowArgumentExceptionForKeyNotFound(TKey key)
 	{
 		throw new ArgumentException(string.Format(Resources.IDS_KEY_NOT_PRESENT, key));
+	}
+
+	private static void Clear<T>(ref T field)
+	{
+		field = default!;
 	}
 }
 #pragma warning restore CS8500 // This takes the address of, gets the size of, or declares a pointer to a managed type

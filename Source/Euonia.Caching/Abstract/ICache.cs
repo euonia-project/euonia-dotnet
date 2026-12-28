@@ -1,3 +1,4 @@
+﻿using System.Diagnostics.CodeAnalysis;
 namespace Nerosoft.Euonia.Caching;
 
 /// <summary>
@@ -25,6 +26,7 @@ public interface ICache<TValue> : IDisposable
     /// <param name="key">用于标识缓存中项的键。</param>
     /// <returns>缓存中为给定 <paramref name="key"/> 存储的值。</returns>
     /// <exception cref="ArgumentNullException">如果 <paramref name="key"/> 为 null。</exception>
+    [MaybeNull]
     TValue this[string key] { get; set; }
 
     /// <summary>
@@ -42,6 +44,7 @@ public interface ICache<TValue> : IDisposable
     /// <exception cref="ArgumentNullException">
     /// 如果 <paramref name="key"/> 或 <paramref name="region"/> 为 null。
     /// </exception>
+    [MaybeNull]
     TValue this[string key, string region] { get; set; }
 
     /// <summary>
@@ -133,6 +136,7 @@ public interface ICache<TValue> : IDisposable
     /// <param name="key">用于标识缓存中项的键。</param>
     /// <returns>缓存中为给定 <paramref name="key"/> 存储的值。</returns>
     /// <exception cref="ArgumentNullException">如果 <paramref name="key"/> 为 null。</exception>
+    [return: MaybeNull]
     TValue Get(string key);
 
     /// <summary>
@@ -146,6 +150,7 @@ public interface ICache<TValue> : IDisposable
     /// <exception cref="ArgumentNullException">
     /// 如果 <paramref name="key"/> 或 <paramref name="region"/> 为 null。
     /// </exception>
+    [return: MaybeNull]
     TValue Get(string key, string region);
 
     /// <summary>
@@ -158,6 +163,7 @@ public interface ICache<TValue> : IDisposable
     /// <exception cref="InvalidCastException">
     /// 如果无法将 <typeparamref name="TValue"/> 转换为 <typeparamref name="TOut"/>。
     /// </exception>
+    [return: MaybeNull]
     TOut Get<TOut>(string key);
 
     /// <summary>
@@ -175,6 +181,7 @@ public interface ICache<TValue> : IDisposable
     /// <exception cref="InvalidCastException">
     /// 如果无法将 <typeparamref name="TValue"/> 转换为 <typeparamref name="TOut"/>。
     /// </exception>
+    [return: MaybeNull]
     TOut Get<TOut>(string key, string region);
 
     /// <summary>

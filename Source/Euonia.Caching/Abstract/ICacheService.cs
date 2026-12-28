@@ -1,4 +1,5 @@
-﻿// ReSharper disable UnusedType.Global
+﻿using System.Diagnostics.CodeAnalysis;
+// ReSharper disable UnusedType.Global
 // ReSharper disable UnusedMember.Global
 
 namespace Nerosoft.Euonia.Caching;
@@ -14,6 +15,7 @@ public interface ICacheService
 	/// <typeparam name="TValue">值的类型。</typeparam>
 	/// <param name="key">缓存项键。</param>
 	/// <returns>指定键的缓存值；键不存在时返回 <typeparamref name="TValue"/> 的默认值。</returns>
+	[return: MaybeNull]
 	TValue Get<TValue>(string key);
 
 	/// <summary>
@@ -23,7 +25,7 @@ public interface ICacheService
 	/// <param name="value">找到时的缓存值；否则为默认值。</param>
 	/// <typeparam name="TValue">缓存值的类型。</typeparam>
 	/// <returns>如果键存在于缓存中则为 <c>true</c>；否则为 <c>false</c>。</returns>
-	bool TryGet<TValue>(string key, out TValue value);
+	bool TryGet<TValue>(string key, [MaybeNullWhen(false)] out TValue value);
 
 	/// <summary>
 	/// 获取已存在的值，或在指定键不存在时添加新值。
@@ -54,6 +56,7 @@ public interface ICacheService
 	/// <param name="factory">用于创建或更新值的工厂函数。</param>
 	/// <param name="timeout">缓存条目的可选超时时间。</param>
 	/// <returns>新创建或更新后的缓存值。</returns>
+	[return: MaybeNull]
 	TValue AddOrUpdate<TValue>(string key, Func<TValue> factory, TimeSpan? timeout = null);
 
 	/// <summary>
@@ -65,6 +68,7 @@ public interface ICacheService
 	/// <param name="timeout">缓存条目的绝对过期时间。</param>
 	/// <param name="isUtcTime">指示超时时间是否为 UTC 时间；默认为 <c>true</c>。</param>
 	/// <returns>新创建或更新后的缓存值。</returns>
+	[return: MaybeNull]
 	TValue AddOrUpdate<TValue>(string key, Func<TValue> factory, DateTime timeout, bool isUtcTime = true);
 
 	/// <summary>
@@ -75,6 +79,7 @@ public interface ICacheService
 	/// <param name="value">要缓存的值。</param>
 	/// <param name="timeout">缓存条目的可选超时时间。</param>
 	/// <returns>缓存值。</returns>
+	[return: MaybeNull]
 	TValue AddOrUpdate<TValue>(string key, TValue value, TimeSpan? timeout = null);
 
 	/// <summary>
@@ -86,6 +91,7 @@ public interface ICacheService
 	/// <param name="timeout">缓存条目的绝对过期时间。</param>
 	/// <param name="isUtcTime">指示超时时间是否为 UTC 时间；默认为 <c>true</c>。</param>
 	/// <returns>缓存值。</returns>
+	[return: MaybeNull]
 	TValue AddOrUpdate<TValue>(string key, TValue value, DateTime timeout, bool isUtcTime = true);
 
 	/// <summary>
@@ -94,6 +100,7 @@ public interface ICacheService
 	/// <typeparam name="TValue">缓存值的类型。</typeparam>
 	/// <param name="item">包含键、值和过期设置的缓存项。</param>
 	/// <returns>缓存项中的缓存值。</returns>
+	[return: MaybeNull]
 	TValue AddOrUpdate<TValue>(CacheItem<TValue> item);
 
 	/// <summary>
@@ -120,7 +127,7 @@ public interface ICacheService
 	/// <param name="key">要检索的缓存项键。</param>
 	/// <param name="cancellationToken">用于取消操作的取消令牌。</param>
 	/// <returns>包含成功标志及找到时的缓存值的元组。</returns>
-	Task<Tuple<bool, TValue>> TryGetAsync<TValue>(string key, CancellationToken cancellationToken = default);
+	Task<Tuple<bool, TValue?>> TryGetAsync<TValue>(string key, CancellationToken cancellationToken = default);
 
 	/// <summary>
 	/// 异步获取已存在的值，或在指定键不存在时添加新值。

@@ -1,3 +1,5 @@
+﻿using System.Diagnostics.CodeAnalysis;
+
 namespace System;
 
 /// <summary>
@@ -11,10 +13,10 @@ public static class ExceptionAssert
 	/// <typeparam name="TException">要抛出的异常类型。</typeparam>
 	/// <param name="condition">要评估的条件。</param>
 	/// <param name="message">异常中包含的消息。</param>
-	public static void ThrowIf<TException>(bool condition, string message)
+	public static void ThrowIf<TException>([DoesNotReturnIf(true)] bool condition, string message)
 		where TException : Exception
 	{
-		ThrowIf(condition, () => (TException)Activator.CreateInstance(typeof(TException), message)!);
+		ThrowIf(condition, () => Activator.CreateInstance(typeof(TException), message) is TException exception ? exception : throw new MissingMethodException($"无法创建 {typeof(TException)}：缺少接受消息的构造函数。"));
 	}
 
 	/// <summary>
@@ -23,7 +25,7 @@ public static class ExceptionAssert
 	/// <typeparam name="TException">要抛出的异常类型。</typeparam>
 	/// <param name="condition">要评估的条件。</param>
 	/// <param name="exceptionFactory">创建异常实例的工厂方法。</param>
-	public static void ThrowIf<TException>(bool condition, Func<TException> exceptionFactory)
+	public static void ThrowIf<TException>([DoesNotReturnIf(true)] bool condition, Func<TException> exceptionFactory)
 		where TException : Exception
 	{
 		if (!condition)
@@ -40,7 +42,7 @@ public static class ExceptionAssert
 	/// </summary>
 	/// <typeparam name="TException">要抛出的异常类型。</typeparam>
 	/// <param name="condition">要评估的条件。</param>
-	public static void ThrowIf<TException>(bool condition)
+	public static void ThrowIf<TException>([DoesNotReturnIf(true)] bool condition)
 		where TException : Exception, new()
 	{
 		ThrowIf(condition, () => new TException());

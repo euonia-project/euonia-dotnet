@@ -1,4 +1,4 @@
-using System.ComponentModel;
+﻿using System.ComponentModel;
 
 namespace Nerosoft.Euonia.Reflection;
 
@@ -93,12 +93,13 @@ public class TypeHelper
 				var cnv1 = TypeDescriptor.GetConverter(valueType);
 				if (converter.CanConvertFrom(valueType))
 				{
+					// 把 null 原样交给转换器：自定义转换器可能显式支持 null 映射。
 					return converter.ConvertFrom(value!);
 				}
 
 				if (cnv1.CanConvertTo(desiredType))
 				{
-					return cnv1.ConvertTo(value!, desiredType);
+					return cnv1.ConvertTo(value, desiredType);
 				}
 			}
 
@@ -115,7 +116,18 @@ public class TypeHelper
 	/// <returns>转换后的 <typeparamref name="T"/> 类型值。</returns>
 	public static T CoerceValue<T>(Type valueType, object? value)
 	{
-		return (T)CoerceValue(typeof(T), valueType, value)!;
+		var coerced = CoerceValue(typeof(T), valueType, value);
+		if (coerced is null)
+		{
+			if (default(T) is null)
+			{
+				return default!;
+			}
+
+			throw new InvalidCastException($"无法将 null 转换为 {typeof(T)}。");
+		}
+
+		return (T)coerced;
 	}
 
 	/// <summary>
@@ -127,6 +139,17 @@ public class TypeHelper
 	/// <returns>转换后的 <typeparamref name="TOutput"/> 类型值。</returns>
 	public static TOutput CoerceValue<TOutput, TInput>(TInput value)
 	{
-		return (TOutput)CoerceValue(typeof(TOutput), typeof(TInput), value)!;
+		var coerced = CoerceValue(typeof(TOutput), typeof(TInput), value);
+		if (coerced is null)
+		{
+			if (default(TOutput) is null)
+			{
+				return default!;
+			}
+
+			throw new InvalidCastException($"无法将 null 转换为 {typeof(TOutput)}。");
+		}
+
+		return (TOutput)coerced;
 	}
 }

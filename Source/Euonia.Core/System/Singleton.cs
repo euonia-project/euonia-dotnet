@@ -1,4 +1,4 @@
-using System.Collections.Concurrent;
+﻿using System.Collections.Concurrent;
 
 namespace System;
 
@@ -16,9 +16,7 @@ public class Singleton<T> where T : class
     /// <exception cref="InvalidOperationException">尚未设置实例时（getter）抛出。</exception>
     public static T Instance
     {
-        get => _container.TryGetValue(typeof(T), out var lazy)
-            ? lazy.Value
-            : throw new InvalidOperationException($"The singleton instance of '{typeof(T)}' has not been set.");
+        get => Check.EnsureNotNull(_container.TryGetValue(typeof(T), out var lazy) ? lazy.Value : null, () => new InvalidOperationException($"The singleton instance of '{typeof(T)}' has not been set."));
         set => _container[typeof(T)] = new Lazy<T>(() => value);
     }
 

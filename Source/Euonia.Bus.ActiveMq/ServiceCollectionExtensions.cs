@@ -1,4 +1,4 @@
-using Apache.NMS;
+﻿using Apache.NMS;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
@@ -39,7 +39,7 @@ public static class ServiceCollectionExtensions
 				}
 
 				// 使用提供的连接 URI 创建并返回 ActiveMQ 连接工厂。
-				var factory = new NMSConnectionFactory(options.Connection!);
+				var factory = new NMSConnectionFactory(options.Connection);
 				return factory;
 			});
 			

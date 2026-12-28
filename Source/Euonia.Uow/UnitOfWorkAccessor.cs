@@ -9,7 +9,7 @@
 /// </remarks>
 public class UnitOfWorkAccessor : IUnitOfWorkAccessor, ISingletonDependency
 {
-    private readonly AsyncLocal<IUnitOfWork> _currentUnitOfWork = new();
+    private readonly AsyncLocal<IUnitOfWork?> _currentUnitOfWork = new();
 
     /// <inheritdoc />
     public IUnitOfWork? UnitOfWork => _currentUnitOfWork.Value;
@@ -17,7 +17,7 @@ public class UnitOfWorkAccessor : IUnitOfWorkAccessor, ISingletonDependency
     /// <inheritdoc />
     public void SetUnitOfWork(IUnitOfWork? unitOfWork)
     {
-        _currentUnitOfWork.Value = unitOfWork!;
+        _currentUnitOfWork.Value = unitOfWork;
     }
 
     /// <inheritdoc />

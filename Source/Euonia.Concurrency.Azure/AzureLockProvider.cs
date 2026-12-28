@@ -34,7 +34,7 @@ public sealed partial class AzureLockProvider : ILockProvider<AzureSynchronizati
     /// <exception cref="ArgumentNullException">当 <paramref name="blobClient"/> 为 <c>null</c> 时抛出。</exception>
     public AzureLockProvider(BlobBaseClient blobClient, Action<AzureSynchronizationOptionsBuilder>? options = null)
     {
-        BlobClient = new BlobClientWrapper(blobClient ?? throw new ArgumentNullException(nameof(blobClient)));
+        BlobClient = new BlobClientWrapper(Check.EnsureNotNull(blobClient, nameof(blobClient)));
         Options = AzureSynchronizationOptionsBuilder.GetOptions(options);
     }
 

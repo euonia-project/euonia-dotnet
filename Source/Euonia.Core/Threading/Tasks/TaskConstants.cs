@@ -1,4 +1,4 @@
-namespace Nerosoft.Euonia.Threading;
+﻿namespace Nerosoft.Euonia.Threading;
 
 /// <summary>
 /// 提供已完成的任务常量。
@@ -45,7 +45,7 @@ public static class TaskConstants<T>
     /// <summary>
     /// 以 <typeparamref name="T"/> 的默认值完成的任务。
     /// </summary>
-    public static Task<T> Default => Task.FromResult(default(T)!);
+    public static Task<T?> Default => Task.FromResult<T?>(default);
 
     /// <summary>
     /// 已取消的任务。

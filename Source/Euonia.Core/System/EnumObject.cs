@@ -1,4 +1,4 @@
-namespace System;
+﻿namespace System;
 
 /// <summary>
 /// 表示具有名称和值的枚举对象。
@@ -9,10 +9,10 @@ public class EnumObject<TValue>
     /// <summary>
     /// 获取或设置枚举对象的名称。
     /// </summary>
-    public string Name { get; set; } = default!;
+    public string? Name { get; set; }
 
     /// <summary>
     /// 获取或设置枚举对象的值。
     /// </summary>
-    public TValue Value { get; set; } = default!;
+    public TValue? Value { get; set; }
 }

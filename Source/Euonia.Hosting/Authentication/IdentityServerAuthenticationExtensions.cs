@@ -53,7 +53,7 @@ public static class IdentityServerAuthenticationExtensions
     /// <returns>配置后的 <see cref="AuthenticationBuilder"/> 实例。</returns>
     public static AuthenticationBuilder AddIdentityServerAuthentication(this AuthenticationBuilder builder, string authenticationScheme, Action<IdentityServerAuthenticationOptions>? configureOptions)
     {
-        builder.AddJwtBearer(authenticationScheme + IdentityServerAuthenticationDefaults.JwtAuthenticationScheme, configureOptions: null!);
+        builder.AddJwtBearer(authenticationScheme + IdentityServerAuthenticationDefaults.JwtAuthenticationScheme, _ => { });
         builder.AddOAuth2Introspection(authenticationScheme + IdentityServerAuthenticationDefaults.IntrospectionAuthenticationScheme, configureOptions: null);
 
         builder.Services.AddSingleton<IConfigureOptions<JwtBearerOptions>>(services =>

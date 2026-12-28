@@ -1,4 +1,4 @@
-namespace Nerosoft.Euonia.Bus;
+﻿namespace Nerosoft.Euonia.Bus;
 
 /// <summary>
 /// 收件箱（Inbox）持久化存储接口。
@@ -26,7 +26,7 @@ public interface IInboxStore
 		{
 			MessageId = message.MessageId,
 			Channel = channel,
-			MessageType = message.Payload?.GetType().FullName,
+			MessageType = message.Payload?.GetType().FullName ?? string.Empty,
 			Content = message,
 			CreatedAt = DateTime.Now,
 		};

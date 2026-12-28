@@ -106,6 +106,7 @@ public interface ICacheManager<TValue> : ICache<TValue>
     /// <remarks>
     /// 如果缓存不使用分布式缓存系统，Update 的行为与 Get 加 Put 完全相同。
     /// </remarks>
+    [return: MaybeNull]
     TValue AddOrUpdate(string key, TValue addValue, Func<TValue, TValue> updateValue);
 
     /// <summary>
@@ -141,6 +142,7 @@ public interface ICacheManager<TValue> : ICache<TValue>
     /// <remarks>
     /// 如果缓存不使用分布式缓存系统，Update 的行为与 Get 加 Put 完全相同。
     /// </remarks>
+    [return: MaybeNull]
     TValue AddOrUpdate(string key, string region, TValue addValue, Func<TValue, TValue> updateValue);
 
     /// <summary>
@@ -179,6 +181,7 @@ public interface ICacheManager<TValue> : ICache<TValue>
     /// <remarks>
     /// 如果缓存不使用分布式缓存系统，Update 的行为与 Get 加 Put 完全相同。
     /// </remarks>
+    [return: MaybeNull]
     TValue AddOrUpdate(string key, TValue addValue, Func<TValue, TValue> updateValue, int maxRetries);
 
     /// <summary>
@@ -218,6 +221,7 @@ public interface ICacheManager<TValue> : ICache<TValue>
     /// <remarks>
     /// 如果缓存不使用分布式缓存系统，Update 的行为与 Get 加 Put 完全相同。
     /// </remarks>
+    [return: MaybeNull]
     TValue AddOrUpdate(string key, string region, TValue addValue, Func<TValue, TValue> updateValue, int maxRetries);
 
     /// <summary>
@@ -243,6 +247,7 @@ public interface ICacheManager<TValue> : ICache<TValue>
     /// <exception cref="ArgumentNullException">
     /// 如果 <paramref name="addItem"/> 或 <paramref name="updateValue"/> 为 null。
     /// </exception>
+    [return: MaybeNull]
     TValue AddOrUpdate(CacheItem<TValue> addItem, Func<TValue, TValue> updateValue);
 
     /// <summary>
@@ -273,6 +278,7 @@ public interface ICacheManager<TValue> : ICache<TValue>
     /// <exception cref="ArgumentNullException">
     /// 如果 <paramref name="addItem"/> 或 <paramref name="updateValue"/> 为 null。
     /// </exception>
+    [return: MaybeNull]
     TValue AddOrUpdate(CacheItem<TValue> addItem, Func<TValue, TValue> updateValue, int maxRetries);
 
     /// <summary>
@@ -539,7 +545,7 @@ public interface ICacheManager<TValue> : ICache<TValue>
     /// <remarks>
     /// 如果缓存不使用分布式缓存系统，Update 的行为与 Get 加 Put 完全相同。
     /// </remarks>
-    bool TryUpdate(string key, Func<TValue, TValue> updateValue, out TValue value);
+    bool TryUpdate(string key, Func<TValue, TValue> updateValue, [MaybeNullWhen(false)] out TValue value);
 
     /// <summary>
     /// 尝试更新缓存中的现有键。
@@ -567,7 +573,7 @@ public interface ICacheManager<TValue> : ICache<TValue>
     /// <remarks>
     /// 如果缓存不使用分布式缓存系统，Update 的行为与 Get 加 Put 完全相同。
     /// </remarks>
-    bool TryUpdate(string key, string region, Func<TValue, TValue> updateValue, out TValue value);
+    bool TryUpdate(string key, string region, Func<TValue, TValue> updateValue, [MaybeNullWhen(false)] out TValue value);
 
     /// <summary>
     /// 尝试更新缓存中的现有键。
@@ -598,7 +604,7 @@ public interface ICacheManager<TValue> : ICache<TValue>
     /// <remarks>
     /// 如果缓存不使用分布式缓存系统，Update 的行为与 Get 加 Put 完全相同。
     /// </remarks>
-    bool TryUpdate(string key, Func<TValue, TValue> updateValue, int maxRetries, out TValue value);
+    bool TryUpdate(string key, Func<TValue, TValue> updateValue, int maxRetries, [MaybeNullWhen(false)] out TValue value);
 
     /// <summary>
     /// 尝试更新缓存中的现有键。
@@ -630,7 +636,7 @@ public interface ICacheManager<TValue> : ICache<TValue>
     /// <remarks>
     /// 如果缓存不使用分布式缓存系统，Update 的行为与 Get 加 Put 完全相同。
     /// </remarks>
-    bool TryUpdate(string key, string region, Func<TValue, TValue> updateValue, int maxRetries, out TValue value);
+    bool TryUpdate(string key, string region, Func<TValue, TValue> updateValue, int maxRetries, [MaybeNullWhen(false)] out TValue value);
 
     /// <summary>
     /// 为所有缓存层中的 <paramref name="key"/> 显式设置过期 <paramref name="mode"/> 和 <paramref name="timeout"/>。

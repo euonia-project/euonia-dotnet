@@ -24,7 +24,7 @@ public sealed class ObjectPermissionCodeSource : IPermissionCodeSource
 	/// <summary>
 	/// 操作 → 工厂方法特性。一个操作可以有多个同义特性（如创建与插入）。
 	/// </summary>
-	private static readonly (string Operation, Type[] AttributeTypes)[] Rules =
+	private static readonly (string Operation, Type[] AttributeTypes)[] _rules =
 	[
 		(BusinessOperation.Read, [typeof(FactoryFetchAttribute)]),
 		(BusinessOperation.Create, [typeof(FactoryCreateAttribute), typeof(FactoryInsertAttribute)]),
@@ -74,7 +74,7 @@ public sealed class ObjectPermissionCodeSource : IPermissionCodeSource
 
 	private static Type[] AttributeTypesOf(string operation)
 	{
-		foreach (var (name, attributeTypes) in Rules)
+		foreach (var (name, attributeTypes) in _rules)
 		{
 			if (string.Equals(name, operation, StringComparison.OrdinalIgnoreCase))
 			{

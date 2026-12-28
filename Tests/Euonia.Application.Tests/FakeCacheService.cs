@@ -1,4 +1,4 @@
-using Nerosoft.Euonia.Caching;
+﻿using Nerosoft.Euonia.Caching;
 
 namespace Nerosoft.Euonia.Application.Tests;
 
@@ -133,7 +133,7 @@ internal sealed class FakeCacheService : ICacheService
 
 	/// <inheritdoc />
 	/// <exception cref="NotSupportedException">测试替身未实现该异步成员，调用即抛出。</exception>
-	public Task<Tuple<bool, TValue>> TryGetAsync<TValue>(string key, CancellationToken cancellationToken = default)
+	public Task<Tuple<bool, TValue?>> TryGetAsync<TValue>(string key, CancellationToken cancellationToken = default)
 		=> throw new NotSupportedException();
 
 	/// <inheritdoc />

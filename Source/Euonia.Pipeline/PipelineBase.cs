@@ -1,4 +1,4 @@
-using System.Reflection;
+﻿using System.Reflection;
 
 namespace Nerosoft.Euonia.Pipeline;
 
@@ -287,7 +287,8 @@ public abstract class PipelineBase<TRequest, TResponse> : IPipeline<TRequest, TR
 	/// </remarks>
 	private async Task<TResponse> RunCoreAsync(TRequest context, Func<TRequest, Task<TResponse>>? accumulate)
 	{
-		var behaviors = ResolveBehaviors(context!.GetType(), useAheadOfOthers: true);
+		ArgumentNullException.ThrowIfNull(context);
+		var behaviors = ResolveBehaviors(context.GetType(), useAheadOfOthers: true);
 
 		List<ComponentEntry> entries;
 		lock (_sync)
@@ -327,4 +328,5 @@ public abstract class PipelineBase<TRequest, TResponse> : IPipeline<TRequest, TR
 	{
 		return type.GetCustomAttribute<PipelineBehaviorAttribute>(true)?.Priority ?? 0;
 	}
+
 }

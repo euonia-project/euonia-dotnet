@@ -253,13 +253,13 @@ public sealed class BackplaneMessage
                 if (!string.IsNullOrEmpty(message.Region))
                 {
                     writer.WriteByte(2);
-                    writer.WriteString(message.Region);
+                    writer.WriteString(Check.EnsureNotNull(message.Region, static () => new InvalidOperationException("背板消息缺少 Region。")));
                 }
                 else
                 {
                     writer.WriteByte(1);
                 }
-                writer.WriteString(message.Key!);
+                writer.WriteString(Check.EnsureNotNull(message.Key, static () => new InvalidOperationException("背板消息缺少 Key。")));
 
                 break;
 
@@ -267,22 +267,22 @@ public sealed class BackplaneMessage
                 if (!string.IsNullOrEmpty(message.Region))
                 {
                     writer.WriteByte(2);
-                    writer.WriteString(message.Region);
+                    writer.WriteString(Check.EnsureNotNull(message.Region, static () => new InvalidOperationException("背板消息缺少 Region。")));
                 }
                 else
                 {
                     writer.WriteByte(1);
                 }
-                writer.WriteString(message.Key!);
+                writer.WriteString(Check.EnsureNotNull(message.Key, static () => new InvalidOperationException("背板消息缺少 Key。")));
 
                 break;
 
             case ClearRegion:
-                writer.WriteString(message.Region!);
+                writer.WriteString(Check.EnsureNotNull(message.Region, static () => new InvalidOperationException("背板消息缺少 Region。")));
                 break;
 
             case RemoveByPrefix:
-                writer.WriteString(message.Key!);
+                writer.WriteString(Check.EnsureNotNull(message.Key, static () => new InvalidOperationException("背板消息缺少 Key。")));
                 break;
 
             case Clear:

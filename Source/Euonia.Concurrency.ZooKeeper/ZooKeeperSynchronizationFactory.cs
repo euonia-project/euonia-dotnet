@@ -26,7 +26,7 @@ public sealed class ZooKeeperSynchronizationFactory : ILockFactory, ISemaphoreFa
     public ZooKeeperSynchronizationFactory(ZooKeeperPath directoryPath, string? connectionString, Action<ZooKeeperSynchronizationOptionsBuilder>? options = null)
     {
         _directoryPath = directoryPath != default ? directoryPath : throw new ArgumentNullException(nameof(directoryPath));
-        _connectionString = connectionString ?? throw new ArgumentNullException(nameof(connectionString));
+        _connectionString = Check.EnsureNotNull(connectionString, nameof(connectionString));
         _options = options;
     }
 

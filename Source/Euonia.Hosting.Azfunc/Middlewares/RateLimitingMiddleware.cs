@@ -1,4 +1,4 @@
-using System.Globalization;
+﻿using System.Globalization;
 using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Azure.Functions.Worker;
@@ -121,7 +121,7 @@ public sealed class RateLimitingMiddleware : IFunctionsWorkerMiddleware, IDispos
 			}
 		}
 
-		return lazy!.Value;
+		return Check.EnsureNotNull(lazy?.Value, () => new InvalidOperationException("分区限流器未能创建。"));
 	}
 
 	/// <inheritdoc />

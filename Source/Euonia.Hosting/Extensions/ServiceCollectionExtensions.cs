@@ -1,4 +1,4 @@
-using System.IdentityModel.Tokens.Jwt;
+﻿using System.IdentityModel.Tokens.Jwt;
 using System.Text.RegularExpressions;
 using Duende.IdentityModel;
 using Microsoft.AspNetCore.Authentication;
@@ -49,7 +49,7 @@ public static class ServiceCollectionExtensions
 		/// - 可选地添加基于 Name/Subject 要求的授权策略（当 <see cref="JwtAuthenticationOptions.UsePolicy"/> 为 true 时）。
 		/// 注意：调用方需要确保 <see cref="JwtAuthenticationOptions.SigningKey"/> 等必需字段被正确设置。
 		/// </remarks>
-		public IServiceCollection AddJwtAuthentication(Action<JwtAuthenticationOptions> optionsAction)
+		public IServiceCollection AddJwtAuthentication(Action<JwtAuthenticationOptions>? optionsAction)
 		{
 			var bearerOptions = new JwtAuthenticationOptions();
 			optionsAction?.Invoke(bearerOptions);
@@ -64,7 +64,10 @@ public static class ServiceCollectionExtensions
 		/// <returns>传入的 <paramref name="services"/>，以便链式调用。</returns>
 		public IServiceCollection AddJwtAuthentication(string configurationSectionName)
 		{
-			var bearerOptions = services.GetConfiguration()!.GetSection(configurationSectionName).Get<JwtAuthenticationOptions>();
+			var configuration = Check.EnsureNotNull(
+				services.GetConfiguration(),
+				() => new InvalidOperationException("IConfiguration is not registered in the service collection."));
+			var bearerOptions = configuration.GetSection(configurationSectionName).Get<JwtAuthenticationOptions>();
 			ArgumentNullException.ThrowIfNull(bearerOptions);
 			return services.AddJwtAuthentication(bearerOptions);
 		}
@@ -86,7 +89,9 @@ public static class ServiceCollectionExtensions
 		{
 			JwtSecurityTokenHandler.DefaultInboundClaimTypeMap.Clear();
 
-			var key = Encoding.UTF8.GetBytes(bearerOptions.SigningKey);
+			var signingKey = bearerOptions.SigningKey;
+			ArgumentException.ThrowIfNullOrWhiteSpace(signingKey, nameof(bearerOptions.SigningKey));
+			var key = Encoding.UTF8.GetBytes(signingKey);
 
 			if (bearerOptions.UsePolicy)
 			{

@@ -17,7 +17,7 @@ public partial class CommonRule
 		/// <summary>
 		/// 正则匹配超时：防止灾难性回溯（ReDoS）在属性校验的热路径上无限占用线程。
 		/// </summary>
-		private static readonly TimeSpan RegexRuleTimeout = TimeSpan.FromSeconds(1);
+		private static readonly TimeSpan _regexRuleTimeout = TimeSpan.FromSeconds(1);
 
 		/// <summary>
 		/// 获取用于匹配属性值的正则表达式模式。
@@ -40,7 +40,7 @@ public partial class CommonRule
 		{
 			EnsureStringProperty(property);
 			Expression = expression;
-			_regex = new Regex(Expression, RegexOptions.None, RegexRuleTimeout);
+			_regex = new Regex(Expression, RegexOptions.None, _regexRuleTimeout);
 		}
 
 		/// <summary>
@@ -55,7 +55,7 @@ public partial class CommonRule
 		{
 			EnsureStringProperty(property);
 			Expression = expression;
-			_regex = new Regex(Expression, RegexOptions.None, RegexRuleTimeout);
+			_regex = new Regex(Expression, RegexOptions.None, _regexRuleTimeout);
 		}
 
 		/// <summary>
@@ -63,7 +63,7 @@ public partial class CommonRule
 		/// </summary>
 		private static void EnsureStringProperty(IPropertyInfo property)
 		{
-			if (property?.Type != null && property.Type != typeof(string))
+			if (property.Type != null && property.Type != typeof(string))
 			{
 				throw new NotSupportedException(string.Format(Resources.IDS_REGULAR_NOT_ON_STRING_PROPERTY, property.FriendlyName));
 			}

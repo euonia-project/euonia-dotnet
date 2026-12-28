@@ -155,12 +155,14 @@ public class CollectionCountAttribute : ValidationAttribute
 			return new ValidationResult(ErrorMessage ?? string.Format(Nerosoft.Euonia.Core.Properties.Resources.IDS_VALUE_MUST_BE_COLLECTION, validationContext.DisplayName));
 		}
 
+		var memberNames = validationContext.MemberName is { } memberName ? new[] { memberName } : Array.Empty<string>();
+
 		if (count < MinimumCount)
 		{
 			var message = ErrorMessage != null
 				? FormatErrorMessage(ErrorMessage)
 				: string.Format(Nerosoft.Euonia.Core.Properties.Resources.IDS_COLLECTION_MINIMUM_COUNT, validationContext.DisplayName, MinimumCount);
-			return new ValidationResult(message, [validationContext.MemberName!]);
+			return new ValidationResult(message, memberNames);
 		}
 
 		if (MaximumCount.HasValue && count > MaximumCount.Value)
@@ -168,7 +170,7 @@ public class CollectionCountAttribute : ValidationAttribute
 			var message = ErrorMessage != null
 				? FormatErrorMessage(ErrorMessage)
 				: string.Format(Nerosoft.Euonia.Core.Properties.Resources.IDS_COLLECTION_MAXIMUM_COUNT, validationContext.DisplayName, MaximumCount.Value);
-			return new ValidationResult(message, [validationContext.MemberName!]);
+			return new ValidationResult(message, memberNames);
 		}
 
 		return ValidationResult.Success;

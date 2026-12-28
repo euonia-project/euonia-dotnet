@@ -1,4 +1,4 @@
-namespace Microsoft.AspNetCore.Http;
+﻿namespace Microsoft.AspNetCore.Http;
 
 /// <summary>
 /// 提供 <see cref="HttpContext"/> 远程地址读取功能的扩展方法。
@@ -25,12 +25,12 @@ public static class HttpContextExtensions
 		{
 			var desired = keys.Length > 0 ? keys : ["X-Forwarded-For", "x-client-ip", "CF-Connecting-IP", "X-Forwarded-Client-Ip", "X-Real-IP", "CLIENT-IP"];
 
-			var result = PriorityValueFinder.Find(queue =>
+			var result = PriorityValueFinder.Find<string?>(queue =>
 			{
 				for (var i = 0; i < desired.Length; i++)
 				{
 					var index = i;
-					queue.Enqueue(() => context.Request.Headers.TryGetValue(desired[index]), i);
+					queue.Enqueue(() => context.Request.Headers.TryGetValue(desired[index], out var headerValue) ? headerValue.ToString() : null, i);
 				}
 			}, value => !string.IsNullOrWhiteSpace(value), context.Connection.RemoteIpAddress?.ToString());
 

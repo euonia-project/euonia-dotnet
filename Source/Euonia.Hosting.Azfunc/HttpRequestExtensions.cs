@@ -1,3 +1,4 @@
+﻿using System.Diagnostics.CodeAnalysis;
 using System.Collections.Concurrent;
 using System.ComponentModel;
 using System.Globalization;
@@ -226,7 +227,7 @@ public static class HttpRequestExtensions
 
 		if (request.ContentLength == 0)
 		{
-			return EmptyBody<T>(nullable);
+			return EmptyBody<T>(nullable)!;
 		}
 
 		var contentType = request.ContentType;
@@ -245,7 +246,7 @@ public static class HttpRequestExtensions
 				await request.Body.CopyToAsync(buffer, request.HttpContext.RequestAborted).ConfigureAwait(false);
 				if (buffer.Length == 0)
 				{
-					return EmptyBody<T>(nullable);
+					return EmptyBody<T>(nullable)!;
 				}
 
 				buffer.Position = 0;
@@ -256,7 +257,7 @@ public static class HttpRequestExtensions
 				body = await JsonSerializer.DeserializeAsync<T>(request.Body, GetJsonOptions(request), request.HttpContext.RequestAborted).ConfigureAwait(false);
 			}
 
-			return body is null ? EmptyBody<T>(nullable) : body;
+			return body is null ? EmptyBody<T>(nullable)! : body;
 		}
 		catch (JsonException exception)
 		{
@@ -277,11 +278,12 @@ public static class HttpRequestExtensions
 		return await reader.ReadToEndAsync(request.HttpContext.RequestAborted).ConfigureAwait(false);
 	}
 
+	[return: MaybeNull]
 	private static T EmptyBody<T>(bool nullable)
 	{
 		if (nullable)
 		{
-			return default!;
+			return default;
 		}
 
 		throw new HttpStatusException(HttpStatusCode.BadRequest, "请求体不能为空。");
@@ -337,7 +339,7 @@ public static class HttpRequestExtensions
 	/// <summary>
 	/// 解析目标类型的必填值。
 	/// </summary>
-	private static bool TryParse<T>(string? raw, out T value)
+	private static bool TryParse<T>(string? raw, [MaybeNullWhen(false)] out T value)
 	{
 		if (TryParse(typeof(T), raw, out var parsed) && parsed is T result)
 		{
@@ -345,7 +347,7 @@ public static class HttpRequestExtensions
 			return true;
 		}
 
-		value = default!;
+		value = default;
 		return false;
 	}
 

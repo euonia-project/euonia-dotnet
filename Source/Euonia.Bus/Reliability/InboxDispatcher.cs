@@ -1,4 +1,4 @@
-using System.Collections.Concurrent;
+﻿using System.Collections.Concurrent;
 using System.Diagnostics;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -371,7 +371,7 @@ internal sealed class InboxDispatcher : IDisposable
 
 	private async Task ExecuteAsync(HandlerRegistration registration, InboxEntry entry)
 	{
-		var context = new MessageContext(entry.Content)
+		var context = new MessageContext(Check.EnsureNotNull(entry.Content, () => new InvalidOperationException("收件箱条目缺少消息内容。")))
 		{
 			Transport = "inbox",
 		};

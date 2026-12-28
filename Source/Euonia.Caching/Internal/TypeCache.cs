@@ -109,19 +109,21 @@ public static class TypeCache
 				if (typeResult == null)
 				{
 					var typeName = t.Split(',').FirstOrDefault();
-
-					try
+					if (typeName != null)
 					{
-						typeResult = Type.GetType(typeName!, false);
-					}
-					catch
-					{
-						// 抑制错误。
+						try
+						{
+							typeResult = Type.GetType(typeName, false);
+						}
+						catch
+						{
+							// 抑制错误。
+						}
 					}
 				}
 			}
 
-			return typeResult ?? throw new InvalidOperationException(string.Format(Resources.IDS_COULD_NOT_LOAD_TYPE, t));
+			return Check.EnsureNotNull(typeResult, () => new InvalidOperationException(string.Format(Resources.IDS_COULD_NOT_LOAD_TYPE, t)));
 		});
 	}
 }

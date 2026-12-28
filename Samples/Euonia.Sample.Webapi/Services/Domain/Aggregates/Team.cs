@@ -57,7 +57,7 @@ public sealed class Team : EditableObjectBase<Team, string>
 	private async Task CreateAsync(string name, CancellationToken cancellationToken = default)
 	{
 		Name = name;
-		LeaderId = BusinessContext.User?.UserId ?? string.Empty;
+		LeaderId = BusinessContext?.User?.UserId ?? string.Empty;
 		Id = Guid.NewGuid().ToString("N");
 		await Task.CompletedTask;
 	}
@@ -68,7 +68,7 @@ public sealed class Team : EditableObjectBase<Team, string>
 	{
 		// 视图策略用到成员（子表）维度，而单行判定在内存中求值、要求对象图完整：
 		// 这里必须把成员一并取回来（读侧列表走下推，不受此限）。
-		var team = await BusinessContext.GetRequiredService<ITeamStore>().GetWithMembersAsync(id, cancellationToken);
+		var team = await BusinessContext!.GetRequiredService<ITeamStore>().GetWithMembersAsync(id, cancellationToken);
 		if (team == null)
 		{
 			throw new NotFoundException($"Team with ID '{id}' not found.");
@@ -89,7 +89,7 @@ public sealed class Team : EditableObjectBase<Team, string>
 	[FactoryInsert]
 	protected override async Task InsertAsync(CancellationToken cancellationToken = default)
 	{
-		await BusinessContext.GetRequiredService<ITeamStore>().AddAsync(this, cancellationToken);
+		await BusinessContext!.GetRequiredService<ITeamStore>().AddAsync(this, cancellationToken);
 	}
 
 	/// <summary>
@@ -101,14 +101,14 @@ public sealed class Team : EditableObjectBase<Team, string>
 	[FactoryUpdate]
 	protected override async Task UpdateAsync(CancellationToken cancellationToken = default)
 	{
-		await BusinessContext.GetRequiredService<ITeamStore>().UpdateAsync(this, cancellationToken);
+		await BusinessContext!.GetRequiredService<ITeamStore>().UpdateAsync(this, cancellationToken);
 	}
 
 	[Permission(TeamPermissions.Delete, RoleName.ProjectManager)]
 	[FactoryDelete]
 	private async Task DeleteAsync(string id, CancellationToken cancellationToken = default)
 	{
-		var team = await BusinessContext.GetRequiredService<ITeamStore>().GetAsync(id, cancellationToken);
+		var team = await BusinessContext!.GetRequiredService<ITeamStore>().GetAsync(id, cancellationToken);
 		if (team == null)
 		{
 			throw new NotFoundException($"Team with ID '{id}' not found.");
@@ -120,12 +120,12 @@ public sealed class Team : EditableObjectBase<Team, string>
 		LoadProperty(NameProperty, team.Name);
 		LoadProperty(LeaderIdProperty, team.LeaderId);
 
-		var guard = BusinessContext.GetRequiredService<IScopeGuard>();
+		var guard = BusinessContext!.GetRequiredService<IScopeGuard>();
 		if (!guard.AllowsObject(this, TeamPermissions.Delete))
 		{
 			throw new SecurityException(guard.ExplainObject(this, TeamPermissions.Delete));
 		}
 
-		await BusinessContext.GetRequiredService<ITeamStore>().DeleteAsync(id, cancellationToken);
+		await BusinessContext!.GetRequiredService<ITeamStore>().DeleteAsync(id, cancellationToken);
 	}
 }

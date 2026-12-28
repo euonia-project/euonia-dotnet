@@ -361,10 +361,11 @@ public class RuntimeCacheHandle<TValue> : BaseCacheHandle<TValue>
 			return;
 		}
 
-		ParseKeyParts(_instanceKeyLength, fullKey, out bool isToken, out bool hasRegion, out string? region, out string key);
+		ParseKeyParts(_instanceKeyLength, fullKey, out bool isToken, out bool hasRegion, out string? region, out string? key);
 
 		if (!isToken)
 		{
+			var resolvedKey = Check.EnsureNotNull(key, () => new InvalidOperationException("非 token 键必须解析出 key。"));
 			if (hasRegion)
 			{
 				Stats.OnRemove(region);
@@ -383,23 +384,23 @@ public class RuntimeCacheHandle<TValue> : BaseCacheHandle<TValue>
 			// 对逐出和过期的项触发缓存管理器的移除
 			if (arguments.RemovedReason == CacheEntryRemovedReason.Evicted || arguments.RemovedReason == CacheEntryRemovedReason.CacheSpecificEviction)
 			{
-				TriggerCacheSpecificRemove(key, region, CacheItemRemovedReason.Evicted, originalValue);
+				TriggerCacheSpecificRemove(resolvedKey, region, CacheItemRemovedReason.Evicted, originalValue);
 			}
 			else if (arguments.RemovedReason == CacheEntryRemovedReason.Expired)
 			{
-				TriggerCacheSpecificRemove(key, region, CacheItemRemovedReason.Expired, originalValue);
+				TriggerCacheSpecificRemove(resolvedKey, region, CacheItemRemovedReason.Expired, originalValue);
 			}
 		}
 	}
 
-	private static void ParseKeyParts(int instanceKeyLength, string fullKey, out bool isToken, out bool hasRegion, out string? region, out string key)
+	private static void ParseKeyParts(int instanceKeyLength, string fullKey, out bool isToken, out bool hasRegion, out string? region, out string? key)
 	{
 		var relevantKey = fullKey[instanceKeyLength..];
 		isToken = relevantKey[0] == '_';
 		hasRegion = false;
 		region = null;
 		// key 仅在非 token 的分支中被使用，且该分支一定会为其赋值。
-		key = null!;
+		key = null;
 
 		if (!isToken)
 		{

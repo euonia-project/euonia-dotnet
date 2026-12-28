@@ -1,4 +1,4 @@
-using Microsoft.Extensions.DependencyInjection.Extensions;
+﻿using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
 using Nerosoft.Euonia.Bus;
 using Nerosoft.Euonia.Bus.RabbitMq;
@@ -43,7 +43,8 @@ public static class ServiceCollectionExtensions
 				}
 
 				// 使用提供的连接 URI 创建并返回 RabbitMQ 连接工厂。
-				var factory = new ConnectionFactory { Uri = new Uri(options.Connection!) };
+				var connectionString = Check.EnsureNotNull(options.Connection, static () => new InvalidOperationException("RabbitMQ 连接字符串未配置。"));
+				var factory = new ConnectionFactory { Uri = new Uri(connectionString) };
 				return factory;
 			});
 

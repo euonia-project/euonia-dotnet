@@ -1,4 +1,5 @@
-﻿using Microsoft.Extensions.Options;
+﻿using System.Diagnostics.CodeAnalysis;
+using Microsoft.Extensions.Options;
 
 namespace Nerosoft.Euonia.Caching.Runtime;
 
@@ -25,6 +26,7 @@ public class RuntimeCacheService : BaseCacheService, ICacheService
 	}
 
 	/// <inheritdoc />
+	[return: MaybeNull]
 	public TValue Get<TValue>(string key)
 	{
 		key = RewriteKey(key);
@@ -32,7 +34,7 @@ public class RuntimeCacheService : BaseCacheService, ICacheService
 	}
 
 	/// <inheritdoc />
-	public bool TryGet<TValue>(string key, out TValue value)
+	public bool TryGet<TValue>(string key, [MaybeNullWhen(false)] out TValue value)
 	{
 		key = RewriteKey(key);
 		var item = GetCacheManager<TValue>().GetCacheItem(key);
@@ -42,7 +44,7 @@ public class RuntimeCacheService : BaseCacheService, ICacheService
 			return true;
 		}
 
-		value = default!;
+		value = default;
 		return false;
 	}
 
@@ -67,13 +69,15 @@ public class RuntimeCacheService : BaseCacheService, ICacheService
 	}
 
 	/// <inheritdoc />
+	[return: MaybeNull]
 	public TValue AddOrUpdate<TValue>(string key, Func<TValue> factory, TimeSpan? timeout = null)
 	{
 		var value = factory();
-		return AddOrUpdate(key, value, timeout);
+		return AddOrUpdate(key, value, timeout)!;
 	}
 
 	/// <inheritdoc />
+	[return: MaybeNull]
 	public TValue AddOrUpdate<TValue>(string key, Func<TValue> factory, DateTime timeout, bool isUtcTime = true)
 	{
 		var timespan = timeout - (isUtcTime ? DateTime.UtcNow : DateTime.Now);
@@ -81,6 +85,7 @@ public class RuntimeCacheService : BaseCacheService, ICacheService
 	}
 
 	/// <inheritdoc />
+	[return: MaybeNull]
 	public TValue AddOrUpdate<TValue>(string key, TValue value, TimeSpan? timeout = null)
 	{
 		key = RewriteKey(key);
@@ -89,6 +94,7 @@ public class RuntimeCacheService : BaseCacheService, ICacheService
 	}
 
 	/// <inheritdoc />
+	[return: MaybeNull]
 	public TValue AddOrUpdate<TValue>(string key, TValue value, DateTime timeout, bool isUtcTime = true)
 	{
 		var timespan = timeout - (isUtcTime ? DateTime.UtcNow : DateTime.Now);
@@ -97,6 +103,7 @@ public class RuntimeCacheService : BaseCacheService, ICacheService
 	}
 
 	/// <inheritdoc />
+	[return: MaybeNull]
 	public TValue AddOrUpdate<TValue>(CacheItem<TValue> item)
 	{
 		// 应用键前缀（CacheItem 不可变，通过 WithKey 生成带前缀的新项）
@@ -113,15 +120,15 @@ public class RuntimeCacheService : BaseCacheService, ICacheService
 	}
 
 	/// <inheritdoc />
-	public Task<Tuple<bool, TValue>> TryGetAsync<TValue>(string key, CancellationToken cancellationToken = default)
+	public Task<Tuple<bool, TValue?>> TryGetAsync<TValue>(string key, CancellationToken cancellationToken = default)
 	{
 		cancellationToken.ThrowIfCancellationRequested();
 
 		key = RewriteKey(key);
 		var item = GetCacheManager<TValue>().GetCacheItem(key);
-		var value = item != null ? item.Value : default!;
+		var value = item != null ? item.Value : default;
 
-		return Task.FromResult(Tuple.Create(item != null, value));
+		return Task.FromResult(Tuple.Create<bool, TValue?>(item != null, value));
 	}
 
 	/// <inheritdoc />
@@ -140,15 +147,15 @@ public class RuntimeCacheService : BaseCacheService, ICacheService
 
 		// 缓存写入放在飞行内部：飞行记录在写入完成后才移除，之后到达的请求要么命中缓存，要么仍能加入飞行，
 		// 不会在“飞行已移除、缓存未写入”的窗口里再次执行工厂。
-		var value = (TValue)(await _getOrAddFlights.RunAsync(
+		var value = await _getOrAddFlights.RunAsync(
 			(key, typeof(TValue)),
 			async () =>
 			{
 				var produced = await factory().ConfigureAwait(false);
 				var stored = manager.GetOrAdd(key, _ => GetCacheItem(key, produced, timeout));
 				return (object?)stored.Value;
-			}).ConfigureAwait(false))!;
-		return value;
+			}).ConfigureAwait(false);
+		return value is TValue typedValue ? typedValue : throw new InvalidOperationException("缓存工厂未能返回有效值。");
 	}
 
 	/// <inheritdoc />
@@ -165,7 +172,7 @@ public class RuntimeCacheService : BaseCacheService, ICacheService
 
 		// 不要在此处重写键：AddOrUpdate 内部会重写，避免双重前缀
 		var value = await factory();
-		return AddOrUpdate(key, value, timeout);
+		return AddOrUpdate(key, value, timeout)!;
 	}
 
 	/// <inheritdoc />
@@ -181,7 +188,7 @@ public class RuntimeCacheService : BaseCacheService, ICacheService
 		cancellationToken.ThrowIfCancellationRequested();
 
 		var item = await factory();
-		return AddOrUpdate(item);
+		return AddOrUpdate(item)!;
 	}
 
 	/// <inheritdoc />

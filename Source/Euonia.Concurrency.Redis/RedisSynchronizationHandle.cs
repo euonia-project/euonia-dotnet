@@ -19,7 +19,9 @@ public class RedisSynchronizationHandle : ISynchronizationHandle
     }
 
     /// <inheritdoc />
-    public CancellationToken HandleCancellationToken => Volatile.Read(ref _innerHandle)?.HandleCancellationToken ?? throw this.ObjectDisposed();
+    public CancellationToken HandleCancellationToken => Check.EnsureNotNull(
+        Volatile.Read(ref _innerHandle)?.HandleCancellationToken,
+        this.ObjectDisposed);
 
     /// <summary>
     /// 释放底层同步句柄并结束锁的持有。

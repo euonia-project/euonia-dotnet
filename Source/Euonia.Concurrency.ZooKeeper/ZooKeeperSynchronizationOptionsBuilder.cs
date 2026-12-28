@@ -76,8 +76,8 @@ public sealed class ZooKeeperSynchronizationOptionsBuilder
     public ZooKeeperSynchronizationOptionsBuilder AddAuthInfo(string scheme, IReadOnlyList<byte> auth)
     {
         _authInfo.Add(new ZooKeeperAuthInfo(
-            scheme ?? throw new ArgumentNullException(nameof(scheme)),
-            new EquatableReadOnlyList<byte>(auth ?? throw new ArgumentNullException(nameof(auth)))
+            Check.EnsureNotNull(scheme, nameof(scheme)),
+            new EquatableReadOnlyList<byte>(Check.EnsureNotNull(auth, nameof(auth)))
         ));
         return this;
     }
@@ -90,7 +90,7 @@ public sealed class ZooKeeperSynchronizationOptionsBuilder
     /// </summary>
     public ZooKeeperSynchronizationOptionsBuilder AddAccessControl(string scheme, string id, int permissionFlags)
     {
-        _acl.Add(new ACL(permissionFlags, new Id(scheme ?? throw new ArgumentNullException(nameof(scheme)), id ?? throw new ArgumentNullException(nameof(id)))));
+        _acl.Add(new ACL(permissionFlags, new Id(Check.EnsureNotNull(scheme, nameof(scheme)), Check.EnsureNotNull(id, nameof(id)))));
         return this;
     }
 

@@ -1,4 +1,4 @@
-using System.ComponentModel;
+﻿using System.ComponentModel;
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.Reflection;
@@ -41,8 +41,9 @@ public static partial class Extensions
 
 		if (typeof(T) == typeof(Guid))
 		{
-			// ReSharper disable once PossibleNullReferenceException
-			return (T)TypeDescriptor.GetConverter(typeof(T)).ConvertFromInvariantString(obj.ToString()!)!;
+			var text = Check.EnsureNotNull(obj.ToString(), () => new InvalidOperationException("无法将对象转换为 Guid 字符串。"));
+			var converted = Check.EnsureNotNull(TypeDescriptor.GetConverter(typeof(T)).ConvertFromInvariantString(text), () => new InvalidOperationException($"无法将字符串 '{text}' 转换为 {typeof(T)}。"));
+			return (T)converted;
 		}
 
 		return (T)System.Convert.ChangeType(obj, typeof(T), CultureInfo.InvariantCulture);

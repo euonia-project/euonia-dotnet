@@ -1,4 +1,4 @@
-using System.Collections.Concurrent;
+﻿using System.Collections.Concurrent;
 using Microsoft.Extensions.Options;
 
 namespace Nerosoft.Euonia.Tenancy;
@@ -146,9 +146,7 @@ public sealed class CachedTenantStore : ITenantStore
 			else
 			{
 				_ = task.ContinueWith(
-					(_, state) => ((ConcurrentDictionary<string, Lazy<Task<ITenantInfo?>>>)state!).TryRemove(
-						new KeyValuePair<string, Lazy<Task<ITenantInfo?>>>(key, lazy)),
-					_inflight,
+					_ => _inflight.TryRemove(new KeyValuePair<string, Lazy<Task<ITenantInfo?>>>(key, lazy)),
 					CancellationToken.None,
 					TaskContinuationOptions.ExecuteSynchronously,
 					TaskScheduler.Default);

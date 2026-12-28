@@ -1,4 +1,4 @@
-using System.Collections.Concurrent;
+﻿using System.Collections.Concurrent;
 using System.Reflection;
 using Nerosoft.Euonia.Security;
 
@@ -14,13 +14,13 @@ public class ObjectReflector
 	/// <summary>
 	/// 工厂方法特性名称的前缀：约定方法名需在去除该前缀后展开，使 <c>Update</c> 与 <c>FactoryUpdate</c> 两种写法都成立。
 	/// </summary>
-	private const string FactoryPrefix = "Factory";
+	private const string FACTORY_PREFIX = "Factory";
 
 	private static readonly string[] _collectionTypesName =
 	[
-		typeof(IList<>).FullName!,
-		typeof(ICollection<>).FullName!,
-		typeof(IEnumerable<>).FullName!
+		Check.EnsureNotNull(typeof(IList<>).FullName, () => new InvalidOperationException("IList<> 缺少 FullName。")),
+		Check.EnsureNotNull(typeof(ICollection<>).FullName, () => new InvalidOperationException("ICollection<> 缺少 FullName。")),
+		Check.EnsureNotNull(typeof(IEnumerable<>).FullName, () => new InvalidOperationException("IEnumerable<> 缺少 FullName。"))
 	];
 
 	private static readonly ConcurrentDictionary<Type, List<Tuple<PropertyInfo, Type, bool, object?>>> _propertyCache = new();
@@ -77,7 +77,7 @@ public class ObjectReflector
 	/// <typeparam name="TAttribute">用于筛选方法的工厂方法特性类型。</typeparam>
 	/// <param name="criteria">匹配方法参数的条件值。</param>
 	/// <returns>匹配的工厂方法；未找到时抛出 <see cref="MissingMethodException"/>。</returns>
-	internal static MethodInfo FindFactoryMethod<TTarget, TAttribute>(object[] criteria)
+	internal static MethodInfo FindFactoryMethod<TTarget, TAttribute>(object?[] criteria)
 		where TAttribute : FactoryMethodAttribute
 	{
 		return FindFactoryMethod<TTarget>(typeof(TAttribute), criteria);
@@ -90,7 +90,7 @@ public class ObjectReflector
 	/// <param name="attributeType">用于筛选方法的工厂方法特性类型。</param>
 	/// <param name="criteria">匹配方法参数的条件值。</param>
 	/// <returns>匹配的工厂方法；未找到时抛出 <see cref="MissingMethodException"/>。</returns>
-	internal static MethodInfo FindFactoryMethod<TTarget>(Type attributeType, object[] criteria)
+	internal static MethodInfo FindFactoryMethod<TTarget>(Type attributeType, object?[] criteria)
 	{
 		var targetType = typeof(TTarget);
 		var length = criteria?.Length ?? 0;
@@ -101,19 +101,19 @@ public class ObjectReflector
 				_ => FindMatchedMethod<TTarget>(attributeType, Array.Empty<object>()));
 		}
 
-		if (length == 1)
+		if (length == 1 && criteria is { } singleCriteria)
 		{
-			var argument = criteria![0];
+			var argument = singleCriteria[0];
 			var argumentType = argument?.GetType() ?? typeof(object);
 			return _singleArgFactoryMethods.GetOrAdd((targetType, attributeType, argumentType, argument == null),
-				_ => FindMatchedMethod<TTarget>(attributeType, criteria));
+				_ => FindMatchedMethod<TTarget>(attributeType, singleCriteria));
 		}
 
-		var name = GetMethodName<TTarget>(attributeType, criteria!);
-		return _factoryMethods.GetOrAdd(name, () => FindMatchedMethod<TTarget>(attributeType, criteria!));
+		var name = GetMethodName<TTarget>(attributeType, criteria ?? []);
+		return _factoryMethods.GetOrAdd(name, () => FindMatchedMethod<TTarget>(attributeType, criteria ?? []));
 	}
 
-	private static MethodInfo FindMatchedMethod<TTarget>(Type attributeType, object[] criteria)
+	private static MethodInfo FindMatchedMethod<TTarget>(Type attributeType, object?[] criteria)
 	{
 		var candidates = GetCandidateMethods(typeof(TTarget), attributeType);
 		if (candidates == null || candidates.Count == 0)
@@ -150,7 +150,7 @@ public class ObjectReflector
 				var score = -Math.Max(optionalCount, 0);
 				var index = 0;
 
-				if (criteria!.GetType() == typeof(object[]))
+				if (criteria != null && criteria.GetType() == typeof(object[]))
 				{
 					foreach (var c in criteria)
 					{
@@ -210,7 +210,7 @@ public class ObjectReflector
 		if (matches.Count == 0)
 		{
 			var methodNames = GetConventionalMethodNames(attributeType).JoinAsString("/");
-			var paramsNames = GetParameterTypeNames(criteria!);
+			var paramsNames = GetParameterTypeNames(criteria ?? []);
 			throw new MissingMethodException(typeof(TTarget).FullName, $"{methodNames}({paramsNames})");
 		}
 
@@ -417,14 +417,14 @@ public class ObjectReflector
 		}
 
 		var parameterTypeNames = new List<string>();
-		if (criteria.GetType() == typeof(object[]))
+		if (criteria != null && criteria.GetType() == typeof(object[]))
 		{
 			parameterTypeNames.AddRange(criteria.Select(item => item == null ? "null" : GetTypeName(item.GetType())));
 		}
 		else
 		{
 			// 协变场景（如传入 string[]）只登记数组类型本身，而不是逐个展开元素类型。
-			parameterTypeNames.Add(GetTypeName(criteria.GetType()));
+			parameterTypeNames.Add(criteria is null ? "null" : GetTypeName(criteria.GetType()));
 		}
 
 		return parameterTypeNames.Join(", ");
@@ -465,7 +465,7 @@ public class ObjectReflector
 	/// <summary>
 	/// 计算参数匹配分数。
 	/// </summary>
-	private static int CalculateParameterMatchScore(ParameterInfo parameter, object criteria)
+	private static int CalculateParameterMatchScore(ParameterInfo parameter, object? criteria)
 	{
 		if (criteria == null)
 		{
@@ -539,7 +539,7 @@ public class ObjectReflector
 	internal static string[] GetConventionalMethodNames(Type attributeType)
 	{
 		// 缓存由 OperationConventions 自己按（特性类型，前缀）维护，这里不重复缓存
-		return OperationConventions.Names(attributeType, FactoryPrefix);
+		return OperationConventions.Names(attributeType, FACTORY_PREFIX);
 	}
 
 	/// <summary>

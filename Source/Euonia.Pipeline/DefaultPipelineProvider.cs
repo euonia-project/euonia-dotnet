@@ -1,4 +1,4 @@
-using System.Collections.Concurrent;
+﻿using System.Collections.Concurrent;
 using System.Linq.Expressions;
 using System.Reflection;
 using Microsoft.Extensions.DependencyInjection;
@@ -59,6 +59,7 @@ public class DefaultPipelineProvider<TRequest, TResponse> : PipelineBase<TReques
 	/// <exception cref="InvalidOperationException">当行为声明了多个或没有处理方法、返回类型不是 Task 或没有参数时抛出。</exception>
 	protected override PipelineDelegate<TRequest, TResponse> GetNext(PipelineDelegate<TRequest, TResponse> next, Type behaviorType, params object[] constructorArguments)
 	{
+		constructorArguments ??= [];
 		if (typeof(IPipelineBehavior<TRequest, TResponse>).GetTypeInfo().IsAssignableFrom(behaviorType.GetTypeInfo()))
 		{
 			return async context =>
@@ -204,5 +205,7 @@ public class DefaultPipelineProvider<TRequest, TResponse> : PipelineBase<TReques
 	/// <summary>
 	/// 由编译的表达式树所使用的 <see cref="GetService"/> 方法的 <see cref="MethodInfo"/>。
 	/// </summary>
-	private static readonly MethodInfo GetServiceInfo = typeof(DefaultPipelineProvider<TRequest, TResponse>).GetMethod(nameof(GetService), BindingFlags.NonPublic | BindingFlags.Static)!;
+	private static readonly MethodInfo GetServiceInfo = typeof(DefaultPipelineProvider<TRequest, TResponse>)
+		.GetMethod(nameof(GetService), BindingFlags.NonPublic | BindingFlags.Static)
+		?? throw new MissingMethodException(nameof(GetService));
 }

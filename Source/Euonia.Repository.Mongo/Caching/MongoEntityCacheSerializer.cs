@@ -1,4 +1,4 @@
-using System.Text.Json;
+﻿using System.Text.Json;
 using System.Text.Json.Serialization;
 using Nerosoft.Euonia.Repository;
 using BsonObjectId = MongoDB.Bson.ObjectId;
@@ -48,7 +48,7 @@ internal sealed class ObjectIdJsonConverter : JsonConverter<BsonObjectId>
 	{
 		if (reader.TokenType == JsonTokenType.String)
 		{
-			return BsonObjectId.Parse(reader.GetString()!);
+			return BsonObjectId.Parse(reader.GetString());
 		}
 
 		if (reader.TokenType == JsonTokenType.StartObject)

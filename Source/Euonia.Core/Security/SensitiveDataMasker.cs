@@ -1,4 +1,4 @@
-using System.Collections;
+﻿using System.Collections;
 using System.Collections.Concurrent;
 using System.Reflection;
 
@@ -88,7 +88,8 @@ public static class SensitiveDataMasker
 				foreach (DictionaryEntry entry in dictionaryType)
 				{
 					// 字典条目的键契约上非空（Hashtable/Dictionary 均拒绝 null 键）。
-					dictionary[entry.Key!] = MaskCore(entry.Value, mask, visited, depth + 1, maxDepth);
+					var key = Check.EnsureNotNull(entry.Key, () => new InvalidOperationException("字典条目的键不能为 null。"));
+					dictionary[key] = MaskCore(entry.Value, mask, visited, depth + 1, maxDepth);
 				}
 
 				return dictionary;

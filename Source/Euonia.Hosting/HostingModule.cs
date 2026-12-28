@@ -1,4 +1,4 @@
-using Microsoft.AspNetCore.Builder;
+﻿using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -27,7 +27,7 @@ public class HostingModule : ModuleContextBase
 			// 请求流之外（如 broker 消费者回调）没有 HttpContext，返回 null 由访问器回退处理。
 			return () => provider.GetService<IHttpContextAccessor>()?.HttpContext is { } httpContext
 				              ? RequestContext.From(httpContext)
-				              : null!;
+				              : null;
 		});
 		context.Services.AddScopeTransformation();
 		context.Services.AddUserPrincipal();
@@ -41,8 +41,9 @@ public class HostingModule : ModuleContextBase
 	public override void OnApplicationInitialization(ApplicationInitializationContext context)
 	{
 		base.OnApplicationInitialization(context);
-		var app = context.GetApplicationBuilder();
-
+		// 非 Web 宿主（例如 Azfunc 的 InitializeApplication）不会设置 IApplicationBuilder，
+		// 此时跳过请求上下文安装而不是让应用启动失败。
+		var app = context.ServiceProvider.GetService<IObjectAccessor<IApplicationBuilder>>()?.Value;
 		if (app == null)
 		{
 			return;

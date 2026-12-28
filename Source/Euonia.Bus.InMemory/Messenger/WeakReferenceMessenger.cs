@@ -1,4 +1,4 @@
-using System.Runtime.CompilerServices;
+﻿using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 
 namespace Nerosoft.Euonia.Bus.InMemory;
@@ -105,9 +105,7 @@ public sealed class WeakReferenceMessenger : IMessenger
 			}
 
 			// 自定义令牌类型，因此每个接收方都有相关联的映射
-			return
-				table.TryGetValue(recipient, out var mapping) &&
-				Unsafe.As<TypeDictionary<TToken, object>>(mapping!).ContainsKey(token);
+			return table.TryGetValue(recipient, out var mapping) && Unsafe.As<TypeDictionary<TToken, object>>(mapping).ContainsKey(token);
 		}
 	}
 
@@ -237,7 +235,7 @@ public sealed class WeakReferenceMessenger : IMessenger
 				{
 					if (enumerator.GetValue().TryGetValue(recipient, out var mapping))
 					{
-						_ = Unsafe.As<TypeDictionary<TToken, object>>(mapping!).TryRemove(token);
+						_ = Unsafe.As<TypeDictionary<TToken, object>>(mapping).TryRemove(token);
 					}
 				}
 			}
@@ -266,7 +264,7 @@ public sealed class WeakReferenceMessenger : IMessenger
 				}
 				else if (value.TryGetValue(recipient, out var mapping))
 				{
-					_ = Unsafe.As<TypeDictionary<TToken, object>>(mapping!).TryRemove(token);
+					_ = Unsafe.As<TypeDictionary<TToken, object>>(mapping).TryRemove(token);
 				}
 			}
 		}
@@ -312,7 +310,7 @@ public sealed class WeakReferenceMessenger : IMessenger
 				}
 				else
 				{
-					var map = Unsafe.As<TypeDictionary<TToken, object>>(enumerator.GetValue()!);
+					var map = Unsafe.As<TypeDictionary<TToken, object>>(enumerator.GetValue());
 
 					if (map.TryGetValue(token, out var handler))
 					{
@@ -367,7 +365,7 @@ public sealed class WeakReferenceMessenger : IMessenger
 		while (Unsafe.IsAddressLessThan(ref sliceStart, ref sliceEnd))
 		{
 			var handler = sliceStart;
-			var recipient = Unsafe.Add(ref sliceStart, 1)!;
+			var recipient = Unsafe.Add(ref sliceStart, 1);
 
 			// 这里我们需要区分两种可能的情况：接收方是通过 IRecipient<TMessage> 接口注册的，
 			// 还是通过自定义处理程序注册的。在第一种情况下，消息信使中存储的处理程序仅为 null，
@@ -486,7 +484,7 @@ public sealed class WeakReferenceMessenger : IMessenger
 				{
 					while (recipientsEnumerator.MoveNext())
 					{
-						if (Unsafe.As<ITypeDictionary>(recipientsEnumerator.GetValue()!).Count == 0)
+						if (Unsafe.As<ITypeDictionary>(recipientsEnumerator.GetValue()).Count == 0)
 						{
 							emptyRecipients.Add(recipientsEnumerator.GetKey());
 						}

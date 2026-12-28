@@ -32,7 +32,7 @@ public static class HostUtility
 	/// <param name="args">命令行参数。</param>
 	/// <param name="options">主机配置选项。</param>
 	/// <param name="createHostBuilder">自定义主机构建器工厂；为 <c>null</c> 时使用默认构建逻辑。</param>
-	public static void Run<TStartup>(string[] args, HostBuilderOptions options, Func<string[], HostBuilderOptions, IHostBuilder>? createHostBuilder = null)
+	public static void Run<TStartup>(string[] args, HostBuilderOptions? options, Func<string[], HostBuilderOptions, IHostBuilder>? createHostBuilder = null)
 		where TStartup : class
 	{
 		options ??= new HostBuilderOptions();
@@ -73,7 +73,7 @@ public static class HostUtility
 	/// <param name="createHostBuilder">自定义主机构建器工厂；为 <c>null</c> 时使用默认构建逻辑。</param>
 	/// <typeparam name="TStartup">启动类型。</typeparam>
 	/// <returns>表示异步操作的任务。</returns>
-	public static Task RunAsync<TStartup>(string[] args, HostBuilderOptions options, Func<string[], HostBuilderOptions, IHostBuilder>? createHostBuilder = null)
+	public static Task RunAsync<TStartup>(string[] args, HostBuilderOptions? options, Func<string[], HostBuilderOptions, IHostBuilder>? createHostBuilder = null)
 		where TStartup : class
 	{
 		options ??= new HostBuilderOptions();

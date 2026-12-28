@@ -1,4 +1,4 @@
-using System.Data;
+﻿using System.Data;
 using System.Reflection;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.ChangeTracking;
@@ -64,7 +64,7 @@ public abstract class DataContextBase<TContext> : DbContext, IRepositoryContext
 	/// 获取当前上下文所使用的数据库提供程序名称。
 	/// </summary>
 	/// <value>EF Core 数据提供程序的名称。</value>
-	public virtual string Provider => Database.ProviderName!;
+	public virtual string Provider => Database.ProviderName ?? string.Empty;
 
 	/// <inheritdoc />
 	public IQueryable<TEntity> SetOf<TEntity>()
@@ -109,7 +109,7 @@ public abstract class DataContextBase<TContext> : DbContext, IRepositoryContext
 		var entries = ChangeTracker.Entries();
 
 		// 契约要求返回被跟踪的实体对象本身（与 Mongo 实现一致），而不是 EF 的 EntityEntry 包装。
-		return entries.Select(entry => (object)entry.Entity);
+		return entries.Select(entry => entry.Entity);
 	}
 
 	#endregion

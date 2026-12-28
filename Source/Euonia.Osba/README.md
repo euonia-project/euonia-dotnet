@@ -180,7 +180,7 @@ finally
 
 | 服务 | 生命周期 | 说明 |
 |---|---|---|
-| `OsbaOptions` | Singleton | 第一次注册为准，`TryAddSingleton` |
+| `IOptions<OsbaOptions>` | Singleton | 标准 Options 管线；`AddBusinessObject` 通过 `services.Configure<OsbaOptions>(...)` 注册，业务对象与工厂通过 `IOptions<OsbaOptions>` 读取 |
 | `IActuator` | Scoped | 执行器入口，内部实现 `Actuator` 是 `internal` |
 | `IRuleRegistry` | Singleton | 容器级规则注册表，默认 `RuleRegistry` |
 | `IObjectOperationResolver` | Singleton | 对象状态 → 业务操作，默认 `ObjectOperationResolver` |
@@ -782,14 +782,14 @@ sequenceDiagram
 
 | 类别 | `Property` | 何时执行 | 说明 |
 |---|---|---|---|
-| 属性级 | 非 `null` | 默认在属性变更时（`SetProperty`）；推迟模式在保存时补跑 | 未修改的属性不校验；违规按属性归因 |
+| 属性级 | 非 `null` | 默认推迟到保存 / 命令 / 显式校验时补跑（仅已变更属性）；开启即时检查后在属性变更时（`SetProperty`）同步执行 | 未修改的属性不校验；违规按属性归因；完整图校验始终重跑所有可读属性规则 |
 | 对象级 | `null` | 保存 / 命令执行时 | 整体一致性、跨字段校验 |
 
 > 实例级 / 操作级规则不按 `Property` 过滤，全部纳入**对象级**检查；`Property` 只用于结果归因与变更通知。
 >
-> 属性级规则在 setter 上**同步执行**；包含 I/O 的校验应写成对象级规则，或覆写 `CheckRuleOnPropertyChanged => false` 推迟到保存时的异步路径。
+> 即时检查默认关闭（`OsbaOptions.CheckRuleOnPropertyChanged = false`）。属性级规则默认**推迟**到保存、命令执行、`ValidateAsync` / `EnsureValidAsync` 或完整图校验时补跑：先属性级（只跑 `ChangedProperties`），再对象级。顺序不能颠倒，否则对象级先抛异常会让字段级错误整批丢失。
 >
-> 如果类型覆写 `CheckRuleOnPropertyChanged => false`，属性级规则**推迟到保存时**补跑：先属性级（只跑 `ChangedProperties`），再对象级。顺序不能颠倒，否则对象级先抛异常会让字段级错误整批丢失。
+> 如需要纯本地、同步、单属性的即时反馈，可通过 `AddBusinessObject(options => options.CheckRuleOnPropertyChanged = true)` 全局开启，或在类型上覆写 `CheckRuleOnPropertyChanged => true`；类型覆写优先于全局设置。开启后在 setter 上**同步执行**，包含 I/O、跨字段或重成本的校验仍应写成对象级规则或保持在默认延迟路径。
 
 #### 3.6.2 执行流程
 
@@ -832,6 +832,21 @@ flowchart TB
 | `Actuator.WithRuleChecksOnDelete()` | 让删除也执行对象级规则（默认不执行） | ❌ |
 
 > **规则是验证线，不是安全线**。`BypassRuleChecks()`、`SuspendRuleChecking()` 只跳过校验，越权仍由工厂边界抛 `SecurityException`。
+
+#### 3.6.5 对象图规则校验
+
+保存默认只校验当前对象（`OsbaOptions.GraphValidationMode` 默认 `SelfOnly`），与既有行为一致；`ValidateAsync(cascade: true)` 的 `cascade` 只遍历 `Rule.RelatedProperties`，不会递归子对象。需要在聚合根保存时校验子对象，使用独立的图校验层：
+
+- `IObjectGraphNode.GetGraphChildren()` 暴露向下的直接子节点快照；`ObjectBase` 枚举已存在、`CanReadProperty` 允许读取且未标记 `[ObjectGraphReference]` 的注册属性值，`ObservableList<T>` / `ObservableDictionary<TKey,TValue>` 分别按索引 / 键暴露元素/值；根路径统一为 `$`，属性/元素路径形如 `$.Members[2].Role`。允许读取但不属于拥有型聚合的引用属性用 `[ObjectGraphReference]` 排除——不遍历、不建立父链接、不随父对象级联 Accept/Reject。
+- `ObjectGraphValidator.ValidateAsync(root, options, ct)` 返回 `ObjectGraphValidationReport`（全部违规、计数、`InconclusivePaths`、`TruncatedPaths`）；`EnsureValidAsync` 或实例方法 `EnsureGraphValidAsync` 有 Error 时抛出 `ObjectGraphValidationException`（继承 `ValidationException`，`Failures` 保存结构化路径，`Errors` 的 `PropertyName` 也是带路径的属性名）；无业务错误但遍历被深度截断时抛出专用的 `ObjectGraphDepthExceededException`。
+- 每个业务节点执行**完整**节点校验：先清空该节点旧违规，再重跑所有可读且存在规则的属性规则（不因属性未修改或经 `LoadProperty` 装载而跳过），最后跑对象级规则。因此默认模式下 `LoadProperty`、`BypassRuleChecks` 写入或未触碰的 `[Required]` 属性都会被图校验发现。凡实际进入校验的节点必须已接入 `BusinessContext`，否则抛出 `InvalidOperationException`，不会静默通过。
+- 根节点的 `SuspendRuleChecking()` 会令整张图无结论；**非根节点自身的挂起只影响该节点自身，不传染后代**，后代仍按各自状态校验。执行器挂在根对象上的 `BypassRuleChecks()` / `BypassRule<T>()` / `BypassRule(name)` 作用于后代；这些范围通过调用参数显式传给当前校验节点，不写入静态或 `AsyncLocal` 环境，因此规则回调里校验图外无关对象不会被根范围跳过或误排除。`WithRule(...)` 的附加规则仍只作用于根目标，不把绑定根属性的规则误用到子节点。挂起节点路径进入 `InconclusivePaths`，不产生错误；恢复后重新校验才给结论。
+- 按引用去重处理共享子对象与环；`ChangedOnly` 跳过干净业务子对象但仍借道遍历其子树，`Reachable` 校验所有可达节点；没有变更追踪的 `ServiceObject` / 直接继承 `ObjectBase` 的节点在 `ChangedOnly` 下始终校验。`MaxDepth` 默认 64（可用 `OsbaOptions.ObjectGraphMaxDepth` 配置，显式选项优先），只统计业务对象层级（集合/字典容器不增加深度）；超深节点只记入 `TruncatedPaths`，不伪造业务 Error。
+- 同节点违规按确定顺序输出：属性注册顺序（对象级最后）→ 严重级别 → 消息序数，不受 setter 或异步规则完成顺序影响。
+- `EditableObject<T>.GraphValidationMode` 默认读取 `OsbaOptions.GraphValidationMode`（默认 `SelfOnly`）；全局设为或类型重写为 `ChangedGraph` / `ReachableGraph` 后，`SaveAsync` 统一执行一次完整图校验（根与后代），任何根/子业务违规都会聚合进同一个 `ObjectGraphValidationException`，失败时不调用工厂保存方法、根对象保持原状态。即使根对象干净（包括集合通知被抑制、基类字典修改等未标脏根的路径），启用图模式时也会先校验再决定是否跳过工厂调用。保存期默认跳过已删除且 `CheckObjectRulesOnDelete == false` 的后代；显式图校验不套用该保存策略。
+- 图校验只判定“能否保存”，不替业务方法持久化，也不会修改任何节点的 `State` / 脏追踪 / `AcceptChanges`；子图提交仍由业务持久化边界自行负责。
+
+> 详细用法见 §4.9.1。
 
 ### 3.7 执行器与管道
 
@@ -1151,6 +1166,9 @@ services.AddBusinessObject(options =>
     options.StrictFactoryMethods = true;   // 默认 true
     options.EnableDiagnostics = true;      // 默认 true
     options.DiagnosticLevel = OsbaDiagnosticLevel.Warning;
+    options.CheckRuleOnPropertyChanged = false; // 默认 false；true 时属性变更即同步检查属性级规则
+    options.GraphValidationMode = ObjectGraphValidationMode.SelfOnly; // 默认 SelfOnly；聚合根可全局设为 ReachableGraph
+    options.ObjectGraphMaxDepth = ObjectGraphValidationOptions.DefaultMaxDepth; // 默认 64（业务层级）
 }, typeof(Repo).Assembly);
 ```
 
@@ -1160,10 +1178,13 @@ services.AddBusinessObject(options =>
 | `StrictFactoryMethods` | `true` | 缺少 Insert/Update/Delete/Execute 时是否抛错 |
 | `EnableDiagnostics` | `true` | 是否启用 `ActivitySource` / `Meter` |
 | `DiagnosticLevel` | `Warning` | 诊断日志最低级别（`Trace` / `Debug` / `Information` / `Warning` / `Error` / `None`） |
+| `CheckRuleOnPropertyChanged` | `false` | 属性变更时是否立即执行属性级规则；业务类型可覆写 `ObjectBase.CheckRuleOnPropertyChanged` 覆盖该全局设置 |
+| `GraphValidationMode` | `SelfOnly` | 保存对象时的默认图校验策略；业务类型可覆写 `EditableObject<T>.GraphValidationMode`，默认只校验自身 |
+| `ObjectGraphMaxDepth` | `64` | 对象图校验的最大业务对象层级深度；保存期与未显式传选项的图校验使用，显式 `ObjectGraphValidationOptions.MaxDepth` 优先；不能为负 |
 
 `AddBusinessObject` 返回 `IServiceCollection`，可链式调用；内部全部使用 `TryAdd*`，已注册的服务不会被覆盖。
 
-`OsbaOptions` 没有对应的配置节：本包不读取 `IConfiguration`，全部选项都在 `AddBusinessObject(options => ...)` 回调里以代码给出（选项以第一次装配为准，见 [§7 注意事项 / 限制](#7-注意事项--限制)）。
+`OsbaOptions` 直接通过 .NET DI 的 `services.Configure<OsbaOptions>(...)` 注册，内部与调用方通过 `IOptions<OsbaOptions>` 读取。`OsbaOptions` 没有对应的配置节：本包不读取 `IConfiguration`，全部选项都在 `AddBusinessObject(options => ...)` 回调里以代码给出；重复配置遵循标准 Options 顺序，后注册的回调覆盖先前字段值。
 
 ### 4.2 属性注册
 
@@ -1446,6 +1467,38 @@ public sealed class Repo : EditableObject<Repo>
 - `ObservableList<T>.SuppressListChangedEvents` / `ObservableDictionary<TKey,TValue>.SuppressItemChangedEvents` 可在批量操作期间抑制通知。
 - `ObservableDictionary<TKey,TValue>` 继承 `Dictionary<TKey,TValue>` 并用 `new` 隐藏成员：只有通过 `ObservableDictionary` 引用修改才会触发通知；通过基类引用修改不会触发。
 
+#### 4.9.1 对象图校验
+
+```csharp
+// 聚合根显式启用保存期图校验；默认 SelfOnly 保持旧的“只校验当前对象”语义。
+public sealed class Family : EditableObject<Family>
+{
+    protected override ObjectGraphValidationMode GraphValidationMode
+        => ObjectGraphValidationMode.ReachableGraph;
+}
+
+// 也可以不依赖保存，显式校验整张图并检查结构化结果。
+var report = await family.ValidateGraphAsync(cancellationToken: ct);
+foreach (var failure in report.Failures)
+{
+    Console.WriteLine($"{failure.Path}: {failure.Message} ({failure.Severity})");
+}
+
+// 只有 IsValid 且 IsComplete 才是“整图完整通过”；IsValid 只看业务 Error。
+var fullyValidated = report.IsValid && report.IsComplete;
+await family.EnsureGraphValidAsync(cancellationToken: ct); // 有 Error 抛 ObjectGraphValidationException；仅深度截断抛 ObjectGraphDepthExceededException
+```
+
+- `ObjectGraphValidationScope.Reachable`（默认）校验根节点及所有可达子节点；`ChangedOnly` 只跳过干净的业务子对象，根节点始终参与显式校验，干净中间节点仍会被遍历以发现更深层的脏节点；没有变更追踪的 `ServiceObject` 等节点始终校验。
+- 保存期 `ChangedGraph` 对应 `ChangedOnly`，`ReachableGraph` 对应 `Reachable`；两种模式都会在保存前统一校验根与后代并聚合错误，根对象干净时也会先校验（合法则保持 no-op、不调用工厂）。
+- 违规路径规则：根节点与对象级路径为 `$`；根属性为 `$.Role`；后代为 `$.Members[0].Role`、`$.Branches[0].Leaves[1].Code`、`$.Members[second].Role`。
+- 每个业务节点都会完整重跑属性规则：`LoadProperty` 装载、`BypassRuleChecks` 写入或未触碰的 `[Required]` 属性都不会漏检。
+- 后代的 `BusinessContext` 不会由父对象自动注入；手工 `new` 的子对象请先接线，否则 `ReachableGraph` / `ChangedGraph` 命中该节点时抛出 `InvalidOperationException`。
+- 共享子对象只校验第一次遇到的路径；环由引用访问集合截断；同一节点内违规顺序固定为属性注册顺序（对象级最后）→严重级别→消息序数。
+- `ObjectGraphReferenceAttribute` 标记外部聚合引用（如 `Order.Customer`）：不进入默认图遍历、不建立父链接、不随当前聚合级联 Accept/Reject；如无读权限的属性同样不进入遍历。与 DataAnnotations 一致，该特性要求注册名与 CLR 属性名一致（元数据按此关联）；使用自定义注册名时请重写 `GetGraphChildren` 自定义聚合边界。
+- `MaxDepth` 只统计业务对象层级（集合/字典容器透明）；默认取 `OsbaOptions.ObjectGraphMaxDepth`（64），显式传入的 `ObjectGraphValidationOptions.MaxDepth` 优先。`ValidateGraphAsync` 对截断返回 `IsValid = true` 但 `IsComplete = false` 与 `TruncatedPaths`，`EnsureGraphValidAsync` / 保存抛出 `ObjectGraphDepthExceededException`，不会伪装成业务规则失败。
+- 图校验不修改任何节点的编辑状态或脏追踪，也不提供聚合级自动提交；子对象持久化与 `AcceptChanges` 仍由业务持久化逻辑负责。
+
 ### 4.10 权限接线
 
 ```csharp
@@ -1516,6 +1569,7 @@ flowchart TB
     Root --> Model["Core/ 对象模型（21）"]
     Root --> Meta["Reflection/ 属性元数据与字段存储（9）"]
     Root --> Rules["Rules/ 规则系统（20）"]
+    Root --> Graph["Graph/ 对象图校验（13）"]
     Root --> Factory["Factory/ 工厂与反射（5）"]
     Root --> Actuators["Actuators/ 执行器与管道（13）"]
     Root --> Permission["Permission/ 权限边界（5 + Scope/ 1）"]
@@ -1533,7 +1587,7 @@ flowchart TB
 
     R --> R1["Euonia.Osba.csproj<br/>项目文件：net10.0;net11.0，引用 Core / Modularity / Pipeline / Validation，配置 resx 生成"]
     R --> R2["ServiceCollectionExtensions.cs<br/>AddBusinessObject 装配入口：注册上下文、工厂、执行器、规则注册表与业务对象"]
-    R --> R3["OsbaOptions.cs<br/>装配选项：ValidateOnStartup / StrictFactoryMethods / EnableDiagnostics / DiagnosticLevel"]
+    R --> R3["OsbaOptions.cs<br/>通过 IOptions<OsbaOptions> 注入的装配与运行时选项：ValidateOnStartup / StrictFactoryMethods / EnableDiagnostics / DiagnosticLevel / CheckRuleOnPropertyChanged / GraphValidationMode / ObjectGraphMaxDepth"]
     R --> R4["OsbaStartupValidator.cs<br/>启动期反射校验：工厂签名、Inject、属性元数据、持久化方法；OsbaConfigurationException"]
     R --> R5["BusinessObjectTypeScanner.cs<br/>扫描程序集中可实例化的 IOsbaObject 类型，容错 ReflectionTypeLoadException"]
     R --> R6["README.md<br/>本文件：架构设计、使用方法、文件结构"]
@@ -1733,6 +1787,27 @@ flowchart TB
     R --> R20["RulesExtensions.cs<br/>Rules 的 Lambda 便捷扩展（同步 / 异步）"]
 ```
 
+### 5.13 `Graph/` 对象图校验
+
+```mermaid
+flowchart TB
+    G["Graph/"]
+
+    G --> G1["IObjectGraphNode.cs<br/>向下的直接子节点快照契约"]
+    G --> G2["ObjectGraphChild.cs<br/>子节点 + 路径片段 + 父属性元数据"]
+    G --> G3["ObjectGraphValidationMode.cs<br/>保存期策略：SelfOnly / ChangedGraph / ReachableGraph"]
+    G --> G4["ObjectGraphValidationScope.cs<br/>显式校验范围：Reachable / ChangedOnly"]
+    G --> G5["ObjectGraphValidationOptions.cs<br/>范围、是否含根、最大深度；保存期删除跳过策略"]
+    G --> G6["ObjectGraphValidationFailure.cs<br/>带 ObjectPath / PropertyName / Type / Severity 的违规记录"]
+    G --> G7["ObjectGraphValidationReport.cs<br/>违规、计数、无结论/截断路径、IsComplete"]
+    G --> G8["ObjectGraphValidationException.cs<br/>继承 ValidationException，保留结构化 Failures"]
+    G --> G9["ObjectGraphValidator.cs<br/>确定性 DFS、引用去重、共享/环、完整节点规则、保存期图校验"]
+    G --> G10["IObjectGraphChangeSource.cs<br/>内部契约：向图校验暴露未提交字段变更"]
+    G --> G11["ObjectGraphDepthExceededException.cs<br/>深度截断专用异常（非业务验证异常）"]
+    G --> G12["ObjectGraphReferenceAttribute.cs<br/>标记外部聚合引用，排除默认遍历与父链接"]
+    G --> G13["ObjectGraphPropertyFilter.cs<br/>缓存引用标记，避免重复反射"]
+```
+
 ---
 
 ## 6. 设计约定与常见陷阱
@@ -1753,7 +1828,7 @@ flowchart TB
 9. `MarkAsNew` / `MarkAsChanged` / `MarkAsDeleted` 都是 **virtual**，统一经过 `TransitionTo`；可重写 `CanTransitionTo` / `OnStateChanged`，并订阅 `StateChanged`。
 10. `MarkAsDeleted(true)` 才让删除也执行对象级规则；执行器用 `WithRuleChecksOnDelete()`。
 11. `ObjectBase.Rules` 是 `protected`；`Rules.RuleManager` / `Rules.BrokenRules` 是 `internal`。外部用 `IsValid` / `GetBrokenRules()` / `ValidateAsync()` / `EnsureValidAsync()`。
-12. `CheckRuleOnPropertyChanged` 默认 `true`；覆写为 `false` 表示**推迟到保存时**，不是不检查。
+12. `OsbaOptions.CheckRuleOnPropertyChanged` 与 `ObjectBase.CheckRuleOnPropertyChanged` 默认均为 `false`：属性级规则推迟到保存 / 命令 / 显式校验时补跑（不是不检查）。全局设为 `true` 或类型覆写为 `true` 才会在 setter 上即时检查；类型覆写优先于全局设置。
 13. 赋同一个值不算变更：不标脏、不触发规则、不发通知。
 14. 未修改的属性不校验、也不应回写数据库；持久化只取 `ChangedProperties`。
 15. 服务对象不是可编辑实体：没有变更追踪，属性级规则对它不适用；校验写成对象级规则。
@@ -1811,7 +1886,7 @@ flowchart TB
 以下边界与 §6 的逐条陷阱互补，都是跨切面的使用约束：
 
 - **作用域**：`BusinessContext` / `BusinessContextAccessor` 是 scoped 并按异步流传播；后台任务必须通过 `IServiceScopeFactory` 新建作用域，复用请求作用域会把业务上下文泄漏到其他工作项（§3.9）。
-- **装配选项首次注册为准**：`AddBusinessObject` 用 `TryAddSingleton(options)` 注册 `OsbaOptions`，重复调用不会覆盖宿主已经做出的选择；需要改选项请在第一次装配时给出（`ServiceCollectionExtensions.cs:44`）。
+- **装配选项通过 `Configure` + `IOptions`**：`AddBusinessObject` 内部调用 `services.Configure<OsbaOptions>(...)`；业务对象与工厂通过 `IOptions<OsbaOptions>` 读取选项。遵循标准 Options 语义，重复的 `Configure<OsbaOptions>`（含多次 `AddBusinessObject`）按注册顺序累加，后注册回调可覆盖先前字段值。
 - **启动期校验默认关闭**：`OsbaOptions.ValidateOnStartup` 默认 `false`，测试程序集里的半成品对象不会让启动失败；生产宿主应显式开启，否则「缺持久化方法」这类问题要到第一次保存才暴露（`OsbaOptions.cs:24`、`ServiceCollectionExtensions.cs:67`）。
 - **不注册权限服务**：`AddBusinessObject` 只注册对象模型、工厂、执行器与规则注册表；需要权限时由宿主 `AddPermission(...)` 接引擎或自建 `IPermissionChecker` / `IObjectScopeAuthorizer`，未接时声明了 `[Permission]` 的类型会在强制点抛异常（§3.8、§6）。
 - **规则注册表的共享边界是容器**：`IRuleRegistry` 按容器注册为单例，测试、租户、插件之间互不可见；不要依赖进程级全局规则（§3.6.3）。
@@ -1876,7 +1951,7 @@ flowchart TB
 ## 最佳实践
 
 - **生产开 `ValidateOnStartup`**：把工厂签名、`[Inject]` 可解析性、属性元数据问题提前到启动阶段，配合 `DiagnosticLevel = Warning` 让警告可见。
-- **按程序集注册一次**：`services.AddBusinessObject(options, typeof(Repo).Assembly)`；选项以第一次装配为准，模块化宿主在根模块里配置。
+- **按程序集注册一次**：`services.AddBusinessObject(options, typeof(Repo).Assembly)`；选项可通过 `services.Configure<OsbaOptions>(...)` 继续扩展，遵循 .NET Options 的注册顺序语义。
 - **服务对象用对象级规则**：`ServiceObject<T>` 没有 `ChangedProperties` / `SaveAsync`，校验写成 `ObjectRuleBase` 子类而不是属性规则。
 - **读模型也要受数据权限约束**：由宿主的 `IObjectScopeAuthorizer` 实现决定如何声明模型与策略。
 - **权限只在宿主接线**：Osba 不引用具体鉴权引擎，由宿主在组合根注册判定实现；不要为了权限在业务对象里手写鉴权分支。

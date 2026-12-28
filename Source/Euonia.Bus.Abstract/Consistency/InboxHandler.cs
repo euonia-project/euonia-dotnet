@@ -1,4 +1,4 @@
-namespace Nerosoft.Euonia.Bus;
+﻿namespace Nerosoft.Euonia.Bus;
 
 /// <summary>
 /// 收件箱（Inbox）消息在单个处理程序上的执行状态记录。
@@ -12,12 +12,12 @@ public class InboxHandler
 	/// <summary>
 	/// 获取或设置关联消息的标识符。
 	/// </summary>
-	public string MessageId { get; set; } = null!;
+	public string MessageId { get; set; } = string.Empty;
 
 	/// <summary>
 	/// 获取或设置处理程序的类型名称。
 	/// </summary>
-	public string Name { get; set; } = null!;
+	public string Name { get; set; } = string.Empty;
 
 	/// <summary>
 	/// 获取或设置当前执行状态。

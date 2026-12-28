@@ -12,7 +12,7 @@ public sealed class FileSynchronizationFactory : ILockFactory
     /// </summary>
     public FileSynchronizationFactory(DirectoryInfo lockFileDirectory)
     {
-        _lockFileDirectory = lockFileDirectory ?? throw new ArgumentNullException(nameof(lockFileDirectory));
+        _lockFileDirectory = Check.EnsureNotNull(lockFileDirectory, nameof(lockFileDirectory));
     }
 
     /// <summary>

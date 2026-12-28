@@ -299,7 +299,9 @@ public static class ServiceCollectionCommonExtensions
         public T GetObject<T>()
             where T : class
         {
-            return services.GetObjectOrNull<T>() ?? throw new InvalidOperationException(string.Format(Resources.IDS_OBJECT_NOT_FOUND_IN_SERVICES, typeof(T).AssemblyQualifiedName));
+            return Check.EnsureNotNull(
+                services.GetObjectOrNull<T>(),
+                () => new InvalidOperationException(string.Format(Resources.IDS_OBJECT_NOT_FOUND_IN_SERVICES, typeof(T).AssemblyQualifiedName)));
         }
 
         /// <summary>
@@ -804,7 +806,7 @@ public static class ServiceCollectionCommonExtensions
             {
                 if (!container.TryGetValue(key, out var implementationType))
                 {
-                    return default!;
+                    return default;
                 }
 
                 return (TService)provider.GetRequiredService(implementationType);

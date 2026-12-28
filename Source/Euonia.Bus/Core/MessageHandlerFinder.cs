@@ -95,9 +95,9 @@ internal static class MessageHandlerFinder
 				// 处理器永远匹配不到（此前这里硬编码调用进程级的 MessageChannelResolver.Default）。
 				var channel = channelResolver?.Invoke(messageType);
 
-				channel ??= messageType.FullName;
+				channel ??= messageType.FullName ?? messageType.Name;
 				// 接口处理器没有具体方法信息（由 IHandler<,>.HandleAsync 统一调度），此处传 null 是既定契约。
-				@delegate(channel!, messageType, new ChannelHandler(@interface, null!, ImplementationType: handlerType));
+				@delegate(channel, messageType, new ChannelHandler(@interface, null, ImplementationType: handlerType));
 			}
 		}
 
@@ -126,7 +126,7 @@ internal static class MessageHandlerFinder
 			}
 
 			// 上面的查询已按 SubscribeAttribute 过滤，因此此处必定存在。
-			var attribute = method.GetCustomAttribute<SubscribeAttribute>(false)!;
+			var attribute = Check.EnsureNotNull(method.GetCustomAttribute<SubscribeAttribute>(false), () => new InvalidOperationException($"方法 {method.Name} 缺少 SubscribeAttribute。"));
 			var messageType = parameters[0].ParameterType;
 			string? channel;
 			// 通道名可省略：消息类型不是基础类型时，按消息类型推导通道
@@ -139,14 +139,14 @@ internal static class MessageHandlerFinder
 				}
 
 				channel = channelResolver?.Invoke(messageType);
-				channel ??= messageType.FullName;
+				channel ??= messageType.FullName ?? messageType.Name;
 			}
 			else
 			{
 				channel = attribute.Name;
 			}
 
-			@delegate(channel!, messageType, new ChannelHandler(handlerType, method));
+			@delegate(channel, messageType, new ChannelHandler(handlerType, method));
 		}
 	}
 

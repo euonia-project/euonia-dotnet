@@ -1,4 +1,4 @@
-#nullable enable
+﻿#nullable enable
 using System.Linq.Expressions;
 using System.Reflection;
 
@@ -27,7 +27,11 @@ public static class MethodInvokerBuilder
             argExps[i] = Expression.Convert(Expression.ArrayIndex(argsExp, Expression.Constant(i)), parameters[i].ParameterType);
         }
 
-        Expression? instanceExp = method.IsStatic ? null : Expression.Convert(targetExp, method.DeclaringType!);
+        Expression? instanceExp = method.IsStatic
+            ? null
+            : Expression.Convert(
+                targetExp,
+                Check.EnsureNotNull(method.DeclaringType, () => new InvalidOperationException($"方法 {method.Name} 没有声明类型。")));
 
         var callExp = Expression.Call(instanceExp, method, argExps);
 
@@ -76,9 +80,16 @@ public static class MethodInvokerBuilder
     /// <returns>返回一个表示调用的表达式。</returns>
     public static Expression BuildCallExpression(Expression target, MethodInfo method, params Expression[] arguments)
     {
-        Expression callExp = method.IsStatic
-            ? Expression.Call(method, arguments)
-            : Expression.Call(Expression.Convert(target, method.DeclaringType!), method, arguments);
+        Expression callExp;
+        if (method.IsStatic)
+        {
+            callExp = Expression.Call(method, arguments);
+        }
+        else
+        {
+            var declaringType = Check.EnsureNotNull(method.DeclaringType, () => new InvalidOperationException($"方法 {method.Name} 没有声明类型。"));
+            callExp = Expression.Call(Expression.Convert(target, declaringType), method, arguments);
+        }
 
         return WrapToTaskObject(callExp, method.ReturnType);
     }

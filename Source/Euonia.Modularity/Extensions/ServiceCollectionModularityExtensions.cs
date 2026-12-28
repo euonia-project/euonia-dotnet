@@ -70,7 +70,7 @@ public static class ServiceCollectionModularityExtensions
 
         if (configurationToRegister != null)
         {
-            services.ReplaceConfiguration(ConfigurationHelper.EnsureEnvironmentVariables(configurationToRegister)!);
+            services.ReplaceConfiguration(ConfigurationHelper.EnsureEnvironmentVariables(configurationToRegister) ?? configurationToRegister);
         }
         else if (!services.IsAdded<IConfiguration>())
         {

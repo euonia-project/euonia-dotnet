@@ -1,4 +1,4 @@
-using System.Globalization;
+﻿using System.Globalization;
 using System.Linq.Expressions;
 using System.Reflection;
 using System.Text.RegularExpressions;
@@ -89,7 +89,9 @@ public static class DataContextExtensions
 
         var filter = methodToCall.Invoke(null, Array.Empty<object>());
         // 使用命名过滤器：EF Core 不允许匿名与命名过滤器混用，租户过滤器也是命名的。
-        entity.SetQueryFilter(TenantFilterNames.Tombstone, (LambdaExpression)filter!);
+        entity.SetQueryFilter(
+            TenantFilterNames.Tombstone,
+            filter as LambdaExpression ?? throw new InvalidOperationException("无法创建墓碑查询过滤器。"));
     }
 
     private static LambdaExpression GetTombstoneFilter<TEntity>()

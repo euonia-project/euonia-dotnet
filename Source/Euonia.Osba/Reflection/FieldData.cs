@@ -1,4 +1,4 @@
-namespace Nerosoft.Euonia.Osba;
+﻿namespace Nerosoft.Euonia.Osba;
 
 /// <summary>
 /// 字段数据。
@@ -28,12 +28,12 @@ public class FieldData<T> : IFieldData<T>, IFieldDataInternal
 	/// <summary>
 	/// 当前字段值。
 	/// </summary>
-	private T _value = default!;
+	private T _value;
 
 	/// <summary>
 	/// 自上次 <see cref="MarkAsUnchanged"/> 以来的原始值。
 	/// </summary>
-	private T _originalValue = default!;
+	private T _originalValue;
 
 	/// <summary>
 	/// 当前是否存在未提交的修改；独立于历史缓冲区，历史深度为 0 时也能正确判断。
@@ -43,7 +43,7 @@ public class FieldData<T> : IFieldData<T>, IFieldDataInternal
 	/// <summary>
 	/// 环形历史缓冲区；长度按需增长，最大不超过 <see cref="HistoryDepth"/>。
 	/// </summary>
-	private T[] _history = null!;
+	private T[]? _history;
 
 	/// <summary>
 	/// 历史缓冲区中最早一条记录的位置。
@@ -63,13 +63,15 @@ public class FieldData<T> : IFieldData<T>, IFieldDataInternal
 	/// <summary>
 	/// 按需创建的可观察值；未订阅时为 <see langword="null"/>。
 	/// </summary>
-	private FieldObservable _observable = null!;
+	private FieldObservable? _observable;
 
 	/// <summary>
 	/// 初始化 <see cref="FieldData{T}"/> 的新实例。
 	/// </summary>
 	public FieldData()
 	{
+		_value = default!;
+		_originalValue = default!;
 	}
 
 	/// <inheritdoc />
@@ -80,7 +82,7 @@ public class FieldData<T> : IFieldData<T>, IFieldDataInternal
 	}
 
 	/// <inheritdoc />
-	public string Name { get; } = null!;
+	public string Name { get; } = string.Empty;
 
 	/// <summary>
 	/// 获取或设置历史记录的最大深度；超出后丢弃最旧记录。负数表示不设限。
@@ -232,9 +234,10 @@ public class FieldData<T> : IFieldData<T>, IFieldDataInternal
 
 			// 使用与 PushHistory 相同的有效容量：深度调小后数组可能更长，
 			// 若按数组长度取模会读到已经不在环内的陈旧槽位。
-			var capacity = _historyDepth < 0 ? _history.Length : Math.Min(_history.Length, _historyDepth);
+			var history = Check.EnsureNotNull(_history, () => new InvalidOperationException("历史缓冲区尚未初始化。"));
+			var capacity = _historyDepth < 0 ? history.Length : Math.Min(history.Length, _historyDepth);
 			var index = (_historyStart + _historyCount - 1) % capacity;
-			value = _history[index];
+			value = history[index];
 			_historyCount--;
 			_value = value;
 			_isChanged = !EqualityComparer<T>.Default.Equals(_value, _originalValue);
@@ -243,13 +246,13 @@ public class FieldData<T> : IFieldData<T>, IFieldDataInternal
 		_observable?.Publish(value);
 	}
 
-	object IFieldData.Value
+	object? IFieldData.Value
 	{
-		get => Value!;
+		get => Value;
 		set => SetValue(value == null ? default! : (T)value, trackHistory: true);
 	}
 
-	object IFieldData.OriginalValue => OriginalValue!;
+	object? IFieldData.OriginalValue => OriginalValue;
 
 	void IFieldDataInternal.SetValue(object? value, bool trackHistory)
 	{
@@ -390,15 +393,16 @@ public class FieldData<T> : IFieldData<T>, IFieldDataInternal
 			capacity = Math.Min(capacity, _historyDepth);
 		}
 
+		var history = Check.EnsureNotNull(_history, () => new InvalidOperationException("历史缓冲区尚未初始化。"));
 		if (_historyCount < capacity)
 		{
-			_history[(_historyStart + _historyCount) % capacity] = value;
+			history[(_historyStart + _historyCount) % capacity] = value;
 			_historyCount++;
 			return;
 		}
 
 		// 已满：覆盖最旧一条，起点后移。
-		_history[_historyStart] = value;
+		history[_historyStart] = value;
 		_historyStart = (_historyStart + 1) % capacity;
 	}
 
@@ -552,4 +556,5 @@ public class FieldData<T> : IFieldData<T>, IFieldDataInternal
 			}
 		}
 	}
+
 }

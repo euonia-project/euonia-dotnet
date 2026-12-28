@@ -1,4 +1,4 @@
-using System.Reflection;
+﻿using System.Reflection;
 using System.Text.Json;
 using Castle.DynamicProxy;
 using Microsoft.Extensions.Logging;
@@ -25,14 +25,11 @@ public class CacheInterceptor : IInterceptor, IOrderedInterceptor
 	/// 获取执行顺序：数字越小越靠外层。
 	/// </summary>
 	public int Order => Nerosoft.Euonia.Modularity.InterceptorOrders.Cache;
-	private static readonly MethodInfo _tryServeMethod = typeof(CacheInterceptor).GetMethod(nameof(TryServeFromCache), BindingFlags.NonPublic | BindingFlags.Static)
-	                                                     ?? throw new InvalidOperationException(string.Format(Resources.IDS_INTERCEPTOR_MEMBER_NOT_FOUND, nameof(CacheInterceptor), nameof(TryServeFromCache)));
+	private static readonly MethodInfo _tryServeMethod = Check.EnsureNotNull(typeof(CacheInterceptor).GetMethod(nameof(TryServeFromCache), BindingFlags.NonPublic | BindingFlags.Static), () => new InvalidOperationException(string.Format(Resources.IDS_INTERCEPTOR_MEMBER_NOT_FOUND, nameof(CacheInterceptor), nameof(TryServeFromCache))));
 
-	private static readonly MethodInfo _writeAsyncMethod = typeof(CacheInterceptor).GetMethod(nameof(WriteBackAsync), BindingFlags.NonPublic | BindingFlags.Static)
-	                                                       ?? throw new InvalidOperationException(string.Format(Resources.IDS_INTERCEPTOR_MEMBER_NOT_FOUND, nameof(CacheInterceptor), nameof(WriteBackAsync)));
+	private static readonly MethodInfo _writeAsyncMethod = Check.EnsureNotNull(typeof(CacheInterceptor).GetMethod(nameof(WriteBackAsync), BindingFlags.NonPublic | BindingFlags.Static), () => new InvalidOperationException(string.Format(Resources.IDS_INTERCEPTOR_MEMBER_NOT_FOUND, nameof(CacheInterceptor), nameof(WriteBackAsync))));
 
-	private static readonly MethodInfo _writeSyncMethod = typeof(CacheInterceptor).GetMethod(nameof(WriteBackSync), BindingFlags.NonPublic | BindingFlags.Static)
-	                                                      ?? throw new InvalidOperationException(string.Format(Resources.IDS_INTERCEPTOR_MEMBER_NOT_FOUND, nameof(CacheInterceptor), nameof(WriteBackSync)));
+	private static readonly MethodInfo _writeSyncMethod = Check.EnsureNotNull(typeof(CacheInterceptor).GetMethod(nameof(WriteBackSync), BindingFlags.NonPublic | BindingFlags.Static), () => new InvalidOperationException(string.Format(Resources.IDS_INTERCEPTOR_MEMBER_NOT_FOUND, nameof(CacheInterceptor), nameof(WriteBackSync))));
 
 	private readonly IServiceProvider _serviceProvider;
 
@@ -101,8 +98,8 @@ public class CacheInterceptor : IInterceptor, IOrderedInterceptor
 		var groups = attribute.Groups ?? [];
 		var manager = _serviceProvider.GetService(typeof(ICacheGroupManager)) as ICacheGroupManager;
 
-		var cached = (bool)_tryServeMethod.MakeGenericMethod(valueType)
-		                                  .Invoke(null, [invocation, cache, key, isAsync, isValueTask])!;
+		var cached = _tryServeMethod.MakeGenericMethod(valueType)
+		                                  .Invoke(null, [invocation, cache, key, isAsync, isValueTask]) is bool served && served;
 		if (cached)
 		{
 			return;
@@ -124,11 +121,11 @@ public class CacheInterceptor : IInterceptor, IOrderedInterceptor
 
 	private static bool TryServeFromCache<T>(IInvocation invocation, ICacheService cache, string key, bool isAsync, bool isValueTask)
 	{
-		if (cache.TryGet(key, out T value) && value != null)
+		if (cache.TryGet(key, out T? value) && value is { } cachedValue)
 		{
 			invocation.ReturnValue = isAsync
-				? (isValueTask ? new ValueTask<T>(value) : Task.FromResult(value))
-				: value;
+				? (isValueTask ? new ValueTask<T>(cachedValue) : Task.FromResult(cachedValue))
+				: cachedValue;
 			return true;
 		}
 
@@ -137,9 +134,7 @@ public class CacheInterceptor : IInterceptor, IOrderedInterceptor
 
 	private static void WriteBackAsync<T>(IInvocation invocation, ICacheService cache, string key, CacheExpirations expirations, bool isValueTask, ICacheGroupManager? manager, string[] groups, IServiceProvider serviceProvider)
 	{
-		var source = isValueTask
-			? ((ValueTask<T>)invocation.ReturnValue!).AsTask()
-			: (Task<T>)invocation.ReturnValue!;
+		var source = InvocationReturnValue.AsTask<T>(invocation.ReturnValue, isValueTask);
 
 		// 把回写**并入返回的 Task**，而不是挂一个 fire-and-forget 的 continuation。
 		// 原实现丢弃了 ContinueWith 返回的任务，导致调用方 await 完成时缓存往往尚未写入：

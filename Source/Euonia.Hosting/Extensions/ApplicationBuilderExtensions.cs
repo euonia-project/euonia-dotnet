@@ -37,11 +37,11 @@ public static class ApplicationBuilderExtensions
 				    && StringWithQualityHeaderValue.TryParseList(values, out var languages))
 				{
 					var language = languages.OrderByDescending(value => value.Quality ?? 1.0).FirstOrDefault();
-					if (language != null)
+					if (language?.Value.Value is { } cultureName)
 					{
 						try
 						{
-							var culture = CultureInfo.GetCultureInfo(language.Value.Value!);
+							var culture = CultureInfo.GetCultureInfo(cultureName);
 							CultureInfo.CurrentCulture = culture;
 							CultureInfo.CurrentUICulture = culture;
 						}

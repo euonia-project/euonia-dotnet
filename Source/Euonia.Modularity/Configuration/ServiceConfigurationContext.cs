@@ -15,7 +15,7 @@ public class ServiceConfigurationContext
     /// <summary>
     /// 获取可在模块之间共享命名对象的字典。
     /// </summary>
-    public IDictionary<string, object> Items { get; }
+    public IDictionary<string, object?> Items { get; }
 
     /// <summary>
     /// 获取/设置任意命名对象，这些对象可在服务注册阶段存储，并在模块之间共享。
@@ -28,7 +28,7 @@ public class ServiceConfigurationContext
     public object? this[string key]
     {
         get => Items.GetOrDefault(key);
-        set => Items[key] = value!;
+        set => Items[key] = value;
     }
 
     /// <summary>
@@ -39,6 +39,6 @@ public class ServiceConfigurationContext
     public ServiceConfigurationContext(IServiceCollection services)
     {
         Services = Check.EnsureNotNull(services, nameof(services));
-        Items = new Dictionary<string, object>();
+        Items = new Dictionary<string, object?>();
     }
 }

@@ -42,7 +42,10 @@ public sealed class RedisCacheBackplane : CacheBackplane
         _channelName = new RedisChannel(configuration.BackplaneChannelName ?? "CacheManagerBackplane", RedisChannel.PatternMode.Auto);
         _identifier = Encoding.UTF8.GetBytes(Guid.NewGuid().ToString());
 
-        var cfg = RedisConfigurations.GetConfiguration(ConfigurationKey!, connectionString);
+        var configurationKey = Check.EnsureNotNull(
+            ConfigurationKey,
+            () => new InvalidOperationException("背板未配置 Redis 配置键。"));
+        var cfg = RedisConfigurations.GetConfiguration(configurationKey, connectionString);
         _connection = new RedisConnectionManager(cfg);
 
         RetryHelper.Retry(Subscribe, configuration.RetryTimeout, configuration.MaxRetries);
@@ -257,8 +260,8 @@ public sealed class RedisCacheBackplane : CacheBackplane
             {
                 try
                 {
-                    var messageBytes = (byte[]?)msg;
-                    var messages = BackplaneMessage.Deserialize(messageBytes!, _identifier);
+                    var messageBytes = Check.EnsureNotNull((byte[]?)msg, () => new InvalidOperationException("背板消息内容不能为 null。"));
+                    var messages = BackplaneMessage.Deserialize(messageBytes, _identifier);
 
                     if (!messages.Any())
                     {
@@ -279,33 +282,29 @@ public sealed class RedisCacheBackplane : CacheBackplane
                                 break;
 
                             case BackplaneAction.ClearRegion:
-                                TriggerClearedRegion(message.Region!);
+                                TriggerClearedRegion(Check.EnsureNotNull(message.Region, () => new InvalidOperationException("背板消息缺少 Region。")));
                                 break;
 
                             case BackplaneAction.Changed:
+                                if (message.Key is not { } changedKey)
+                                    throw new InvalidOperationException("背板消息缺少 Key。");
                                 if (string.IsNullOrWhiteSpace(message.Region))
-                                {
-                                    TriggerChanged(message.Key!, message.ChangeAction);
-                                }
+                                    TriggerChanged(changedKey, message.ChangeAction);
                                 else
-                                {
-                                    TriggerChanged(message.Key!, message.Region, message.ChangeAction);
-                                }
+                                    TriggerChanged(changedKey, message.Region, message.ChangeAction);
                                 break;
 
                             case BackplaneAction.Removed:
+                                if (message.Key is not { } removedKey)
+                                    throw new InvalidOperationException("背板消息缺少 Key。");
                                 if (string.IsNullOrWhiteSpace(message.Region))
-                                {
-                                    TriggerRemoved(message.Key!);
-                                }
+                                    TriggerRemoved(removedKey);
                                 else
-                                {
-                                    TriggerRemoved(message.Key!, message.Region);
-                                }
+                                    TriggerRemoved(removedKey, message.Region);
                                 break;
 
                             case BackplaneAction.RemoveByPrefix:
-                                TriggerRemovedByPrefix(message.Key!);
+                                TriggerRemovedByPrefix(Check.EnsureNotNull(message.Key, () => new InvalidOperationException("背板消息缺少 Key。")));
                                 break;
                         }
                     }

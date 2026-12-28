@@ -1,7 +1,6 @@
-using Microsoft.EntityFrameworkCore;
+﻿using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.Extensions.DependencyInjection;
-using Nerosoft.Euonia.Repository;
 using Nerosoft.Euonia.Tenancy;
 
 namespace Nerosoft.Euonia.Repository.EfCore;
@@ -37,16 +36,17 @@ public static class TenantDbContextServiceCollectionExtensions
 			var tenant = accessor.Current?.Tenant;
 
 			var resolver = provider.GetRequiredService<ITenantConnectionStringResolver<TContext>>();
-			var connectionString = resolver.Resolve(tenant)
-			                       ?? throw new ConfigurationException(
-				                       $"No connection string could be resolved for tenant '{tenant?.Id ?? "<none>"}'. Configure TenantInfo.ConnectionString or MultiTenancyOptions.ConnectionStringTemplate.");
+			var connectionString = Check.EnsureNotNull(
+				resolver.Resolve(tenant),
+				() => new ConfigurationException(
+					$"No connection string could be resolved for tenant '{tenant?.Id ?? "<none>"}'. Configure TenantInfo.ConnectionString or MultiTenancyOptions.ConnectionStringTemplate."));
 
 			// 模型缓存键优先从上下文读取；这里只清理历史 AsyncLocal 值，避免跨请求残留。
 			TenantModelCacheKeyContext.Clear();
 
 			configureProvider(options, connectionString);
 			options.ReplaceService<IModelCacheKeyFactory, TenantModelCacheKeyFactory>();
-		}, lifetime, ServiceLifetime.Scoped);
+		}, lifetime);
 
 		return services;
 	}

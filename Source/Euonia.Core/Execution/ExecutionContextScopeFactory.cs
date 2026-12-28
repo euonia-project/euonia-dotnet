@@ -1,4 +1,4 @@
-namespace Nerosoft.Euonia.Execution;
+﻿namespace Nerosoft.Euonia.Execution;
 
 /// <summary>
 /// <see cref="IExecutionContextScopeFactory"/> 的默认实现，委托给 <see cref="AmbientExecutionContext"/>。
@@ -20,7 +20,7 @@ public sealed class ExecutionContextScopeFactory : IExecutionContextScopeFactory
 		public Scope(Action<ExecutionContextValues> configure)
 		{
 			_lease = AmbientExecutionContext.Push(configure);
-			Context = AmbientExecutionContext.Current!;
+			Context = Check.EnsureNotNull(AmbientExecutionContext.Current, () => new InvalidOperationException("执行上下文推入后未能读取当前快照。"));
 		}
 
 		public ExecutionContextValues Context { get; }

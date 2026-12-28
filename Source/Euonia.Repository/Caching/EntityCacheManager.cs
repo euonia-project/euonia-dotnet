@@ -1,4 +1,4 @@
-using System.Collections.Concurrent;
+﻿using System.Collections.Concurrent;
 using System.Reflection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
@@ -285,7 +285,7 @@ internal sealed class DefaultEntityCacheManager : IEntityCacheManager
 	{
 		_keyBuilder = keyBuilder;
 		_serializer = serializer;
-		_optionsMonitor = options ?? throw new ArgumentNullException(nameof(options));
+		_optionsMonitor = Check.EnsureNotNull(options, nameof(options));
 		_provider = provider;
 		_logger = logger;
 	}
@@ -331,7 +331,7 @@ internal sealed class DefaultEntityCacheManager : IEntityCacheManager
 		byte[]? data;
 		try
 		{
-			data = await _provider!.GetAsync(cacheKey, cancellationToken).ConfigureAwait(false);
+			data = await _provider.GetAsync(cacheKey, cancellationToken).ConfigureAwait(false);
 		}
 		catch (Exception exception)
 		{
@@ -404,11 +404,16 @@ internal sealed class DefaultEntityCacheManager : IEntityCacheManager
 		byte[] payload;
 		try
 		{
-			var serializer = typeof(IEntityCacheSerializer).GetMethod(nameof(IEntityCacheSerializer.Serialize))!.MakeGenericMethod(entityType);
-			payload = (byte[])serializer.Invoke(_serializer, new[] { entity })!;
+			var serializeMethod = Check.EnsureNotNull(
+				typeof(IEntityCacheSerializer).GetMethod(nameof(IEntityCacheSerializer.Serialize)),
+				() => new MissingMethodException(nameof(IEntityCacheSerializer), nameof(IEntityCacheSerializer.Serialize)));
+			var serializer = serializeMethod.MakeGenericMethod(entityType);
+			payload = serializer.Invoke(_serializer, new[] { entity }) is byte[] serialized
+				? serialized
+				: throw new InvalidOperationException("实体序列化结果不能为 null。");
 			if (Options.ValueTransformer != null)
 			{
-				payload = Options.ValueTransformer.Encode(payload);
+				payload = Check.EnsureNotNull(Options.ValueTransformer.Encode(payload), () => new InvalidOperationException("缓存值转换结果不能为 null。"));
 			}
 		}
 		catch (Exception exception)
@@ -419,7 +424,8 @@ internal sealed class DefaultEntityCacheManager : IEntityCacheManager
 
 		try
 		{
-			await _provider.SetAsync(cacheKey, payload, CreateEntryOptions(policy), cancellationToken).ConfigureAwait(false);
+			var cacheProvider = Check.EnsureNotNull(_provider, () => new InvalidOperationException("缓存提供程序未配置。"));
+			await cacheProvider.SetAsync(cacheKey, payload, CreateEntryOptions(policy), cancellationToken).ConfigureAwait(false);
 		}
 		catch (Exception exception)
 		{
@@ -461,7 +467,7 @@ internal sealed class DefaultEntityCacheManager : IEntityCacheManager
 			payload = _serializer.Serialize(entity);
 			if (Options.ValueTransformer != null)
 			{
-				payload = Options.ValueTransformer.Encode(payload);
+				payload = Check.EnsureNotNull(Options.ValueTransformer.Encode(payload), () => new InvalidOperationException("缓存值转换结果不能为 null。"));
 			}
 		}
 		catch (Exception exception)
@@ -472,7 +478,8 @@ internal sealed class DefaultEntityCacheManager : IEntityCacheManager
 
 		try
 		{
-			await _provider.SetAsync(cacheKey, payload, CreateEntryOptions(policy), cancellationToken).ConfigureAwait(false);
+			var cacheProvider = Check.EnsureNotNull(_provider, () => new InvalidOperationException("缓存提供程序未配置。"));
+			await cacheProvider.SetAsync(cacheKey, payload, CreateEntryOptions(policy), cancellationToken).ConfigureAwait(false);
 		}
 		catch (Exception exception)
 		{
@@ -506,7 +513,7 @@ internal sealed class DefaultEntityCacheManager : IEntityCacheManager
 
 		try
 		{
-			await _provider!.RemoveAsync(cacheKey, cancellationToken).ConfigureAwait(false);
+			await _provider.RemoveAsync(cacheKey, cancellationToken).ConfigureAwait(false);
 		}
 		catch
 		{
@@ -547,7 +554,7 @@ internal sealed class DefaultEntityCacheManager : IEntityCacheManager
 
 		try
 		{
-			await _provider!.RemoveAsync(cacheKey, cancellationToken).ConfigureAwait(false);
+			await _provider.RemoveAsync(cacheKey, cancellationToken).ConfigureAwait(false);
 		}
 		catch (Exception exception)
 		{
@@ -723,7 +730,8 @@ internal sealed class DefaultEntityCacheManager : IEntityCacheManager
 		byte[]? data;
 		try
 		{
-			data = await _provider!.GetAsync(key, cancellationToken).ConfigureAwait(false);
+			var cacheProvider = Check.EnsureNotNull(_provider, () => new InvalidOperationException("缓存提供程序未配置。"));
+			data = await cacheProvider.GetAsync(key, cancellationToken).ConfigureAwait(false);
 		}
 		catch
 		{
@@ -765,7 +773,7 @@ internal sealed class DefaultEntityCacheManager : IEntityCacheManager
 		byte[]? data;
 		try
 		{
-			data = _provider!.Get(key);
+			data = Check.EnsureNotNull(_provider, () => new InvalidOperationException("缓存提供程序未配置。")).Get(key);
 		}
 		catch (Exception exception)
 		{
@@ -826,7 +834,7 @@ internal sealed class DefaultEntityCacheManager : IEntityCacheManager
 		{
 			if (Options.ValueTransformer != null)
 			{
-				payload = Options.ValueTransformer.Encode(payload);
+				payload = Check.EnsureNotNull(Options.ValueTransformer.Encode(payload), () => new InvalidOperationException("缓存值转换结果不能为 null。"));
 			}
 		}
 		catch (Exception exception)
@@ -837,7 +845,7 @@ internal sealed class DefaultEntityCacheManager : IEntityCacheManager
 
 		try
 		{
-			_provider!.Set(key, payload, new EntityCacheEntryOptions
+			Check.EnsureNotNull(_provider, () => new InvalidOperationException("缓存提供程序未配置。")).Set(key, payload, new EntityCacheEntryOptions
 			{
 				AbsoluteExpirationRelativeToNow = expiration ?? Options.QueryCacheExpiration ?? Options.AbsoluteExpirationRelativeToNow,
 				SlidingExpiration = Options.SlidingExpiration,
@@ -862,7 +870,7 @@ internal sealed class DefaultEntityCacheManager : IEntityCacheManager
 		{
 			if (Options.ValueTransformer != null)
 			{
-				payload = Options.ValueTransformer.Encode(payload);
+				payload = Check.EnsureNotNull(Options.ValueTransformer.Encode(payload), () => new InvalidOperationException("缓存值转换结果不能为 null。"));
 			}
 		}
 		catch
@@ -872,7 +880,8 @@ internal sealed class DefaultEntityCacheManager : IEntityCacheManager
 
 		try
 		{
-			await _provider!.SetAsync(key, payload, new EntityCacheEntryOptions
+			var cacheProvider = Check.EnsureNotNull(_provider, () => new InvalidOperationException("缓存提供程序未配置。"));
+			await cacheProvider.SetAsync(key, payload, new EntityCacheEntryOptions
 			{
 				AbsoluteExpirationRelativeToNow = expiration ?? Options.QueryCacheExpiration ?? Options.AbsoluteExpirationRelativeToNow,
 				SlidingExpiration = Options.SlidingExpiration,
@@ -983,7 +992,7 @@ internal sealed class DefaultEntityCacheManager : IEntityCacheManager
 		byte[]? data;
 		try
 		{
-			data = _provider.Get(key);
+			data = Check.EnsureNotNull(_provider, () => new InvalidOperationException("缓存提供程序未配置。")).Get(key);
 		}
 		catch (Exception exception)
 		{
@@ -993,7 +1002,7 @@ internal sealed class DefaultEntityCacheManager : IEntityCacheManager
 
 		if (data != null && data.Length > 0)
 		{
-			var text = System.Text.Encoding.UTF8.GetString(data);
+			var text = Encoding.UTF8.GetString(data);
 			if (!string.IsNullOrWhiteSpace(text))
 			{
 				return text;
@@ -1003,7 +1012,7 @@ internal sealed class DefaultEntityCacheManager : IEntityCacheManager
 		var token = CreateVersionToken();
 		try
 		{
-			_provider.Set(key, System.Text.Encoding.UTF8.GetBytes(token), CreateVersionEntryOptions());
+			_provider.Set(key, Encoding.UTF8.GetBytes(token), CreateVersionEntryOptions());
 		}
 		catch (Exception exception)
 		{
@@ -1022,7 +1031,7 @@ internal sealed class DefaultEntityCacheManager : IEntityCacheManager
 
 		try
 		{
-			_provider.Set(key, System.Text.Encoding.UTF8.GetBytes(CreateVersionToken()), CreateVersionEntryOptions());
+			_provider.Set(key, Encoding.UTF8.GetBytes(CreateVersionToken()), CreateVersionEntryOptions());
 		}
 		catch (Exception exception)
 		{
@@ -1040,7 +1049,8 @@ internal sealed class DefaultEntityCacheManager : IEntityCacheManager
 		byte[]? data;
 		try
 		{
-			data = await _provider.GetAsync(key, cancellationToken).ConfigureAwait(false);
+			var cacheProvider = Check.EnsureNotNull(_provider, () => new InvalidOperationException("缓存提供程序未配置。"));
+			data = await cacheProvider.GetAsync(key, cancellationToken).ConfigureAwait(false);
 		}
 		catch (Exception exception)
 		{
@@ -1051,7 +1061,7 @@ internal sealed class DefaultEntityCacheManager : IEntityCacheManager
 
 		if (data != null && data.Length > 0)
 		{
-			var text = System.Text.Encoding.UTF8.GetString(data);
+			var text = Encoding.UTF8.GetString(data);
 			if (!string.IsNullOrWhiteSpace(text))
 			{
 				return text;
@@ -1062,7 +1072,7 @@ internal sealed class DefaultEntityCacheManager : IEntityCacheManager
 		var token = CreateVersionToken();
 		try
 		{
-			await _provider.SetAsync(key, System.Text.Encoding.UTF8.GetBytes(token), CreateVersionEntryOptions(), cancellationToken).ConfigureAwait(false);
+			await _provider.SetAsync(key, Encoding.UTF8.GetBytes(token), CreateVersionEntryOptions(), cancellationToken).ConfigureAwait(false);
 		}
 		catch (Exception exception)
 		{
@@ -1083,7 +1093,7 @@ internal sealed class DefaultEntityCacheManager : IEntityCacheManager
 		// 直接写入全新令牌，无需读取旧值；并发失效即使互相覆盖，也不会回退到旧代。
 		try
 		{
-			await _provider.SetAsync(key, System.Text.Encoding.UTF8.GetBytes(CreateVersionToken()), CreateVersionEntryOptions(), cancellationToken).ConfigureAwait(false);
+			await _provider.SetAsync(key, Encoding.UTF8.GetBytes(CreateVersionToken()), CreateVersionEntryOptions(), cancellationToken).ConfigureAwait(false);
 		}
 		catch (Exception exception)
 		{

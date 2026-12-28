@@ -1,4 +1,4 @@
-namespace Nerosoft.Euonia.Osba;
+﻿namespace Nerosoft.Euonia.Osba;
 
 /// <summary>
 /// 业务对象操作工厂。
@@ -11,7 +11,7 @@ public interface IObjectFactory
 	/// <typeparam name="TTarget">要创建的对象类型。</typeparam>
 	/// <param name="criteria">用于确定如何创建目标实例的条件数组。这些值的解释取决于实现。</param>
 	/// <returns>根据指定条件创建的 TTarget 类型实例。</returns>
-	TTarget Create<TTarget>(params object[] criteria);
+	TTarget Create<TTarget>(params object?[] criteria);
 
 	/// <summary>
 	/// 检索与给定条件匹配的指定类型的实例。
@@ -21,7 +21,7 @@ public interface IObjectFactory
 	/// <typeparam name="TTarget">要检索的对象类型。</typeparam>
 	/// <param name="criteria">用于标识或筛选目标实例的条件数组。每个条件的解释取决于实现。</param>
 	/// <returns>与指定条件匹配的 TTarget 类型实例。</returns>
-	TTarget Fetch<TTarget>(params object[] criteria);
+	TTarget Fetch<TTarget>(params object?[] criteria);
 
 	/// <summary>
 	/// 创建 <typeparamref name="TTarget"/> 的新实例并调用创建方法。
@@ -33,7 +33,7 @@ public interface IObjectFactory
 	/// 方法应命名为 Create、CreateAsync、FactoryCreate、FactoryCreateAsync，或使用 <see cref="FactoryCreateAttribute"/> 特性标记。
 	/// 每个条件项必须与方法参数类型匹配。
 	/// </remarks>
-	Task<TTarget> CreateAsync<TTarget>(params object[] criteria);
+	Task<TTarget> CreateAsync<TTarget>(params object?[] criteria);
 
 	/// <summary>
 	/// 创建 <typeparamref name="TTarget"/> 的新实例并调用获取方法。
@@ -45,7 +45,7 @@ public interface IObjectFactory
 	/// 方法应命名为 Fetch、FetchAsync、FactoryFetch、FactoryFetchAsync，或使用 <see cref="FactoryFetchAttribute"/> 特性标记。
 	/// 每个条件项必须与方法参数类型匹配。
 	/// </remarks>
-	Task<TTarget> FetchAsync<TTarget>(params object[] criteria);
+	Task<TTarget> FetchAsync<TTarget>(params object?[] criteria);
 
 	/// <summary>
 	/// 创建 <typeparamref name="TTarget"/> 的新实例并调用插入方法。
@@ -58,7 +58,7 @@ public interface IObjectFactory
 	/// 每个条件项必须与方法参数类型匹配。
 	/// </remarks>
 	[Obsolete("Use CreateAsync + SaveAsync. Criteria-based insert cannot enforce pre-write data scope checks.")]
-	Task<TTarget> InsertAsync<TTarget>(params object[] criteria);
+	Task<TTarget> InsertAsync<TTarget>(params object?[] criteria);
 
 	/// <summary>
 	/// 调用 <typeparamref name="TTarget"/> 现有实例的更新方法。
@@ -93,7 +93,7 @@ public interface IObjectFactory
 	/// 方法应命名为 Update、UpdateAsync、FactoryUpdate、FactoryUpdateAsync，或使用 <see cref="FactoryUpdateAttribute"/> 特性标记。
 	/// 每个条件项必须与方法参数类型匹配。
 	/// </remarks>
-	Task<TTarget> UpdateAsync<TTarget>(params object[] criteria);
+	Task<TTarget> UpdateAsync<TTarget>(params object?[] criteria);
 
 	/// <summary>
 	/// 调用 <typeparamref name="TTarget"/> 现有服务对象的执行方法。
@@ -119,7 +119,7 @@ public interface IObjectFactory
 	/// 每个条件项必须与方法参数类型匹配。
 	/// </remarks>
 	[Obsolete("Prefer CreateAsync + validation + ExecuteAsync(target); criteria-based execute cannot enforce pre-write rules.")]
-	Task<TTarget> ExecuteAsync<TTarget>(params object[] criteria)
+	Task<TTarget> ExecuteAsync<TTarget>(params object?[] criteria)
 		where TTarget : IServiceObject;
 
 	/// <summary>
@@ -132,5 +132,5 @@ public interface IObjectFactory
 	/// 方法应命名为 Delete、DeleteAsync、FactoryDelete、FactoryDeleteAsync，或使用 <see cref="FactoryDeleteAttribute"/> 特性标记。
 	/// 每个条件项必须与方法参数类型匹配。
 	/// </remarks>
-	Task DeleteAsync<TTarget>(params object[] criteria);
+	Task DeleteAsync<TTarget>(params object?[] criteria);
 }

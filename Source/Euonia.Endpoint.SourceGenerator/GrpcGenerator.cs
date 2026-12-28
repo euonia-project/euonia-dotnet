@@ -1,4 +1,4 @@
-using System.Collections.Immutable;
+﻿using System.Collections.Immutable;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 
@@ -89,7 +89,11 @@ public sealed class GrpcGenerator : IIncrementalGenerator
 
 		foreach (var group in methods.GroupBy(method => method.ContainingType, SymbolEqualityComparer.Default))
 		{
-			var serviceType = (INamedTypeSymbol)group.Key!;
+			if (group.Key is not INamedTypeSymbol serviceType)
+			{
+				continue;
+			}
+
 			if (IsGenericTypeOrContaining(serviceType))
 			{
 				context.ReportDiagnostic(Diagnostic.Create(_unsupportedGeneric, serviceType.Locations.FirstOrDefault(), serviceType.Name));
@@ -356,7 +360,7 @@ public sealed class GrpcGenerator : IIncrementalGenerator
 
 		var isVoid = !responseIsStream && taskResult == null;
 		var responseType = responseIsStream
-			? GetGenericArgument(returnType)!
+			? GetRequiredGenericArgument(returnType)
 			: taskResult ?? "global::Nerosoft.Euonia.Endpoint.EndpointEmpty";
 
 		var requestParameters = new List<ParameterInfo>();
@@ -364,9 +368,9 @@ public sealed class GrpcGenerator : IIncrementalGenerator
 		string requestType;
 		var requestIsStream = streamParameter != null;
 
-		if (requestIsStream)
+		if (streamParameter is not null)
 		{
-			requestType = "global::System.Collections.Generic.IAsyncEnumerable<" + GetGenericArgument(streamParameter!.Type) + ">";
+			requestType = "global::System.Collections.Generic.IAsyncEnumerable<" + GetRequiredGenericArgument(streamParameter.Type) + ">";
 		}
 		else if (parameters.Length == 0)
 		{
@@ -402,9 +406,8 @@ public sealed class GrpcGenerator : IIncrementalGenerator
 				? "global::Nerosoft.Euonia.Endpoint.EndpointEmpty request, global::ProtoBuf.Grpc.CallContext context = default"
 				: requestType + " request, global::ProtoBuf.Grpc.CallContext context = default");
 
-		return new MethodPlan
+		return new MethodPlan(method)
 		{
-			Method = method,
 			Route = entry.Route,
 			ContractMethodName = contractMethodName,
 			ContractReturnType = contractReturnType,
@@ -531,6 +534,11 @@ public sealed class GrpcGenerator : IIncrementalGenerator
 			: null;
 	}
 
+	private static string GetRequiredGenericArgument(ITypeSymbol type)
+	{
+		return GetGenericArgument(type) ?? throw new InvalidOperationException($"无法从 '{type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat)}' 解析泛型参数。");
+	}
+
 	private static string ToPascal(string name)
 	{
 		if (string.IsNullOrEmpty(name))
@@ -594,7 +602,12 @@ public sealed class GrpcGenerator : IIncrementalGenerator
 
 	private sealed class MethodPlan
 	{
-		public IMethodSymbol Method { get; set; } = null!;
+		public MethodPlan(IMethodSymbol method)
+		{
+			Method = method;
+		}
+
+		public IMethodSymbol Method { get; }
 		public string Route { get; set; } = string.Empty;
 		public string ContractMethodName { get; set; } = string.Empty;
 		public string ContractReturnType { get; set; } = string.Empty;

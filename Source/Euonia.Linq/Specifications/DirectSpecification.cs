@@ -24,7 +24,7 @@ public sealed class DirectSpecification<TEntity> : Specification<TEntity>
     /// <exception cref="ArgumentNullException"><paramref name="predicate"/> 为 <see langword="null"/>。</exception>
     public DirectSpecification(Expression<Func<TEntity, bool>> predicate)
     {
-        _predicate = predicate ?? throw new ArgumentNullException(nameof(predicate));
+        _predicate = Check.EnsureNotNull(predicate, nameof(predicate));
     }
 
     #endregion

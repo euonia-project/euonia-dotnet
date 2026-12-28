@@ -10,8 +10,8 @@ namespace Nerosoft.Euonia.Caching.Redis;
 /// </summary>
 public class RedisConfiguration
 {
-    private string _connectionString = null!;
-    private ConfigurationOptions _configurationOptions = null!;
+    private string? _connectionString;
+    private ConfigurationOptions? _configurationOptions;
 
     /// <summary>
     /// 初始化 <see cref="RedisConfiguration"/> 类的新实例。
@@ -77,8 +77,12 @@ public class RedisConfiguration
 
         _configurationOptions = CreateConfigurationOptions();
 
-        // 稍后作为连接查找的键使用，并且该对象无论使用哪个构造函数都应保持一致
-        ConnectionString = _configurationOptions.ToString();
+        // 对外连接字符串保持脱敏；真实密码只在建立连接时从 ConfigurationOptions 补齐。
+        _connectionString = _configurationOptions.ToString(includePassword: false);
+        if (string.IsNullOrWhiteSpace(_connectionString))
+        {
+            throw new ArgumentException(Resources.IDS_INVALID_REDIS_CONNECTION_STRING);
+        }
     }
 
     /// <summary>
@@ -133,7 +137,10 @@ public class RedisConfiguration
     /// <summary>
     /// 获取此配置定义的 <see cref="StackExchange.Redis.ConfigurationOptions"/>。
     /// </summary>
-    public ConfigurationOptions ConfigurationOptions => _configurationOptions;
+    public ConfigurationOptions ConfigurationOptions
+    {
+	    get { return Check.EnsureNotNull(_configurationOptions, () => new InvalidOperationException("Redis 配置尚未初始化。")); }
+    }
 
     /// <summary>
     /// 获取或设置版本号，用于限制缓存管理器可用的功能。
@@ -156,7 +163,7 @@ public class RedisConfiguration
     /// <value>
     /// 该键。
     /// </value>
-    public string Key { get; set; } = null!;
+    public string Key { get; set; } = string.Empty;
 
     /// <summary>
     /// 获取或设置连接字符串。
@@ -166,28 +173,38 @@ public class RedisConfiguration
     /// </value>
     public string ConnectionString
     {
-        get => _connectionString;
-        set
+	    get { return Check.EnsureNotNull(_connectionString, () => new InvalidOperationException("Redis 连接字符串尚未初始化。")); }
+	    set
         {
-            _configurationOptions = ConfigurationOptions.Parse(value, true);
+            var parsedOptions = ConfigurationOptions.Parse(value, true);
+            _configurationOptions = parsedOptions;
 
             // 回读部分属性，以便在 RedisCacheHandle 中针对这些设置做出反应
-            TwemproxyEnabled = _configurationOptions.Proxy == Proxy.Twemproxy;
-            AllowAdmin = _configurationOptions.AllowAdmin;
-            ConnectionTimeout = _configurationOptions.ConnectTimeout;
-            IsSsl = _configurationOptions.Ssl;
-            SslHost = _configurationOptions.SslHost;
+            TwemproxyEnabled = parsedOptions.Proxy == Proxy.Twemproxy;
+            AllowAdmin = parsedOptions.AllowAdmin;
+            ConnectionTimeout = parsedOptions.ConnectTimeout;
+            IsSsl = parsedOptions.Ssl;
+            SslHost = parsedOptions.SslHost;
 
             // 如果连接字符串中指定了默认数据库，则使用该数据库，否则使用显式的数据库设置。
             // 修复 #175
-            Database = _configurationOptions.DefaultDatabase ?? Database;
+            Database = parsedOptions.DefaultDatabase ?? Database;
 
-            _connectionString = _configurationOptions.ToString();
+            _connectionString = parsedOptions.ToString(includePassword: false);
             if (string.IsNullOrWhiteSpace(_connectionString))
             {
                 throw new ArgumentException(Resources.IDS_INVALID_REDIS_CONNECTION_STRING);
             }
         }
+    }
+
+    /// <summary>
+    /// 获取连接字符串；<paramref name="includePassword"/> 为 <c>true</c> 时补齐真实密码，仅供连接管理内部使用。
+    /// </summary>
+    internal string GetConnectionString(bool includePassword)
+    {
+        var options = Check.EnsureNotNull(_configurationOptions, () => new InvalidOperationException("Redis 配置尚未初始化。"));
+        return includePassword ? options.ToString(includePassword: true) : options.ToString(includePassword: false);
     }
 
     /// <summary>
@@ -301,5 +318,5 @@ public sealed class ServerEndPoint
     /// 获取或设置主机。
     /// </summary>
     /// <value>主机。</value>
-    public string Host { get; set; } = null!;
+    public string Host { get; set; } = string.Empty;
 }

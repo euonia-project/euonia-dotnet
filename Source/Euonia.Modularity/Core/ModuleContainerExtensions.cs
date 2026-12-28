@@ -43,8 +43,9 @@ public static class ModuleContainerExtensions
     /// <exception cref="InvalidOperationException">指定类型的模块未加载时抛出。</exception>
     public static IModuleDescriptor GetModule(this IModuleContainer container, Type moduleType)
     {
-        return container.FindModule(moduleType)
-               ?? throw new InvalidOperationException(string.Format(Resources.IDS_MODULE_NOT_FOUND, moduleType.AssemblyQualifiedName));
+        return Check.EnsureNotNull(
+            container.FindModule(moduleType),
+            () => new InvalidOperationException(string.Format(Resources.IDS_MODULE_NOT_FOUND, moduleType.AssemblyQualifiedName)));
     }
 
     /// <summary>

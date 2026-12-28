@@ -1,4 +1,5 @@
-﻿using Nerosoft.Euonia.Caching.Internal;
+﻿using System.Diagnostics.CodeAnalysis;
+using Nerosoft.Euonia.Caching.Internal;
 
 namespace Nerosoft.Euonia.Caching;
 
@@ -7,27 +8,43 @@ namespace Nerosoft.Euonia.Caching;
 /// </summary>
 public partial class BaseCacheManager<TValue>
 {
-    /// <inheritdoc />
-    public TValue AddOrUpdate(string key, TValue addValue, Func<TValue, TValue> updateValue) =>
-        AddOrUpdate(key, addValue, updateValue, Configuration.MaxRetries);
+	/// <inheritdoc />
+	[return: MaybeNull]
+	public TValue AddOrUpdate(string key, TValue addValue, Func<TValue, TValue> updateValue)
+	{
+		return AddOrUpdate(key, addValue, updateValue, Configuration.MaxRetries);
+	}
 
-    /// <inheritdoc />
-    public TValue AddOrUpdate(string key, string region, TValue addValue, Func<TValue, TValue> updateValue) =>
-        AddOrUpdate(key, region, addValue, updateValue, Configuration.MaxRetries);
+	/// <inheritdoc />
+	[return: MaybeNull]
+	public TValue AddOrUpdate(string key, string region, TValue addValue, Func<TValue, TValue> updateValue)
+	{
+		return AddOrUpdate(key, region, addValue, updateValue, Configuration.MaxRetries);
+	}
 
-    /// <inheritdoc />
-    public TValue AddOrUpdate(string key, TValue addValue, Func<TValue, TValue> updateValue, int maxRetries) =>
-        AddOrUpdate(new CacheItem<TValue>(key, addValue), updateValue, maxRetries);
+	/// <inheritdoc />
+	[return: MaybeNull]
+	public TValue AddOrUpdate(string key, TValue addValue, Func<TValue, TValue> updateValue, int maxRetries)
+	{
+		return AddOrUpdate(new CacheItem<TValue>(key, addValue), updateValue, maxRetries);
+	}
 
-    /// <inheritdoc />
-    public TValue AddOrUpdate(string key, string region, TValue addValue, Func<TValue, TValue> updateValue, int maxRetries) =>
-        AddOrUpdate(new CacheItem<TValue>(key, region, addValue), updateValue, maxRetries);
+	/// <inheritdoc />
+	[return: MaybeNull]
+	public TValue AddOrUpdate(string key, string region, TValue addValue, Func<TValue, TValue> updateValue, int maxRetries)
+	{
+		return AddOrUpdate(new CacheItem<TValue>(key, region, addValue), updateValue, maxRetries);
+	}
 
-    /// <inheritdoc />
-    public TValue AddOrUpdate(CacheItem<TValue> addItem, Func<TValue, TValue> updateValue) =>
-        AddOrUpdate(addItem, updateValue, Configuration.MaxRetries);
+	/// <inheritdoc />
+	[return: MaybeNull]
+	public TValue AddOrUpdate(CacheItem<TValue> addItem, Func<TValue, TValue> updateValue)
+	{
+		return AddOrUpdate(addItem, updateValue, Configuration.MaxRetries);
+	}
 
-    /// <inheritdoc />
+	/// <inheritdoc />
+	[return: MaybeNull]
     public TValue AddOrUpdate(CacheItem<TValue> addItem, Func<TValue, TValue> updateValue, int maxRetries)
     {
         Check.EnsureNotNull(addItem, nameof(addItem));
@@ -44,6 +61,7 @@ public partial class BaseCacheManager<TValue>
     /// <param name="updateValue">用于更新现有值的函数。</param>
     /// <param name="maxRetries">最大重试次数。</param>
     /// <returns>添加或更新后的缓存值；重试耗尽时返回默认值。</returns>
+    [return: MaybeNull]
     private TValue AddOrUpdateInternal(CacheItem<TValue> item, Func<TValue, TValue> updateValue, int maxRetries)
     {
         CheckDisposed();
@@ -58,30 +76,36 @@ public partial class BaseCacheManager<TValue>
                 return item.Value;
             }
 
-            TValue returnValue;
+            TValue? returnValue = default;
+#pragma warning disable CS8600 // out 返回值在缓存值为 null 时合法为 null，由下方 updated 分支处理
             var updated = string.IsNullOrWhiteSpace(item.Region) ? TryUpdate(item.Key, updateValue, maxRetries, out returnValue) : TryUpdate(item.Key, item.Region, updateValue, maxRetries, out returnValue);
+#pragma warning restore CS8600
 
             if (updated)
             {
-                return returnValue;
+                return returnValue!;
             }
         }
         while (tries <= maxRetries);
 
         // 重试次数已耗尽，操作失败...（在 99.99% 的情况下不应发生，但也许应抛出异常？）
-        return default!;
+        return default;
     }
 
-    /// <inheritdoc />
-    public bool TryUpdate(string key, Func<TValue, TValue> updateValue, out TValue value) =>
-        TryUpdate(key, updateValue, Configuration.MaxRetries, out value);
+	/// <inheritdoc />
+	public bool TryUpdate(string key, Func<TValue, TValue> updateValue, [MaybeNullWhen(false)] out TValue value)
+	{
+		return TryUpdate(key, updateValue, Configuration.MaxRetries, out value);
+	}
 
-    /// <inheritdoc />
-    public bool TryUpdate(string key, string region, Func<TValue, TValue> updateValue, out TValue value) =>
-        TryUpdate(key, region, updateValue, Configuration.MaxRetries, out value);
+	/// <inheritdoc />
+	public bool TryUpdate(string key, string region, Func<TValue, TValue> updateValue, [MaybeNullWhen(false)] out TValue value)
+	{
+		return TryUpdate(key, region, updateValue, Configuration.MaxRetries, out value);
+	}
 
-    /// <inheritdoc />
-    public bool TryUpdate(string key, Func<TValue, TValue> updateValue, int maxRetries, out TValue value)
+	/// <inheritdoc />
+	public bool TryUpdate(string key, Func<TValue, TValue> updateValue, int maxRetries, [MaybeNullWhen(false)] out TValue value)
     {
         Check.EnsureNotNullOrWhiteSpace(key, nameof(key));
         Check.EnsureNotNull(updateValue, nameof(updateValue));
@@ -91,7 +115,7 @@ public partial class BaseCacheManager<TValue>
     }
 
     /// <inheritdoc />
-    public bool TryUpdate(string key, string region, Func<TValue, TValue> updateValue, int maxRetries, out TValue value)
+    public bool TryUpdate(string key, string region, Func<TValue, TValue> updateValue, int maxRetries, [MaybeNullWhen(false)] out TValue value)
     {
         Check.EnsureNotNullOrWhiteSpace(key, nameof(key));
         Check.EnsureNotNullOrWhiteSpace(region, nameof(region));
@@ -101,16 +125,20 @@ public partial class BaseCacheManager<TValue>
         return UpdateInternal(_cacheHandles, key, region, updateValue, maxRetries, false, out value);
     }
 
-    /// <inheritdoc />
-    public TValue Update(string key, Func<TValue, TValue> updateValue) =>
-        Update(key, updateValue, Configuration.MaxRetries);
+	/// <inheritdoc />
+	public TValue Update(string key, Func<TValue, TValue> updateValue)
+	{
+		return Update(key, updateValue, Configuration.MaxRetries);
+	}
 
-    /// <inheritdoc />
-    public TValue Update(string key, string region, Func<TValue, TValue> updateValue) =>
-        Update(key, region, updateValue, Configuration.MaxRetries);
+	/// <inheritdoc />
+	public TValue Update(string key, string region, Func<TValue, TValue> updateValue)
+	{
+		return Update(key, region, updateValue, Configuration.MaxRetries);
+	}
 
-    /// <inheritdoc />
-    public TValue Update(string key, Func<TValue, TValue> updateValue, int maxRetries)
+	/// <inheritdoc />
+	public TValue Update(string key, Func<TValue, TValue> updateValue, int maxRetries)
     {
         Check.EnsureNotNullOrWhiteSpace(key, nameof(key));
         Check.EnsureNotNull(updateValue, nameof(updateValue));
@@ -118,7 +146,7 @@ public partial class BaseCacheManager<TValue>
 
         UpdateInternal(_cacheHandles, key, updateValue, maxRetries, true, out var value);
 
-        return value;
+        return value!;
     }
 
     /// <inheritdoc />
@@ -131,50 +159,52 @@ public partial class BaseCacheManager<TValue>
 
         UpdateInternal(_cacheHandles, key, region, updateValue, maxRetries, true, out var value);
 
-        return value;
+        return value!;
     }
 
-    /// <summary>
-    /// 在最低层缓存句柄上执行更新操作，并同步其他句柄与背板（不带区域的重载，转发到带区域版本）。
-    /// </summary>
-    /// <param name="handles">缓存句柄数组。</param>
-    /// <param name="key">缓存键。</param>
-    /// <param name="updateValue">用于更新现有值的函数。</param>
-    /// <param name="maxRetries">最大重试次数。</param>
-    /// <param name="throwOnFailure">失败时是否抛出异常。</param>
-    /// <param name="value">更新后的缓存值。</param>
-    /// <returns>如果更新成功，则为 <c>true</c>；否则为 <c>false</c>。</returns>
-    private bool UpdateInternal(BaseCacheHandle<TValue>[] handles,
-                                string key,
-                                Func<TValue, TValue> updateValue,
-                                int maxRetries,
-                                bool throwOnFailure,
-                                out TValue value) =>
-        UpdateInternal(handles, key, null, updateValue, maxRetries, throwOnFailure, out value);
+	/// <summary>
+	/// 在最低层缓存句柄上执行更新操作，并同步其他句柄与背板（不带区域的重载，转发到带区域版本）。
+	/// </summary>
+	/// <param name="handles">缓存句柄数组。</param>
+	/// <param name="key">缓存键。</param>
+	/// <param name="updateValue">用于更新现有值的函数。</param>
+	/// <param name="maxRetries">最大重试次数。</param>
+	/// <param name="throwOnFailure">失败时是否抛出异常。</param>
+	/// <param name="value">更新后的缓存值。</param>
+	/// <returns>如果更新成功，则为 <c>true</c>；否则为 <c>false</c>。</returns>
+	private bool UpdateInternal(BaseCacheHandle<TValue>[] handles,
+								string key,
+								Func<TValue, TValue> updateValue,
+								int maxRetries,
+								bool throwOnFailure,
+								[MaybeNullWhen(false)] out TValue value)
+	{
+		return UpdateInternal(handles, key, null, updateValue, maxRetries, throwOnFailure, out value);
+	}
 
-    /// <summary>
-    /// 在最低层缓存句柄上执行更新操作，并根据结果逐出或同步其他句柄，最后更新背板。
-    /// </summary>
-    /// <param name="handles">缓存句柄数组。</param>
-    /// <param name="key">缓存键。</param>
-    /// <param name="region">缓存键所在的区域；可为 <c>null</c>。</param>
-    /// <param name="updateValue">用于更新现有值的函数。</param>
-    /// <param name="maxRetries">最大重试次数。</param>
-    /// <param name="throwOnFailure">失败时是否抛出异常。</param>
-    /// <param name="value">更新后的缓存值。</param>
-    /// <returns>如果更新成功，则为 <c>true</c>；否则为 <c>false</c>。</returns>
-    private bool UpdateInternal(BaseCacheHandle<TValue>[] handles,
+	/// <summary>
+	/// 在最低层缓存句柄上执行更新操作，并根据结果逐出或同步其他句柄，最后更新背板。
+	/// </summary>
+	/// <param name="handles">缓存句柄数组。</param>
+	/// <param name="key">缓存键。</param>
+	/// <param name="region">缓存键所在的区域；可为 <c>null</c>。</param>
+	/// <param name="updateValue">用于更新现有值的函数。</param>
+	/// <param name="maxRetries">最大重试次数。</param>
+	/// <param name="throwOnFailure">失败时是否抛出异常。</param>
+	/// <param name="value">更新后的缓存值。</param>
+	/// <returns>如果更新成功，则为 <c>true</c>；否则为 <c>false</c>。</returns>
+	private bool UpdateInternal(BaseCacheHandle<TValue>[] handles,
                                 string key,
                                 string? region,
                                 Func<TValue, TValue> updateValue,
                                 int maxRetries,
                                 bool throwOnFailure,
-                                out TValue value)
+                                [MaybeNullWhen(false)] out TValue value)
     {
         CheckDisposed();
 
         // 赋默认值
-        value = default!;
+        value = default;
 
         if (handles.Length == 0)
         {

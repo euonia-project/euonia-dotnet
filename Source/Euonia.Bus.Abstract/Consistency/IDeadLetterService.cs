@@ -1,4 +1,4 @@
-namespace Nerosoft.Euonia.Bus;
+﻿namespace Nerosoft.Euonia.Bus;
 
 /// <summary>
 /// 死信（Dead Letter）查询与重放服务。
@@ -53,7 +53,7 @@ public interface IDeadLetterService
 	Task<bool> ReplayByIdAsync(string id, CancellationToken cancellationToken = default)
 	{
 		var entry = GetById(id);
-		return entry == null ? Task.FromResult(false) : ReplayAsync(entry.MessageId, cancellationToken);
+		return entry?.MessageId is { } messageId ? ReplayAsync(messageId, cancellationToken) : Task.FromResult(false);
 	}
 
 	/// <summary>
@@ -71,6 +71,6 @@ public interface IDeadLetterService
 	bool DiscardById(string id)
 	{
 		var entry = GetById(id);
-		return entry != null && Discard(entry.MessageId);
+		return entry?.MessageId is { } messageId && Discard(messageId);
 	}
 }

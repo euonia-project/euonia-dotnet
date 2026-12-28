@@ -54,8 +54,7 @@ BusinessContextAccessor.Clear();
 ```
 
 `AddBusinessObject` 会注册 `IActuator`、`BusinessContext` 与 `BusinessContextAccessor`、
-`IObjectFactory`，并把扫描到的每个业务对象类型注册为 Transient。全部使用 `TryAdd*`：
-已注册的服务不会被覆盖。它**不注册任何权限服务**；权限由宿主在组合根按需装配。
+`IObjectFactory`，并把扫描到的每个业务对象类型注册为 Transient；`OsbaOptions` 通过 `services.Configure<OsbaOptions>(...)` 注册，可用 `IOptions<OsbaOptions>` 注入读取。其余服务使用 `TryAdd*`，已注册的服务不会被覆盖。它**不注册任何权限服务**；权限由宿主在组合根按需装配。
 
 > **两个容易踩的点**
 > 1. `AddBusinessObject(...)` 返回 `IServiceCollection`，可以链式调用；需要启动期校验时用
@@ -341,17 +340,19 @@ protected override Task UpdateAsync(CancellationToken cancellationToken = defaul
 | | 何时执行 | 为什么 |
 |---|---|---|
 | 对象级 | 保存 / 命令执行时（由工厂边界裁决） | 它看的是「整个对象合不合格」，只在真正要落库时判定一次 |
-| 属性级 | **属性变更时**（每次 `SetProperty`） | 它看的是「这个字段值合不合格」，**未修改的属性不校验**——否则「只装载了部分字段」的对象会因为未装载字段读出默认值而被凭空拦下 |
+| 属性级 | **默认在保存 / 命令 / 显式校验时补跑**（仅已变更属性）；开启即时检查时在属性变更时（每次 `SetProperty`） | 它看的是「这个字段值合不合格」，**未修改的属性不校验**——否则「只装载了部分字段」的对象会因为未装载字段读出默认值而被凭空拦下 |
 
 属性级规则的违规会按属性归因落进 `BrokenRules`，因此保存时仍会经 `IsValid` 生效并抛
-`ValidationException`（见 §4.1）——**默认模式下不需要**在保存时再重复跑一遍属性规则。
+`ValidationException`（见 §4.1）。
 
-把触发点关掉时（`CheckRuleOnPropertyChanged => false`）**不是不检查，而是推迟**：变更时先挂起，
-到保存/命令执行时补跑，顺序是**先属性级（只跑变更过的属性），再对象级**。顺序不能颠倒——
+默认选项 `OsbaOptions.CheckRuleOnPropertyChanged = false` 下，属性级规则**不是不检查，而是推迟**：
+集合按属性归因落进 `BrokenRules`，保存 / 命令 / `ValidateAsync` / `EnsureValidAsync` 时补跑，
+顺序是**先属性级（只跑变更过的属性），再对象级**。顺序不能颠倒——
 对象级那一遍一旦发现 Error 就抛异常，排在它之后的属性级检查就没机会执行，字段级错误会被整批丢掉：
 
 ```csharp
-protected override bool CheckRuleOnPropertyChanged => false;   // 变更时挂起，改到保存时统一检查
+// 默认即推迟；全局开启即时检查后仍可用此覆写关闭当前类型。
+protected override bool CheckRuleOnPropertyChanged => false;   // 改到保存/显式校验时统一检查
 
 // 保存时的实际顺序（EditableObject.SaveAsync → ObjectBase.EnsureRulesAsync）：
 //   1. 属性级：只跑 ChangedProperties 里那些属性 —— 它们才是本次要落库的字段
@@ -360,6 +361,15 @@ protected override bool CheckRuleOnPropertyChanged => false;   // 变更时挂�
 // 走的是异步路径，因此推迟模式下的属性级规则可以放心 await（I/O 校验），
 // 不像 setter 上那样必须同步完成。
 ```
+
+如确实需要纯本地、同步、单属性的即时反馈，可全局开启：
+
+```csharp
+services.AddBusinessObject(options => options.CheckRuleOnPropertyChanged = true, typeof(Repo).Assembly);
+```
+
+或在类型上覆写 `CheckRuleOnPropertyChanged => true`（类型覆写优先于全局设置）。
+即时检查在 setter 上同步阻塞执行，只适用于纯内存、低成本的单属性规则。
 
 ```csharp
 protected override void AddRules()
@@ -424,8 +434,8 @@ public sealed class RepoNameCheckRule(IPropertyInfo property) : PropertyRuleBase
 | `DeleteActuator` | 默认❌；`MarkAsDeleted(true)` / 执行器 `WithRuleChecksOnDelete()` 才执行 | `ValidationException`（**验证**失败；越权由权限线抛 `SecurityException`，与规则无关） |
 | `ExecuteActuator`（服务对象） | ✅（工厂边界在**执行体之前**裁决） | `ValidationException` |
 | `IObjectFactory.*Async(criteria)` 低层入口 | ❌ | —（权限仍然强制） |
-| 任意 `SetProperty`（属性变更） | 执行该**属性级**规则（该类型把检查推迟时为挂起） | 违规落进 `BrokenRules`，`IsValid` 转 `false` |
-| `CheckRuleOnPropertyChanged => false` 的类型 | 保存/命令执行时补跑：**先属性级（仅变更过的属性）→ 再对象级** | `ValidationException`，错误列表「先字段、后整体」 |
+| `SetProperty` 且开启即时检查（选项或类型覆写为 `true`） | 立即执行该**属性级**规则 | 违规落进 `BrokenRules`，`IsValid` 转 `false` |
+| 默认延迟模式（选项与类型覆写均为 `false`） | 保存/命令/`ValidateAsync`/`EnsureValidAsync` 时补跑：**先属性级（仅变更过的属性）→ 再对象级** | `ValidationException`，错误列表「先字段、后整体」 |
 
 ```csharp
 repo.ValidationState;                           // NotValidated / Valid / Invalid（补上三态语义）
@@ -443,11 +453,11 @@ repo.SuspendRuleChecking();                     // 挂起：本次不给出结�
 repo.ResumeRuleChecking();
 ```
 
-属性级规则在 setter 上就会跑。关心性能、或规则需要 I/O 的类型可以关掉这个触发点——
-不过注意那是**推迟到保存时**，不是「不检查」：
+默认在属性变更时不跑属性级规则，而是**推迟到保存 / 命令 / 显式校验时**补跑（不是「不检查」）。
+全局开启后可用类型覆写关掉：
 
 ```csharp
-protected override bool CheckRuleOnPropertyChanged => false;   // 变更时挂起，保存时统一补跑
+protected override bool CheckRuleOnPropertyChanged => false;   // 覆盖全局 true，恢复延迟到保存/显式校验
 ```
 
 > **`IsValid` 在首次检查之前恒为 `true`**——它取自违规集合，而集合只有在某次检查跑过之后才有内容。
@@ -686,14 +696,15 @@ var saved = await factory.SaveAsync(order, CancellationToken.None);
 10. `ObjectBase.Rules` 是 **`protected`**；`Rules.RuleManager` / `Rules.BrokenRules` 是 `internal`。
     外部可读 `IsValid` / `GetBrokenRules()`，并用 `ValidateAsync()` / `EnsureValidAsync()` 驱动检查；
     要直接操作规则集合（例如加实例级规则）请在派生类里暴露它。
-11. `CheckRuleOnPropertyChanged` 默认 **`true`**：属性变更即触发该属性的**属性级**规则检查。
-    它是 `virtual`；覆写为 `false` 表示**推迟到保存时补跑**（不是不检查），补跑顺序是
+11. `CheckRuleOnPropertyChanged` 默认 **`false`**：`OsbaOptions.CheckRuleOnPropertyChanged` 控制全局默认，
+    单个类型可覆写 `ObjectBase.CheckRuleOnPropertyChanged` 覆盖全局设置（类型优先）。默认模式下属性级规则
+    **推迟到保存 / 命令 / 显式校验时补跑**（不是不检查），补跑顺序是
     **先属性级（仅变更过的属性）再对象级**——对象级那一遍会抛异常，顺序颠倒会让字段级错误整批丢失。
-    默认模式下属性级规则必须能同步完成（setter 上阻塞调用线程）；推迟模式下走异步路径，可以 await。
+    只有全局或类型开启即时检查时，属性级规则才在 setter 上同步完成；默认延迟路径走异步，可 await。
 12. **赋同一个值不算变更**：`SetProperty` 直接返回，不标脏、不触发规则检查、不发出变更通知。
     所以「把值设成非法」只有在它确实与当前值不同时才会报错。
-13. **未修改的属性不校验、也不应回写数据库**：默认模式下属性级规则在变更时已经跑过，
-    其结果经 `BrokenRules` / `IsValid` 在保存时生效；推迟模式（第 11 条）下保存时只补跑变更过的属性。
+13. **未修改的属性不校验、也不应回写数据库**：默认延迟模式下保存 / 显式校验只补跑变更过的属性；
+    开启即时检查时属性规则在变更时已经跑过，其结果经 `BrokenRules` / `IsValid` 在保存时生效。
     两种模式都不会去校验本次没改的属性——否则只装载部分字段的对象会被 `[Required]` 凭空拦下。
     持久化只取 `ChangedProperties`。
 14. **服务对象不是可编辑实体**：它只表达「要执行某种操作」，属性只承载入参/出参；输入也可以由工厂方法的参数

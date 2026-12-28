@@ -1,4 +1,4 @@
-using System.Linq.Expressions;
+﻿using System.Linq.Expressions;
 using Nerosoft.Euonia.Linq;
 
 namespace Nerosoft.Euonia.Linq.Tests;
@@ -235,11 +235,11 @@ public class BugFixRegressionTests
 		var parameter = Expression.Parameter(typeof(Item), "t");
 		var expression = parameter.Property(nameof(Item.Name))
 		                          .Operation(QueryOperator.NotContains, "n1")
-		                          .ToLambda<Func<Item, bool>>(parameter)
-		                          .Compile();
+		                          .ToLambda<Func<Item, bool>>(parameter) ?? throw new InvalidOperationException("无法创建 Lambda 表达式。");
+		var compiled = expression.Compile();
 
-		Assert.True(expression(new Item { Id = 1, Name = "abc" }));
-		Assert.False(expression(new Item { Id = 2, Name = "n1x" }));
+		Assert.True(compiled(new Item { Id = 1, Name = "abc" }));
+		Assert.False(compiled(new Item { Id = 2, Name = "n1x" }));
 	}
 
 	/// <summary>
@@ -251,11 +251,11 @@ public class BugFixRegressionTests
 		var parameter = Expression.Parameter(typeof(Item), "t");
 		var expression = parameter.Property(nameof(Item.Name))
 		                          .Operation(QueryOperator.Is, null!)
-		                          .ToLambda<Func<Item, bool>>(parameter)
-		                          .Compile();
+		                          .ToLambda<Func<Item, bool>>(parameter) ?? throw new InvalidOperationException("无法创建 Lambda 表达式。");
+		var compiled = expression.Compile();
 
-		Assert.True(expression(new Item { Id = 1, Name = null! }));
-		Assert.False(expression(new Item { Id = 2, Name = "n2" }));
+		Assert.True(compiled(new Item { Id = 1, Name = null! }));
+		Assert.False(compiled(new Item { Id = 2, Name = "n2" }));
 	}
 
 	/// <summary>

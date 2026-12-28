@@ -12,6 +12,23 @@ public class JsonValueConverter<TDest> : IRegister
 	/// <inheritdoc />
 	public void Register(TypeAdapterConfig config)
 	{
-		config.ForType<string, TDest>().MapWith(source => JsonConvert.DeserializeObject<TDest>(source)!);
+		config.ForType<string, TDest>().MapWith(source => Deserialize(source));
+	}
+
+	private static TDest Deserialize(string source)
+	{
+		if (string.IsNullOrEmpty(source))
+		{
+			return default!;
+		}
+
+		try
+		{
+			return JsonConvert.DeserializeObject<TDest>(source)!;
+		}
+		catch (Exception)
+		{
+			return default!;
+		}
 	}
 }

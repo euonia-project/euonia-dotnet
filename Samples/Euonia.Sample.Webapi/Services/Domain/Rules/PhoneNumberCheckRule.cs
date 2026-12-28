@@ -38,7 +38,7 @@ internal sealed class PhoneNumberCheckRule(IPropertyInfo property) : PropertyRul
 		}
 
 		// 检查该手机号码是否已被其他用户使用。
-		var repository = target.BusinessContext.GetRequiredService<IUserRepository>();
+		var repository = target.BusinessContext!.GetRequiredService<IUserRepository>();
 		var exists = await repository.AnyAsync(t => t.Phone == value, cancellationToken);
 		if (exists)
 		{

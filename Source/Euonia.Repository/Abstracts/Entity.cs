@@ -1,4 +1,4 @@
-namespace Nerosoft.Euonia.Repository;
+﻿namespace Nerosoft.Euonia.Repository;
 
 /// <summary>
 /// 表示具有强类型标识（主键）的持久化实体基类。

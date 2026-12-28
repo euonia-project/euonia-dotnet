@@ -1,4 +1,5 @@
-﻿using Nerosoft.Euonia.Reflection;
+﻿using System.Diagnostics.CodeAnalysis;
+using Nerosoft.Euonia.Reflection;
 
 namespace Nerosoft.Euonia.Domain;
 
@@ -26,10 +27,10 @@ public abstract class Command : ICommand
 	/// 获取或设置具有指定名称的命令属性。
 	/// </summary>
 	/// <param name="name">属性名称。</param>
-	public virtual string this[string name]
+	public virtual string? this[string name]
 	{
-		get => Properties.TryGetValue(name, out var value) ? value : default!;
-		set => Properties[name] = value;
+		get => Properties.TryGetValue(name, out var value) ? value : null;
+		set => Properties[name] = value!;
 	}
 
 	/// <summary>
@@ -38,17 +39,15 @@ public abstract class Command : ICommand
 	/// <param name="name">属性名称。</param>
 	/// <typeparam name="T">属性值的类型。</typeparam>
 	/// <returns>转换后的属性值。</returns>
-	public virtual T GetProperty<T>(string name)
-	{
-		return TypeHelper.CoerceValue<T, string>(this[name]);
-	}
+	[return: MaybeNull]
+	public virtual T GetProperty<T>(string name) => TypeHelper.CoerceValue<T, string?>(this[name]);
 
 	/// <summary>
 	/// 获取或设置命令标识符。
 	/// </summary>
 	public virtual string CommandId
 	{
-		get => this[PROPERTY_ID];
+		get => Check.EnsureNotNull(this[PROPERTY_ID], () => new InvalidOperationException("命令标识符尚未初始化。"));
 		set => this[PROPERTY_ID] = value;
 	}
 }
@@ -63,5 +62,5 @@ public abstract class Command<TData> : Command
 	/// <summary>
 	/// 获取或设置命令数据。
 	/// </summary>
-	public virtual TData Data { get; set; } = default!;
+	public virtual TData? Data { get; set; }
 }

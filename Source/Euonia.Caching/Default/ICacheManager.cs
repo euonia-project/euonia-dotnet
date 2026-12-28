@@ -14,6 +14,7 @@ public interface ICacheManager
     /// <typeparam name="TResult">缓存值的类型。</typeparam>
     /// <param name="key">缓存键。</param>
     /// <returns>缓存的项；未命中时返回 <typeparamref name="TResult"/> 的默认值（引用类型为 <see langword="null"/>）。</returns>
+    [return: MaybeNull]
     TResult Get<TKey, TResult>(TKey key) where TKey : notnull;
 
     /// <summary>

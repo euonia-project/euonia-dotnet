@@ -64,7 +64,7 @@ internal class CacheItem<TKey, TResult> where TKey : notnull
             PropagateTokens(entry);
             return entry;
         });
-        return entry.Result;
+        return entry.Result!;
     }
 
     /// <summary>
@@ -86,7 +86,7 @@ internal class CacheItem<TKey, TResult> where TKey : notnull
             // "更新" lambda
             (k, currentEntry) => UpdateEntry(currentEntry, k, acquire));
 
-        return entry.Result;
+        return entry.Result!;
     }
 
     /// <summary>
@@ -97,9 +97,9 @@ internal class CacheItem<TKey, TResult> where TKey : notnull
     /// <returns>缓存中已有或新创建的结果。</returns>
     public async Task<TResult> GetOrAddAsync(TKey key, Func<AcquireContext<TKey>, Task<TResult>> acquire)
     {
-        if (_entries.TryGetValue(key, out var entry) && entry.Tokens.All(t => t.IsCurrent))
+        if (_entries.TryGetValue(key, out var entry) && entry.Tokens.All(static t => t.IsCurrent))
         {
-            return entry.Result;
+            return entry.Result!;
         }
 
         // 使用信号量对同一键的并发 miss 去重，避免惊群效应
@@ -107,7 +107,7 @@ internal class CacheItem<TKey, TResult> where TKey : notnull
         await semaphoreSlim.WaitAsync();
         try
         {
-            if (_entries.TryGetValue(key, out entry) && !entry.Tokens.All(t => t.IsCurrent))
+            if (_entries.TryGetValue(key, out entry) && !entry.Tokens.All(static t => t.IsCurrent))
             {
                 ((ICollection<KeyValuePair<TKey, CacheEntry>>)_entries).Remove(new KeyValuePair<TKey, CacheEntry>(key, entry));
                 entry = null;
@@ -123,7 +123,7 @@ internal class CacheItem<TKey, TResult> where TKey : notnull
                         : _entries.TryGetValue(key, out var existing) ? existing : created;
             }
 
-            return entry.Result;
+            return entry.Result!;
         }
         finally
         {
@@ -141,19 +141,15 @@ internal class CacheItem<TKey, TResult> where TKey : notnull
     {
         if (_entries.TryGetValue(key, out var entry))
         {
-            if (entry.Tokens.All(t => t.IsCurrent))
+            if (entry.Tokens.All(static t => t.IsCurrent))
             {
-                value = entry.Result;
+                value = entry.Result!;
                 return true;
             }
         }
 
         value = default;
         return false;
-
-        // var result = _entries.TryGetValue(key, out var entry);
-        // value = result ? entry.Result : default;
-        // return result;
     }
 
     /// <summary>
@@ -182,12 +178,12 @@ internal class CacheItem<TKey, TResult> where TKey : notnull
             semaphoreSlim.Release();
         }
 
-        return result.Result;
+        return result.Result!;
     }
 
     private CacheEntry UpdateEntry(CacheEntry currentEntry, TKey key, Func<AcquireContext<TKey>, TResult> acquire)
     {
-        var entry = currentEntry.Tokens.Any(t => t is { IsCurrent: false }) ? CreateEntry(key, acquire) : currentEntry;
+        var entry = currentEntry.Tokens.Any(static t => t is { IsCurrent: false }) ? CreateEntry(key, acquire) : currentEntry;
         PropagateTokens(entry);
         return entry;
     }
@@ -219,7 +215,7 @@ internal class CacheItem<TKey, TResult> where TKey : notnull
     private async Task<CacheEntry> UpdateEntryAsync(CacheEntry? currentEntry, TKey key, Func<AcquireContext<TKey>, Task<TResult>> acquire)
     {
         // currentEntry 可能为 null（例如来自 AddOrUpdateAsync），此时必须新建条目
-        var entry = currentEntry == null || currentEntry.Tokens.Any(t => t is { IsCurrent: false }) ? await CreateEntryAsync(key, acquire) : currentEntry;
+        var entry = currentEntry == null || currentEntry.Tokens.Any(static t => t is { IsCurrent: false }) ? await CreateEntryAsync(key, acquire) : currentEntry;
         PropagateTokens(entry);
         return entry;
     }
@@ -306,7 +302,7 @@ internal class CacheItem<TKey, TResult> where TKey : notnull
         /// 获取或设置结果。
         /// </summary>
         /// <value>结果。</value>
-        public TResult Result { get; set; } = default!;
+        public TResult? Result { get; set; }
 
         /// <summary>
         /// 获取令牌。

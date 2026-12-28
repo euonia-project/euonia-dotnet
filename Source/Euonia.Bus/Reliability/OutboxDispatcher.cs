@@ -1,4 +1,4 @@
-using System.Collections.Concurrent;
+﻿using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.Reflection;
 using Microsoft.Extensions.DependencyInjection;
@@ -141,7 +141,7 @@ internal sealed class OutboxDispatcher : IDisposable
 					continue;
 				}
 
-				tasks.Add(RedeliverSafeAsync(entry.Content, item));
+				tasks.Add(RedeliverSafeAsync(entry, item));
 			}
 
 			if (tasks.Count > 0)
@@ -169,7 +169,7 @@ internal sealed class OutboxDispatcher : IDisposable
 		}
 	}
 
-	private async Task RedeliverSafeAsync(IMessageEnvelope envelope, OutboxTransport item)
+	private async Task RedeliverSafeAsync(OutboxEntry entry, OutboxTransport item)
 	{
 		BusTelemetry.OutboxRetries.Add(1, new TagList { { "messaging.destination.name", item.Name } });
 
@@ -181,6 +181,7 @@ internal sealed class OutboxDispatcher : IDisposable
 
 		try
 		{
+			var envelope = Check.EnsureNotNull(entry.Content, () => new InvalidOperationException("发件箱条目缺少消息内容。"));
 			await RedeliverAsync(envelope, item.Name);
 		}
 		catch (Exception exception)
@@ -289,8 +290,8 @@ internal sealed class OutboxDispatcher : IDisposable
 	private Task RedeliverAsync(IMessageEnvelope envelope, string transportName)
 	{
 		var payloadType = EnvelopeTypeResolver.GetMessageType(envelope);
-		var method = _redeliverMethods.GetOrAdd(payloadType, type => typeof(OutboxDispatcher).GetMethod(nameof(RedeliverCoreAsync), BindingFlags.Instance | BindingFlags.NonPublic)!.MakeGenericMethod(type));
-		return (Task)method.Invoke(this, [envelope, transportName])!;
+		var method = _redeliverMethods.GetOrAdd(payloadType, type => Check.EnsureNotNull(typeof(OutboxDispatcher).GetMethod(nameof(RedeliverCoreAsync), BindingFlags.Instance | BindingFlags.NonPublic), () => new MissingMethodException(nameof(RedeliverCoreAsync))).MakeGenericMethod(type));
+		return method.Invoke(this, [envelope, transportName]) is Task task ? task : throw new InvalidOperationException("重投递方法未能返回任务。");
 	}
 
 	private Task RedeliverCoreAsync<TMessage>(IMessageEnvelope envelope, string transportName)
@@ -305,7 +306,7 @@ internal sealed class OutboxDispatcher : IDisposable
 				pipeline.Use(typeof(OutgoingOutboxBehavior<TMessage, Unit>), transportName);
 				pipeline.UseOf(envelope.Payload.GetType(), true);
 
-				var transport = provider.GetKeyedService<ITransporter>(transportName) ?? throw new MessageTransportException(string.Format(Resources.IDS_TRANSPORT_NOT_REGISTERED, transportName));
+				var transport = Check.EnsureNotNull(provider.GetKeyedService<ITransporter>(transportName), () => new MessageTransportException(string.Format(Resources.IDS_TRANSPORT_NOT_REGISTERED, transportName)));
 				await pipeline.RunAsync((IMessageEnvelope<TMessage>)envelope, async message =>
 				{
 					// 重投递失败必须向上传播，否则发件箱会把该传输记录标记为成功并停止重试。

@@ -1,5 +1,4 @@
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Logging;
+﻿using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Nerosoft.Euonia.Modularity;
 
@@ -18,7 +17,7 @@ public class InMemoryTransporter : DisposableObject, ITransporter
 	/// <summary>
 	/// 当消息被分发时触发。
 	/// </summary>
-	public event EventHandler<MessageDeliveredEventArgs> Delivered = null!;
+	public event EventHandler<MessageDeliveredEventArgs>? Delivered;
 
 	private readonly ILogger<InMemoryTransporter> _logger;
 	private readonly WeakReferenceMessenger _weakMessenger;
@@ -72,6 +71,8 @@ public class InMemoryTransporter : DisposableObject, ITransporter
 		// 已取消的发布不得再投递：否则会在调用方放弃后继续执行处理程序并占用其资源。
 		cancellationToken.ThrowIfCancellationRequested();
 
+		InvalidOperationException.ThrowIf(Delivered != null && message.Payload == null, "消息负载不能为 null。");
+
 		var context = CreateMessageContext(message, borrowCallerScope: false);
 		var pack = new MessagePack(message, context)
 		{
@@ -80,7 +81,9 @@ public class InMemoryTransporter : DisposableObject, ITransporter
 			Aborted = CancellationToken.None
 		};
 		_weakMessenger.Send(pack, message.Channel);
+
 		Delivered?.Invoke(this, new MessageDeliveredEventArgs(message.Payload!, context));
+
 		await Task.CompletedTask;
 	}
 
@@ -96,6 +99,7 @@ public class InMemoryTransporter : DisposableObject, ITransporter
 	{
 		// 已取消的调用不得再借用调用方作用域执行处理程序。
 		cancellationToken.ThrowIfCancellationRequested();
+		InvalidOperationException.ThrowIf(Delivered != null && message.Payload == null, "消息负载不能为 null。");
 
 		// 调用方会等待处理完成，发布方作用域在整条链路中存活，处理时直接复用。
 		using var context = CreateMessageContext(message, borrowCallerScope: true);
@@ -154,6 +158,7 @@ public class InMemoryTransporter : DisposableObject, ITransporter
 	{
 		// 已取消的调用不得再借用调用方作用域执行处理程序。
 		cancellationToken.ThrowIfCancellationRequested();
+		InvalidOperationException.ThrowIf(Delivered != null && message.Payload == null, "消息负载不能为 null。");
 
 		// 调用方会等待处理完成，发布方作用域在整条链路中存活，处理时直接复用。
 		using var context = CreateMessageContext(message, borrowCallerScope: true);
@@ -177,6 +182,7 @@ public class InMemoryTransporter : DisposableObject, ITransporter
 			context.Completed += OnCompleted;
 
 			_strongMessenger.UnsafeSend(pack, message.Channel);
+
 			Delivered?.Invoke(this, new MessageDeliveredEventArgs(message.Payload!, context));
 
 			var result = await taskCompletion.Task;
@@ -222,6 +228,7 @@ public class InMemoryTransporter : DisposableObject, ITransporter
 	{
 		// 已取消的调用不得再借用调用方作用域执行处理程序。
 		cancellationToken.ThrowIfCancellationRequested();
+		InvalidOperationException.ThrowIf(Delivered != null && message.Payload == null, "消息负载不能为 null。");
 
 		// 调用方会等待处理完成，发布方作用域在整条链路中存活，处理时直接复用。
 		using var context = CreateMessageContext(message, borrowCallerScope: true);
@@ -245,6 +252,7 @@ public class InMemoryTransporter : DisposableObject, ITransporter
 		try
 		{
 			_strongMessenger.UnsafeSend(pack, message.Channel);
+
 			Delivered?.Invoke(this, new MessageDeliveredEventArgs(message.Payload!, context));
 
 			return await taskCompletion.Task;
@@ -310,9 +318,7 @@ public class InMemoryTransporter : DisposableObject, ITransporter
 		var callerProvider = _accessor.ServiceProvider;
 		var publisherContext = _requestContextAccessor?.Context;
 
-		return borrowCallerScope
-			       ? MessageExecutionDescriptor.InProcessCall(callerProvider, publisherContext)
-			       : MessageExecutionDescriptor.InProcessPublish(publisherContext);
+		return borrowCallerScope ? MessageExecutionDescriptor.InProcessCall(callerProvider, publisherContext) : MessageExecutionDescriptor.InProcessPublish(publisherContext);
 	}
 
 	/// <summary>
@@ -330,4 +336,5 @@ public class InMemoryTransporter : DisposableObject, ITransporter
 	protected override void Dispose(bool disposing)
 	{
 	}
+
 }

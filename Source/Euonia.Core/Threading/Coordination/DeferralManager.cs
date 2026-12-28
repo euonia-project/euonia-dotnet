@@ -1,4 +1,4 @@
-using Nerosoft.Euonia.Disposing;
+﻿using Nerosoft.Euonia.Disposing;
 
 namespace Nerosoft.Euonia.Threading;
 
@@ -67,7 +67,8 @@ public sealed class DeferralManager
     {
         lock (_mutex)
         {
-            _countdownEvent!.Signal();
+            var countdownEvent = Check.EnsureNotNull(_countdownEvent, () => new InvalidOperationException("延迟计数尚未初始化。"));
+            countdownEvent.Signal();
         }
     }
 

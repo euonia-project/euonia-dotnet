@@ -1,4 +1,4 @@
-using System.Net;
+﻿using System.Net;
 using System.Security.Claims;
 
 namespace System;
@@ -11,7 +11,7 @@ public sealed class RequestContext
 	/// <summary>
 	/// 获取或设置表示连接的唯一标识符。
 	/// </summary>
-	public string ConnectionId { get; set; } = null!;
+	public string? ConnectionId { get; set; }
 
 	/// <summary>
 	/// 获取或设置远程目标的 IP 地址，可以为 null。
@@ -41,27 +41,27 @@ public sealed class RequestContext
 	/// <summary>
 	/// 获取或设置请求方法。
 	/// </summary>
-	public string Method { get; set; } = null!;
+	public string? Method { get; set; }
 
 	/// <summary>
 	/// 获取或设置请求的 URI 模式。
 	/// </summary>
-	public string Scheme { get; set; } = null!;
+	public string? Scheme { get; set; }
 
 	/// <summary>
 	/// 获取或设置请求的主机名。
 	/// </summary>
-	public string Host { get; set; } = null!;
+	public string? Host { get; set; }
 
 	/// <summary>
 	/// 获取或设置请求的路径。
 	/// </summary>
-	public string Protocol { get; set; } = null!;
+	public string? Protocol { get; set; }
 
 	/// <summary>
 	/// 获取或设置请求的路径。
 	/// </summary>
-	public string Path { get; set; } = null!;
+	public string? Path { get; set; }
 
 	/// <summary>
 	/// 获取 Authorization HTTP 头。
@@ -111,7 +111,7 @@ public sealed class RequestContext
 	/// <summary>
 	/// 获取或设置提供对请求服务容器访问的 <see cref="IServiceProvider"/>。
 	/// </summary>
-	public IServiceProvider RequestServices { get; set; } = null!;
+	public IServiceProvider? RequestServices { get; set; }
 
 	/// <summary>
 	/// 当此请求的底层连接被中止时通知，此时请求操作应被取消。

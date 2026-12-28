@@ -1,4 +1,4 @@
-using System.Diagnostics.CodeAnalysis;
+﻿using System.Diagnostics.CodeAnalysis;
 using System.Linq.Expressions;
 using System.Reflection;
 
@@ -118,7 +118,8 @@ public static class Reflect
 					throw new NullReferenceException(nameof(methodCallObject));
 				}
 
-				var methodInfo = (MethodInfo)methodCallObject.Value!;
+				if (methodCallObject.Value is not MethodInfo methodInfo)
+					throw new NullReferenceException(nameof(methodCallObject));
 				return methodInfo;
 			}
 			case ExpressionType.Call:
@@ -481,16 +482,16 @@ public static class Reflect
 	/// <param name="propertyName">属性名称。</param>
 	/// <param name="value">输出属性值。</param>
 	/// <returns>如果属性存在且类型匹配，则为 true；否则为 false。</returns>
-	public static bool TryGetPropertyValue<T>(object obj, string propertyName, [MaybeNullWhen(false)] out T value)
+	public static bool TryGetPropertyValue<T>(object obj, string propertyName, [MaybeNull] out T value)
 	{
-		value = default!;
+		value = default;
 		var property = obj.GetType().GetProperty(propertyName, BindingFlags.Public | BindingFlags.Instance);
 		if (property == null || property.PropertyType != typeof(T))
 		{
 			return false;
 		}
 
-		value = (T)property.GetValue(obj)!;
+		value = property.GetValue(obj) is T result ? result : default;
 		return true;
 	}
 
@@ -501,16 +502,16 @@ public static class Reflect
 	/// <param name="propertyName">属性名称。</param>
 	/// <param name="value">输出属性值。</param>
 	/// <returns>如果属性存在，则为 true；否则为 false。</returns>
-	public static bool TryGetPropertyValue(object obj, string propertyName, [MaybeNullWhen(false)] out object value)
+	public static bool TryGetPropertyValue(object obj, string propertyName, [MaybeNull] out object? value)
 	{
-		value = null!;
+		value = null;
 		var property = obj.GetType().GetProperty(propertyName, BindingFlags.Public | BindingFlags.Instance);
 		if (property == null)
 		{
 			return false;
 		}
 
-		value = property.GetValue(obj)!;
+		value = property.GetValue(obj);
 		return true;
 	}
 

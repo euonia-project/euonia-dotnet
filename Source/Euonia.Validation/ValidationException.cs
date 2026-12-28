@@ -10,7 +10,7 @@ namespace Nerosoft.Euonia.Validation;
 [Serializable]
 public class ValidationException : Exception
 {
-	private readonly IEnumerable<ValidationResult> _errors;
+	private readonly List<ValidationResult> _errors = new();
 
 	/// <summary>
 	/// 创建新的 <see cref="ValidationException"/>。
@@ -20,7 +20,7 @@ public class ValidationException : Exception
 	public ValidationException(string message, params ValidationResult[] results)
 		: base(message)
 	{
-		_errors = results?.ToList() ?? Enumerable.Empty<ValidationResult>();
+		_errors.AddRange(results ?? Array.Empty<ValidationResult>());
 	}
 
 	/// <summary>
@@ -31,7 +31,7 @@ public class ValidationException : Exception
 	public ValidationException(string message, IEnumerable<ValidationResult> errors)
 		: base(message)
 	{
-		_errors = errors;
+		_errors.AddRange(errors ?? Array.Empty<ValidationResult>());
 	}
 
 	/// <summary>
@@ -39,12 +39,24 @@ public class ValidationException : Exception
 	/// </summary>
 	public virtual IEnumerable<ValidationResult> Errors => _errors;
 
+	/// <summary>
+	/// 为指定的属性添加验证错误。
+	/// </summary>
+	/// <param name="propertyName">属性名称。</param>
+	/// <param name="errorMessage">错误消息。</param>
+	/// <returns>返回当前的 <see cref="ValidationException"/> 实例。</returns>
+	public ValidationException WithError(string propertyName, string errorMessage)
+	{
+		_errors.Add(new ValidationResult(propertyName, errorMessage));
+		return this;
+	}
+
 #pragma warning disable SYSLIB0051
 	/// <inheritdoc />
 	public ValidationException(SerializationInfo info, StreamingContext context)
 		: base(info, context)
 	{
-		_errors = info.GetValue(nameof(Errors), typeof(IEnumerable<ValidationResult>)) as IEnumerable<ValidationResult> ?? Enumerable.Empty<ValidationResult>();
+		_errors.AddRange(info.GetValue(nameof(Errors), typeof(IEnumerable<ValidationResult>)) as IEnumerable<ValidationResult> ?? Array.Empty<ValidationResult>());
 	}
 
 #pragma warning disable CS0672

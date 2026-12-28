@@ -77,10 +77,10 @@ public abstract class RoutedMessage
 	/// 获取或设置消息发送的目标通道。
 	/// </summary>
 	/// <remarks>
-	/// 反序列化时由信封数据填充；接口契约声明为非空，未携带时保持 <c>null</c>。
+	/// 反序列化时由信封数据填充；未携带时为空字符串。
 	/// </remarks>
 	[DataMember]
-	public virtual string Channel { get; set; } = null!;
+	public virtual string Channel { get; set; } = string.Empty;
 
 	/// <summary>
 	/// 获取或设置消息的授权信息。
@@ -154,6 +154,7 @@ public class RoutedMessage<T> : RoutedMessage, IMessageEnvelope<T>
 	public RoutedMessage(T payload, string channel, string? messageId, string? correlationId, string? conversationId)
 		: base(messageId ?? NewId(), correlationId ?? NewId(), conversationId ?? NewId())
 	{
+		_payload = payload;
 		Payload = payload;
 		Channel = channel;
 	}
@@ -166,7 +167,7 @@ public class RoutedMessage<T> : RoutedMessage, IMessageEnvelope<T>
 	object IMessageEnvelope.Payload => Payload!;
 
 	/// <inheritdoc cref="Payload"/>
-	private T _payload = default!;
+	private T _payload;
 
 	/// <summary>
 	/// 获取或设置消息的负载内容。

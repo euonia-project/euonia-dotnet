@@ -55,20 +55,23 @@ internal sealed class MessageQueue
     /// <returns>与 <typeparamref name="T"/> 关联的队列；若尚不存在，则创建并注册一个空队列后返回。</returns>
     internal static MessageQueue GetQueue<T>() => GetQueue(typeof(T));
 
-    /// <summary>
-    /// 获取指定类型的消息队列。
-    /// </summary>
-    /// <param name="type">消息类型，使用其 <see cref="Type.FullName"/>（非 null）作为队列名称。</param>
-    /// <returns>与该类型关联的队列；若尚不存在，则创建并注册一个空队列后返回。</returns>
-    internal static MessageQueue GetQueue(Type type) => GetQueue(type.FullName!);
+	/// <summary>
+	/// 获取指定类型的消息队列。
+	/// </summary>
+	/// <param name="type">消息类型，使用其 <see cref="Type.FullName"/>（非 null）作为队列名称。</param>
+	/// <returns>与该类型关联的队列；若尚不存在，则创建并注册一个空队列后返回。</returns>
+	internal static MessageQueue GetQueue(Type type)
+	{
+		return GetQueue(Check.EnsureNotNull(type.FullName, static () => new InvalidOperationException("消息类型缺少 FullName。")));
+	}
 
-    /// <summary>
-    /// 为指定名称注册新的消息队列。
-    /// </summary>
-    /// <param name="name">消息队列名称，作为队列在内部容器中的唯一键。</param>
-    /// <param name="queue">要注册的消息队列实例。</param>
-    /// <remarks>若容器中已存在同名队列，则保留原有队列，不进行覆盖。</remarks>
-    internal static void AddQueue(string name, MessageQueue queue) => _container.TryAdd(name, queue);
+	/// <summary>
+	/// 为指定名称注册新的消息队列。
+	/// </summary>
+	/// <param name="name">消息队列名称，作为队列在内部容器中的唯一键。</param>
+	/// <param name="queue">要注册的消息队列实例。</param>
+	/// <remarks>若容器中已存在同名队列，则保留原有队列，不进行覆盖。</remarks>
+	internal static void AddQueue(string name, MessageQueue queue) => _container.TryAdd(name, queue);
 
     /// <summary>
     /// 为指定类型注册新的消息队列。
@@ -77,10 +80,13 @@ internal sealed class MessageQueue
     /// <param name="queue">要注册的消息队列实例。</param>
     internal static void AddQueue<T>(MessageQueue queue) => AddQueue(typeof(T), queue);
 
-    /// <summary>
-    /// 为指定类型注册新的消息队列。
-    /// </summary>
-    /// <param name="type">消息类型，使用其 <see cref="Type.FullName"/>（非 null）作为队列名称。</param>
-    /// <param name="queue">要注册的消息队列实例。</param>
-    internal static void AddQueue(Type type, MessageQueue queue) => AddQueue(type.FullName!, queue);
+	/// <summary>
+	/// 为指定类型注册新的消息队列。
+	/// </summary>
+	/// <param name="type">消息类型，使用其 <see cref="Type.FullName"/>（非 null）作为队列名称。</param>
+	/// <param name="queue">要注册的消息队列实例。</param>
+	internal static void AddQueue(Type type, MessageQueue queue)
+	{
+		AddQueue(Check.EnsureNotNull(type.FullName, static () => new InvalidOperationException("消息类型缺少 FullName。")), queue);
+	}
 }

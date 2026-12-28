@@ -6,25 +6,22 @@
 public class EventAggregate : IAggregateRoot<string>
 {
     /// <inheritdoc />
-    public object[] GetKeys()
-    {
-		return [Id];
-    }
+    public object[] GetKeys() => [Id];
 
     /// <summary>
     /// 获取或设置当前实例的标识符。
     /// </summary>
-    public string Id { get; set; } = null!;
+    public required string Id { get; set; }
 
 	/// <summary>
 	/// 获取或设置事件标识符。
 	/// </summary>
-	public string EventId { get; set; } = null!;
+	public string? EventId { get; set; }
 
 	/// <summary>
 	/// 获取或设置关联标识符，用于跨实例/跨过程的因果追踪。
 	/// </summary>
-	public string CorrelationId { get; set; } = null!;
+	public string? CorrelationId { get; set; }
 
 	/// <summary>
 	/// 获取或设置时间戳。
@@ -39,22 +36,22 @@ public class EventAggregate : IAggregateRoot<string>
 	/// <summary>
 	/// 获取或设置事件意图。
 	/// </summary>
-	public string EventIntent { get; set; } = null!;
+	public string? EventIntent { get; set; }
 
 	/// <summary>
 	/// 获取或设置发起方类型。
 	/// </summary>
-	public string OriginatorType { get; set; } = null!;
+	public string? OriginatorType { get; set; }
 
 	/// <summary>
 	/// 获取或设置发起方标识符。
 	/// </summary>
-	public string OriginatorId { get; set; } = null!;
+	public string? OriginatorId { get; set; }
 
 	/// <summary>
 	/// 获取或设置事件负载。
 	/// </summary>
-	public object EventPayload { get; set; } = null!;
+	public object? EventPayload { get; set; }
 
 	/// <summary>
 	/// 获取或设置事件序号。
@@ -65,5 +62,5 @@ public class EventAggregate : IAggregateRoot<string>
 	/// 返回表示此实例的 <see cref="string" />。
 	/// </summary>
 	/// <returns>表示此实例的 <see cref="string" />。</returns>
-	public override string ToString() => EventIntent;
+	public override string ToString() => EventIntent ?? string.Empty;
 }

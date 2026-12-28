@@ -1,3 +1,4 @@
+﻿using System.Diagnostics.CodeAnalysis;
 using System.Runtime.ExceptionServices;
 
 /// <summary>
@@ -65,5 +66,80 @@ public static partial class Extensions
         // 代码永远不会执行到这里。返回值只是为了绕过设计不佳的 API。
 		//  https://connect.microsoft.com/VisualStudio/feedback/details/689516/exceptiondispatchinfo-api-modifications (http://www.webcitation.org/6XQ7RoJmO)
         return exception;
+    }
+
+    extension(InvalidOperationException)
+    {
+        /// <summary>
+        /// 当对象值为 <c>null</c> 时抛出 <see cref="InvalidOperationException"/>。
+        /// </summary>
+        /// <param name="value">要检查的值。</param>
+        /// <param name="message">值为 <c>null</c> 时包含在异常中的消息。</param>
+        /// <exception cref="InvalidOperationException">当 <paramref name="value"/> 为 <c>null</c> 时抛出。</exception>
+        public static void ThrowIfNull([NotNull] object? value, string? message = null)
+        {
+            if (value is null)
+            {
+                throw new InvalidOperationException(message);
+            }
+        }
+
+        /// <summary>
+        /// 当引用类型值为 <c>null</c> 时抛出 <see cref="InvalidOperationException"/>。
+        /// </summary>
+        /// <typeparam name="T">引用类型。</typeparam>
+        /// <param name="value">要检查的值。</param>
+        /// <param name="message">值为 <c>null</c> 时包含在异常中的消息。</param>
+        /// <exception cref="InvalidOperationException">当 <paramref name="value"/> 为 <c>null</c> 时抛出。</exception>
+        public static void ThrowIfNull<T>([NotNull] T? value, string? message = null)
+            where T : class
+        {
+            if (value is null)
+            {
+                throw new InvalidOperationException(message);
+            }
+        }
+
+        /// <summary>
+        /// 当可空值类型为 <c>null</c> 时抛出 <see cref="InvalidOperationException"/>。
+        /// </summary>
+        /// <typeparam name="T">值类型。</typeparam>
+        /// <param name="value">要检查的可空值。</param>
+        /// <param name="message">值为 <c>null</c> 时包含在异常中的消息。</param>
+        /// <exception cref="InvalidOperationException">当 <paramref name="value"/> 为 <c>null</c> 时抛出。</exception>
+        public static void ThrowIfNull<T>([NotNull] T? value, string? message = null)
+            where T : struct
+        {
+            if (value is null)
+            {
+                throw new InvalidOperationException(message);
+            }
+        }
+    }
+
+    extension<TException>(TException)
+        where TException : Exception
+    {
+        /// <summary>
+        /// 当给定条件为 <see langword="true"/> 时抛出指定类型的异常。
+        /// </summary>
+        /// <param name="condition">要检查的条件。</param>
+        /// <param name="message">条件为 <see langword="true"/> 时包含在异常中的消息。</param>
+        /// <exception cref="Exception">当 <paramref name="condition"/> 为 <see langword="true"/> 时抛出。</exception>
+        public static void ThrowIf([DoesNotReturnIf(true)] bool condition, string? message = null)
+        {
+            ExceptionAssert.ThrowIf<TException>(condition, message ?? string.Empty);
+        }
+
+        /// <summary>
+        /// 当给定条件为 <see langword="true"/> 时使用工厂方法创建并抛出指定类型的异常。
+        /// </summary>
+        /// <param name="condition">要检查的条件。</param>
+        /// <param name="exceptionFactory">创建异常实例的工厂方法。</param>
+        /// <exception cref="Exception">当 <paramref name="condition"/> 为 <see langword="true"/> 时抛出。</exception>
+        public static void ThrowIf([DoesNotReturnIf(true)] bool condition, Func<TException> exceptionFactory)
+        {
+            ExceptionAssert.ThrowIf(condition, exceptionFactory);
+        }
     }
 }

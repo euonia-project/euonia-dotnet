@@ -17,7 +17,7 @@ internal sealed class ConditionalWeakTable2<TKey, TValue>
 	/// 表的初始长度。必须是二的幂。
 	/// </summary>
 	private const int INITIAL_CAPACITY = 8;
-	
+
 	/// <summary>
 	/// 此锁保护表中数据的所有变更操作。读取方不获取此锁。
 	/// </summary>
@@ -26,7 +26,7 @@ internal sealed class ConditionalWeakTable2<TKey, TValue>
 	/// <summary>
 	/// 表的实际存储；随着表增长而替换。
 	/// </summary>
-	private volatile Container _container;
+	private volatile Container? _container;
 
 	/// <summary>
 	/// 初始化 <see cref="ConditionalWeakTable2{TKey, TValue}"/> 类的新实例。
@@ -40,7 +40,7 @@ internal sealed class ConditionalWeakTable2<TKey, TValue>
 	/// <inheritdoc cref="ConditionalWeakTable{TKey, TValue}.TryGetValue(TKey, out TValue)"/>
 	public bool TryGetValue(TKey key, [MaybeNullWhen(false)] out TValue value)
 	{
-		return _container.TryGetValueWorker(key, out value);
+		return Check.EnsureNotNull(_container, static () => new InvalidOperationException("表已释放。")).TryGetValueWorker(key, out value);
 	}
 
 	/// <summary>
@@ -52,7 +52,7 @@ internal sealed class ConditionalWeakTable2<TKey, TValue>
 	{
 		lock (_lockObject)
 		{
-			var entryIndex = _container.FindEntry(key, out _);
+			var entryIndex = Check.EnsureNotNull(_container, static () => new InvalidOperationException("表已释放。")).FindEntry(key, out _);
 
 			if (entryIndex != -1)
 			{
@@ -70,7 +70,7 @@ internal sealed class ConditionalWeakTable2<TKey, TValue>
 	{
 		lock (_lockObject)
 		{
-			return _container.Remove(key);
+			return Check.EnsureNotNull(_container, static () => new InvalidOperationException("表已释放。")).Remove(key);
 		}
 	}
 
@@ -103,7 +103,7 @@ internal sealed class ConditionalWeakTable2<TKey, TValue>
 		lock (_lockObject)
 		{
 			// 既然已获取锁，必须重新检查，以防在添加该键的竞争中被抢先
-			if (_container.TryGetValueWorker(key, out var existingValue))
+			if (Check.EnsureNotNull(_container, static () => new InvalidOperationException("表已释放。")).TryGetValueWorker(key, out var existingValue))
 			{
 				return existingValue;
 			}
@@ -146,7 +146,7 @@ internal sealed class ConditionalWeakTable2<TKey, TValue>
 		/// <summary>
 		/// 父表，在释放时设置为 null。
 		/// </summary>
-		private ConditionalWeakTable2<TKey, TValue> _table;
+		private ConditionalWeakTable2<TKey, TValue>? _table;
 
 		/// <summary>
 		/// 容器中应被枚举的最后一个索引。
@@ -161,12 +161,12 @@ internal sealed class ConditionalWeakTable2<TKey, TValue>
 		/// <summary>
 		/// 当前键（如果可用）。
 		/// </summary>
-		private TKey _key;
+		private TKey? _key;
 
 		/// <summary>
 		/// 当前值（如果可用）。
 		/// </summary>
-		private TValue _value;
+		private TValue? _value;
 
 		/// <summary>
 		/// 初始化 <see cref="Enumerator"/> 类的新实例。
@@ -191,21 +191,23 @@ internal sealed class ConditionalWeakTable2<TKey, TValue>
 			}
 
 			_currentIndex = -1;
-			_key = null!;
-			_value = null!;
+			_key = null;
+			_value = null;
 		}
 
 		/// <inheritdoc cref="IDisposable.Dispose"/>
 		public void Dispose()
 		{
 			// 释放锁
-			Monitor.Exit(_table._lockObject);
-
-			_table = null!;
+			if (_table is { } table)
+			{
+				Monitor.Exit(table._lockObject);
+			}
+			_table = null;
 
 			// 确保不会不必要地使最后一个当前项保持存活
-			_key = null!;
-			_value = null!;
+			_key = null;
+			_value = null;
 		}
 
 		/// <inheritdoc cref="IEnumerator.MoveNext"/>
@@ -214,7 +216,7 @@ internal sealed class ConditionalWeakTable2<TKey, TValue>
 			// 必须从表中获取当前容器。自我们获取枚举器以来它可能已经改变，
 			// 但由于至少存在一个活动枚举器，索引到键值对的映射不应改变。
 			// 如果表（或更确切地说其当时的容器）已被终结，则此值为 null。
-			var c = _table._container;
+			var c = Check.EnsureNotNull(_table?._container, static () => new InvalidOperationException("枚举器已释放或表已被回收。"));
 
 			var currentIndex = _currentIndex;
 			var maxIndexInclusive = _maxIndexInclusive;
@@ -246,7 +248,7 @@ internal sealed class ConditionalWeakTable2<TKey, TValue>
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
 		public TKey GetKey()
 		{
-			return _key!;
+			return Check.EnsureNotNull(_key, static () => new InvalidOperationException("当前没有可用的枚举项。"));
 		}
 
 		/// <summary>
@@ -266,7 +268,7 @@ internal sealed class ConditionalWeakTable2<TKey, TValue>
 	/// <param name="value">新项的值。</param>
 	private void CreateEntry(TKey key, TValue? value)
 	{
-		var container = _container;
+		var container = Check.EnsureNotNull(_container, static () => new InvalidOperationException("表已释放。"));
 
 		if (!container.HasCapacity)
 		{
@@ -474,7 +476,7 @@ internal sealed class ConditionalWeakTable2<TKey, TValue>
 
 				if (oKey != null)
 				{
-					key = Unsafe.As<TKey>(oKey);
+					key = (TKey)oKey;
 					value = Unsafe.As<TValue>(oValue)!;
 
 					return true;
@@ -549,8 +551,8 @@ internal sealed class ConditionalWeakTable2<TKey, TValue>
 				}
 
 				if (entry.DepHnd.IsAllocated &&
-				    // entry.depHnd.UnsafeGetTarget() is null)
-				    entry.DepHnd.Target is null)
+					// entry.depHnd.UnsafeGetTarget() is null)
+					entry.DepHnd.Target is null)
 				{
 					// 该项已过期
 					hasExpiredEntries = true;
@@ -623,7 +625,7 @@ internal sealed class ConditionalWeakTable2<TKey, TValue>
 			// 同时确保在旧容器仍可能被使用时新容器不会被终结。
 			// 因此，我们存储一个从旧容器到新容器的引用，
 			// 这会使新容器在旧容器存活期间保持存活。
-			Container newContainer = new(_parent!, newBuckets, newEntries, newEntriesIndex);
+			Container newContainer = new(_parent, newBuckets, newEntries, newEntriesIndex);
 
 			// 一旦设置此项，旧容器的终结器将不会释放已转移的依赖句柄
 			_oldKeepAlive = newContainer;
@@ -676,7 +678,7 @@ internal sealed class ConditionalWeakTable2<TKey, TValue>
 				{
 					if (_parent._container == this)
 					{
-						_parent._container = null!;
+						_parent._container = null;
 					}
 				}
 
@@ -689,8 +691,8 @@ internal sealed class ConditionalWeakTable2<TKey, TValue>
 			var entries = _entries;
 
 			_invalid = true;
-			_entries = null!;
-			_buckets = null!;
+			// 不再把字段置为空数组：终结器内分配数组会在内存压力下增加终结线程 OOM 风险；
+			// 本地 entries 保留引用直到清理完成，容器随后随 GC 一起回收。
 
 			if (entries != null)
 			{

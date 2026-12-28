@@ -1,9 +1,7 @@
-using System.Collections;
-using System.ComponentModel;
+﻿using System.ComponentModel;
 using System.Data;
 using System.Data.Common;
 using System.Globalization;
-using System.Text;
 
 namespace Nerosoft.Euonia.Repository.EfCore.Caching;
 
@@ -20,7 +18,7 @@ internal sealed class CachedDbDataReader : DbDataReader
 
 	public CachedDbDataReader(CachedQueryPayload payload)
 	{
-		_payload = payload ?? throw new ArgumentNullException(nameof(payload));
+		_payload = Check.EnsureNotNull(payload, nameof(payload));
 		ResetOrdinals();
 	}
 
@@ -140,8 +138,8 @@ internal sealed class CachedDbDataReader : DbDataReader
 
 	public override object GetValue(int ordinal)
 	{
-		var row = CurrentRow ?? throw new InvalidOperationException("No current row.");
-		return ordinal < row.Length && row[ordinal] != null ? row[ordinal]! : DBNull.Value;
+		var row = Check.EnsureNotNull(CurrentRow, () => new InvalidOperationException("No current row."));
+		return ordinal < row.Length && row[ordinal] is { } value ? value : DBNull.Value;
 	}
 
 	public override int GetValues(object[] values)
@@ -327,7 +325,18 @@ internal sealed class CachedDbDataReader : DbDataReader
 			var converter = TypeDescriptor.GetConverter(target);
 			if (converter.CanConvertFrom(value.GetType()))
 			{
-				return (T)converter.ConvertFrom(null, CultureInfo.InvariantCulture, value)!;
+				var converted = converter.ConvertFrom(null, CultureInfo.InvariantCulture, value);
+				if (converted is null)
+				{
+					if (default(T) is null)
+					{
+						return default!;
+					}
+
+					throw new InvalidCastException($"Unable to convert column {ordinal} value to '{typeof(T)}'.");
+				}
+
+				return (T)converted;
 			}
 
 			return (T)Convert.ChangeType(value, target, CultureInfo.InvariantCulture);
@@ -423,7 +432,7 @@ internal sealed class CachedDbDataReader : DbDataReader
 	private CachedResultSet GetCurrentSet()
 	{
 		ThrowIfClosed();
-		return CurrentSet ?? throw new InvalidOperationException("No result set.");
+		return Check.EnsureNotNull(CurrentSet, () => new InvalidOperationException("No result set."));
 	}
 
 	private void ThrowIfClosed()
@@ -448,4 +457,5 @@ internal sealed class CachedDbDataReader : DbDataReader
 			_ordinals[set.Names[index]] = index;
 		}
 	}
+
 }

@@ -1,4 +1,4 @@
-using System.Reflection;
+﻿using System.Reflection;
 using Nerosoft.Euonia.Reflection;
 
 namespace Nerosoft.Euonia.Osba;
@@ -17,7 +17,7 @@ namespace Nerosoft.Euonia.Osba;
 /// </para>
 /// </remarks>
 /// <typeparam name="T">业务对象的具体类型。</typeparam>
-public abstract class BusinessObject<T> : ObjectBase<T>, IBusinessObject
+public abstract class BusinessObject<T> : ObjectBase<T>, IBusinessObject, IObjectGraphChangeSource
 	where T : BusinessObject<T>
 {
 	/// <summary>
@@ -117,12 +117,21 @@ public abstract class BusinessObject<T> : ObjectBase<T>, IBusinessObject
 	/// <param name="property">属性。</param>
 	private void RemoveChangedProperty(IPropertyInfo property)
 	{
+		var removed = false;
 		lock (_changedPropertiesLock)
 		{
 			if (_changedProperties.Remove(property))
 			{
 				_changedPropertiesSnapshot = null;
+				removed = true;
 			}
+		}
+
+		if (removed)
+		{
+			// 属性回到基线后不再属于待补校验的变更集：延迟模式下不会重跑该属性规则，
+			// 因此必须同步清除它的历史违规，避免陈旧错误永久阻断对象。
+			ClearPropertyBrokenRules(property);
 		}
 	}
 
@@ -213,7 +222,7 @@ public abstract class BusinessObject<T> : ObjectBase<T>, IBusinessObject
 	public override void AcceptChanges()
 	{
 		// 环形引用防护：已在提交链上的对象直接跳过。
-		var accepting = AcceptingGraphs ??= [];
+		var accepting = _acceptingGraphs ??= [];
 		if (accepting.Add(this))
 		{
 			try
@@ -223,6 +232,11 @@ public abstract class BusinessObject<T> : ObjectBase<T>, IBusinessObject
 				foreach (var property in FieldManager.GetRegisteredProperties())
 				{
 					if (!typeof(IOsbaObject).IsAssignableFrom(property.Type))
+					{
+						continue;
+					}
+
+					if (ObjectGraphPropertyFilter.IsReference(property))
 					{
 						continue;
 					}
@@ -240,7 +254,7 @@ public abstract class BusinessObject<T> : ObjectBase<T>, IBusinessObject
 				accepting.Remove(this);
 				if (accepting.Count == 0)
 				{
-					AcceptingGraphs = null;
+					_acceptingGraphs = null;
 				}
 			}
 		}
@@ -259,12 +273,15 @@ public abstract class BusinessObject<T> : ObjectBase<T>, IBusinessObject
 	/// </summary>
 	public virtual bool IsDirty => HasChangedProperties;
 
+	/// <inheritdoc />
+	bool IObjectGraphChangeSource.HasPendingGraphChanges => HasChangedProperties;
+
 	/// <summary>
 	/// 获取属性的原始值（自上次 <see cref="AcceptChanges"/> 以来的基线）。
 	/// </summary>
 	/// <param name="property">属性信息。</param>
 	/// <returns>原始值。</returns>
-	public virtual object GetOriginalValue(IPropertyInfo property)
+	public virtual object? GetOriginalValue(IPropertyInfo property)
 	{
 		return FieldManager.GetOriginalValue(property);
 	}
@@ -306,7 +323,7 @@ public abstract class BusinessObject<T> : ObjectBase<T>, IBusinessObject
 		var values = new Dictionary<IPropertyInfo, object>(changed.Count);
 		foreach (var property in changed)
 		{
-			values[property] = GetOriginalValue(property);
+			values[property] = GetOriginalValue(property)!;
 		}
 
 		return values;
@@ -325,7 +342,7 @@ public abstract class BusinessObject<T> : ObjectBase<T>, IBusinessObject
 	public virtual void RejectChanges()
 	{
 		// 防止环形对象图（父↔子互持）导致递归死循环：同一次回滚中每个对象只处理一次。
-		var rejecting = RejectingGraphs ??= [];
+		var rejecting = _rejectingGraphs ??= [];
 		if (!rejecting.Add(this))
 		{
 			return;
@@ -346,7 +363,7 @@ public abstract class BusinessObject<T> : ObjectBase<T>, IBusinessObject
 				// 就地编辑的子对象：引用相同、内容被改过，递归回滚子图自身。
 				// RejectChanges / AcceptChanges 声明在 BusinessObject<T> 上且没有非泛型契约，只能反射调用；
 				// MethodInfo 按子对象的具体类型缓存，热路径不重复查找。
-				if (ReferenceEquals(current, original) && current is IOsbaObject editableChild)
+				if (ReferenceEquals(current, original) && current is IOsbaObject editableChild && !ObjectGraphPropertyFilter.IsReference(property))
 				{
 					var reject = GetGraphMethod(editableChild.GetType(), nameof(RejectChanges));
 					if (reject != null)
@@ -381,7 +398,7 @@ public abstract class BusinessObject<T> : ObjectBase<T>, IBusinessObject
 			rejecting.Remove(this);
 			if (rejecting.Count == 0)
 			{
-				RejectingGraphs = null;
+				_rejectingGraphs = null;
 			}
 		}
 	}
@@ -390,18 +407,18 @@ public abstract class BusinessObject<T> : ObjectBase<T>, IBusinessObject
 	/// 当前正在回滚的对象集合；阻断环形对象图的递归。
 	/// </summary>
 	[ThreadStatic]
-	private static HashSet<object>? RejectingGraphs;
+	private static HashSet<object>? _rejectingGraphs;
 
 	/// <summary>
 	/// 当前正在提交的对象集合；阻断环形对象图的递归。
 	/// </summary>
 	[ThreadStatic]
-	private static HashSet<object>? AcceptingGraphs;
+	private static HashSet<object>? _acceptingGraphs;
 
 	/// <summary>
 	/// 图方法（<c>RejectChanges</c> / <c>AcceptChanges</c>）的反射查找缓存；按（子对象类型, 方法名）取一次。
 	/// </summary>
-	private static readonly System.Collections.Concurrent.ConcurrentDictionary<(Type Type, string Method), MethodInfo?> GraphMethodCache = new();
+	private static readonly System.Collections.Concurrent.ConcurrentDictionary<(Type Type, string Method), MethodInfo?> _graphMethodCache = new();
 
 	/// <summary>
 	/// 取子对象上可用的无参图方法（<c>RejectChanges</c> / <c>AcceptChanges</c>）；不是可编辑对象时返回 <see langword="null"/>。
@@ -415,7 +432,7 @@ public abstract class BusinessObject<T> : ObjectBase<T>, IBusinessObject
 	/// </remarks>
 	private static MethodInfo? GetGraphMethod(Type childType, string methodName)
 	{
-		return GraphMethodCache.GetOrAdd((childType, methodName), static key =>
+		return _graphMethodCache.GetOrAdd((childType, methodName), static key =>
 		{
 			const BindingFlags flags = BindingFlags.Public | BindingFlags.Instance;
 			for (var current = key.Type; current != null && current != typeof(object); current = current.BaseType)
@@ -531,7 +548,7 @@ public abstract class BusinessObject<T> : ObjectBase<T>, IBusinessObject
 		}
 		else
 		{
-			result = propertyInfo.DefaultValue;
+			result = propertyInfo.DefaultValue!;
 		}
 
 		return result;
@@ -843,7 +860,7 @@ public abstract class BusinessObject<T> : ObjectBase<T>, IBusinessObject
 	/// </remarks>
 	/// <param name="propertyInfo">属性信息。</param>
 	/// <param name="newValue">新值。</param>
-	public virtual void SetProperty(IPropertyInfo propertyInfo, object newValue)
+	public virtual void SetProperty(IPropertyInfo propertyInfo, object? newValue)
 	{
 		if (!IsBypassingRuleChecks && !CanWriteProperty(propertyInfo, true))
 		{
@@ -930,8 +947,8 @@ public abstract class BusinessObject<T> : ObjectBase<T>, IBusinessObject
 	/// <param name="propertyInfo">属性信息。</param>
 	/// <param name="newValue">新值。</param>
 	/// <typeparam name="TValue">属性值的类型。</typeparam>
-	protected virtual void SetProperty<TValue>(IPropertyInfo propertyInfo, TValue newValue)
+	protected virtual void SetProperty<TValue>(IPropertyInfo propertyInfo, TValue? newValue)
 	{
-		SetProperty(propertyInfo, newValue!);
+		SetProperty(propertyInfo, newValue);
 	}
 }

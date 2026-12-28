@@ -1,4 +1,4 @@
-using System.Diagnostics.CodeAnalysis;
+﻿using System.Diagnostics.CodeAnalysis;
 
 namespace Nerosoft.Euonia.Collections;
 
@@ -684,7 +684,7 @@ public sealed class DequeCollection<T> : IList<T>, IReadOnlyList<T>, IList
 		var ret = _buffer[index];
 		--Count;
 		// 释放槽位引用：否则被移除的元素（可能是 TCS、大对象）会一直被缓冲区根持有。
-		_buffer[index] = default!;
+		Array.Clear(_buffer, index, 1);
 		return ret;
 	}
 
@@ -698,7 +698,7 @@ public sealed class DequeCollection<T> : IList<T>, IReadOnlyList<T>, IList
 		var index = PostIncrement(1);
 		var ret = _buffer[index];
 		// 释放槽位引用：否则被移除的元素会一直被缓冲区根持有。
-		_buffer[index] = default!;
+		Array.Clear(_buffer, index, 1);
 		return ret;
 	}
 
@@ -910,7 +910,7 @@ public sealed class DequeCollection<T> : IList<T>, IReadOnlyList<T>, IList
 		// 先释放所有在用槽位的引用，再重置视图。
 		for (var index = 0; index < Count; index++)
 		{
-			_buffer[DequeIndexToBufferIndex(index)] = default!;
+			Array.Clear(_buffer, DequeIndexToBufferIndex(index), 1);
 		}
 
 		_offset = 0;

@@ -52,7 +52,7 @@ internal sealed class EmailAddressCheckRule : PropertyRuleBase
 
 		// 检查该电子邮件地址是否已被其他用户使用。
 
-		var repository = target.BusinessContext.GetRequiredService<IUserRepository>();
+		var repository = target.BusinessContext!.GetRequiredService<IUserRepository>();
 
 		var exists = await repository.AnyAsync(t => t.Email == value && t.Id != _ignoreId, cancellationToken);
 		if (exists)

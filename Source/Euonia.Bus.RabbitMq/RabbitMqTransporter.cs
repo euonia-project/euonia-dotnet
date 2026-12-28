@@ -1,5 +1,4 @@
 ﻿using System.Net.Sockets;
-using System.Reflection;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
@@ -18,7 +17,7 @@ internal class RabbitMqTransporter : ITransporter
 	/// <summary>
 	/// 当消息成功投递到 RabbitMQ 时触发。
 	/// </summary>
-	public event EventHandler<MessageDeliveredEventArgs> Delivered = null!;
+	public event EventHandler<MessageDeliveredEventArgs>? Delivered;
 
 	private readonly RabbitMqBusOptions _options;
 	private readonly IPersistentConnection _connection;
@@ -40,8 +39,9 @@ internal class RabbitMqTransporter : ITransporter
 	public RabbitMqTransporter(IServiceProvider provider, IPersistentConnection connection, IOptions<RabbitMqBusOptions> options, ILoggerFactory logger)
 	{
 		_options = options.Value;
-		_serializer = provider.GetKeyedService<IMessageSerializer>(_options.SerializerProvider)
-		              ?? throw new InvalidOperationException($"Message serializer '{_options.SerializerProvider}' is not registered.");
+		_serializer = Check.EnsureNotNull(
+			provider.GetKeyedService<IMessageSerializer>(_options.SerializerProvider),
+			() => new InvalidOperationException($"Message serializer '{_options.SerializerProvider}' is not registered."));
 		_logger = logger.CreateLogger<RabbitMqTransporter>();
 		_connection = connection;
 		Name = _options.Name ?? Constants.DefaultTransportName;
@@ -58,6 +58,8 @@ internal class RabbitMqTransporter : ITransporter
 	/// <returns>表示异步发布操作的任务。</returns>
 	public async Task PublishAsync<TMessage>(IMessageEnvelope<TMessage> message, CancellationToken cancellationToken = default)
 	{
+		InvalidOperationException.ThrowIf(Delivered != null && message.Payload == null, "消息负载不能为 null。");
+
 		await using var channel = await _connection.CreateChannelAsync(new CreateChannelOptions(publisherConfirmationsEnabled: true, publisherConfirmationTrackingEnabled: true));
 
 		// 通道是本次发布专用的：用局部 TCS 精确捕获本消息的 BasicReturn（不可路由），
@@ -94,7 +96,7 @@ internal class RabbitMqTransporter : ITransporter
 				            throw new MessageDeliverException($"The message '{message.MessageId}' was returned by RabbitMQ as unroutable.");
 			            }
 
-			            Delivered?.Invoke(this, new MessageDeliveredEventArgs(message.Payload!, null!));
+			            Delivered?.Invoke(this, new MessageDeliveredEventArgs(message.Payload!, null));
 		            });
 	}
 
@@ -109,6 +111,8 @@ internal class RabbitMqTransporter : ITransporter
 	/// <returns>表示异步发送操作并返回强类型响应的任务。</returns>
 	public async Task<TResponse> SendAsync<TMessage, TResponse>(IMessageEnvelope<TMessage> message, CancellationToken cancellationToken = default)
 	{
+		InvalidOperationException.ThrowIf(Delivered != null && message.Payload == null, "消息负载不能为 null。");
+
 		var task = new TaskCompletionSource<TResponse>(TaskCreationOptions.RunContinuationsAsynchronously);
 
 		CancellationTokenRegistration cancellationRegistration = default;
@@ -136,12 +140,12 @@ internal class RabbitMqTransporter : ITransporter
 		try
 		{
 			var retryPolicy = Policy.Handle<SocketException>()
-			                         .Or<TimeoutException>()
-			                         .Or<BrokerUnreachableException>()
-			                         .WaitAndRetryAsync(_options.MaxFailureRetries, _ => TimeSpan.FromSeconds(1), (exception, _, retryCount, _) =>
-			                         {
-				                         _logger.LogError(exception, "Retry:{RetryCount}, {Message}", retryCount, exception.Message);
-			                         });
+			                        .Or<TimeoutException>()
+			                        .Or<BrokerUnreachableException>()
+			                        .WaitAndRetryAsync(_options.MaxFailureRetries, _ => TimeSpan.FromSeconds(1), (exception, _, retryCount, _) =>
+			                        {
+				                        _logger.LogError(exception, "Retry:{RetryCount}, {Message}", retryCount, exception.Message);
+			                        });
 
 			// 发布与订阅各自重试：订阅失败若重跑整个动作，会重复发布同一条请求。
 			await retryPolicy.ExecuteAsync(async () =>
@@ -150,7 +154,7 @@ internal class RabbitMqTransporter : ITransporter
 				var messageBody = await _serializer.SerializeAsync(message, cancellationToken);
 				await channel.BasicPublishAsync("", requestQueueName, _options.Mandatory, props, messageBody, cancellationToken);
 
-				Delivered?.Invoke(this, new MessageDeliveredEventArgs(message.Payload!, null!));
+				Delivered?.Invoke(this, new MessageDeliveredEventArgs(message.Payload!, null));
 			});
 
 			await retryPolicy.ExecuteAsync(() => channel.BasicConsumeAsync(responseQueueName, true, consumer, cancellationToken: cancellationToken));
@@ -199,7 +203,7 @@ internal class RabbitMqTransporter : ITransporter
 				var response = _serializer.Deserialize<RabbitMqReply<TResponse>>(Encoding.UTF8.GetString(body));
 				if (response.IsSuccess)
 				{
-					task.TrySetResult(response.Result);
+					task.TrySetResult(response.Result!);
 				}
 				else
 				{
@@ -222,6 +226,8 @@ internal class RabbitMqTransporter : ITransporter
 	/// <exception cref="MessageDeliverException">当传输层未能完成调用时抛出。</exception>
 	public async Task<TResponse> CallAsync<TRequest, TResponse>(IMessageEnvelope<TRequest> message, CancellationToken cancellationToken = default)
 	{
+		InvalidOperationException.ThrowIf(Delivered != null && message.Payload == null, "消息负载不能为 null。");
+
 		var task = new TaskCompletionSource<TResponse>(TaskCreationOptions.RunContinuationsAsynchronously);
 
 		CancellationTokenRegistration cancellationRegistration = default;
@@ -247,12 +253,12 @@ internal class RabbitMqTransporter : ITransporter
 		try
 		{
 			var retryPolicy = Policy.Handle<SocketException>()
-			                         .Or<TimeoutException>()
-			                         .Or<BrokerUnreachableException>()
-			                         .WaitAndRetryAsync(_options.MaxFailureRetries, _ => TimeSpan.FromSeconds(1), (exception, _, retryCount, _) =>
-			                         {
-				                         _logger.LogError(exception, "Retry:{RetryCount}, {Message}", retryCount, exception.Message);
-			                         });
+			                        .Or<TimeoutException>()
+			                        .Or<BrokerUnreachableException>()
+			                        .WaitAndRetryAsync(_options.MaxFailureRetries, _ => TimeSpan.FromSeconds(1), (exception, _, retryCount, _) =>
+			                        {
+				                        _logger.LogError(exception, "Retry:{RetryCount}, {Message}", retryCount, exception.Message);
+			                        });
 
 			// 发布与订阅各自重试：订阅失败若重跑整个动作，会重复发布同一条请求。
 			await retryPolicy.ExecuteAsync(async () =>
@@ -261,7 +267,7 @@ internal class RabbitMqTransporter : ITransporter
 				var messageBody = await _serializer.SerializeAsync(message, cancellationToken);
 				await channel.BasicPublishAsync("", requestQueueName, _options.Mandatory, props, messageBody, cancellationToken);
 
-				Delivered?.Invoke(this, new MessageDeliveredEventArgs(message.Payload!, null!));
+				Delivered?.Invoke(this, new MessageDeliveredEventArgs(message.Payload!, null));
 			});
 
 			await retryPolicy.ExecuteAsync(() => channel.BasicConsumeAsync(responseQueueName, true, consumer, cancellationToken: cancellationToken));
@@ -295,7 +301,7 @@ internal class RabbitMqTransporter : ITransporter
 			var response = _serializer.Deserialize<RabbitMqReply<TResponse>>(Encoding.UTF8.GetString(body));
 			if (response.IsSuccess)
 			{
-				task.TrySetResult(response.Result);
+				task.TrySetResult(response.Result!);
 			}
 			else
 			{

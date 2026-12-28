@@ -9,37 +9,31 @@ namespace System;
 public partial class LazyServiceProvider
 {
     /// <inheritdoc />
-    public virtual T GetKeyedService<T>(object serviceKey)
-    {
-        return (T)GetKeyedService(typeof(T), serviceKey)!;
-    }
+    public virtual T? GetKeyedService<T>(object serviceKey) => (T?)GetKeyedService(typeof(T), serviceKey);
 
     /// <inheritdoc />
-    public virtual object GetKeyedService(Type serviceType, object serviceKey)
+    public virtual object? GetKeyedService(Type serviceType, object serviceKey)
     {
         Check.EnsureNotNull(serviceType, nameof(serviceType));
 
         return Resolve(
             new ServiceIdentifier(serviceKey, serviceType),
             ResolutionMode.KeyedService,
-            () => ServiceProvider.GetKeyedService(serviceType, serviceKey))!;
+            () => ServiceProvider.GetKeyedService(serviceType, serviceKey));
     }
 
     /// <inheritdoc />
-    public virtual T GetRequiredKeyedService<T>(object serviceKey)
-    {
-        return (T)GetRequiredKeyedService(typeof(T), serviceKey)!;
-    }
+    public virtual T GetRequiredKeyedService<T>(object serviceKey) => (T)GetRequiredKeyedService(typeof(T), serviceKey);
 
     /// <inheritdoc />
     public virtual object GetRequiredKeyedService(Type serviceType, object serviceKey)
     {
         Check.EnsureNotNull(serviceType, nameof(serviceType));
 
-        return Resolve(
+        return Check.EnsureNotNull(Resolve(
             new ServiceIdentifier(serviceKey, serviceType),
             ResolutionMode.KeyedService,
-            () => ServiceProvider.GetRequiredKeyedService(serviceType, serviceKey))!;
+            () => ServiceProvider.GetRequiredKeyedService(serviceType, serviceKey)), () => new InvalidOperationException($"无法解析必需键化服务 {serviceType}。"));
     }
 
     /// <inheritdoc />
@@ -76,6 +70,6 @@ public partial class LazyServiceProvider
         return Resolve(
             new ServiceIdentifier(serviceKey, serviceType),
             ResolutionMode.KeyedFallback,
-            () => ServiceProvider.GetKeyedService(serviceType, serviceKey) ?? defaultValue)!;
+            () => ServiceProvider.GetKeyedService(serviceType, serviceKey) ?? defaultValue) ?? defaultValue;
     }
 }

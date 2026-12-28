@@ -1,4 +1,4 @@
-using System.Net.Http.Headers;
+﻿using System.Net.Http.Headers;
 using System.Reflection;
 using System.Security.Authentication;
 using Microsoft.AspNetCore.Authorization;
@@ -138,8 +138,9 @@ public sealed class JwtAuthenticationMiddleware(ILogger<JwtAuthenticationMiddlew
 
 		try
 		{
-			var checker = context.InstanceServices.GetService<IPermissionChecker>()
-			              ?? throw new InvalidOperationException("函数声明了 RequiresPermissionAttribute，但未注册 IPermissionChecker；请调用 AddFunctionsSecurity 并配置权限体系。");
+			var checker = Check.EnsureNotNull(
+				context.InstanceServices.GetService<IPermissionChecker>(),
+				() => new InvalidOperationException("函数声明了 RequiresPermissionAttribute，但未注册 IPermissionChecker；请调用 AddFunctionsSecurity 并配置权限体系。"));
 
 			foreach (var requirement in requirements)
 			{

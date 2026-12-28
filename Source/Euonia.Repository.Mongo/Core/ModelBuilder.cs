@@ -12,7 +12,7 @@ public class ModelBuilder
     /// <summary>
     /// 获取或设置模型配置完成时的回调，用于将类型与配置登记到模型配置容器。
     /// </summary>
-    internal Action<Type, ModelProfile> OnConfigure { get; set; } = null!;
+    internal Action<Type, ModelProfile>? OnConfigure { get; set; }
 
     /// <summary>
     /// 为指定模型类型设置配置操作。
@@ -25,7 +25,7 @@ public class ModelBuilder
     {
         var profile = new ModelProfile<T>();
         buildAction(profile);
-        OnConfigure(typeof(T), profile);
+        OnConfigure?.Invoke(typeof(T), profile);
 
         var mapAction = profile.MapAction ?? DefaultMapAction;
         if (BsonClassMap.IsClassMapRegistered(typeof(T)))
@@ -62,7 +62,7 @@ public class ModelBuilder
             map.SetIgnoreExtraElements(true);
             if (!string.IsNullOrEmpty(profile.KeyName))
             {
-                var type = profile.KeyType ?? typeof(T).GetProperty(profile.KeyName)?.PropertyType;
+                var type = profile.KeyType ?? Check.EnsureNotNull(typeof(T).GetProperty(profile.KeyName)?.PropertyType, () => new InvalidOperationException($"无法解析模型 {typeof(T)} 的主键类型。"));
                 var memberMap = map.MapIdProperty(profile.KeyName);
                 if (type == typeof(Guid))
                 {
@@ -71,7 +71,7 @@ public class ModelBuilder
                 }
                 else
                 {
-                    memberMap.SetSerializer(new ObjectIdSerializer(type!));
+                    memberMap.SetSerializer(new ObjectIdSerializer(type));
                 }
 
                 if (profile.IdGenerator != null)

@@ -6,7 +6,7 @@ using Microsoft.Extensions.Logging;
 namespace Nerosoft.Euonia.Osba;
 
 /// <summary>
-/// Osba 的可观测性入口：<see cref="ActivitySource"/>、<see cref="Meter"/> 与日志回退。
+/// Osba 的可观测性入口：<see cref="ActivitySource"/>、<see cref="_meter"/> 与日志回退。
 /// </summary>
 /// <remarks>
 /// <para>
@@ -26,7 +26,8 @@ internal static class OsbaDiagnostics
 	public const string SourceName = "Euonia.Osba";
 
 	/// <summary>
-	/// 是否启用指标/追踪；由 <see cref="OsbaOptions.EnableDiagnostics"/> 控制。
+	/// 是否启用指标/追踪；进程级静态开关，默认启用。
+	/// 不由容器级 <see cref="OsbaOptions.EnableDiagnostics"/> 自动改写，避免多容器相互覆盖。
 	/// </summary>
 	private static int _enabled = 1;
 
@@ -47,36 +48,36 @@ internal static class OsbaDiagnostics
 	/// <summary>
 	/// 指标仪表。
 	/// </summary>
-	private static readonly Meter Meter = new(SourceName, "1.0.0");
+	private static readonly Meter _meter = new(SourceName, "1.0.0");
 
 	/// <summary>
 	/// 保存耗时（毫秒）。
 	/// </summary>
-	private static readonly Histogram<double> SaveDuration = Meter.CreateHistogram<double>(
+	private static readonly Histogram<double> _saveDuration = _meter.CreateHistogram<double>(
 		"osba.save.duration", unit: "ms", description: "Business object save duration.");
 
 	/// <summary>
 	/// 授权判定耗时（毫秒）。
 	/// </summary>
-	private static readonly Histogram<double> AuthorizationDuration = Meter.CreateHistogram<double>(
+	private static readonly Histogram<double> _authorizationDuration = _meter.CreateHistogram<double>(
 		"osba.auth.duration", unit: "ms", description: "Object/scope authorization duration.");
 
 	/// <summary>
 	/// 规则执行耗时（毫秒）。
 	/// </summary>
-	private static readonly Histogram<double> RuleDuration = Meter.CreateHistogram<double>(
+	private static readonly Histogram<double> _ruleDuration = _meter.CreateHistogram<double>(
 		"osba.rule.duration", unit: "ms", description: "Rule execution duration.");
 
 	/// <summary>
 	/// 规则失败次数。
 	/// </summary>
-	private static readonly Counter<long> RuleFailures = Meter.CreateCounter<long>(
+	private static readonly Counter<long> _ruleFailures = _meter.CreateCounter<long>(
 		"osba.rule.failures", description: "Number of failed rule executions.");
 
 	/// <summary>
 	/// 保存失败次数。
 	/// </summary>
-	private static readonly Counter<long> SaveFailures = Meter.CreateCounter<long>(
+	private static readonly Counter<long> _saveFailures = _meter.CreateCounter<long>(
 		"osba.save.failures", description: "Number of failed save operations.");
 
 	/// <summary>
@@ -116,17 +117,17 @@ internal static class OsbaDiagnostics
 			return;
 		}
 
-		if (SaveDuration.Enabled)
+		if (_saveDuration.Enabled)
 		{
-			SaveDuration.Record(Stopwatch.GetElapsedTime(startTimestamp).TotalMilliseconds,
+			_saveDuration.Record(Stopwatch.GetElapsedTime(startTimestamp).TotalMilliseconds,
 				new KeyValuePair<string, object?>("osba.object.type", objectType),
 				new KeyValuePair<string, object?>("osba.operation", operation),
 				new KeyValuePair<string, object?>("osba.outcome", succeeded ? "success" : "failure"));
 		}
 
-		if (!succeeded && SaveFailures.Enabled)
+		if (!succeeded && _saveFailures.Enabled)
 		{
-			SaveFailures.Add(1,
+			_saveFailures.Add(1,
 				new KeyValuePair<string, object?>("osba.object.type", objectType),
 				new KeyValuePair<string, object?>("osba.operation", operation));
 		}
@@ -187,12 +188,12 @@ internal static class OsbaDiagnostics
 	/// <param name="succeeded">是否通过。</param>
 	public static void RecordAuthorization(long startTimestamp, string kind, string operation, bool succeeded)
 	{
-		if (!Enabled || !AuthorizationDuration.Enabled)
+		if (!Enabled || !_authorizationDuration.Enabled)
 		{
 			return;
 		}
 
-		AuthorizationDuration.Record(Stopwatch.GetElapsedTime(startTimestamp).TotalMilliseconds,
+		_authorizationDuration.Record(Stopwatch.GetElapsedTime(startTimestamp).TotalMilliseconds,
 			new KeyValuePair<string, object?>("osba.auth.kind", kind),
 			new KeyValuePair<string, object?>("osba.operation", operation),
 			new KeyValuePair<string, object?>("osba.outcome", succeeded ? "success" : "failure"));
@@ -211,16 +212,16 @@ internal static class OsbaDiagnostics
 			return;
 		}
 
-		if (RuleDuration.Enabled)
+		if (_ruleDuration.Enabled)
 		{
-			RuleDuration.Record(Stopwatch.GetElapsedTime(startTimestamp).TotalMilliseconds,
+			_ruleDuration.Record(Stopwatch.GetElapsedTime(startTimestamp).TotalMilliseconds,
 				new KeyValuePair<string, object?>("osba.rule.name", ruleName),
 				new KeyValuePair<string, object?>("osba.outcome", succeeded ? "success" : "failure"));
 		}
 
-		if (!succeeded && RuleFailures.Enabled)
+		if (!succeeded && _ruleFailures.Enabled)
 		{
-			RuleFailures.Add(1, new KeyValuePair<string, object?>("osba.rule.name", ruleName));
+			_ruleFailures.Add(1, new KeyValuePair<string, object?>("osba.rule.name", ruleName));
 		}
 	}
 

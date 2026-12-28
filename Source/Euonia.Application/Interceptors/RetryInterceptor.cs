@@ -1,4 +1,4 @@
-using System.Collections.Concurrent;
+﻿using System.Collections.Concurrent;
 using System.Reflection;
 using Castle.DynamicProxy;
 
@@ -25,14 +25,12 @@ public class RetryInterceptor : IInterceptor, IOrderedInterceptor
 	/// <summary>
 	/// 获取执行顺序：数字越小越靠外层。
 	/// </summary>
-	public int Order => Nerosoft.Euonia.Modularity.InterceptorOrders.Retry;
-	private static readonly MethodInfo _retryTypedMethod = typeof(RetryInterceptor).GetMethod(nameof(RetryTypedAsync), BindingFlags.Instance | BindingFlags.NonPublic)
-	                                                        ?? throw new InvalidOperationException(string.Format(Resources.IDS_INTERCEPTOR_MEMBER_NOT_FOUND, nameof(RetryInterceptor), nameof(RetryTypedAsync)));
+	public int Order => Modularity.InterceptorOrders.Retry;
+	private static readonly MethodInfo _retryTypedMethod = Check.EnsureNotNull(typeof(RetryInterceptor).GetMethod(nameof(RetryTypedAsync), BindingFlags.Instance | BindingFlags.NonPublic), () => new InvalidOperationException(string.Format(Resources.IDS_INTERCEPTOR_MEMBER_NOT_FOUND, nameof(RetryInterceptor), nameof(RetryTypedAsync))));
 
 	private static readonly ConcurrentDictionary<Type, MethodInfo> _retryTypedMethods = new();
 
-	private static readonly MethodInfo _wrapValueTaskMethod = typeof(RetryInterceptor).GetMethod(nameof(WrapValueTask), BindingFlags.NonPublic | BindingFlags.Static)
-	                                                          ?? throw new InvalidOperationException(string.Format(Resources.IDS_INTERCEPTOR_MEMBER_NOT_FOUND, nameof(RetryInterceptor), nameof(WrapValueTask)));
+	private static readonly MethodInfo _wrapValueTaskMethod = Check.EnsureNotNull(typeof(RetryInterceptor).GetMethod(nameof(WrapValueTask), BindingFlags.NonPublic | BindingFlags.Static), () => new InvalidOperationException(string.Format(Resources.IDS_INTERCEPTOR_MEMBER_NOT_FOUND, nameof(RetryInterceptor), nameof(WrapValueTask))));
 
 	private static readonly ConcurrentDictionary<Type, MethodInfo> _wrapValueTaskMethods = new();
 
@@ -79,7 +77,7 @@ public class RetryInterceptor : IInterceptor, IOrderedInterceptor
 			var resultType = returnType.GetGenericArguments()[0];
 			// RetryTypedAsync<T> 恒返回非空 Task<T>，反射调用结果不会是 null。
 			var task = _retryTypedMethods.GetOrAdd(resultType, type => _retryTypedMethod.MakeGenericMethod(type))
-				.Invoke(this, [proceedInfo, invocation, attribute, true])!;
+				.Invoke(this, [proceedInfo, invocation, attribute, true]);
 			invocation.ReturnValue = _wrapValueTaskMethods.GetOrAdd(resultType, type => _wrapValueTaskMethod.MakeGenericMethod(type))
 				.Invoke(null, [task]);
 			return;
@@ -96,7 +94,7 @@ public class RetryInterceptor : IInterceptor, IOrderedInterceptor
 			try
 			{
 				proceedInfo.Invoke();
-				var task = isValueTask ? ((ValueTask)invocation.ReturnValue!).AsTask() : (Task)invocation.ReturnValue!;
+				var task = InvocationReturnValue.AsTask(invocation.ReturnValue, isValueTask);
 				await task.ConfigureAwait(false);
 				return;
 			}
@@ -121,9 +119,7 @@ public class RetryInterceptor : IInterceptor, IOrderedInterceptor
 			try
 			{
 				proceedInfo.Invoke();
-				var result = isValueTask
-					? await ((ValueTask<T>)invocation.ReturnValue!).AsTask().ConfigureAwait(false)
-					: await ((Task<T>)invocation.ReturnValue!).ConfigureAwait(false);
+				var result = await InvocationReturnValue.AsTask<T>(invocation.ReturnValue, isValueTask).ConfigureAwait(false);
 				return result;
 			}
 			catch (Exception exception)
@@ -141,7 +137,7 @@ public class RetryInterceptor : IInterceptor, IOrderedInterceptor
 
 	private static ValueTask<T> WrapValueTask<T>(object? rawTask)
 	{
-		return new ValueTask<T>((Task<T>)rawTask!);
+		return new ValueTask<T>(InvocationReturnValue.AsTask<T>(rawTask));
 	}
 
 	private static void RetrySync(IInvocationProceedInfo proceedInfo, IInvocation invocation, RetryAttribute attribute)

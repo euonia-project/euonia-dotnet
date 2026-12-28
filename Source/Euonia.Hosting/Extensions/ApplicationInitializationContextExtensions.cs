@@ -27,7 +27,7 @@ public static class ApplicationInitializationContextExtensions
 		/// <returns>已解析的 <see cref="IApplicationBuilder"/> 实例。</returns>
 		/// <exception cref="ArgumentNullException">当 <paramref name="context"/> 为 <c>null</c> 时抛出。</exception>
 		/// <exception cref="InvalidOperationException">
-		/// 当未在容器中注册 <see cref="IObjectAccessor{IApplicationBuilder}"/> 或其 Value 为 <c>null</c> 时，DI 将抛出异常。
+		/// 当未在容器中注册 <see cref="IObjectAccessor{IApplicationBuilder}"/> 或其 Value 为 <c>null</c> 时抛出。
 		/// </exception>
 		/// <remarks>
 		/// 该方法通过 <see cref="IObjectAccessor{T}"/> 包装器来访问 <see cref="IApplicationBuilder"/>。
@@ -35,7 +35,9 @@ public static class ApplicationInitializationContextExtensions
 		/// </remarks>
 		public IApplicationBuilder GetApplicationBuilder()
 		{
-			return context.ServiceProvider.GetRequiredService<IObjectAccessor<IApplicationBuilder>>().Value;
+			return Check.EnsureNotNull(
+				context.ServiceProvider.GetRequiredService<IObjectAccessor<IApplicationBuilder>>().Value,
+				() => new InvalidOperationException("IApplicationBuilder 尚未注册到容器。"));
 		}
 
 		/// <summary>

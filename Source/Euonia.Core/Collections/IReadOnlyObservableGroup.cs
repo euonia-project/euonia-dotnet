@@ -1,4 +1,4 @@
-using System.ComponentModel;
+﻿using System.ComponentModel;
 
 namespace Nerosoft.Euonia.Collections;
 
@@ -13,7 +13,7 @@ public interface IReadOnlyObservableGroup : INotifyPropertyChanged
     /// 获取当前集合的键，类型为 <see cref="object"/>。
     /// 此属性不可变。
     /// </summary>
-    object Key { get; }
+    object? Key { get; }
 
     /// <summary>
     /// 获取当前分组集合中的项数量。

@@ -30,7 +30,7 @@ public class SegmentSpecification<TTarget, TProperty, TValue> : ISpecification<T
 	protected SegmentSpecification(Expression<Func<TTarget, TProperty>> property, TValue? min, TValue? max, RangeBoundary boundary)
 	{
 		_builder = new PredicateExpressionBuilder<TTarget>();
-		_property = property ?? throw new ArgumentNullException(nameof(property), Resources.IDS_PROPERTY_EXPRESSION_CAN_NOT_NULL);
+		_property = Check.EnsureNotNull(property, nameof(property), Resources.IDS_PROPERTY_EXPRESSION_CAN_NOT_NULL);
 		if (min == null && max == null)
 		{
 			// ReSharper disable once NotResolvedInText

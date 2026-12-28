@@ -26,8 +26,8 @@ public sealed class OrSpecification<T> : Specification<T>
     /// <exception cref="ArgumentNullException"><paramref name="leftSide"/> 或 <paramref name="rightSide"/> 为 <see langword="null"/>。</exception>
     public OrSpecification(ISpecification<T> leftSide, ISpecification<T> rightSide)
     {
-        _left = leftSide ?? throw new ArgumentNullException(nameof(leftSide));
-        _right = rightSide ?? throw new ArgumentNullException(nameof(rightSide));
+        _left = Check.EnsureNotNull(leftSide, nameof(leftSide));
+        _right = Check.EnsureNotNull(rightSide, nameof(rightSide));
     }
 
     #endregion

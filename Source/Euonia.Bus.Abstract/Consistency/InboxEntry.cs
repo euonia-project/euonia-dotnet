@@ -1,4 +1,4 @@
-namespace Nerosoft.Euonia.Bus;
+﻿namespace Nerosoft.Euonia.Bus;
 
 /// <summary>
 /// 收件箱（Inbox）中的一条已接收消息记录，包含消息内容及每个处理程序的执行状态。
@@ -14,12 +14,12 @@ public class InboxEntry
 	/// <summary>
 	/// 获取或设置消息的标识符。
 	/// </summary>
-	public string MessageId { get; set; } = null!;
+	public string MessageId { get; set; } = string.Empty;
 
 	/// <summary>
 	/// 获取或设置消息的通道名称。
 	/// </summary>
-	public string Channel { get; set; } = null!;
+	public string Channel { get; set; } = string.Empty;
 
 	/// <summary>
 	/// 获取或设置消息负载的完整类型名称。
@@ -29,7 +29,7 @@ public class InboxEntry
 	/// <summary>
 	/// 获取或设置消息内容（信封）。
 	/// </summary>
-	public IMessageEnvelope Content { get; set; } = null!;
+	public IMessageEnvelope? Content { get; set; }
 
 	/// <summary>
 	/// 获取或设置条目的创建时间。

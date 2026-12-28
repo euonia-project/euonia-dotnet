@@ -41,7 +41,7 @@ internal class ZooKeeperSynchronizationHelper
         _assumePathExists = assumePathExists;
         var options = ZooKeeperSynchronizationOptionsBuilder.GetOptions(optionsBuilder);
         _connectionInfo = new ZooKeeperConnectionInfo(
-            connectionString ?? throw new ArgumentNullException(nameof(connectionString)),
+            Check.EnsureNotNull(connectionString, nameof(connectionString)),
             ConnectTimeout: options.ConnectTimeout,
             SessionTimeout: options.SessionTimeout,
             AuthInfo: options.AuthInfo

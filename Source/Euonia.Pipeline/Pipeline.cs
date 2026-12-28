@@ -1,4 +1,4 @@
-namespace Nerosoft.Euonia.Pipeline;
+﻿namespace Nerosoft.Euonia.Pipeline;
 
 /// <summary>
 /// 提供用于运行管道的静态方法。

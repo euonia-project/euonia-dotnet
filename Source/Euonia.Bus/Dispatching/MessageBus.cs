@@ -1,4 +1,4 @@
-using System.Collections.Concurrent;
+﻿using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.Reactive.Subjects;
 using Microsoft.Extensions.DependencyInjection;
@@ -113,7 +113,8 @@ internal sealed class MessageBus : IBus
 	{
 		options ??= new PublishOptions();
 
-		var messageType = message!.GetType();
+		ArgumentNullException.ThrowIfNull(message);
+		var messageType = message.GetType();
 		var channel = GetChannel(messageType, options);
 		if (!_configurator.Convention.IsMulticast(channel, messageType))
 		{
@@ -222,7 +223,8 @@ internal sealed class MessageBus : IBus
 	{
 		options ??= new SendOptions();
 
-		var messageType = message!.GetType();
+		ArgumentNullException.ThrowIfNull(message);
+		var messageType = message.GetType();
 		var channel = GetChannel(messageType, options);
 		if (!_configurator.Convention.IsUnicast(channel, messageType))
 		{
@@ -246,7 +248,7 @@ internal sealed class MessageBus : IBus
 
 		var transports = _dispatcher.Determine(channel, messageType);
 
-		var transportName = transports!.First();
+		var transportName = transports.First();
 
 		using var activity = BusTelemetry.StartActivity("bus.send", pack, transportName);
 		var startTimestamp = Stopwatch.GetTimestamp();
@@ -323,7 +325,8 @@ internal sealed class MessageBus : IBus
 	{
 		options ??= new CallOptions();
 
-		var messageType = message!.GetType();
+		ArgumentNullException.ThrowIfNull(message);
+		var messageType = message.GetType();
 		var channel = GetChannel(messageType, options);
 		if (!_configurator.Convention.IsRequest(channel, messageType))
 		{
@@ -404,7 +407,7 @@ internal sealed class MessageBus : IBus
 		ApplyDeliveryProperties(pack, options);
 
 		var transports = _dispatcher.Determine(channel, messageType);
-		var transportName = transports!.First();
+		var transportName = transports.First();
 
 		using var activity = BusTelemetry.StartActivity("bus.call", pack, transportName);
 		var startTimestamp = Stopwatch.GetTimestamp();
@@ -618,7 +621,7 @@ internal sealed class MessageBus : IBus
 			pipeline.Use(typeof(OutgoingOutboxBehavior<TMessage, TResult>), transportName);
 		}
 
-		pipeline.UseOf(pack.Payload!.GetType(), true);
+		pipeline.UseOf(Check.EnsureNotNull<object>(pack.Payload, () => new InvalidOperationException("消息负载不能为 null。")).GetType(), true);
 
 		behavior?.Invoke(pipeline);
 
@@ -627,7 +630,7 @@ internal sealed class MessageBus : IBus
 			var transport = _transporters.GetOrAdd(transportName, name =>
 			{
 				var service = _provider.GetKeyedService<ITransporter>(name);
-				return service ?? throw new MessageTransportException(string.Format(Resources.IDS_TRANSPORT_NOT_REGISTERED, name));
+				return Check.EnsureNotNull(service, () => new MessageTransportException(string.Format(Resources.IDS_TRANSPORT_NOT_REGISTERED, name)));
 			});
 			return await next(transport, message);
 		});

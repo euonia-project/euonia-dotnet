@@ -1,4 +1,4 @@
-using System.Runtime.CompilerServices;
+﻿using System.Runtime.CompilerServices;
 
 namespace Nerosoft.Euonia.Threading;
 
@@ -19,7 +19,7 @@ public struct AwaitableDisposable<T> where T : IDisposable
     /// <param name="task">要包装的底层任务。此参数不能为 <c>null</c>。</param>
     public AwaitableDisposable(Task<T> task)
     {
-        _task = task ?? throw new ArgumentNullException(nameof(task));
+        _task = Check.EnsureNotNull(task, nameof(task));
     }
 
     /// <summary>

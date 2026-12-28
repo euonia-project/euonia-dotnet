@@ -1,4 +1,4 @@
-using Nerosoft.Euonia.Osba;
+﻿using Nerosoft.Euonia.Osba;
 using Nerosoft.Euonia.Domain;
 
 namespace Nerosoft.Euonia.Sample.Domain;

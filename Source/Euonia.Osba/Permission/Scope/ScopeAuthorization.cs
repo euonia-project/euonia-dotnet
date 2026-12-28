@@ -1,4 +1,4 @@
-using System.Diagnostics;
+﻿using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
 using System.Security;
 using Microsoft.Extensions.DependencyInjection;
@@ -137,14 +137,9 @@ internal static class ScopeAuthorization
 		}
 
 		// 已声明模型却拿不到上下文：无法判定，属配置错误（多半是忘了接线），不能静默放行
-		Check.Ensure(
-			context != null,
-			Resources.IDS_SCOPE_CONTEXT_MISSING,
-			target.GetType().Name,
-			operation);
-
-		var resolvedContext = context;
-		context = resolvedContext!;
+		context = Check.EnsureNotNull(
+			context,
+			() => new InvalidOperationException(string.Format(Resources.IDS_SCOPE_CONTEXT_MISSING, target.GetType().Name, operation)));
 		return true;
 	}
 

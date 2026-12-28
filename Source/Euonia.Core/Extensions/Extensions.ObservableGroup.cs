@@ -1,3 +1,4 @@
+﻿using System.Diagnostics.CodeAnalysis;
 using System.Diagnostics.Contracts;
 using System.Runtime.CompilerServices;
 using Nerosoft.Euonia.Collections;
@@ -26,7 +27,7 @@ public static partial class Extensions
 			ThrowArgumentExceptionForKeyNotFound();
 		}
 
-		return group!;
+		return group;
 	}
 
 	/// <summary>
@@ -42,7 +43,7 @@ public static partial class Extensions
 	{
 		if (source.TryGetList(out var list))
 		{
-			foreach (var group in list!)
+			foreach (var group in list)
 			{
 				if (EqualityComparer<TKey>.Default.Equals(group.Key, key))
 				{
@@ -97,6 +98,7 @@ public static partial class Extensions
 	/// <param name="index">目标分组中元素的索引。</param>
 	/// <returns>指定位置的元素，如果不存在则为默认值。</returns>
 	[Pure]
+	[return: MaybeNull]
 	public static TValue ElementAtOrDefault<TKey, TValue>(this ObservableGroupedCollection<TKey, TValue> source, TKey key, int index)
 	{
 		var group = source.FirstOrDefault(key);
@@ -104,7 +106,7 @@ public static partial class Extensions
 		if (group is null ||
 		    (uint)index >= (uint)group.Count)
 		{
-			return default!;
+			return default;
 		}
 
 		return group[index];
@@ -229,7 +231,7 @@ public static partial class Extensions
 		if (source.TryGetList(out var list))
 		{
 			var index = 0;
-			foreach (var group in list!)
+			foreach (var group in list)
 			{
 				if (EqualityComparer<TKey>.Default.Equals(group.Key, key))
 				{
@@ -289,7 +291,7 @@ public static partial class Extensions
 		if (source.TryGetList(out var list))
 		{
 			var index = 0;
-			foreach (var group in list!)
+			foreach (var group in list)
 			{
 				if (EqualityComparer<TKey>.Default.Equals(group.Key, key))
 				{
@@ -359,7 +361,7 @@ public static partial class Extensions
 		if (source.TryGetList(out var list))
 		{
 			var groupIndex = 0;
-			foreach (var group in list!)
+			foreach (var group in list)
 			{
 				if (EqualityComparer<TKey>.Default.Equals(group.Key, key))
 				{
@@ -425,6 +427,7 @@ public static partial class Extensions
 	/// <remarks>
 	/// 该方法使用 <see cref="MethodImplOptions.NoInlining"/> 特性标记，以确保在调用时不会被内联，从而提供更准确的堆栈跟踪信息。
 	/// </remarks>
+	[DoesNotReturn]
 	[MethodImpl(MethodImplOptions.NoInlining)]
 	private static void ThrowArgumentExceptionForKeyNotFound()
 	{

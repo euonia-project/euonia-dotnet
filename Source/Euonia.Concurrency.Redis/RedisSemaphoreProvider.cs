@@ -33,7 +33,7 @@ public sealed partial class RedisSemaphoreProvider : ISemaphoreProvider<RedisSyn
             throw new ArgumentOutOfRangeException(nameof(maxCount), maxCount, ThreadingResources.IDS_VALUE_MUST_BE_POSITIVE);
         }
 
-        _databases = new[] { database ?? throw new ArgumentNullException(nameof(database)) };
+        _databases = [Check.EnsureNotNull(database, nameof(database))];
 
         Key = key;
         MaxCount = maxCount;

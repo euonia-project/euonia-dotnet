@@ -1,4 +1,4 @@
-namespace Nerosoft.Euonia.Bus;
+﻿namespace Nerosoft.Euonia.Bus;
 
 /// <summary>
 /// 描述一次消息处理执行环境的不可变描述符，承载于 <see cref="MessageContext"/>。
@@ -119,7 +119,7 @@ public readonly record struct MessageExecutionDescriptor
 			return null;
 		}
 
-		var context = Copy(PublisherContext)!;
+		var context = Check.EnsureNotNull(Copy(PublisherContext), () => new InvalidOperationException("发布方请求上下文不可复制。"));
 		context.RequestServices = requestServices;
 		return context;
 	}

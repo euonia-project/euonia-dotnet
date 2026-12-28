@@ -1,4 +1,5 @@
-﻿using StackExchange.Redis;
+﻿using System.Diagnostics.CodeAnalysis;
+using StackExchange.Redis;
 
 namespace Nerosoft.Euonia.Caching.Redis;
 
@@ -19,6 +20,7 @@ internal static class RetryHelper
     /// <param name="retries">最大尝试次数，包含首次执行。</param>
     /// <returns>操作成功时的返回值；重试耗尽时返回 <typeparamref name="T"/> 的默认值。</returns>
     /// <remarks>“unknown command” 服务器异常不可重试，会立即抛出。</remarks>
+    [return: MaybeNull]
     public static T Retry<T>(Func<T> action, int timeOut, int retries)
     {
         var tries = 0;
@@ -91,7 +93,7 @@ internal static class RetryHelper
         }
         while (tries < retries);
 
-        return default!;
+        return default;
     }
 
     /// <summary>

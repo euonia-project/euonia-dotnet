@@ -1,4 +1,4 @@
-using System.Collections.Concurrent;
+﻿using System.Collections.Concurrent;
 using System.ComponentModel.DataAnnotations;
 using System.Diagnostics;
 using System.Reflection;
@@ -52,7 +52,7 @@ public class Rules : IRules
 				return businessObject.GetRuleManager();
 			}
 
-			return Nerosoft.Euonia.Osba.RuleManager.GetRules(Target.GetType());
+			return RuleManager.GetRules(Target.GetType());
 		}
 	}
 
@@ -70,12 +70,49 @@ public class Rules : IRules
 	/// <summary>
 	/// 惰性创建的违规集合。
 	/// </summary>
-	private BrokenRuleCollection _brokenRules = null!;
+	private BrokenRuleCollection? _brokenRules;
 
 	/// <summary>
 	/// 获取违规集合；首次访问时创建。
 	/// </summary>
 	internal BrokenRuleCollection BrokenRules => LazyInitializer.EnsureInitialized(ref _brokenRules, static () => new BrokenRuleCollection());
+
+	/// <summary>
+	/// 清除指定属性的历史违规；尚未创建违规集合时不做任何事（不触发分配）。
+	/// </summary>
+	/// <param name="property">属性信息。</param>
+	internal void ClearPropertyRules(IPropertyInfo property)
+	{
+		_brokenRules?.ClearRules(property);
+	}
+
+	/// <summary>
+	/// 清除当前操作范围已完全排除的属性历史违规。
+	/// </summary>
+	/// <remarks>
+	/// 即时校验模式下保存/执行流程不会再重跑属性规则，若某属性的全部规则都被本次操作范围排除，
+	/// 其先前落进违规集合的错误不应继续阻断本次操作。
+	/// </remarks>
+	internal void ClearExcludedPropertyRules()
+	{
+		if (GetEffectiveScopesSnapshot(inheritedScopes: null).Length == 0)
+		{
+			return;
+		}
+
+		if (Target is not IOsbaObject businessObject)
+		{
+			return;
+		}
+
+		foreach (var property in businessObject.FieldManager.GetRegisteredProperties())
+		{
+			if (ResolvePropertyRules(property).Count == 0)
+			{
+				ClearPropertyRules(property);
+			}
+		}
+	}
 
 	/// <summary>
 	/// 获取或设置一个值，指示是否抑制规则检查。
@@ -123,33 +160,48 @@ public class Rules : IRules
 	/// 保存会按旧结论抛错的原因）。
 	/// </para>
 	/// </remarks>
-	internal bool IsRuleCheckingSuspended
+	internal bool IsRuleCheckingSuspended => IsRuleCheckingSuspendedFor(inheritedScopes: null);
+
+	/// <summary>
+	/// 判断当前对象在显式继承一组图级操作范围时，规则检查是否被挂起。
+	/// </summary>
+	/// <param name="inheritedScopes">仅用于本次调用的图级继承范围；不写入异步环境，不影响无关对象。</param>
+	/// <returns>挂起则返回 <see langword="true"/>。</returns>
+	internal bool IsRuleCheckingSuspendedFor(RuleScope[]? inheritedScopes)
 	{
-		get
+		if (SuppressRuleChecking)
 		{
-			if (SuppressRuleChecking)
-			{
-				return true;
-			}
+			return true;
+		}
 
-			if (Volatile.Read(ref _operationScopeCount) == 0)
+		if (inheritedScopes is { Length: > 0 })
+		{
+			foreach (var scope in inheritedScopes)
 			{
-				return false;
-			}
-
-			lock (_lockObject)
-			{
-				foreach (var scope in _operationScopes)
+				if (scope.SkipChecks)
 				{
-					if (scope.SkipChecks)
-					{
-						return true;
-					}
+					return true;
 				}
 			}
+		}
 
+		if (Volatile.Read(ref _operationScopeCount) == 0)
+		{
 			return false;
 		}
+
+		lock (_lockObject)
+		{
+			foreach (var scope in _operationScopes)
+			{
+				if (scope.SkipChecks)
+				{
+					return true;
+				}
+			}
+		}
+
+		return false;
 	}
 
 	/// <summary>
@@ -200,9 +252,68 @@ public class Rules : IRules
 	}
 
 	/// <summary>
+	/// 获取当前对象已挂载操作范围的引用快照。
+	/// </summary>
+	/// <returns>按挂载顺序排列的操作范围。</returns>
+	internal RuleScope[] GetOperationScopesSnapshot()
+	{
+		lock (_lockObject)
+		{
+			return _operationScopes.Count == 0 ? Array.Empty<RuleScope>() : [.. _operationScopes];
+		}
+	}
+
+	/// <summary>
+	/// 合并本对象挂载的操作范围与显式传入的图级继承范围，按引用去重。
+	/// </summary>
+	/// <param name="own">本对象已挂载范围。</param>
+	/// <param name="inherited">调用方显式传入的图级范围；不经过任何静态/异步环境。</param>
+	/// <returns>用于规则排除与挂起判定的有效范围快照。</returns>
+	private static RuleScope[] MergeScopes(IReadOnlyList<RuleScope> own, RuleScope[]? inherited)
+	{
+		var inheritedCount = inherited?.Length ?? 0;
+		if (own.Count == 0 && inheritedCount == 0)
+		{
+			return Array.Empty<RuleScope>();
+		}
+
+		var scopes = new List<RuleScope>(own.Count + inheritedCount);
+		foreach (var scope in own)
+		{
+			scopes.Add(scope);
+		}
+
+		if (inherited != null)
+		{
+			foreach (var scope in inherited)
+			{
+				if (!scopes.Any(existing => ReferenceEquals(existing, scope)))
+				{
+					scopes.Add(scope);
+				}
+			}
+		}
+
+		return [.. scopes];
+	}
+
+	private RuleScope[] GetEffectiveScopesSnapshot(RuleScope[]? inheritedScopes)
+	{
+		lock (_lockObject)
+		{
+			return MergeScopes(_operationScopes, inheritedScopes);
+		}
+	}
+
+	/// <summary>
 	/// 获取当前是否存在实例级或操作级规则。
 	/// </summary>
 	internal bool HasSupplementalRules => _instanceRules.Count > 0 || Volatile.Read(ref _operationScopeCount) > 0;
+
+	private bool HasSupplementalRulesFor(RuleScope[]? inheritedScopes)
+	{
+		return _instanceRules.Count > 0 || Volatile.Read(ref _operationScopeCount) > 0 || inheritedScopes is { Length: > 0 };
+	}
 
 	/// <summary>
 	/// 获取一个值，指示当前是否有正在运行的规则。
@@ -354,12 +465,12 @@ public class Rules : IRules
 	/// 共享集合取快照而非延迟枚举：它按类型进程级共享，边枚举边写入会抛「集合已被修改」。
 	/// </para>
 	/// </remarks>
-	private IReadOnlyList<IRuleBase> ResolveObjectRules()
+	private IReadOnlyList<IRuleBase> ResolveObjectRules(RuleScope[]? inheritedScopes = null)
 	{
 		// 共享快照在 _lockObject 之外取：持 _lockObject 再去拿 RuleManager 的锁会与
 		// InitializeRules（持 RuleManager 锁 → 使用方 AddRules → 可能进实例规则集合）形成锁序环。
 		var shared = RuleManager.ObjectRules;
-		var (supplemental, scopes) = SupplementalRules();
+		var (supplemental, scopes) = SupplementalRules(inheritedScopes);
 
 		if (supplemental.Length == 0 && scopes.Length == 0)
 		{
@@ -375,15 +486,16 @@ public class Rules : IRules
 	/// 解析指定属性的规则：类型级（走索引）与实例级/操作级中属性引用一致者，按优先级升序。
 	/// </summary>
 	/// <param name="property">目标属性。</param>
+	/// <param name="inheritedScopes">本次调用显式继承的图级操作范围；普通 setter 路径为 <see langword="null"/>。</param>
 	/// <returns>规则列表。</returns>
 	/// <remarks>
 	/// 属性 setter 的热路径：类型级规则走 <see cref="RuleManager.RulesFor"/> 索引（无锁、无分配），
 	/// 没有实例级/操作级规则时直接返回索引结果，连列表都不重建。
 	/// </remarks>
-	private IReadOnlyList<IRuleBase> ResolvePropertyRules(IPropertyInfo property)
+	private IReadOnlyList<IRuleBase> ResolvePropertyRules(IPropertyInfo property, RuleScope[]? inheritedScopes = null)
 	{
 		var typed = RuleManager.RulesFor(property);
-		var (supplemental, scopes) = SupplementalRules();
+		var (supplemental, scopes) = SupplementalRules(inheritedScopes);
 
 		if (supplemental.Length == 0 && scopes.Length == 0)
 		{
@@ -403,21 +515,24 @@ public class Rules : IRules
 	/// 取实例级与操作级规则的合并快照，以及本次操作范围（用于排除项）。
 	/// </summary>
 	/// <returns>合并后的规则数组与操作范围。</returns>
-	private (IRuleBase[] Rules, RuleScope[] Scopes) SupplementalRules()
+	private (IRuleBase[] Rules, RuleScope[] Scopes) SupplementalRules(RuleScope[]? inheritedScopes = null)
 	{
-		if (_instanceRules.Count == 0 && Volatile.Read(ref _operationScopeCount) == 0)
+		var hasInherited = inheritedScopes is { Length: > 0 };
+
+		if (_instanceRules.Count == 0 && Volatile.Read(ref _operationScopeCount) == 0 && !hasInherited)
 		{
 			return (Array.Empty<IRuleBase>(), Array.Empty<RuleScope>());
 		}
 
 		lock (_lockObject)
 		{
-			if (_instanceRules.Count == 0 && _operationScopes.Count == 0)
+			if (_instanceRules.Count == 0 && _operationScopes.Count == 0 && !hasInherited)
 			{
 				return (Array.Empty<IRuleBase>(), Array.Empty<RuleScope>());
 			}
 
-			var scopes = _operationScopes.Count == 0 ? Array.Empty<RuleScope>() : [.. _operationScopes];
+			var scopes = MergeScopes(_operationScopes, inheritedScopes);
+
 			var count = _instanceRules.Count;
 			foreach (var scope in _operationScopes)
 			{
@@ -535,15 +650,32 @@ public class Rules : IRules
 	/// <param name="cascade">是否级联检查相关属性的规则。</param>
 	/// <param name="cancellationToken">用于取消操作的令牌。</param>
 	/// <returns>受规则影响且发生变化的属性名称列表。</returns>
-	public async Task<List<string>> CheckObjectRulesAsync(bool cascade, CancellationToken cancellationToken = default)
+	public Task<List<string>> CheckObjectRulesAsync(bool cascade, CancellationToken cancellationToken = default)
 	{
-		if (IsRuleCheckingSuspended)
+		return CheckObjectRulesCoreAsync(cascade, inheritedScopes: null, cancellationToken);
+	}
+
+	/// <summary>
+	/// 显式继承图级操作范围检查当前对象的对象级规则。
+	/// </summary>
+	/// <param name="cascade">是否级联检查相关属性的规则。</param>
+	/// <param name="inheritedScopes">本次调用显式传入的范围；不污染异步环境中的无关对象。</param>
+	/// <param name="cancellationToken">用于取消操作的令牌。</param>
+	/// <returns>受规则影响且发生变化的属性名称列表。</returns>
+	internal Task<List<string>> CheckObjectRulesWithScopesAsync(bool cascade, RuleScope[]? inheritedScopes, CancellationToken cancellationToken = default)
+	{
+		return CheckObjectRulesCoreAsync(cascade, inheritedScopes, cancellationToken);
+	}
+
+	private async Task<List<string>> CheckObjectRulesCoreAsync(bool cascade, RuleScope[]? inheritedScopes, CancellationToken cancellationToken)
+	{
+		if (IsRuleCheckingSuspendedFor(inheritedScopes))
 		{
 			return new List<string>();
 		}
 
 		var currentRunningState = HasRunningRules;
-		var rules = PrepareObjectRules();
+		var rules = PrepareObjectRules(inheritedScopes);
 		var (properties, tasks) = RunRules(rules, cascade, out var executed, cancellationToken);
 		if (tasks.Count > 0)
 		{
@@ -576,34 +708,52 @@ public class Rules : IRules
 	/// </para>
 	/// </remarks>
 	/// <exception cref="ValidationException">存在 Error 级违规时抛出。</exception>
-	internal async Task EnsureObjectRulesAsync(bool cascade, string message, CancellationToken cancellationToken = default)
+	internal Task EnsureObjectRulesAsync(bool cascade, string message, CancellationToken cancellationToken = default)
 	{
-		if (IsRuleCheckingSuspended)
+		return EnsureObjectRulesCoreAsync(cascade, message, inheritedScopes: null, cancellationToken);
+	}
+
+	/// <summary>
+	/// 显式继承图级操作范围运行对象级规则。
+	/// </summary>
+	/// <param name="cascade">是否级联检查相关属性的规则。</param>
+	/// <param name="message">验证异常的说明。</param>
+	/// <param name="inheritedScopes">本次调用显式传入的范围。</param>
+	/// <param name="cancellationToken">用于取消操作的令牌。</param>
+	/// <returns>表示异步检查操作的任务。</returns>
+	internal Task EnsureObjectRulesWithScopesAsync(bool cascade, string message, RuleScope[]? inheritedScopes, CancellationToken cancellationToken = default)
+	{
+		return EnsureObjectRulesCoreAsync(cascade, message, inheritedScopes, cancellationToken);
+	}
+
+	private async Task EnsureObjectRulesCoreAsync(bool cascade, string message, RuleScope[]? inheritedScopes, CancellationToken cancellationToken)
+	{
+		if (IsRuleCheckingSuspendedFor(inheritedScopes))
 		{
 			return;
 		}
 
 		// 没有对象级规则（也没有实例级/操作级规则）时不需要启动一轮规则执行：
 		// 属性级违规已经在变更时落进 BrokenRules，直接按当前结论裁决即可。
-		if (RuleManager.ObjectRules.Count == 0 && !HasSupplementalRules)
+		if (RuleManager.ObjectRules.Count == 0 && !HasSupplementalRulesFor(inheritedScopes))
 		{
 			if (IsValid)
 			{
 				return;
 			}
 
-			var existing = BrokenRules.Select(t => new ValidationResult(t.Property!, t.Description!));
+			var existing = BrokenRules.Select(t => new ValidationResult(t.Property!, t.Description));
 			throw new ValidationException(message, existing);
 		}
 
-		await CheckObjectRulesAsync(cascade, cancellationToken).ConfigureAwait(false);
+		await CheckObjectRulesCoreAsync(cascade, inheritedScopes, cancellationToken).ConfigureAwait(false);
 
 		if (IsValid)
 		{
 			return;
 		}
 
-		var errors = BrokenRules.Select(t => new ValidationResult(t.Property!, t.Description!));
+		var errors = BrokenRules.Select(t => new ValidationResult(t.Property!, t.Description));
 		throw new ValidationException(message, errors);
 	}
 
@@ -615,9 +765,9 @@ public class Rules : IRules
 	/// 清理必须<b>定向</b>到本轮即将运行的规则所涉及的属性：实例级规则可以绑定属性，
 	/// 若只清 <c>null</c>，同一对象上的重复检查会逐轮累积重复条目。
 	/// </remarks>
-	private IReadOnlyList<IRuleBase> PrepareObjectRules()
+	private IReadOnlyList<IRuleBase> PrepareObjectRules(RuleScope[]? inheritedScopes = null)
 	{
-		var rules = ResolveObjectRules();
+		var rules = ResolveObjectRules(inheritedScopes);
 
 		// 没有对象级规则时不需要清空/创建违规集合：集合里不会有过期条目。
 		if (rules.Count == 0)
@@ -646,9 +796,8 @@ public class Rules : IRules
 	/// <returns>受规则影响且发生变化的属性名称列表。</returns>
 	/// <exception cref="ArgumentNullException">当 <paramref name="property"/> 为 <c>null</c> 时抛出。</exception>
 	/// <remarks>
-	/// 本方法由属性 setter 调用，会同步阻塞调用线程；属性级规则应是同步即可完成的纯校验。
-	/// 需要 I/O 的校验请使用 <see cref="CheckRulesAsync(IPropertyInfo, CancellationToken)"/>，
-	/// 并把类型配置为 <c>CheckRuleOnPropertyChanged =&gt; false</c>。
+	/// 本方法仅在开启属性变更即时检查时由 setter 调用，会同步阻塞调用线程；属性级规则应是同步即可完成的纯校验。
+	/// 需要 I/O 的校验请使用 <see cref="CheckRulesAsync(IPropertyInfo, CancellationToken)"/>（默认延迟路径）。
 	/// </remarks>
 	public List<string> CheckRules(IPropertyInfo property)
 	{
@@ -664,14 +813,16 @@ public class Rules : IRules
 
 		var rules = ResolvePropertyRules(property);
 
-		// 该属性没有可运行的规则（无规则，或规则全被本次操作排除）：不起任务、不做清理。
-		// 属性 setter 是热路径，绝大多数属性没有规则，这里必须能直接返回。
+		// 该属性没有可运行的规则（无规则，或规则全被本次操作排除）：不起任务。
+		// 但仍要清除该属性的历史违规（例如规则刚被操作范围排除）：否则陈旧错误会永久留在集合里。
+		// 直接访问 _brokenRules 避免为从未违规的属性分配集合，保持 setter 热路径零分配。
 		//
 		// 返回本属性名而不是空集合，是为了与下面的「挂起」分支口径一致：两种情况都表示
 		// 「本次没有规则检查来驱动变更通知」，调用方（ObjectBase.CheckPropertyRules）
 		// 据此补发一次普通通知——否则被排除的属性会在 setter 上悄悄丢掉 PropertyChanged。
 		if (rules.Count == 0)
 		{
+			ClearPropertyRules(property);
 			return [property.Name];
 		}
 
@@ -711,6 +862,8 @@ public class Rules : IRules
 
 		if (rules.Count == 0)
 		{
+			// 该属性本轮没有可运行规则（无规则或被操作范围排除）：清除陈旧违规。
+			ClearPropertyRules(property);
 			return;
 		}
 
@@ -718,6 +871,49 @@ public class Rules : IRules
 
 		var (_, tasks) = RunRules(rules, true, out _, cancellationToken);
 
+		await Task.WhenAll(tasks).ConfigureAwait(false);
+	}
+
+	/// <summary>
+	/// 只检查指定属性的<b>类型级</b>属性规则。
+	/// </summary>
+	/// <param name="property">目标属性。</param>
+	/// <param name="inheritedScopes">本次调用显式继承的图级操作范围；不写入异步环境。</param>
+	/// <param name="cancellationToken">取消令牌。</param>
+	/// <returns>表示异步检查操作的任务。</returns>
+	/// <remarks>
+	/// 供图校验的完整节点检查使用：实例级/操作级属性规则按既有约定纳入对象级检查，
+	/// 由 <see cref="EnsureObjectRulesAsync"/> 执行一次；本方法避免它们同时被属性阶段重复执行。
+	/// 类型级属性规则不会进入对象级检查，因此在属性阶段这里单独执行，并受操作范围排除项约束。
+	/// </remarks>
+	internal async Task CheckTypePropertyRulesAsync(IPropertyInfo property, RuleScope[]? inheritedScopes = null, CancellationToken cancellationToken = default)
+	{
+		ArgumentNullException.ThrowIfNull(property);
+
+		if (IsRuleCheckingSuspendedFor(inheritedScopes))
+		{
+			return;
+		}
+
+		var typed = RuleManager.RulesFor(property);
+		if (typed.Count == 0)
+		{
+			return;
+		}
+
+		var rules = FilterByScope(typed, GetEffectiveScopesSnapshot(inheritedScopes))
+		            .OfType<IPropertyRule>()
+		            .OrderBy(rule => rule.Priority)
+		            .ToList<IRuleBase>();
+
+		if (rules.Count == 0)
+		{
+			return;
+		}
+
+		BrokenRules.ClearRules(property);
+		// 图校验会逐一检查全部属性，这里不再沿 RelatedProperties 级联，避免同一相关属性被重复执行。
+		var (_, tasks) = RunRules(rules, cascade: false, out _, cancellationToken);
 		await Task.WhenAll(tasks).ConfigureAwait(false);
 	}
 
@@ -858,7 +1054,7 @@ public class Rules : IRules
 			}
 		}
 
-		return (affectProperties ?? EmptyAffectedProperties, tasks ?? EmptyTasks);
+		return (affectProperties ?? _emptyAffectedProperties, tasks ?? _emptyTasks);
 	}
 
 	/// <summary>
@@ -895,7 +1091,7 @@ public class Rules : IRules
 
 		if (task == null || task.IsCompletedSuccessfully)
 		{
-			var succeeded = !context.Results.Any(result => result.Severity == RuleSeverity.Error);
+			var succeeded = context.Results.All(result => result.Severity != RuleSeverity.Error);
 			OsbaDiagnostics.RecordRule(started, rule.Name, succeeded);
 			OsbaDiagnostics.CompleteOperation(activity, "rule", started, succeeded);
 			context.Complete();
@@ -1025,12 +1221,12 @@ public class Rules : IRules
 	/// <summary>
 	/// 空的受影响属性列表（只读使用，不可修改）。
 	/// </summary>
-	private static readonly List<string> EmptyAffectedProperties = [];
+	private static readonly List<string> _emptyAffectedProperties = [];
 
 	/// <summary>
 	/// 空的任务列表（只读使用，不可修改）。
 	/// </summary>
-	private static readonly List<Task> EmptyTasks = [];
+	private static readonly List<Task> _emptyTasks = [];
 
 	/// <summary>
 	/// 把规则抛出的异常渲染成错误结果描述，保留异常类型与内部异常信息。
@@ -1063,7 +1259,7 @@ public class Rules : IRules
 	{
 		var registeredProperties = ((IOsbaObject)_target).FieldManager.GetRegisteredProperties();
 
-		if (registeredProperties == null || registeredProperties.Count == 0)
+		if (registeredProperties.Count == 0)
 		{
 			return;
 		}

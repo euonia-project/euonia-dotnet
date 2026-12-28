@@ -1,4 +1,4 @@
-using System.Net.Sockets;
+﻿using System.Net.Sockets;
 using Apache.NMS;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
@@ -45,7 +45,7 @@ internal class DefaultPersistentConnection : DisposableObject, IPersistentConnec
 	/// <summary>
 	/// 底层连接重新建立后触发，接收者据此重建会话与消费者。
 	/// </summary>
-	public event EventHandler Reconnected = null!;
+	public event EventHandler? Reconnected;
 
 	/// <summary>
 	/// 初始化 <see cref="DefaultPersistentConnection"/> 类的新实例。
@@ -230,6 +230,6 @@ internal class DefaultPersistentConnection : DisposableObject, IPersistentConnec
 			await TryConnectAsync();
 		}
 
-		return await _connection!.CreateSessionAsync(AcknowledgementMode.ClientAcknowledge);
+		return await Check.EnsureNotNull(_connection, () => new InvalidOperationException("NMS 连接尚未初始化。")).CreateSessionAsync(AcknowledgementMode.ClientAcknowledge);
 	}
 }

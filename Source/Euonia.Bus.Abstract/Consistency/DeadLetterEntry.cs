@@ -1,4 +1,4 @@
-namespace Nerosoft.Euonia.Bus;
+﻿namespace Nerosoft.Euonia.Bus;
 
 /// <summary>
 /// 死信（Dead Letter）记录，表示一条重试次数耗尽、需要人工介入的消息。
@@ -13,12 +13,12 @@ public class DeadLetterEntry
 	/// <summary>
 	/// 获取或设置消息的标识符。
 	/// </summary>
-	public string MessageId { get; set; } = null!;
+	public string MessageId { get; set; } = string.Empty;
 
 	/// <summary>
 	/// 获取或设置消息的通道名称。
 	/// </summary>
-	public string Channel { get; set; } = null!;
+	public string Channel { get; set; } = string.Empty;
 
 	/// <summary>
 	/// 获取或设置消息负载的完整类型名称。
@@ -28,7 +28,7 @@ public class DeadLetterEntry
 	/// <summary>
 	/// 获取或设置消息内容（信封），重放时需要用到。
 	/// </summary>
-	public IMessageEnvelope Content { get; set; } = null!;
+	public IMessageEnvelope? Content { get; set; }
 
 	/// <summary>
 	/// 获取或设置死信的来源（发件箱或收件箱）。
@@ -41,7 +41,7 @@ public class DeadLetterEntry
 	/// <remarks>
 	/// 发件箱来源时为目标传输器名称；收件箱来源时为目标处理程序类型名称。
 	/// </remarks>
-	public string Target { get; set; } = null!;
+	public string Target { get; set; } = string.Empty;
 
 	/// <summary>
 	/// 获取或设置导致转入死信的最后一次错误信息。

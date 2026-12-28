@@ -2,6 +2,7 @@ using System.ComponentModel;
 using System.ComponentModel.DataAnnotations;
 using System.Security;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 using Nerosoft.Euonia.Osba;
 using ValidationException = Nerosoft.Euonia.Validation.ValidationException;
 
@@ -250,7 +251,7 @@ public class StrictnessRegressionTests
 
 		Assert.Same(services, returned);
 		using var provider = services.BuildServiceProvider();
-		Assert.False(provider.GetRequiredService<OsbaOptions>().StrictFactoryMethods);
+		Assert.False(provider.GetRequiredService<IOptions<OsbaOptions>>().Value.StrictFactoryMethods);
 	}
 
 	/// <summary>

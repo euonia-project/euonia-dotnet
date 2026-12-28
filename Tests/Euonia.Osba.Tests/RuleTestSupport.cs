@@ -25,7 +25,8 @@ internal static class RuleTestHarness
 	internal static IServiceScope CreateScope(out IServiceProvider provider, Action<IServiceCollection>? configure = null)
 	{
 		var services = new ServiceCollection();
-		services.AddBusinessObject();
+		// 既有规则测试验证“属性变更即时检查”设计；新默认关闭的用例单独提供默认选项。
+		services.AddBusinessObject(options => options.CheckRuleOnPropertyChanged = true);
 		configure?.Invoke(services);
 
 		var built = services.BuildServiceProvider();

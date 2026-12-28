@@ -16,7 +16,7 @@ public sealed class RedisSynchronizationFactory : ILockFactory, ISemaphoreFactor
     /// <paramref name="options"/> 的 <see cref="RedisSynchronizationFactory"/>。
     /// </summary>
     public RedisSynchronizationFactory(IDatabase database, Action<RedisSynchronizationOptionsBuilder>? options = null)
-        : this(new[] { database ?? throw new ArgumentNullException(nameof(database)) }, options)
+        : this([Check.EnsureNotNull(database, nameof(database))], options)
     {
     }
 

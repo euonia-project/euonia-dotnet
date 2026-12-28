@@ -1,4 +1,4 @@
-using System.Collections.Concurrent;
+﻿using System.Collections.Concurrent;
 using System.Reflection;
 using Nerosoft.Euonia.Reflection;
 
@@ -33,12 +33,12 @@ public class FieldDataManager
 	/// <summary>
 	/// 按属性索引存放的字段值；首次写入/读取时才分配。
 	/// </summary>
-	private IFieldData[] _fields = null!;
+	private IFieldData[]? _fields;
 
 	/// <summary>
 	/// 未注册属性的兜底存储（仅自定义 <see cref="IPropertyInfo"/> 会用到）。
 	/// </summary>
-	private ConcurrentDictionary<string, IFieldData> _unindexed = null!;
+	private ConcurrentDictionary<string, IFieldData>? _unindexed;
 
 	/// <summary>
 	/// 初始化 <see cref="FieldDataManager"/> 类的新实例。
@@ -68,6 +68,11 @@ public class FieldDataManager
 	{
 		return [.. _metadata.Properties];
 	}
+
+	/// <summary>
+	/// 获取类型元数据的只读属性列表，供内部遍历直接使用，避免每次复制列表。
+	/// </summary>
+	internal IReadOnlyList<IPropertyInfo> RegisteredProperties => _metadata.Properties;
 
 	/// <summary>
 	/// 获取业务对象中具有指定名称的已注册属性。
@@ -105,6 +110,11 @@ public class FieldDataManager
 	/// <returns>字段数据；字段尚不存在时返回 <see langword="null"/>。</returns>
 	internal IFieldData? GetFieldData(IPropertyInfo property)
 	{
+		if (property == null)
+		{
+			return null;
+		}
+
 		var index = GetIndex(property);
 		if (index >= 0)
 		{
@@ -137,10 +147,10 @@ public class FieldDataManager
 	/// </summary>
 	/// <param name="property">属性信息。</param>
 	/// <returns>原始值。</returns>
-	public object GetOriginalValue(IPropertyInfo property)
+	public object? GetOriginalValue(IPropertyInfo property)
 	{
 		var field = GetFieldData(property);
-		return field?.OriginalValue ?? property.DefaultValue;
+		return field != null ? field.OriginalValue : property.DefaultValue;
 	}
 
 	/// <summary>
@@ -157,12 +167,30 @@ public class FieldDataManager
 	public TValue GetOriginalValue<TValue>(PropertyInfo<TValue> property)
 	{
 		var field = GetFieldData(property);
+		if (field == null)
+		{
+			return property.DefaultValue;
+		}
+
 		if (field is IFieldData<TValue> typed)
 		{
 			return typed.OriginalValue;
 		}
 
-		return field != null ? (TValue)field.OriginalValue : property.DefaultValue;
+		var original = field.OriginalValue;
+		if (original is TValue value)
+		{
+			return value;
+		}
+
+		// 引用类型/可空值类型的合法 null 原值保持为 null，不被属性默认值覆盖；
+		// 只有不兼容的非空值或无法表示 null 的值类型才回退到注册默认值。
+		if (original is null && default(TValue) is null)
+		{
+			return default!;
+		}
+
+		return property.DefaultValue;
 	}
 
 	/// <summary>
@@ -209,7 +237,7 @@ public class FieldDataManager
 
 		var coerced = TypeHelper.CoerceValue(property.Type, valueType, value);
 		var field = GetOrCreateFieldData(property);
-		field.Value = coerced!;
+		field.Value = coerced;
 	}
 
 	/// <summary>
@@ -227,7 +255,7 @@ public class FieldDataManager
 		}
 		else
 		{
-			field.Value = value!;
+			field.Value = value;
 		}
 	}
 
@@ -237,7 +265,7 @@ public class FieldDataManager
 	/// <param name="property">属性信息。</param>
 	/// <param name="value">要加载的值。</param>
 	/// <returns>字段数据。</returns>
-	internal IFieldData LoadFieldData(IPropertyInfo property, object value)
+	internal IFieldData LoadFieldData(IPropertyInfo property, object? value)
 	{
 		var valueType = value != null ? value.GetType() : property.Type;
 
@@ -268,7 +296,7 @@ public class FieldDataManager
 		}
 		else
 		{
-			field.Value = value!;
+			field.Value = value;
 		}
 
 		field.MarkAsUnchanged();
@@ -289,7 +317,7 @@ public class FieldDataManager
 			return;
 		}
 
-		field.Value = value!;
+		field.Value = value;
 		field.MarkAsUnchanged();
 	}
 
@@ -311,7 +339,18 @@ public class FieldDataManager
 			case IFieldData<TValue> fd:
 				return fd.Value;
 			default:
-				return (TValue)fieldData.Value;
+				var raw = fieldData.Value;
+				if (raw is TValue typedValue)
+				{
+					return typedValue;
+				}
+
+				if (raw is null && default(TValue) is null)
+				{
+					return default!;
+				}
+
+				throw new InvalidOperationException("字段值类型不匹配。");
 		}
 	}
 
@@ -347,7 +386,7 @@ public class FieldDataManager
 			return -1;
 		}
 
-		if (property is IIndexedPropertyInfo indexed && indexed.Index >= 0 && indexed.Index < _metadata.Count)
+		if (property is IIndexedPropertyInfo { Index: >= 0 } indexed && indexed.Index < _metadata.Count)
 		{
 			var candidate = _metadata[indexed.Index];
 			if (string.Equals(candidate.Name, property.Name, StringComparison.Ordinal))

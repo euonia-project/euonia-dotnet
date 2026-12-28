@@ -25,7 +25,7 @@ public sealed class AzureSynchronizationFactory : ILockFactory
     /// <exception cref="ArgumentNullException">当 <paramref name="blobContainerClient"/> 为 <c>null</c> 时抛出。</exception>
     public AzureSynchronizationFactory(BlobContainerClient blobContainerClient, Action<AzureSynchronizationOptionsBuilder>? options = null)
     {
-        _blobContainerClient = blobContainerClient ?? throw new ArgumentNullException(nameof(blobContainerClient));
+        _blobContainerClient = Check.EnsureNotNull(blobContainerClient, nameof(blobContainerClient));
         _options = options;
     }
 

@@ -1,4 +1,4 @@
-namespace Nerosoft.Euonia.Bus;
+﻿namespace Nerosoft.Euonia.Bus;
 
 /// <summary>
 /// 表示远程调用的回复结果载体。
@@ -47,7 +47,7 @@ public class RemoteReply<TResult>
 	/// </summary>
 	/// <param name="result">回复结果。</param>
 	/// <returns>表示成功的回复结果。</returns>
-	public static RemoteReply<TResult> Success(TResult result)
+	public static RemoteReply<TResult> Success(TResult? result)
 	{
 		return new RemoteReply<TResult>(result, true, null);
 	}

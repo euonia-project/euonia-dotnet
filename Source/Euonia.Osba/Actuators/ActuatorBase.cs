@@ -352,7 +352,7 @@ public abstract class ActuatorBase<TTarget>
 	/// <summary>
 	/// <see cref="PipelineBehaviorAttribute"/> 声明检查的缓存；按目标类型取一次。
 	/// </summary>
-	private static readonly System.Collections.Concurrent.ConcurrentDictionary<Type, bool> DeclaredPipelineBehaviorCache = new();
+	private static readonly System.Collections.Concurrent.ConcurrentDictionary<Type, bool> _declaredPipelineBehaviorCache = new();
 
 	/// <summary>
 	/// 判断目标类型是否声明了 <see cref="PipelineBehaviorAttribute"/>。
@@ -365,6 +365,6 @@ public abstract class ActuatorBase<TTarget>
 	/// </remarks>
 	private static bool HasDeclaredPipelineBehavior(Type targetType)
 	{
-		return DeclaredPipelineBehaviorCache.GetOrAdd(targetType, static type => type.GetCustomAttributes(typeof(PipelineBehaviorAttribute), true).Length > 0);
+		return _declaredPipelineBehaviorCache.GetOrAdd(targetType, static type => type.GetCustomAttributes(typeof(PipelineBehaviorAttribute), true).Length > 0);
 	}
 }

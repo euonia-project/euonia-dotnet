@@ -136,7 +136,7 @@ public class RuleManager
 	/// <param name="property">目标属性。</param>
 	/// <returns>规则集合。</returns>
 	/// <remarks>
-	/// 走索引而不是每次线性过滤：属性 setter 是热路径——属性级规则在属性变更时触发检查，
+	/// 走索引而不是每次线性过滤：开启即时检查时属性 setter 会查属性规则，
 	/// 这里不能出现「每次赋值都做一遍快照 + LINQ」的开销。命中路径无锁、无分配。
 	/// </remarks>
 	internal IReadOnlyList<IRuleBase> RulesFor(IPropertyInfo property)

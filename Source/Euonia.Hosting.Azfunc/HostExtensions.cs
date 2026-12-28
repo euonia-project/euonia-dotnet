@@ -1,4 +1,4 @@
-using System.Runtime.CompilerServices;
+﻿using System.Runtime.CompilerServices;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Nerosoft.Euonia.Modularity;
@@ -27,7 +27,7 @@ public static class HostExtensions
 		/// <returns>当前宿主实例，便于链式调用。</returns>
 		/// <remarks>
 		/// 与 Webapi 的 <c>IApplicationBuilder.InitializeApplication</c> 保持一致：
-		/// 在宿主停止时调用 <see cref="IApplicationWithServiceProvider.Shutdown"/>，停止完成后调用 <see cref="IDisposable.Dispose"/>，
+		/// 在宿主停止时调用 <see cref="IModularityApplication.Shutdown"/>，停止完成后调用 <see cref="IDisposable.Dispose"/>，
 		/// 使模块的关闭生命周期正常执行。对同一宿主重复调用不会重复初始化。
 		/// </remarks>
 		/// <exception cref="ArgumentNullException">当 <paramref name="host"/> 为 <see langword="null"/> 时抛出。</exception>

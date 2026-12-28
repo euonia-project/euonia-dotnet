@@ -8,7 +8,7 @@ public class RedisCacheOptions
     /// <summary>
     /// 获取或设置 Redis 连接字符串。
     /// </summary>
-    public string ConnectionString { get; set; } = null!;
+    public string? ConnectionString { get; set; }
 
     /// <summary>
     /// 获取或设置 Redis 访问的最大重试次数。

@@ -1,4 +1,4 @@
-using System.Collections.Concurrent;
+﻿using System.Collections.Concurrent;
 using Grpc.Core;
 using Grpc.Net.Client;
 using Microsoft.Extensions.DependencyInjection;
@@ -30,7 +30,7 @@ internal class GrpcTransporter : ITransporter, IDisposable
 	/// <summary>
 	/// 当消息成功投递到远端时触发。
 	/// </summary>
-	public event EventHandler<MessageDeliveredEventArgs> Delivered = null!;
+	public event EventHandler<MessageDeliveredEventArgs>? Delivered;
 
 	/// <summary>
 	/// 获取传输器名称。
@@ -44,7 +44,7 @@ internal class GrpcTransporter : ITransporter, IDisposable
 	{
 		_options = options.Value;
 		_logger = logger;
-		_serializer = provider.GetKeyedService<IMessageSerializer>(_options.SerializerProvider) ?? throw new InvalidOperationException(string.Format(Resources.IDS_SERIALIZER_NOT_REGISTERED, _options.SerializerProvider));
+		_serializer = Check.EnsureNotNull(provider.GetKeyedService<IMessageSerializer>(_options.SerializerProvider), () => new InvalidOperationException(string.Format(Resources.IDS_SERIALIZER_NOT_REGISTERED, _options.SerializerProvider)));
 
 		Name = _options.Name ?? "grpc";
 
@@ -68,6 +68,8 @@ internal class GrpcTransporter : ITransporter, IDisposable
 	/// <returns>表示异步调用操作并返回强类型响应的任务。</returns>
 	public async Task<TResponse> CallAsync<TRequest, TResponse>(IMessageEnvelope<TRequest> message, CancellationToken cancellationToken = default)
 	{
+		InvalidOperationException.ThrowIf(Delivered != null && message.Payload == null, "消息负载不能为 null。");
+
 		var request = new Google.Protobuf.GrpcRequest
 		{
 			RequestId = message.MessageId,
@@ -100,7 +102,7 @@ internal class GrpcTransporter : ITransporter, IDisposable
 			throw reply.Error?.ToException() ?? new MessageDeliverException("Remote call failed without detailed error information.");
 		}
 
-		Delivered?.Invoke(this, new MessageDeliveredEventArgs(message.Payload!, null!));
+		Delivered?.Invoke(this, new MessageDeliveredEventArgs(message.Payload!, null));
 
 		return reply.Result!;
 	}
@@ -172,8 +174,9 @@ internal class GrpcTransporter : ITransporter, IDisposable
 	private bool TryResolveEndpoint(string channel, out string endpoint)
 	{
 		// ① 精确通道名（字典忽略大小写）。
-		if (_options.Endpoints.TryGetValue(channel, out endpoint!))
+		if (_options.Endpoints.TryGetValue(channel, out var matchedEndpoint) && matchedEndpoint is { } resolvedEndpoint)
 		{
+			endpoint = resolvedEndpoint;
 			return true;
 		}
 
@@ -194,6 +197,7 @@ internal class GrpcTransporter : ITransporter, IDisposable
 			}
 		}
 
+		endpoint = string.Empty;
 		return false;
 	}
 

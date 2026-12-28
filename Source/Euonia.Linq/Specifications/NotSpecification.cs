@@ -40,7 +40,7 @@ public sealed class NotSpecification<TEntity> : Specification<TEntity>
     /// <exception cref="ArgumentNullException"><paramref name="originalSpecification"/> 为 <see langword="null"/>。</exception>
     public NotSpecification(Expression<Func<TEntity, bool>> originalSpecification)
     {
-        _predicate = originalSpecification ?? throw new ArgumentNullException(nameof(originalSpecification));
+        _predicate = Check.EnsureNotNull(originalSpecification, nameof(originalSpecification));
     }
 
     #endregion

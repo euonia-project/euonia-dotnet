@@ -1,4 +1,5 @@
-﻿using System.Collections.Concurrent;
+﻿using System.Diagnostics.CodeAnalysis;
+using System.Collections.Concurrent;
 
 namespace Nerosoft.Euonia.Caching;
 
@@ -19,6 +20,7 @@ public static class CacheManagerExtensions
     /// <param name="manager">缓存管理器实例。</param>
     /// <param name="key">缓存键。</param>
     /// <returns>键对应的缓存值；键不存在时返回 <typeparamref name="TResult"/> 的默认值，引用类型为 <c>null</c>。</returns>
+    [return: MaybeNull]
     public static TResult Get<TResult>(this ICacheManager manager, string key)
     {
         return manager.Get<string, TResult>(key);
@@ -70,7 +72,7 @@ public static class CacheManagerExtensions
             return manager.GetOrAdd(key, acquire);
         }
 
-        var lockKey = _locks.GetOrAdd(key, _ => new object());
+        var lockKey = _locks.GetOrAdd(key, static _ => new object());
         lock (lockKey)
         {
             return manager.GetOrAdd(key, acquire);
@@ -97,7 +99,7 @@ public static class CacheManagerExtensions
             return manager.AddOrUpdate(key, acquire);
         }
 
-        var lockKey = _locks.GetOrAdd(key, _ => new object());
+        var lockKey = _locks.GetOrAdd(key, static _ => new object());
         lock (lockKey)
         {
             return manager.AddOrUpdate(key, acquire);

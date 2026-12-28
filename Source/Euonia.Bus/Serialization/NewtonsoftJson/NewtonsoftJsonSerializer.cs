@@ -82,7 +82,6 @@ public class NewtonsoftJsonSerializer : IMessageSerializer
 
 		var value = JsonSerializer.Create(_settings).Deserialize<T>(jsonReader);
 
-		// IMessageSerializer 的契约声明反序列化结果非空。
 		return Task.FromResult(value!);
 	}
 

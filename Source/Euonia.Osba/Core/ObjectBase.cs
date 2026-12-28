@@ -1,9 +1,10 @@
-using System.Collections.Concurrent;
+﻿using System.Collections.Concurrent;
 using System.ComponentModel;
 using System.Diagnostics;
 using System.Reflection;
 using System.Security;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 using Nerosoft.Euonia.Reflection;
 using Nerosoft.Euonia.Security;
 
@@ -18,7 +19,7 @@ namespace Nerosoft.Euonia.Osba;
 /// 实现自定义业务逻辑和验证规则。该类管理规则检查、属性存储、业务上下文与装载作用域；
 /// <b>变更追踪</b>由 <see cref="BusinessObject{T}"/> 提供，服务对象不参与。
 /// </remarks>
-public abstract class ObjectBase : IOsbaObject, IHasRuleCheck, IObjectLifecycle, IDisposable
+public abstract class ObjectBase : IOsbaObject, IHasRuleCheck, IObjectLifecycle, IObjectGraphNode, IDisposable
 {
 	/// <summary>
 	/// 保护规则/字段管理器惰性初始化与校验状态读写的同步锁。
@@ -32,17 +33,22 @@ public abstract class ObjectBase : IOsbaObject, IHasRuleCheck, IObjectLifecycle,
 	/// <summary>
 	/// 惰性创建的业务规则集合。
 	/// </summary>
-	private Rules _rules = null!;
+	private Rules? _rules;
 
 	/// <summary>
 	/// 惰性创建的字段管理器。
 	/// </summary>
-	private FieldDataManager _fieldManager = null!;
+	private FieldDataManager? _fieldManager;
 
 	/// <summary>
 	/// 当前对象解析到的规则管理器；由业务上下文决定是容器级还是进程级默认。
 	/// </summary>
 	private RuleManager? _ruleManager;
+
+	/// <summary>
+	/// 当前对象解析到的 Osba 选项；未接入容器时回退到 <see cref="OsbaOptions.Default"/>。
+	/// </summary>
+	private OsbaOptions? _osbaOptions;
 
 	/// <summary>
 	/// 校验状态；用整数保存以支持无锁读写。
@@ -61,7 +67,7 @@ public abstract class ObjectBase : IOsbaObject, IHasRuleCheck, IObjectLifecycle,
 	/// <summary>
 	/// 装载作用域计数（按异步流隔离）；工厂方法执行期间允许写入只读对象。
 	/// </summary>
-	private AsyncLocal<int> _loadScope = null!;
+	private AsyncLocal<int>? _loadScope;
 
 	/// <summary>
 	/// 业务对象的事件管理器。
@@ -71,12 +77,13 @@ public abstract class ObjectBase : IOsbaObject, IHasRuleCheck, IObjectLifecycle,
 	/// <summary>
 	/// 获取或设置业务上下文。
 	/// </summary>
-	public BusinessContext BusinessContext
+	public BusinessContext? BusinessContext
 	{
-		get => field!;
+		get => field;
 		set
 		{
 			field = value;
+			Volatile.Write(ref _osbaOptions, ResolveOsbaOptions(value));
 			// 上下文可能从“无”变为“容器作用域”：重新解析规则注册表。
 			Volatile.Write(ref _ruleManager, null);
 			OnBusinessContextSet();
@@ -84,6 +91,18 @@ public abstract class ObjectBase : IOsbaObject, IHasRuleCheck, IObjectLifecycle,
 			InitializeRules();
 		}
 	}
+
+	private static OsbaOptions ResolveOsbaOptions(BusinessContext? context)
+	{
+		var provider = context?.CurrentServiceProvider;
+		return provider?.GetService<IOptions<OsbaOptions>>()?.Value ?? OsbaOptions.Default;
+	}
+
+	/// <summary>
+	/// 获取当前对象解析到的 Osba 选项；未接入容器时回退 <see cref="OsbaOptions.Default"/>。
+	/// </summary>
+	/// <returns>当前对象的选项实例。</returns>
+	internal OsbaOptions GetOsbaOptions() => Volatile.Read(ref _osbaOptions) ?? OsbaOptions.Default;
 
 	/// <summary>
 	/// 当设置 BusinessContext 时处理该事件。
@@ -191,10 +210,6 @@ public abstract class ObjectBase : IOsbaObject, IHasRuleCheck, IObjectLifecycle,
 				{
 					_rules = new Rules(this);
 				}
-				else if (_rules.Target == null)
-				{
-					_rules.SetTarget(this);
-				}
 
 				return _rules;
 			}
@@ -211,6 +226,15 @@ public abstract class ObjectBase : IOsbaObject, IHasRuleCheck, IObjectLifecycle,
 	internal Rules RuleSet => Rules;
 
 	/// <summary>
+	/// 清除指定属性的历史违规；不创建规则或违规集合。
+	/// </summary>
+	/// <param name="property">属性信息。</param>
+	internal void ClearPropertyBrokenRules(IPropertyInfo property)
+	{
+		_rules?.ClearPropertyRules(property);
+	}
+
+	/// <summary>
 	/// 获取当前对象是否有正在运行的规则；不会创建规则实例。
 	/// </summary>
 	protected bool HasRunningRules => _rules?.HasRunningRules ?? false;
@@ -218,15 +242,20 @@ public abstract class ObjectBase : IOsbaObject, IHasRuleCheck, IObjectLifecycle,
 	/// <summary>
 	/// 获取当前对象是否已创建字段管理器；不会创建实例。
 	/// </summary>
-	protected internal FieldDataManager FieldManagerOrNull => Volatile.Read(ref _fieldManager);
+	protected internal FieldDataManager? FieldManagerOrNull => Volatile.Read(ref _fieldManager);
 
 	/// <summary>
-	/// 运行对象级规则检查，并返回对象是否有效。
+	/// 运行规则检查并返回对象是否有效。
 	/// </summary>
 	/// <param name="cascade">是否级联检查相关属性的规则。</param>
 	/// <param name="cancellationToken">用于取消操作的令牌。</param>
 	/// <returns>规则检查后 <see cref="IsValid"/> 的值。</returns>
 	/// <remarks>
+	/// <para>
+	/// 若 <see cref="CheckRuleOnPropertyChanged"/> 为 <see langword="false"/>（默认），先检查已变更属性的
+	/// 属性级规则，再检查对象级规则（<paramref name="cascade"/> 控制对象级规则是否沿相关属性级联）；
+	/// 若开启了属性变更即时检查，属性违规已在 setter 进入违规集合，本方法只运行对象级规则。
+	/// </para>
 	/// <para>
 	/// 本方法<b>不修改对象状态、也不抛异常</b>；失败明细经 <see cref="GetBrokenRules"/> 读取。
 	/// 需要「不合规就抛」的语义请用 <see cref="EnsureValidAsync"/>，或直接保存（保存会自行检查）。
@@ -244,32 +273,99 @@ public abstract class ObjectBase : IOsbaObject, IHasRuleCheck, IObjectLifecycle,
 	/// </remarks>
 	public virtual async Task<bool> ValidateAsync(bool cascade = true, CancellationToken cancellationToken = default)
 	{
-		await Rules.CheckObjectRulesAsync(cascade, cancellationToken).ConfigureAwait(false);
-		RefreshValidationState(completed: !Rules.IsRuleCheckingSuspended);
-		return IsValid;
+		var canceled = false;
+		try
+		{
+			// 默认关闭即时检查时，显式校验也必须补跑已变更属性的规则，否则会误报“有效”。
+			if (!CheckRuleOnPropertyChanged)
+			{
+				await Rules.CheckRulesAsync(RulesPropertiesToCheck, cancellationToken).ConfigureAwait(false);
+			}
+			else
+			{
+				Rules.ClearExcludedPropertyRules();
+			}
+
+			await Rules.CheckObjectRulesAsync(cascade, cancellationToken).ConfigureAwait(false);
+			return IsValid;
+		}
+		catch (OperationCanceledException)
+		{
+			canceled = true;
+			throw;
+		}
+		finally
+		{
+			if (canceled)
+			{
+				// 取消表示本轮检查未完成，不能据此给出“有效/无效”结论。
+				SetValidationState(ValidationState.NotValidated);
+			}
+			else
+			{
+				RefreshValidationState(completed: !Rules.IsRuleCheckingSuspended);
+			}
+		}
 	}
 
 	/// <summary>
-	/// 运行对象级规则检查，存在 Error 级违规时抛出
+	/// 运行完整规则检查，存在 Error 级违规时抛出
 	/// <see cref="Nerosoft.Euonia.Validation.ValidationException"/>。
 	/// </summary>
 	/// <param name="cancellationToken">用于取消操作的令牌。</param>
 	/// <returns>表示异步检查操作的任务。</returns>
 	/// <remarks>
-	/// 与保存、操作执行共用同一套检查与异常形态（见 <see cref="ObjectRuleGuard"/>）。
+	/// 与保存、操作执行共用同一套检查与异常形态（见 <see cref="ObjectRuleGuard"/>）：延迟模式先补跑
+	/// 已变更属性的规则，再运行对象级规则。
 	/// 规则检查被挂起（<see cref="SuspendRuleChecking"/>）时不给出结论、也不抛出。
 	/// </remarks>
 	/// <exception cref="Nerosoft.Euonia.Validation.ValidationException">存在 Error 级违规时抛出。</exception>
 	public async Task EnsureValidAsync(CancellationToken cancellationToken = default)
 	{
-		try
-		{
-			await Rules.EnsureObjectRulesAsync(cascade: true, "Object not valid.", cancellationToken).ConfigureAwait(false);
-		}
-		finally
-		{
-			RefreshValidationState(completed: !Rules.IsRuleCheckingSuspended);
-		}
+		await EnsureRulesAsync("Object not valid.", cancellationToken).ConfigureAwait(false);
+	}
+
+	/// <summary>
+	/// 校验当前对象及其可达子对象组成的对象图，并返回完整报告；存在 Error 也不抛异常。
+	/// </summary>
+	/// <param name="options">图遍历范围与边界；为 <see langword="null"/> 时校验根节点及全部可达节点，最大深度取当前对象的 <see cref="OsbaOptions.ObjectGraphMaxDepth"/>。</param>
+	/// <param name="cancellationToken">取消令牌。</param>
+	/// <returns>对象图校验报告。</returns>
+	/// <exception cref="InvalidOperationException">待校验节点未接入 <see cref="BusinessContext"/>，或图节点返回了无路径段的子节点。</exception>
+	/// <exception cref="ArgumentOutOfRangeException"><see cref="ObjectGraphValidationOptions.MaxDepth"/> 小于 0。</exception>
+	/// <remarks>
+	/// 与 <see cref="ValidateAsync(bool, CancellationToken)"/> 不同：本方法会递归遍历
+	/// <see cref="IObjectGraphNode.GetGraphChildren"/> 暴露的子对象；每个已接入的 <see cref="ObjectBase"/>
+	/// 节点都会执行<b>完整</b>节点校验——重新运行所有可读且存在规则的属性规则（不因属性未修改或经
+	/// <c>LoadProperty</c> 装载而跳过），再运行对象级规则。没有读权限的属性以及
+	/// <see cref="ObjectGraphReferenceAttribute"/> 标记的外部聚合引用不参与默认遍历。
+	/// 节点必须已接入 <see cref="BusinessContext"/>，否则抛出 <see cref="InvalidOperationException"/>，
+	/// 而不是静默地视为没有规则。根节点路径统一为 <c>$</c>，后代路径形如 <c>$.Members[0].Role</c>。
+	/// </remarks>
+	public Task<ObjectGraphValidationReport> ValidateGraphAsync(
+		ObjectGraphValidationOptions? options = null,
+		CancellationToken cancellationToken = default)
+	{
+		return ObjectGraphValidator.ValidateAsync(this, options, cancellationToken);
+	}
+
+	/// <summary>
+	/// 校验当前对象及其可达子对象组成的对象图，存在 Error 级违规时抛出
+	/// <see cref="ObjectGraphValidationException"/>；若遍历因深度上限被截断且没有业务违规，则抛出
+	/// <see cref="ObjectGraphDepthExceededException"/>。
+	/// </summary>
+	/// <param name="options">图遍历范围与边界；为 <see langword="null"/> 时校验根节点及全部可达节点，最大深度取当前对象的 <see cref="OsbaOptions.ObjectGraphMaxDepth"/>。</param>
+	/// <param name="cancellationToken">取消令牌。</param>
+	/// <returns>表示异步校验操作的任务。</returns>
+	/// <exception cref="ObjectGraphValidationException">对象图中存在 Error 级违规时抛出。</exception>
+	/// <exception cref="ObjectGraphDepthExceededException">遍历因最大深度限制未能完整完成时抛出。</exception>
+	/// <exception cref="InvalidOperationException">待校验节点未接入 <see cref="BusinessContext"/>，或图节点返回了无路径段的子节点。</exception>
+	/// <exception cref="ArgumentOutOfRangeException"><see cref="ObjectGraphValidationOptions.MaxDepth"/> 小于 0。</exception>
+	public Task EnsureGraphValidAsync(
+		ObjectGraphValidationOptions? options = null,
+		CancellationToken cancellationToken = default)
+	{
+		return ObjectGraphValidator.EnsureValidAsync(this, options, cancellationToken);
 	}
 
 	/// <summary>
@@ -291,8 +387,9 @@ public abstract class ObjectBase : IOsbaObject, IHasRuleCheck, IObjectLifecycle,
 	/// </para>
 	/// <para>
 	/// 属性级那一遍<b>只在 <see cref="CheckRuleOnPropertyChanged"/> 为 <see langword="false"/> 时执行</b>：
-	/// 那种类型在 setter 上不做检查（推迟到这里），因此需要在这里补上；而默认模式下属性级规则
-	/// 已在变更时跑过，其结果就在违规集合里，这里再跑一遍纯属重复。
+	/// 默认（<see cref="OsbaOptions.CheckRuleOnPropertyChanged"/> 为 <see langword="false"/>）或类型覆写为 false 时，
+	/// setter 不做检查，推迟到这里补上；而通过选项或类型覆写开启即时检查时，属性级规则已在变更时跑过，
+	/// 其结果就在违规集合里，这里再跑一遍纯属重复。
 	/// </para>
 	/// <para>
 	/// 补跑时<b>只检查变更过的属性</b>（<see cref="BusinessObject{T}.ChangedProperties"/>）：它们才是本次要落库的字段，
@@ -307,18 +404,98 @@ public abstract class ObjectBase : IOsbaObject, IHasRuleCheck, IObjectLifecycle,
 	/// <exception cref="Nerosoft.Euonia.Validation.ValidationException">存在 Error 级违规时抛出。</exception>
 	internal async Task EnsureRulesAsync(string message, CancellationToken cancellationToken = default)
 	{
+		var canceled = false;
 		try
 		{
 			if (!CheckRuleOnPropertyChanged)
 			{
 				await Rules.CheckRulesAsync(RulesPropertiesToCheck, cancellationToken).ConfigureAwait(false);
 			}
+			else
+			{
+				Rules.ClearExcludedPropertyRules();
+			}
 
 			await Rules.EnsureObjectRulesAsync(cascade: true, message, cancellationToken).ConfigureAwait(false);
 		}
+		catch (OperationCanceledException)
+		{
+			canceled = true;
+			throw;
+		}
 		finally
 		{
-			RefreshValidationState(completed: !Rules.IsRuleCheckingSuspended);
+			if (canceled)
+			{
+				SetValidationState(ValidationState.NotValidated);
+			}
+			else
+			{
+				RefreshValidationState(completed: !Rules.IsRuleCheckingSuspended);
+			}
+		}
+	}
+
+	/// <summary>
+	/// 对象图校验使用的完整节点校验：检查所有可读且存在规则的属性，再检查对象级规则。
+	/// </summary>
+	/// <param name="message">存在 Error 级违规时的异常说明。</param>
+	/// <param name="inheritedScopes">根对象显式传入的图级操作范围；只在本次节点校验中使用，不写入全局/异步环境。</param>
+	/// <param name="cancellationToken">取消令牌。</param>
+	/// <returns>表示异步校验操作的任务。</returns>
+	/// <remarks>
+	/// 与保存路径的 <see cref="EnsureRulesAsync"/> 不同：这里不会因为属性未修改或通过
+	/// <see cref="LoadProperty{TValue}(PropertyInfo{TValue}, TValue)"/> 装载而跳过属性规则。
+	/// 图校验的目标是判断整个对象图是否合法，因此对每个节点执行完整属性检查；
+	/// 未接入读权限的属性不参与检查。规则检查被挂起时仍按既有约定不给出结论。
+	/// </remarks>
+	internal async Task EnsureGraphNodeRulesAsync(
+		string message,
+		RuleScope[]? inheritedScopes,
+		CancellationToken cancellationToken = default)
+	{
+		if (Rules.IsRuleCheckingSuspendedFor(inheritedScopes))
+		{
+			return;
+		}
+
+		var canceled = false;
+		try
+		{
+			// 图校验是完整重算：先清掉节点先前由 setter / LoadProperty / 历史保存留下的结果，
+			// 再按当前操作范围重跑全部适用规则，避免被本次范围排除的旧错误继续留在集合里。
+			Rules.BrokenRules.ClearRules();
+
+			foreach (var property in FieldManager.RegisteredProperties)
+			{
+				if (!CanReadProperty(property) || !Rules.HasRulesFor(property))
+				{
+					continue;
+				}
+
+				// 只跑类型级属性规则；实例级/操作级属性规则由随后的对象级检查统一执行，避免重复运行。
+				await Rules.CheckTypePropertyRulesAsync(property, inheritedScopes, cancellationToken).ConfigureAwait(false);
+			}
+
+			// 全部属性已在本轮逐项检查，对象级阶段无需再沿 RelatedProperties 级联重复执行属性规则。
+			await Rules.EnsureObjectRulesWithScopesAsync(cascade: false, message, inheritedScopes, cancellationToken)
+			           .ConfigureAwait(false);
+		}
+		catch (OperationCanceledException)
+		{
+			canceled = true;
+			throw;
+		}
+		finally
+		{
+			if (canceled)
+			{
+				SetValidationState(ValidationState.NotValidated);
+			}
+			else
+			{
+				RefreshValidationState(completed: !Rules.IsRuleCheckingSuspendedFor(inheritedScopes));
+			}
 		}
 	}
 
@@ -496,31 +673,40 @@ public abstract class ObjectBase : IOsbaObject, IHasRuleCheck, IObjectLifecycle,
 	/// </summary>
 	/// <remarks>
 	/// <para>
-	/// 默认为 <see langword="true"/>——这是属性级规则的设计原则：<b>属性级规则在属性变更时检查</b>，
-	/// 于是只有真正被修改过的属性会被校验。未修改（乃至未装载）的属性不参与校验，
-	/// 保存时也就不会因为「读出来是默认值」而被凭空拦下；
-	/// 对应地，<b>未修改的属性不应回写数据库</b>（持久化只取 <see cref="BusinessObject{T}.ChangedProperties"/>）。
+	/// 默认读取 <see cref="OsbaOptions.CheckRuleOnPropertyChanged"/>（默认 <see langword="false"/>）；
+	/// 派生类可覆写本属性以按类型覆盖全局设置。即时检查是同步阻塞路径，适合纯内存、单属性、低成本的规则；
+	/// 默认关闭时，属性级规则在保存、命令执行、显式校验或完整图校验时执行，避免中间状态误报与 setter 副作用。
+	/// </para>
+	/// <para>
+	/// 即时检查开启时只有本次修改的属性会被校验；保存路径对推迟检查的类型只补跑
+	/// <see cref="BusinessObject{T}.ChangedProperties"/>，<b>未修改的属性不参与校验</b>，
+	/// 持久化也只应回写已修改属性。完整对象图校验不受该开关影响。
 	/// </para>
 	/// <para>
 	/// 校验产生的违规会按属性归因落进 <see cref="GetBrokenRules"/>，因此保存时仍会经
-	/// <see cref="IsValid"/> 生效并抛 <see cref="Nerosoft.Euonia.Validation.ValidationException"/>。
+	/// <see cref="IsValid"/> 生效并抛 <see cref="Validation.ValidationException"/>。
 	/// </para>
 	/// <para>
 	/// 只有该属性<b>存在规则</b>时才进入规则检查（<c>Rules.HasRulesFor</c> 短路）；
 	/// 没有规则的属性走普通变更通知，不产生额外开销。
 	/// </para>
 	/// <para>
-	/// 关心性能、或属性级规则需要 I/O 的类型可以覆写为 <see langword="false"/>：
-	/// 该路径是<b>同步阻塞</b>调用线程的（见 <c>Rules.RunPropertyRules</c>），
-	/// 异步/耗时的校验请放对象级规则（保存走异步路径）。
+	/// 属性级规则需要 I/O 或跨字段判断时应保持默认关闭并使用对象级/图规则；
+	/// 如确有纯本地即时反馈需求，可覆写为 <see langword="true"/> 或通过
+	/// <see cref="ServiceCollectionExtensions.AddBusinessObject(IServiceCollection, Action{OsbaOptions}, System.Reflection.Assembly[])"/>
+	/// 全局开启。
 	/// </para>
 	/// </remarks>
-	protected internal virtual bool CheckRuleOnPropertyChanged => true;
-
-	/// <inheritdoc/>
+	protected internal virtual bool CheckRuleOnPropertyChanged => GetOsbaOptions().CheckRuleOnPropertyChanged;
+	
+	/// <summary>
+	/// 当属性值更改时发生。
+	/// </summary>
 	public event PropertyChangedEventHandler? PropertyChanged;
 
-	/// <inheritdoc/>
+	/// <summary>
+	/// 当属性值即将更改时发生。
+	/// </summary>
 	public event PropertyChangingEventHandler? PropertyChanging;
 
 	/// <summary>
@@ -757,7 +943,7 @@ public abstract class ObjectBase : IOsbaObject, IHasRuleCheck, IObjectLifecycle,
 			}
 
 			// 防御对象图里意外的环：超过深度后按“不绕过”处理。
-			if (_bypassTraversalDepth >= MaxBypassTraversalDepth)
+			if (_bypassTraversalDepth >= MAX_BYPASS_TRAVERSAL_DEPTH)
 			{
 				return false;
 			}
@@ -786,7 +972,7 @@ public abstract class ObjectBase : IOsbaObject, IHasRuleCheck, IObjectLifecycle,
 	/// <summary>
 	/// 父对象链的遍历深度上限，避免异常对象图（环）导致栈溢出。
 	/// </summary>
-	private const int MaxBypassTraversalDepth = 32;
+	private const int MAX_BYPASS_TRAVERSAL_DEPTH = 32;
 
 	/// <summary>
 	/// 当前线程的父链遍历深度。
@@ -797,7 +983,7 @@ public abstract class ObjectBase : IOsbaObject, IHasRuleCheck, IObjectLifecycle,
 	/// <summary>
 	/// 本对象作为子对象时登记的父对象链接。
 	/// </summary>
-	private List<ChildLink> _parentLinks = null!;
+	private List<ChildLink>? _parentLinks;
 
 	/// <summary>
 	/// 父链接数量；用于热路径上无锁判断“本对象是否是子对象”。
@@ -961,6 +1147,20 @@ public abstract class ObjectBase : IOsbaObject, IHasRuleCheck, IObjectLifecycle,
 			return;
 		}
 
+		// 标量属性不涉及父子链接，先短路，避免在 setter 热路径上查外部引用标记。
+		if (oldValue is not (ObjectBase or IChildGraphNode) &&
+		    newValue is not (ObjectBase or IChildGraphNode))
+		{
+			return;
+		}
+
+		// 外部聚合引用既不参与默认图遍历/级联提交，也不建立父链接：
+		// 外部对象的变化不应把当前聚合标脏，规则的绕过状态也不应沿引用传播。
+		if (ObjectGraphPropertyFilter.IsReference(property))
+		{
+			return;
+		}
+
 		if (oldValue is ObjectBase oldChild)
 		{
 			oldChild.RemoveParent(this, property);
@@ -978,6 +1178,52 @@ public abstract class ObjectBase : IOsbaObject, IHasRuleCheck, IObjectLifecycle,
 		{
 			newNode.AddParent(this, property);
 		}
+	}
+
+	/// <summary>
+	/// 获取当前对象按注册属性持有的直接子节点快照。
+	/// </summary>
+	/// <returns>按属性注册顺序排列的直接子节点。</returns>
+	/// <remarks>
+	/// <para>
+	/// 只有已经存在于字段存储中的值才会被枚举；读取未装载属性不会为了遍历而创建默认值或触发惰性加载。
+	/// </para>
+	/// <para>
+	/// 默认只返回实现了 <see cref="IObjectGraphNode"/> 的属性值（<see cref="ObjectBase"/>、
+	/// <see cref="ObservableList{TItem}"/>、<see cref="ObservableDictionary{TKey, TValue}"/> 等），
+	/// 并跳过 <see cref="CanReadProperty(IPropertyInfo)"/> 为 <see langword="false"/> 的属性，
+	/// 以及标记了 <see cref="ObjectGraphReferenceAttribute"/> 的外部聚合引用。
+	/// 派生类可重写本方法以声明自己的聚合边界：例如排除仅作为查询引用的子对象，或加入自定义容器。
+	/// 重写结果应为快照，并使每个子节点的 <see cref="ObjectGraphChild.PathSegment"/> 非空。
+	/// </para>
+	/// </remarks>
+	public virtual IReadOnlyList<ObjectGraphChild> GetGraphChildren()
+	{
+		var manager = FieldManagerOrNull;
+		if (manager == null)
+		{
+			return Array.Empty<ObjectGraphChild>();
+		}
+
+		List<ObjectGraphChild>? children = null;
+		foreach (var property in manager.RegisteredProperties)
+		{
+			// 图遍历是“读取”：没有属性读权限的字段不暴露存在性，也不进入其子对象/规则。
+			if (!CanReadProperty(property) || ObjectGraphPropertyFilter.IsReference(property))
+			{
+				continue;
+			}
+
+			var value = manager.GetFieldData(property)?.Value;
+			if (value is not IObjectGraphNode)
+			{
+				continue;
+			}
+
+			(children ??= []).Add(new ObjectGraphChild(value, property.Name, property));
+		}
+
+		return children == null ? Array.Empty<ObjectGraphChild>() : children;
 	}
 
 	/// <summary>
@@ -1003,7 +1249,7 @@ public abstract class ObjectBase : IOsbaObject, IHasRuleCheck, IObjectLifecycle,
 	/// 状态按<b>实例</b>隔离，流内传播由 <see cref="AsyncLocal{T}"/> 自己负责，因此这里不加
 	/// <c>[ThreadStatic]</c>：该特性只对静态字段生效，写在实例字段上既无效，又会让人误以为存在线程亲和。
 	/// </remarks>
-	private AsyncLocal<bool> _bypassScope = null!;
+	private AsyncLocal<bool>? _bypassScope;
 
 	/// <summary>
 	/// 获取本实例自身的绕过值（不含父对象传播）。
@@ -1072,7 +1318,8 @@ public abstract class ObjectBase : IOsbaObject, IHasRuleCheck, IObjectLifecycle,
 
 			// AsyncLocal 的值属于当前异步流，每个 using 实例独立还原即可，
 			// 不需要也不应在并发流之间共享引用计数。
-			_target!.IsBypassingRuleChecks = _captured;
+			var target = Check.EnsureNotNull(_target, () => new InvalidOperationException("规则绕过作用域目标已释放。"));
+			target.IsBypassingRuleChecks = _captured;
 			_target = null;
 		}
 
@@ -1131,9 +1378,25 @@ public abstract class ObjectBase : IOsbaObject, IHasRuleCheck, IObjectLifecycle,
 		if (data != null)
 		{
 			if (data is IFieldData<TValue> fd)
+			{
 				result = fd.Value;
+			}
 			else
-				result = (TValue)data.Value;
+			{
+				var raw = data.Value;
+				if (raw is TValue typedValue)
+				{
+					result = typedValue;
+				}
+				else if (raw is null && default(TValue) is null)
+				{
+					result = default!;
+				}
+				else
+				{
+					throw new InvalidOperationException("字段值类型不匹配。");
+				}
+			}
 		}
 		else
 		{
@@ -1156,11 +1419,11 @@ public abstract class ObjectBase : IOsbaObject, IHasRuleCheck, IObjectLifecycle,
 		var info = FieldManager.GetFieldData(propertyInfo);
 		if (info != null)
 		{
-			result = info.Value;
+			result = info.Value!;
 		}
 		else
 		{
-			result = propertyInfo.DefaultValue;
+			result = propertyInfo.DefaultValue!;
 			FieldManager.LoadFieldData(propertyInfo, result);
 			AttachChild(propertyInfo, null, result);
 		}

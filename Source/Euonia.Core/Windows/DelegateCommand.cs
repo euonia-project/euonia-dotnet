@@ -1,4 +1,4 @@
-using System.Windows.Input;
+﻿using System.Windows.Input;
 
 namespace Nerosoft.Euonia.Windows;
 
@@ -30,7 +30,7 @@ public class DelegateCommand<T> : ICommand
     /// <exception cref="ArgumentNullException">当 <paramref name="executeAction"/> 为 null 时抛出。</exception>
     public DelegateCommand(Action<T> executeAction, Func<T, bool>? canExecute = null)
     {
-        _executeAction = executeAction ?? throw new ArgumentNullException(nameof(executeAction));
+        _executeAction = Check.EnsureNotNull(executeAction, nameof(executeAction));
         _canExecute = canExecute;
     }
 
@@ -102,7 +102,7 @@ public class DelegateCommand : ICommand
     /// <exception cref="ArgumentNullException">当 <paramref name="executeAction"/> 为 null 时抛出。</exception>
     public DelegateCommand(Action<object> executeAction, Func<object, bool>? canExecute = null)
     {
-        _executeAction = executeAction ?? throw new ArgumentNullException(nameof(executeAction));
+        _executeAction = Check.EnsureNotNull(executeAction, nameof(executeAction));
         _canExecute = canExecute;
     }
 

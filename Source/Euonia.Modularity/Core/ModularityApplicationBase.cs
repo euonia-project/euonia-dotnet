@@ -59,8 +59,7 @@ public abstract class ModularityApplicationBase : IModularityApplication
 
         // 统一使用 AddCoreServices 注册（并已确保环境变量源位于最后）的配置，
         // 避免显式传入的原始配置绕过环境变量包装。
-        Configuration = services.GetConfiguration()
-                        ?? throw new InvalidOperationException(Resources.IDS_CONFIGURATION_NOT_AVAILABLE);
+        Configuration = Check.EnsureNotNull(services.GetConfiguration(), () => new InvalidOperationException(Resources.IDS_CONFIGURATION_NOT_AVAILABLE));
 
         // ReSharper disable once VirtualMemberCallInConstructor
         Modules = LoadModules(services, options);
@@ -373,7 +372,7 @@ public abstract class ModularityApplicationBase : IModularityApplication
         {
             if (module.Instance is ModuleContextBase moduleContext)
             {
-                moduleContext.ConfigurationContext = null!;
+                moduleContext.ConfigurationContext = null;
             }
         }
     }
@@ -428,6 +427,6 @@ public abstract class ModularityApplicationBase : IModularityApplication
 
     private IServiceProvider EnsureServiceProvider()
     {
-        return Volatile.Read(ref _serviceProvider) ?? throw new InvalidOperationException(Resources.IDS_SERVICE_PROVIDER_UNAVAILABLE);
+        return Check.EnsureNotNull(Volatile.Read(ref _serviceProvider), () => new InvalidOperationException(Resources.IDS_SERVICE_PROVIDER_UNAVAILABLE));
     }
 }

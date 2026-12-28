@@ -50,8 +50,12 @@ public static class ServiceProviderExtensions
     public static TService GetNamedRequiredService<TService>(this IServiceProvider provider, string name)
         where TService : class
     {
-        return provider.GetNamedService<TService>(name)
-               ?? throw new InvalidOperationException(string.Format(Nerosoft.Euonia.Modularity.Properties.Resources.IDS_NAMED_SERVICE_NOT_FOUND, typeof(TService).FullName, name));
+        return Check.EnsureNotNull(
+            provider.GetNamedService<TService>(name),
+            () => new InvalidOperationException(string.Format(
+                Nerosoft.Euonia.Modularity.Properties.Resources.IDS_NAMED_SERVICE_NOT_FOUND,
+                typeof(TService).FullName,
+                name)));
     }
 
     /// <summary>

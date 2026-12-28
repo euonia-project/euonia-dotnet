@@ -1,4 +1,4 @@
-using System.Linq.Expressions;
+﻿using System.Linq.Expressions;
 using System.Reflection;
 using Microsoft.EntityFrameworkCore;
 using Nerosoft.Euonia.MultiTenancy;
@@ -11,8 +11,8 @@ namespace Nerosoft.Euonia.Repository.EfCore;
 /// </summary>
 public static class TenantModelBuilderExtensions
 {
-	private static readonly MethodInfo _applyForMethod = typeof(TenantModelBuilderExtensions)
-		.GetMethod(nameof(ApplyFor), BindingFlags.NonPublic | BindingFlags.Static)!;
+	private static readonly MethodInfo _applyForMethod = Check.EnsureNotNull(typeof(TenantModelBuilderExtensions)
+		.GetMethod(nameof(ApplyFor), BindingFlags.NonPublic | BindingFlags.Static), () => new MissingMethodException(nameof(ApplyFor)));
 
 	/// <summary>
 	/// 为模型中的 <see cref="IMultiTenant"/> 实体配置影子属性、租户过滤器与租户索引。
@@ -61,7 +61,7 @@ public static class TenantModelBuilderExtensions
 			|| (context.CurrentTenantId != null
 			    && EF.Property<string>(item, nameof(IMultiTenantEntity.TenantId)) == context.CurrentTenantId);
 
-		modelBuilder.Model.FindEntityType(typeof(TEntity))!
-		            .SetQueryFilter(TenantFilterNames.Tenant, filter);
+		Check.EnsureNotNull(modelBuilder.Model.FindEntityType(typeof(TEntity)), () => new InvalidOperationException($"未找到实体类型 {typeof(TEntity)} 的模型。"))
+			.SetQueryFilter(TenantFilterNames.Tenant, filter);
 	}
 }

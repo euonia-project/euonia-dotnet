@@ -1,4 +1,4 @@
-using System.Collections.Concurrent;
+﻿using System.Collections.Concurrent;
 using System.Collections.ObjectModel;
 using System.Diagnostics.CodeAnalysis;
 using Nerosoft.Euonia.Collections;
@@ -990,8 +990,13 @@ public static partial class Extensions
 				return;
 			}
 
-			var refValue = (TRef)System.Convert.ChangeType(value, typeof(TRef))!;
-			func(refValue);
+			var converted = System.Convert.ChangeType(value, typeof(TRef));
+			if (converted is null && default(TRef) is not null)
+			{
+				throw new InvalidOperationException($"无法将值转换为 {typeof(TRef)}。");
+			}
+
+			func((TRef)converted!);
 		}
 
 		/// <summary>
@@ -1031,6 +1036,7 @@ public static partial class Extensions
 		/// </summary>
 		/// <param name="key">要获取的键。</param>
 		/// <returns>如果找到键，则返回对应的值；否则返回默认值。</returns>
+		[return: MaybeNull]
 		public TValue TryGetOrSetValue(TKey key)
 		{
 			if (source == null)
@@ -1059,7 +1065,6 @@ public static partial class Extensions
 			return source.TryGetValue(key, out var value) ? value : default;
 		}
 	}
-
 
 	/// <summary>
 	/// 获取指定元素在集合中的索引。

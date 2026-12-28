@@ -1,8 +1,4 @@
-using System;
-using System.Collections.Generic;
 using System.Collections.Immutable;
-using System.Linq;
-using System.Text;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 
@@ -14,13 +10,13 @@ namespace Nerosoft.Euonia.Endpoint.SourceGenerator;
 [Generator]
 public sealed class HttpGenerator : IIncrementalGenerator
 {
-	private const string AttributeName = "Nerosoft.Euonia.Endpoint.ExposeWebApiAttribute";
+	private const string ATTRIBUTE_NAME = "Nerosoft.Euonia.Endpoint.ExposeWebApiAttribute";
 
 	/// <inheritdoc/>
 	public void Initialize(IncrementalGeneratorInitializationContext context)
 	{
 		var methods = context.SyntaxProvider.ForAttributeWithMetadataName(
-				AttributeName,
+				ATTRIBUTE_NAME,
 				static (node, _) => node is MethodDeclarationSyntax,
 				static (ctx, _) => (IMethodSymbol)ctx.TargetSymbol)
 			.Where(static method => method.ContainingType is { TypeKind: TypeKind.Interface })
@@ -106,6 +102,11 @@ public sealed class HttpGenerator : IIncrementalGenerator
 
 	private static HttpPlan? BuildPlan(IMethodSymbol method)
 	{
+		if (method.ContainingType is not { } containingType)
+		{
+			return null;
+		}
+
 		if (method.IsStatic || method.IsGenericMethod || method.ReturnsByRef || method.ReturnType.IsRefLikeType)
 		{
 			return null;
@@ -196,7 +197,7 @@ public sealed class HttpGenerator : IIncrementalGenerator
 			parameterTexts.Add("global::Microsoft.AspNetCore.Http.HttpContext __http");
 		}
 
-		var serviceType = method.ContainingType!.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
+		var serviceType = containingType.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
 		parameterTexts.Add("[global::Microsoft.AspNetCore.Mvc.FromServices] " + serviceType + " __service");
 
 		var call = "__service." + method.Name + "(" + string.Join(", ", argumentTexts) + ")";
@@ -384,7 +385,7 @@ public sealed class HttpGenerator : IIncrementalGenerator
 
 	private static bool IsAttribute(AttributeData attribute)
 	{
-		return attribute.AttributeClass?.ToDisplayString() == AttributeName;
+		return attribute.AttributeClass?.ToDisplayString() == ATTRIBUTE_NAME;
 	}
 
 	private static string GetString(AttributeData attribute, string name)
@@ -409,8 +410,8 @@ public sealed class HttpGenerator : IIncrementalGenerator
 			}
 
 			var values = argument.Value.Values
-				.Where(value => value.Value is string)
-				.Select(value => (string)value.Value!)
+				.Select(value => value.Value)
+				.OfType<string>()
 				.ToArray();
 			if (values.Length > 0)
 			{

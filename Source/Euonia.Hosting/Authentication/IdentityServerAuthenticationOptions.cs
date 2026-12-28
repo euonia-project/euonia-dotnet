@@ -1,4 +1,4 @@
-using System.IdentityModel.Tokens.Jwt;
+﻿using System.IdentityModel.Tokens.Jwt;
 using Duende.AspNetCore.Authentication.OAuth2Introspection;
 using Duende.AspNetCore.Authentication.OAuth2Introspection.Infrastructure;
 using Duende.IdentityModel.Client;
@@ -23,7 +23,7 @@ public class IdentityServerAuthenticationOptions : AuthenticationSchemeOptions
 	/// <summary>
 	/// 令牌颁发者的基地址。
 	/// </summary>
-	public string Authority { get; set; } = null!;
+	public string? Authority { get; set; }
 
 	/// <summary>
 	/// 指定发现端点是否要求 HTTPS。
@@ -164,7 +164,8 @@ public class IdentityServerAuthenticationOptions : AuthenticationSchemeOptions
 
 		if (DiscoveryDocumentRefreshInterval.HasValue)
 		{
-			var parsedUrl = DiscoveryEndpoint.ParseUrl(Authority);
+			var authority = Check.EnsureNotNull(Authority, () => new InvalidOperationException("启用发现文档刷新时必须配置 Authority。"));
+			var parsedUrl = DiscoveryEndpoint.ParseUrl(authority);
 
 			var httpClient = new HttpClient(JwtBackChannelHandler ?? new HttpClientHandler())
 			{

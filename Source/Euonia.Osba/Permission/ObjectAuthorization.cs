@@ -1,4 +1,4 @@
-using System.Collections.Concurrent;
+﻿using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
 using System.Reflection;
@@ -148,23 +148,12 @@ internal static class ObjectAuthorization
 		}
 
 		// 有要求却判定不了 —— 属配置错误，必须暴露
-		var context = candidate.BusinessContext;
-		Check.Ensure(
-			context != null,
-			Resources.IDS_OBJECT_CONTEXT_MISSING,
-			candidate.GetType().Name,
-			operation);
-
-		checker = context!.GetService<IPermissionChecker>();
-
-		Check.Ensure(
-			checker != null,
-			Resources.IDS_PERMISSION_CHECKER_MISSING,
-			candidate.GetType().Name,
-			nameof(IPermissionChecker));
-
-		var resolvedChecker = checker;
-		checker = resolvedChecker!;
+		var context = Check.EnsureNotNull(
+			candidate.BusinessContext,
+			() => new InvalidOperationException(string.Format(Resources.IDS_OBJECT_CONTEXT_MISSING, candidate.GetType().Name, operation)));
+		checker = Check.EnsureNotNull(
+			context.GetService<IPermissionChecker>(),
+			() => new InvalidOperationException(string.Format(Resources.IDS_PERMISSION_CHECKER_MISSING, candidate.GetType().Name, nameof(IPermissionChecker))));
 		businessObject = candidate;
 		return true;
 	}

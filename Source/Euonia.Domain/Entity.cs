@@ -14,10 +14,7 @@ public abstract class Entity<TKey> : Entity, IEntity<TKey>
     public virtual TKey Id { get; set; } = default!;
 
     /// <inheritdoc/>
-    public override object[] GetKeys()
-    {
-        return [Id];
-    }
+    public override object[] GetKeys() => [Id];
 
     /// <inheritdoc />
     public override string ToString()

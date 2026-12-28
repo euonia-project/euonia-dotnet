@@ -1,5 +1,4 @@
 ﻿using System.Linq.Expressions;
-using MongoDB.Driver;
 using MongoDB.Driver.Linq;
 
 namespace Nerosoft.Euonia.Repository.Mongo;
@@ -72,7 +71,7 @@ public class MongoRepository<TContext, TEntity, TKey> : Repository<TContext, TEn
 	public override async Task<TEntity?> GetAsync(TKey key, bool tracking, string[] includeProperties, CancellationToken cancellationToken = default)
 	{
 		// 主键类型由实体定义推断（ObjectId/Guid/string/…），不能假定所有键都是 ObjectId。
-		var entity = await Context.FindByKeyAsync<TEntity>(key!, cancellationToken).ConfigureAwait(false);
+		var entity = await Context.FindByKeyAsync<TEntity>(key, cancellationToken).ConfigureAwait(false);
 		if (entity is not null && tracking)
 		{
 			Context.ChangeTracker.TrackUnchanged(entity);

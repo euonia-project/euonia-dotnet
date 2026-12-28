@@ -1,4 +1,4 @@
-using System.Reflection;
+﻿using System.Reflection;
 using System.Runtime.ExceptionServices;
 using System.Text.Json;
 using Microsoft.AspNetCore.Http;
@@ -101,8 +101,8 @@ internal static class WebApiEndpointFactory
 		var type = result.GetType();
 		if (type.IsGenericType && type.GetGenericTypeDefinition() == typeof(ValueTask<>))
 		{
-			var asTask = type.GetMethod("AsTask")!;
-			var valueTaskAsTask = (Task)asTask.Invoke(result, null)!;
+			var asTask = type.GetMethod("AsTask") ?? throw new MissingMethodException(type.FullName, "AsTask");
+			var valueTaskAsTask = (Task)(asTask.Invoke(result, null) ?? throw new InvalidOperationException("ValueTask 转换任务失败。"));
 			await valueTaskAsTask.ConfigureAwait(false);
 			return GetTaskResult(valueTaskAsTask);
 		}
