@@ -140,12 +140,12 @@ public abstract class BaseCacheHandle<TCacheValue> : BaseCache<TCacheValue>
     /// </para>
     /// </summary>
     /// <param name="key">要更新的键。</param>
-    /// <param name="region">缓存区域。</param>
+    /// <param name="region">缓存区域；为 <see langword="null"/> 时按无区域键处理。</param>
     /// <param name="updateValue">用于执行更新的函数。</param>
     /// <param name="maxRetries">重试次数。</param>
     /// <returns>由缓存管理器解释的更新结果。</returns>
     /// <exception cref="ArgumentNullException">
-    /// 如果 <paramref name="key"/>、<paramref name="region"/> 或 <paramref name="updateValue"/> 为 null。
+    /// 如果 <paramref name="updateValue"/> 为 null。
     /// </exception>
     /// <remarks>
     /// 如果缓存不使用分布式缓存系统，则 Update 的行为与 Get 加 Put 完全相同。

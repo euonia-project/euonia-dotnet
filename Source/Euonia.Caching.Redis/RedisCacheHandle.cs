@@ -560,8 +560,9 @@ return result";
 			? (bool)values[6] // 如果设置了标志，则一切正常...
 			: !expirationModeItem.HasValue || !timeoutItem.HasValue; // 否则回退为使用配置中的默认过期时间
 
-		// 注意不能把空字符串/空字节数组当作“不存在”，否则 Put(key, "") 后 Get 会返回 null。
-		if (!item.HasValue || !valueTypeItem.HasValue /* 被部分移除？ */ || item.IsNull)
+		// 注意不能把空字符串/空字节数组当作“不存在”：RedisValue.HasValue 对空字符串/空数组同样为 false，
+		// 必须只用 IsNull 判断字段缺失，否则 Put(key, "") 后 Get 会返回 null。
+		if (item.IsNull || !valueTypeItem.HasValue /* 被部分移除？ */)
 		{
 			return null;
 		}
@@ -640,8 +641,8 @@ return result";
 				? (bool)values[5] // 如果设置了标志，则一切正常...
 				: !expirationModeItem.HasValue || !timeoutItem.HasValue; // 否则回退为使用配置中的默认过期时间
 
-			if (!item.HasValue || !valueTypeItem.HasValue /* 被部分移除？ */
-			                   || item.IsNull)
+			// RedisValue.HasValue 对空字符串/空字节数组也为 false，只能用 IsNull 判断字段缺失。
+			if (item.IsNull || !valueTypeItem.HasValue /* 被部分移除？ */)
 			{
 				return null;
 			}
@@ -888,7 +889,8 @@ return result";
 	[return: MaybeNull]
 	private TValue FromRedisValue(RedisValue value, string valueType)
 	{
-		if (value.IsNull || !value.HasValue)
+		// 空字符串/空字节数组是合法缓存值；只有 null（字段缺失）才表示没有值。
+		if (value.IsNull)
 		{
 			return default;
 		}
