@@ -233,7 +233,7 @@ public sealed class UnitOfWork : UnitOfWorkBase, IUnitOfWork
 			await SaveChangesAsync(cancellationToken);
 
 			// 事务性工作单元在保存成功后提交；非事务性上下文依赖 SaveChanges 的自动提交。
-			if (_options is { IsTransactional: true })
+			if (Options.IsTransactional)
 			{
 				foreach (var (key, context) in Contexts)
 				{

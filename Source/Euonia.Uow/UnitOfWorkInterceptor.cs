@@ -119,8 +119,8 @@ public class UnitOfWorkInterceptor : IInterceptor, Nerosoft.Euonia.Modularity.IO
 		using var uow = manager.Begin(isTransactional);
 		invocation.Proceed();
 
-		var cancellationToken = timeout.HasValue ? new CancellationTokenSource(timeout.Value).Token : CancellationToken.None;
-		AsyncContext.Run(() => uow.CompleteAsync(cancellationToken));
+		using var timeoutSource = timeout.HasValue ? new CancellationTokenSource(timeout.Value) : null;
+		AsyncContext.Run(() => uow.CompleteAsync(timeoutSource?.Token ?? CancellationToken.None));
 	}
 
 	/// <summary>
@@ -141,8 +141,8 @@ public class UnitOfWorkInterceptor : IInterceptor, Nerosoft.Euonia.Modularity.IO
 		// 目标方法抛出异常时在此传播，工作单元不 Complete，由 Dispose 触发 Failed/回滚语义。
 		await AwaitReturnValueAsync(invocation.ReturnValue);
 
-		var cancellationToken = timeout.HasValue ? new CancellationTokenSource(timeout.Value).Token : CancellationToken.None;
-		await uow.CompleteAsync(cancellationToken);
+		using var timeoutSource = timeout.HasValue ? new CancellationTokenSource(timeout.Value) : null;
+		await uow.CompleteAsync(timeoutSource?.Token ?? CancellationToken.None);
 	}
 
 	/// <summary>
@@ -161,8 +161,8 @@ public class UnitOfWorkInterceptor : IInterceptor, Nerosoft.Euonia.Modularity.IO
 		proceedInfo.Invoke();
 		var result = await AwaitReturnValueAsync<T>(invocation.ReturnValue);
 
-		var cancellationToken = timeout.HasValue ? new CancellationTokenSource(timeout.Value).Token : CancellationToken.None;
-		await uow.CompleteAsync(cancellationToken);
+		using var timeoutSource = timeout.HasValue ? new CancellationTokenSource(timeout.Value) : null;
+		await uow.CompleteAsync(timeoutSource?.Token ?? CancellationToken.None);
 		return result;
 	}
 
