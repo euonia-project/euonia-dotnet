@@ -93,12 +93,12 @@ public class TypeHelper
 				var cnv1 = TypeDescriptor.GetConverter(valueType);
 				if (converter.CanConvertFrom(valueType))
 				{
-					return converter.ConvertFrom(value!);
+					return converter.ConvertFrom(Check.EnsureNotNull(value, () => new InvalidOperationException($"无法将 null 转换为 {desiredType}。")));
 				}
 
 				if (cnv1.CanConvertTo(desiredType))
 				{
-					return cnv1.ConvertTo(value!, desiredType);
+					return cnv1.ConvertTo(value, desiredType);
 				}
 			}
 
