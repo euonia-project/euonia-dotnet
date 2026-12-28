@@ -66,7 +66,7 @@ public sealed class UserChangePasswordCommand : ServiceObjectBase<UserChangePass
 			throw new BusinessException("无法识别当前登录用户。");
 		}
 
-		var repository = BusinessContext.GetRequiredService<IUserRepository>();
+		var repository = BusinessContext!.GetRequiredService<IUserRepository>();
 		var user = await repository.GetAsync(userId, false, cancellationToken);
 		if (user == null)
 		{
@@ -91,7 +91,7 @@ public sealed class UserChangePasswordCommand : ServiceObjectBase<UserChangePass
 		await repository.UpdateAsync(user, true, cancellationToken);
 
 		UserId = user.Id;
-		await BusinessContext.GetRequiredService<IBus>()
+		await BusinessContext!.GetRequiredService<IBus>()
 			.PublishAsync(new UserPasswordChangedEvent(user.Id, "change", user.PasswordChangedTime.Value), cancellationToken);
 
 		Changed = true;

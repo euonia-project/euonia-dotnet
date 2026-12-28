@@ -43,13 +43,13 @@ public sealed class PushRepositoryCommand : ServiceObjectBase<PushRepositoryComm
 	[FactoryExecute]
 	protected override async Task ExecuteAsync(CancellationToken cancellationToken = default)
 	{
-		var repository = await BusinessContext.GetRequiredService<IRepositoryStore>().GetAsync(RepoId, cancellationToken);
+		var repository = await BusinessContext!.GetRequiredService<IRepositoryStore>().GetAsync(RepoId, cancellationToken);
 		if (repository == null)
 		{
 			throw new NotFoundException($"Repository with ID '{RepoId}' not found.");
 		}
 
-		var guard = BusinessContext.GetRequiredService<IScopeGuard>();
+		var guard = BusinessContext!.GetRequiredService<IScopeGuard>();
 		if (!guard.AllowsObject(repository, RepositoryPermissions.Push))
 		{
 			throw new SecurityException(guard.ExplainObject(repository, RepositoryPermissions.Push));

@@ -91,7 +91,7 @@ public sealed class CodeRepository : EditableObjectBase<CodeRepository, string>
 	{
 		Name = name;
 		TeamId = teamId;
-		OwnerId = BusinessContext.User?.UserId ?? string.Empty;
+		OwnerId = BusinessContext?.User?.UserId ?? string.Empty;
 		Level = RepositoryLevel.Normal;
 		IsPublic = false;
 		Id = Guid.NewGuid().ToString("N");
@@ -102,7 +102,7 @@ public sealed class CodeRepository : EditableObjectBase<CodeRepository, string>
 	[FactoryFetch]
 	private async Task FetchAsync(string id, CancellationToken cancellationToken = default)
 	{
-		var repository = await BusinessContext.GetRequiredService<IRepositoryStore>().GetAsync(id, cancellationToken);
+		var repository = await BusinessContext!.GetRequiredService<IRepositoryStore>().GetAsync(id, cancellationToken);
 		if (repository == null)
 		{
 			throw new NotFoundException($"Repository with ID '{id}' not found.");
@@ -125,7 +125,7 @@ public sealed class CodeRepository : EditableObjectBase<CodeRepository, string>
 	[FactoryInsert]
 	protected override async Task InsertAsync(CancellationToken cancellationToken = default)
 	{
-		await BusinessContext.GetRequiredService<IRepositoryStore>().AddAsync(this, cancellationToken);
+		await BusinessContext!.GetRequiredService<IRepositoryStore>().AddAsync(this, cancellationToken);
 	}
 
 	/// <summary>
@@ -137,14 +137,14 @@ public sealed class CodeRepository : EditableObjectBase<CodeRepository, string>
 	[FactoryUpdate]
 	protected override async Task UpdateAsync(CancellationToken cancellationToken = default)
 	{
-		await BusinessContext.GetRequiredService<IRepositoryStore>().UpdateAsync(this, cancellationToken);
+		await BusinessContext!.GetRequiredService<IRepositoryStore>().UpdateAsync(this, cancellationToken);
 	}
 
 	[Permission(RepositoryPermissions.Delete, RoleName.ProjectManager)]
 	[FactoryDelete]
 	private async Task DeleteAsync(string id, CancellationToken cancellationToken = default)
 	{
-		var repository = await BusinessContext.GetRequiredService<IRepositoryStore>().GetAsync(id, cancellationToken);
+		var repository = await BusinessContext!.GetRequiredService<IRepositoryStore>().GetAsync(id, cancellationToken);
 		if (repository == null)
 		{
 			throw new NotFoundException($"Repository with ID '{id}' not found.");
@@ -159,13 +159,13 @@ public sealed class CodeRepository : EditableObjectBase<CodeRepository, string>
 		LoadProperty(LevelProperty, repository.Level);
 		LoadProperty(IsPublicProperty, repository.IsPublic);
 
-		var guard = BusinessContext.GetRequiredService<IScopeGuard>();
+		var guard = BusinessContext!.GetRequiredService<IScopeGuard>();
 		if (!guard.AllowsObject(this, RepositoryPermissions.Delete))
 		{
 			throw new SecurityException(guard.ExplainObject(this, RepositoryPermissions.Delete));
 		}
 
-		await BusinessContext.GetRequiredService<IRepositoryStore>().DeleteAsync(id, cancellationToken);
+		await BusinessContext!.GetRequiredService<IRepositoryStore>().DeleteAsync(id, cancellationToken);
 	}
 
 	/// <summary>

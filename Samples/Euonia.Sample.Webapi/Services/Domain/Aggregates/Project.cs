@@ -89,7 +89,7 @@ public sealed class Project : EditableObjectBase<Project, string>
 	{
 		Name = name;
 		Description = description;
-		OwnerId = BusinessContext.User?.UserId ?? string.Empty;
+		OwnerId = BusinessContext?.User?.UserId ?? string.Empty;
 		IsArchived = false;
 		Id = Guid.NewGuid().ToString("N");
 		await Task.CompletedTask;
@@ -99,7 +99,7 @@ public sealed class Project : EditableObjectBase<Project, string>
 	[FactoryFetch]
 	private async Task FetchAsync(string id, CancellationToken cancellationToken = default)
 	{
-		var project = await BusinessContext.GetRequiredService<IProjectStore>().GetAsync(id, cancellationToken);
+		var project = await BusinessContext!.GetRequiredService<IProjectStore>().GetAsync(id, cancellationToken);
 		if (project == null)
 		{
 			throw new NotFoundException($"Project with ID '{id}' not found.");
@@ -121,7 +121,7 @@ public sealed class Project : EditableObjectBase<Project, string>
 	[FactoryInsert]
 	protected override async Task InsertAsync(CancellationToken cancellationToken = default)
 	{
-		await BusinessContext.GetRequiredService<IProjectStore>().AddAsync(this, cancellationToken);
+		await BusinessContext!.GetRequiredService<IProjectStore>().AddAsync(this, cancellationToken);
 	}
 
 	/// <summary>
@@ -133,14 +133,14 @@ public sealed class Project : EditableObjectBase<Project, string>
 	[FactoryUpdate]
 	protected override async Task UpdateAsync(CancellationToken cancellationToken = default)
 	{
-		await BusinessContext.GetRequiredService<IProjectStore>().UpdateAsync(this, cancellationToken);
+		await BusinessContext!.GetRequiredService<IProjectStore>().UpdateAsync(this, cancellationToken);
 	}
 
 	[Permission(ProjectPermissions.Delete, RoleName.ProjectManager)]
 	[FactoryDelete]
 	private async Task DeleteAsync(string id, CancellationToken cancellationToken = default)
 	{
-		var project = await BusinessContext.GetRequiredService<IProjectStore>().GetAsync(id, cancellationToken);
+		var project = await BusinessContext!.GetRequiredService<IProjectStore>().GetAsync(id, cancellationToken);
 		if (project == null)
 		{
 			throw new NotFoundException($"Project with ID '{id}' not found.");
@@ -154,13 +154,13 @@ public sealed class Project : EditableObjectBase<Project, string>
 		LoadProperty(OwnerIdProperty, project.OwnerId);
 		LoadProperty(IsArchivedProperty, project.IsArchived);
 
-		var guard = BusinessContext.GetRequiredService<IScopeGuard>();
+		var guard = BusinessContext!.GetRequiredService<IScopeGuard>();
 		if (!guard.AllowsObject(this, ProjectPermissions.Delete))
 		{
 			throw new SecurityException(guard.ExplainObject(this, ProjectPermissions.Delete));
 		}
 
-		await BusinessContext.GetRequiredService<IProjectStore>().DeleteAsync(id, cancellationToken);
+		await BusinessContext!.GetRequiredService<IProjectStore>().DeleteAsync(id, cancellationToken);
 	}
 
 	/// <summary>

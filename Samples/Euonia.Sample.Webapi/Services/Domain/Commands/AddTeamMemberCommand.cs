@@ -48,7 +48,7 @@ public sealed class AddTeamMemberCommand : ServiceObjectBase<AddTeamMemberComman
 	[FactoryExecute]
 	protected override async Task ExecuteAsync(CancellationToken cancellationToken = default)
 	{
-		var store = BusinessContext.GetRequiredService<ITeamStore>();
+		var store = BusinessContext!.GetRequiredService<ITeamStore>();
 
 		var team = await store.GetAsync(TeamId, cancellationToken);
 		if (team == null)
@@ -58,7 +58,7 @@ public sealed class AddTeamMemberCommand : ServiceObjectBase<AddTeamMemberComman
 
 		// 行级判定：只有本团队负责人能改成员表。编辑策略只用行内的列（负责人），
 		// 因此这里不需要加载成员（子表）——单行判定的对象图要求只针对「策略引用到的」子表维度。
-		var guard = BusinessContext.GetRequiredService<IScopeGuard>();
+		var guard = BusinessContext!.GetRequiredService<IScopeGuard>();
 		if (!guard.AllowsObject(team, TeamPermissions.Edit))
 		{
 			throw new SecurityException(guard.ExplainObject(team, TeamPermissions.Edit));

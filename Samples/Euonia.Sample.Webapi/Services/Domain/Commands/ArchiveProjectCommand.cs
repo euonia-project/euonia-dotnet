@@ -40,7 +40,7 @@ public sealed class ArchiveProjectCommand : ServiceObjectBase<ArchiveProjectComm
 	private async Task CreateAsync(string projectId, CancellationToken cancellationToken = default)
 	{
 		ProjectId = projectId;
-		var project = await BusinessContext.GetRequiredService<IProjectStore>().GetAsync(projectId, cancellationToken);
+		var project = await BusinessContext!.GetRequiredService<IProjectStore>().GetAsync(projectId, cancellationToken);
 		if (project == null)
 		{
 			throw new NotFoundException($"Project with ID '{projectId}' not found.");
@@ -61,14 +61,14 @@ public sealed class ArchiveProjectCommand : ServiceObjectBase<ArchiveProjectComm
 	{
 		// 行级判定由工厂在执行前完成（资源即命令自身，策略键 project:archive）；
 		// 此处兜底再判一次，防止命令被绕过执行器直接调用。
-		var guard = BusinessContext.GetRequiredService<IScopeGuard>();
+		var guard = BusinessContext!.GetRequiredService<IScopeGuard>();
 		if (!guard.AllowsObject(this, ProjectPermissions.Archive))
 		{
 			throw new SecurityException(guard.ExplainObject(this, ProjectPermissions.Archive));
 		}
 
 		Project.Archive();
-		await BusinessContext.GetRequiredService<IProjectStore>().UpdateAsync(Project, cancellationToken);
+		await BusinessContext!.GetRequiredService<IProjectStore>().UpdateAsync(Project, cancellationToken);
 		Archived = true;
 	}
 }

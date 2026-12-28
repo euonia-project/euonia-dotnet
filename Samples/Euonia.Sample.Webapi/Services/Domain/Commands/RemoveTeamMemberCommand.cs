@@ -42,7 +42,7 @@ public sealed class RemoveTeamMemberCommand : ServiceObjectBase<RemoveTeamMember
 	[FactoryExecute]
 	protected override async Task ExecuteAsync(CancellationToken cancellationToken = default)
 	{
-		var store = BusinessContext.GetRequiredService<ITeamStore>();
+		var store = BusinessContext!.GetRequiredService<ITeamStore>();
 
 		var team = await store.GetAsync(TeamId, cancellationToken);
 		if (team == null)
@@ -50,7 +50,7 @@ public sealed class RemoveTeamMemberCommand : ServiceObjectBase<RemoveTeamMember
 			throw new NotFoundException($"Team with ID '{TeamId}' not found.");
 		}
 
-		var guard = BusinessContext.GetRequiredService<IScopeGuard>();
+		var guard = BusinessContext!.GetRequiredService<IScopeGuard>();
 		if (!guard.AllowsObject(team, TeamPermissions.Edit))
 		{
 			throw new SecurityException(guard.ExplainObject(team, TeamPermissions.Edit));

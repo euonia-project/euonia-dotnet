@@ -37,7 +37,7 @@ internal sealed class UsernameCheckRule(IPropertyInfo property) : PropertyRuleBa
 		}
 		else
 		{
-			var configuration = target.BusinessContext.GetRequiredService<IConfiguration>();
+			var configuration = target.BusinessContext!.GetRequiredService<IConfiguration>();
 
 			// 从配置中获取保留用户名的列表。
 			var reserved = configuration.GetValue<List<string>>("ReservedUsernames");
@@ -50,7 +50,7 @@ internal sealed class UsernameCheckRule(IPropertyInfo property) : PropertyRuleBa
 				return;
 			}
 
-			var repository = target.BusinessContext.GetRequiredService<IUserRepository>();
+			var repository = target.BusinessContext!.GetRequiredService<IUserRepository>();
 
 			// 检查仓储中是否已存在该用户名。
 			var exists = await repository.AnyAsync(t => t.Username == value, cancellationToken);
