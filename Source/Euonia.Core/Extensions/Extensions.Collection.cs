@@ -990,8 +990,13 @@ public static partial class Extensions
 				return;
 			}
 
-			var converted = Check.EnsureNotNull(System.Convert.ChangeType(value, typeof(TRef)), static () => new InvalidOperationException($"无法将值转换为 {typeof(TRef)}。"));
-			func((TRef)converted);
+			var converted = System.Convert.ChangeType(value, typeof(TRef));
+			if (converted is null && default(TRef) is not null)
+			{
+				throw new InvalidOperationException($"无法将值转换为 {typeof(TRef)}。");
+			}
+
+			func((TRef)converted!);
 		}
 
 		/// <summary>

@@ -93,7 +93,8 @@ public class TypeHelper
 				var cnv1 = TypeDescriptor.GetConverter(valueType);
 				if (converter.CanConvertFrom(valueType))
 				{
-					return converter.ConvertFrom(Check.EnsureNotNull(value, () => new InvalidOperationException($"无法将 null 转换为 {desiredType}。")));
+					// 把 null 原样交给转换器：自定义转换器可能显式支持 null 映射。
+					return converter.ConvertFrom(value!);
 				}
 
 				if (cnv1.CanConvertTo(desiredType))
@@ -113,7 +114,21 @@ public class TypeHelper
 	/// <param name="valueType">值的原始类型。</param>
 	/// <param name="value">要转换的值。</param>
 	/// <returns>转换后的 <typeparamref name="T"/> 类型值。</returns>
-	public static T CoerceValue<T>(Type valueType, object? value) => CoerceValue(typeof(T), valueType, value) is T result ? result : default!;
+	public static T CoerceValue<T>(Type valueType, object? value)
+	{
+		var coerced = CoerceValue(typeof(T), valueType, value);
+		if (coerced is null)
+		{
+			if (default(T) is null)
+			{
+				return default!;
+			}
+
+			throw new InvalidCastException($"无法将 null 转换为 {typeof(T)}。");
+		}
+
+		return (T)coerced;
+	}
 
 	/// <summary>
 	/// 将输入类型的值强制转换为输出类型。
@@ -122,5 +137,19 @@ public class TypeHelper
 	/// <typeparam name="TInput">输入值类型。</typeparam>
 	/// <param name="value">要转换的值。</param>
 	/// <returns>转换后的 <typeparamref name="TOutput"/> 类型值。</returns>
-	public static TOutput CoerceValue<TOutput, TInput>(TInput value) => CoerceValue(typeof(TOutput), typeof(TInput), value) is TOutput result ? result : default!;
+	public static TOutput CoerceValue<TOutput, TInput>(TInput value)
+	{
+		var coerced = CoerceValue(typeof(TOutput), typeof(TInput), value);
+		if (coerced is null)
+		{
+			if (default(TOutput) is null)
+			{
+				return default!;
+			}
+
+			throw new InvalidCastException($"无法将 null 转换为 {typeof(TOutput)}。");
+		}
+
+		return (TOutput)coerced;
+	}
 }
