@@ -7,7 +7,13 @@
 
 <!-- 在此累积下一个版本的变更，发布时改写为正式版本号与日期 -->
 
-## [2027.1.0] - 2026-12-28
+## [2027.1.0] - 2026-12-29
+
+### 资源本地化
+
+- **调整**：将各模块仍内联的异常/错误响应消息统一迁移到 `Properties/Resources.resx`，并补齐 9 种文化（中性英文 + de / es / fr / ja / ko / zh-CN / zh-HK / zh-TW）文案；覆盖 Core、Application、Bus 各传输适配器、Caching、Concurrency、Endpoint（含 Grpc / Http / SourceGenerator 诊断）、Hosting（Webapi / Azfunc 统一异常响应与限流响应）、Linq、Mapping、Modularity、Osba、Pipeline、Quartz、Repository（含 EfCore / Mongo）、Security、Telemetry、Tenancy、Uow、Validation 等模块。
+- **新增**：为 Auditing、Caching.Runtime、Domain、Endpoint、Endpoint.Grpc、Endpoint.Http、Endpoint.SourceGenerator、Hosting.Azfunc、Hosting.Webapi、Mapping、Telemetry、Tenancy 补齐完整的 9 种文化资源文件；补齐 Modularity 与 Security 缺失的本地化条目。
+- **测试**：新增 `ResourceLocalizationGuardTests` 护栏，校验各模块 9 种文化资源齐全、键集合一致、占位符数量一致且中性资源不含 CJK 字符。
 
 ### 核心（Euonia.Core）
 
