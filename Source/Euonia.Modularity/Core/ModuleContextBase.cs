@@ -49,9 +49,10 @@ public abstract class ModuleContextBase : IModuleContext
     /// <summary>
     /// 获取或设置应用程序配置服务。
     /// </summary>
+    /// <exception cref="InvalidOperationException">当配置尚未初始化时抛出。</exception>
     protected internal IConfiguration Configuration
     {
-        get => Check.EnsureNotNull(_configuration, () => new InvalidOperationException("模块配置尚未初始化。"));
+        get => Check.EnsureNotNull(_configuration, static () => new InvalidOperationException("模块配置尚未初始化。"));
         internal set => _configuration = value;
     }
 
