@@ -120,4 +120,37 @@
   <data name="IDS_MESSAGE_TYPE_NOT_QUEUE_TOPIC_REQUEST" xml:space="preserve">
     <value>メッセージ型 {0} はキュー、トピック、リクエストのいずれの型でもありません。</value>
   </data>
+  <data name="IDS_PUBLISHER_REQUEST_CONTEXT_NOT_COPYABLE" xml:space="preserve">
+    <value>発行者の要求コンテキストをコピーできません。</value>
+  </data>
+  <data name="IDS_INBOX_STORE_ATOMIC_LEASE_NOT_SUPPORTED" xml:space="preserve">
+    <value>{0} はアトミックなリース取得を実装していません。受信ボックスの再試行に参加するには {1} を実装してください。</value>
+  </data>
+  <data name="IDS_INBOX_STORE_CONDITIONAL_DEAD_LETTER_NOT_SUPPORTED" xml:space="preserve">
+    <value>{0} は条件付き配信不能処理を実装していません。受信ボックスの再試行に参加するには {1} を実装してください。</value>
+  </data>
+  <data name="IDS_INBOX_STORE_ATOMIC_DEAD_LETTER_HANDOFF_NOT_SUPPORTED" xml:space="preserve">
+    <value>{0} はアトミックな配信不能キューへの引き渡しを実装していません。</value>
+  </data>
+  <data name="IDS_INBOX_STORE_DEAD_LETTER_HANDOFF_RECOVERY_NOT_SUPPORTED" xml:space="preserve">
+    <value>{0} は配信不能キューへの引き渡しの復旧を実装していません。</value>
+  </data>
+  <data name="IDS_INBOX_STORE_TRYRECLAIM_REQUIRES_ATOMIC" xml:space="preserve">
+    <value>{0} には {1} の実装が必要です。</value>
+  </data>
+  <data name="IDS_DEAD_LETTER_STORE_ATOMIC_REPLAY_CLAIM_NOT_SUPPORTED" xml:space="preserve">
+    <value>{0} はアトミックな再生要求を実装していません。</value>
+  </data>
+  <data name="IDS_MESSAGE_TYPE_INVALID" xml:space="preserve">
+    <value>メッセージの種類が無効です。</value>
+  </data>
+  <data name="IDS_CHANNEL_NOT_REGISTERED" xml:space="preserve">
+    <value>チャネル '{0}' が登録されていません</value>
+  </data>
+  <data name="IDS_MESSAGE_DELIVER_ERROR" xml:space="preserve">
+    <value>メッセージ配信でエラーが発生しました。</value>
+  </data>
+  <data name="IDS_REMOTE_CALL_FAILED" xml:space="preserve">
+    <value>リモート呼び出しは詳細なエラー情報なしで失敗しました。</value>
+  </data>
 </root>

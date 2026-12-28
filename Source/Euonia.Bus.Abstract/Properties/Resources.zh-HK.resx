@@ -120,4 +120,37 @@
   <data name="IDS_MESSAGE_TYPE_NOT_QUEUE_TOPIC_REQUEST" xml:space="preserve">
     <value>訊息類型 {0} 不是隊列/主題/請求類型。</value>
   </data>
+  <data name="IDS_PUBLISHER_REQUEST_CONTEXT_NOT_COPYABLE" xml:space="preserve">
+    <value>發行方要求內容無法複製。</value>
+  </data>
+  <data name="IDS_INBOX_STORE_ATOMIC_LEASE_NOT_SUPPORTED" xml:space="preserve">
+    <value>{0} 未實作原子租用取得；請實作 {1} 以參與收件匣重試。</value>
+  </data>
+  <data name="IDS_INBOX_STORE_CONDITIONAL_DEAD_LETTER_NOT_SUPPORTED" xml:space="preserve">
+    <value>{0} 未實作條件式無效信件處理；請實作 {1} 以參與收件匣重試。</value>
+  </data>
+  <data name="IDS_INBOX_STORE_ATOMIC_DEAD_LETTER_HANDOFF_NOT_SUPPORTED" xml:space="preserve">
+    <value>{0} 未實作原子無效信件交接。</value>
+  </data>
+  <data name="IDS_INBOX_STORE_DEAD_LETTER_HANDOFF_RECOVERY_NOT_SUPPORTED" xml:space="preserve">
+    <value>{0} 未實作無效信件交接復原。</value>
+  </data>
+  <data name="IDS_INBOX_STORE_TRYRECLAIM_REQUIRES_ATOMIC" xml:space="preserve">
+    <value>{0} 需要 {1} 實作。</value>
+  </data>
+  <data name="IDS_DEAD_LETTER_STORE_ATOMIC_REPLAY_CLAIM_NOT_SUPPORTED" xml:space="preserve">
+    <value>{0} 未實作原子重播認領。</value>
+  </data>
+  <data name="IDS_MESSAGE_TYPE_INVALID" xml:space="preserve">
+    <value>訊息類型無效。</value>
+  </data>
+  <data name="IDS_CHANNEL_NOT_REGISTERED" xml:space="preserve">
+    <value>通道 '{0}' 未註冊</value>
+  </data>
+  <data name="IDS_MESSAGE_DELIVER_ERROR" xml:space="preserve">
+    <value>訊息傳遞發生錯誤。</value>
+  </data>
+  <data name="IDS_REMOTE_CALL_FAILED" xml:space="preserve">
+    <value>遠端呼叫失敗，且沒有詳細的錯誤資訊。</value>
+  </data>
 </root>

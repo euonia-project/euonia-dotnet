@@ -120,4 +120,37 @@
   <data name="IDS_MESSAGE_TYPE_NOT_QUEUE_TOPIC_REQUEST" xml:space="preserve">
     <value>Le type de message {0} n'est pas un type file d'attente, sujet ou requête.</value>
   </data>
+  <data name="IDS_PUBLISHER_REQUEST_CONTEXT_NOT_COPYABLE" xml:space="preserve">
+    <value>Le contexte de requête de l'éditeur ne peut pas être copié.</value>
+  </data>
+  <data name="IDS_INBOX_STORE_ATOMIC_LEASE_NOT_SUPPORTED" xml:space="preserve">
+    <value>{0} n'implémente pas l'acquisition atomique de bail ; implémentez {1} pour participer aux nouvelles tentatives de la boîte de réception.</value>
+  </data>
+  <data name="IDS_INBOX_STORE_CONDITIONAL_DEAD_LETTER_NOT_SUPPORTED" xml:space="preserve">
+    <value>{0} n'implémente pas la mise en lettre morte conditionnelle ; implémentez {1} pour participer aux nouvelles tentatives de la boîte de réception.</value>
+  </data>
+  <data name="IDS_INBOX_STORE_ATOMIC_DEAD_LETTER_HANDOFF_NOT_SUPPORTED" xml:space="preserve">
+    <value>{0} n'implémente pas le transfert atomique vers les lettres mortes.</value>
+  </data>
+  <data name="IDS_INBOX_STORE_DEAD_LETTER_HANDOFF_RECOVERY_NOT_SUPPORTED" xml:space="preserve">
+    <value>{0} n'implémente pas la récupération du transfert vers les lettres mortes.</value>
+  </data>
+  <data name="IDS_INBOX_STORE_TRYRECLAIM_REQUIRES_ATOMIC" xml:space="preserve">
+    <value>{0} requiert une implémentation de {1}.</value>
+  </data>
+  <data name="IDS_DEAD_LETTER_STORE_ATOMIC_REPLAY_CLAIM_NOT_SUPPORTED" xml:space="preserve">
+    <value>{0} n'implémente pas la revendication atomique de relecture.</value>
+  </data>
+  <data name="IDS_MESSAGE_TYPE_INVALID" xml:space="preserve">
+    <value>Le type de message n'est pas valide.</value>
+  </data>
+  <data name="IDS_CHANNEL_NOT_REGISTERED" xml:space="preserve">
+    <value>Le canal '{0}' n'est pas enregistré</value>
+  </data>
+  <data name="IDS_MESSAGE_DELIVER_ERROR" xml:space="preserve">
+    <value>Une erreur s'est produite lors de la remise du message.</value>
+  </data>
+  <data name="IDS_REMOTE_CALL_FAILED" xml:space="preserve">
+    <value>L'appel distant a échoué sans informations détaillées sur l'erreur.</value>
+  </data>
 </root>

@@ -120,4 +120,37 @@
   <data name="IDS_MESSAGE_TYPE_NOT_QUEUE_TOPIC_REQUEST" xml:space="preserve">
     <value>El tipo de mensaje {0} no es de tipo cola, tema ni solicitud.</value>
   </data>
+  <data name="IDS_PUBLISHER_REQUEST_CONTEXT_NOT_COPYABLE" xml:space="preserve">
+    <value>No se puede copiar el contexto de solicitud del publicador.</value>
+  </data>
+  <data name="IDS_INBOX_STORE_ATOMIC_LEASE_NOT_SUPPORTED" xml:space="preserve">
+    <value>{0} no implementa la adquisición atómica de concesiones; implemente {1} para participar en los reintentos de la bandeja de entrada.</value>
+  </data>
+  <data name="IDS_INBOX_STORE_CONDITIONAL_DEAD_LETTER_NOT_SUPPORTED" xml:space="preserve">
+    <value>{0} no implementa el envío condicional a mensajes no entregados; implemente {1} para participar en los reintentos de la bandeja de entrada.</value>
+  </data>
+  <data name="IDS_INBOX_STORE_ATOMIC_DEAD_LETTER_HANDOFF_NOT_SUPPORTED" xml:space="preserve">
+    <value>{0} no implementa la transferencia atómica a mensajes no entregados.</value>
+  </data>
+  <data name="IDS_INBOX_STORE_DEAD_LETTER_HANDOFF_RECOVERY_NOT_SUPPORTED" xml:space="preserve">
+    <value>{0} no implementa la recuperación de la transferencia a mensajes no entregados.</value>
+  </data>
+  <data name="IDS_INBOX_STORE_TRYRECLAIM_REQUIRES_ATOMIC" xml:space="preserve">
+    <value>{0} requiere una implementación de {1}.</value>
+  </data>
+  <data name="IDS_DEAD_LETTER_STORE_ATOMIC_REPLAY_CLAIM_NOT_SUPPORTED" xml:space="preserve">
+    <value>{0} no implementa reclamaciones de reproducción atómicas.</value>
+  </data>
+  <data name="IDS_MESSAGE_TYPE_INVALID" xml:space="preserve">
+    <value>El tipo de mensaje no es válido.</value>
+  </data>
+  <data name="IDS_CHANNEL_NOT_REGISTERED" xml:space="preserve">
+    <value>El canal '{0}' no está registrado</value>
+  </data>
+  <data name="IDS_MESSAGE_DELIVER_ERROR" xml:space="preserve">
+    <value>Se produjo un error durante la entrega del mensaje.</value>
+  </data>
+  <data name="IDS_REMOTE_CALL_FAILED" xml:space="preserve">
+    <value>La llamada remota falló sin información detallada del error.</value>
+  </data>
 </root>
