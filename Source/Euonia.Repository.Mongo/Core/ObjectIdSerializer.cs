@@ -104,6 +104,8 @@ public class ObjectIdSerializer<T> : ObjectIdSerializer, IBsonSerializer<T>
 	/// <inheritdoc />
 	public void Serialize(BsonSerializationContext context, BsonSerializationArgs args, T value)
     {
-        base.Serialize(context, args, value is null ? throw new ArgumentNullException(nameof(value)) : value);
+		ArgumentNullException.ThrowIfNull(value);
+        // null 由基类 ToObjectId 映射为 ObjectId.Empty（保持可空键字段序列化语义）。
+        base.Serialize(context, args, value);
     }
 }

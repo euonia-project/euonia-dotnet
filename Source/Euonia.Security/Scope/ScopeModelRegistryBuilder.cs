@@ -50,6 +50,8 @@ internal sealed class ScopeModelRegistryBuilder
 	/// <returns>当前构造器，便于链式声明。</returns>
 	public ScopeModelRegistryBuilder AddFrom(params Assembly[] assemblies)
 	{
+		ArgumentNullException.ThrowIfNull(assemblies);
+
 		foreach (var modelType in GetModelTypes(assemblies))
 		{
 			_entries.Add((modelType.Name, () => Activator.CreateInstance(modelType) as IScopeModel ?? throw new InvalidOperationException($"Failed to create scope model '{modelType}'.")));
@@ -218,6 +220,7 @@ internal sealed class ScopeModelRegistryBuilder
 
 	private static IEnumerable<Type> GetModelTypes(IEnumerable<Assembly> assemblies)
 	{
-		return AssemblyHelper.LoadTypes(assemblies)?.Where(type => type.IsClass && !type.IsAbstract && type.IsAssignableTo(typeof(IScopeModel))) ?? [];
+		var types = Check.EnsureNotNull(AssemblyHelper.LoadTypes(assemblies), static () => new InvalidOperationException("无法加载程序集类型。"));
+		return types.Where(static type => type.IsClass && !type.IsAbstract && type.IsAssignableTo(typeof(IScopeModel)));
 	}
 }
