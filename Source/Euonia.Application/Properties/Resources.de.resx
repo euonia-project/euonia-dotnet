@@ -141,4 +141,37 @@
   <data name="IDS_CIRCUIT_OPEN" xml:space="preserve">
     <value>Der Circuit '{0}' ist nach {1} Fehlern offen; Probe nach {2} Sekunden.</value>
   </data>
+  <data name="IDS_INTERCEPTOR_DECLARING_TYPE_MISSING" xml:space="preserve">
+    <value>Die abgefangene Methode hat keinen deklarierenden Typ.</value>
+  </data>
+  <data name="IDS_AUDITING_CONTINUATION_STATE_INVALID" xml:space="preserve">
+    <value>Der Fortsetzungsstatus der Auditierung ist ungültig.</value>
+  </data>
+  <data name="IDS_AUTHORIZATION_SERVICE_NOT_REGISTERED" xml:space="preserve">
+    <value>Es wurde eine Autorisierungsrichtlinie '{0}' deklariert, aber {1} ist im Dienstcontainer nicht registriert.</value>
+  </data>
+  <data name="IDS_APPLICATION_SERVICE_TARGET_CREATE_FAILED" xml:space="preserve">
+    <value>Das Ziel {0} des Anwendungsdiensts konnte nicht erstellt werden.</value>
+  </data>
+  <data name="IDS_LAZY_SERVICE_PROVIDER_NOT_SET" xml:space="preserve">
+    <value>LazyServiceProvider wurde nicht festgelegt.</value>
+  </data>
+  <data name="IDS_LOCK_MAXIMUM_COUNT_MUST_BE_POSITIVE" xml:space="preserve">
+    <value>Der maximale Zähler muss größer als null sein.</value>
+  </data>
+  <data name="IDS_LOCK_TIMEOUT_MUST_BE_POSITIVE" xml:space="preserve">
+    <value>Das Timeout muss größer als null sein.</value>
+  </data>
+  <data name="IDS_CIRCUIT_BREAKER_MAX_FAILURES_MUST_BE_POSITIVE" xml:space="preserve">
+    <value>Die maximale Fehleranzahl muss größer als null sein.</value>
+  </data>
+  <data name="IDS_CIRCUIT_BREAKER_RESET_TIMEOUT_MUST_BE_POSITIVE" xml:space="preserve">
+    <value>Das Zurücksetzungs-Timeout muss größer als null sein.</value>
+  </data>
+  <data name="IDS_CIRCUIT_BREAKER_SUCCESS_THRESHOLD_MUST_BE_POSITIVE" xml:space="preserve">
+    <value>Die Erfolgsschwelle muss größer als null sein.</value>
+  </data>
+  <data name="IDS_INVOCATION_RETURN_VALUE_TASK_REQUIRED" xml:space="preserve">
+    <value>Der abgefangene Aufruf hat keine Aufgabe zurückgegeben.</value>
+  </data>
 </root>

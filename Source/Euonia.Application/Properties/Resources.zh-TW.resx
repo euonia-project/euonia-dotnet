@@ -141,4 +141,37 @@
   <data name="IDS_CIRCUIT_OPEN" xml:space="preserve">
     <value>斷路器 '{0}' 在 {1} 次失敗後已開啟，將在 {2} 秒後探測。</value>
   </data>
+  <data name="IDS_INTERCEPTOR_DECLARING_TYPE_MISSING" xml:space="preserve">
+    <value>攔截方法缺少宣告類型。</value>
+  </data>
+  <data name="IDS_AUDITING_CONTINUATION_STATE_INVALID" xml:space="preserve">
+    <value>稽核接續狀態無效。</value>
+  </data>
+  <data name="IDS_AUTHORIZATION_SERVICE_NOT_REGISTERED" xml:space="preserve">
+    <value>宣告了授權原則 '{0}'，但服務容器中未註冊 {1}。</value>
+  </data>
+  <data name="IDS_APPLICATION_SERVICE_TARGET_CREATE_FAILED" xml:space="preserve">
+    <value>無法建立應用程式服務目標 {0}。</value>
+  </data>
+  <data name="IDS_LAZY_SERVICE_PROVIDER_NOT_SET" xml:space="preserve">
+    <value>LazyServiceProvider 尚未設定。</value>
+  </data>
+  <data name="IDS_LOCK_MAXIMUM_COUNT_MUST_BE_POSITIVE" xml:space="preserve">
+    <value>最大並行數必須大於零。</value>
+  </data>
+  <data name="IDS_LOCK_TIMEOUT_MUST_BE_POSITIVE" xml:space="preserve">
+    <value>逾時時間必須大於零。</value>
+  </data>
+  <data name="IDS_CIRCUIT_BREAKER_MAX_FAILURES_MUST_BE_POSITIVE" xml:space="preserve">
+    <value>最大失敗次數必須大於零。</value>
+  </data>
+  <data name="IDS_CIRCUIT_BREAKER_RESET_TIMEOUT_MUST_BE_POSITIVE" xml:space="preserve">
+    <value>重設逾時時間必須大於零。</value>
+  </data>
+  <data name="IDS_CIRCUIT_BREAKER_SUCCESS_THRESHOLD_MUST_BE_POSITIVE" xml:space="preserve">
+    <value>成功閾值必須大於零。</value>
+  </data>
+  <data name="IDS_INVOCATION_RETURN_VALUE_TASK_REQUIRED" xml:space="preserve">
+    <value>攔截呼叫未傳回工作。</value>
+  </data>
 </root>
