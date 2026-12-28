@@ -304,4 +304,145 @@
   <data name="IDS_INVALID_GUID" xml:space="preserve">
     <value>{0} debe ser un GUID válido.</value>
   </data>
+  <data name="IDS_PERMISSION_MISSING" xml:space="preserve">
+    <value>Falta el permiso '{0}'.</value>
+  </data>
+  <data name="IDS_SENSITIVE_DATA_KEY_NULL" xml:space="preserve">
+    <value>La clave de la entrada del diccionario no puede ser null.</value>
+  </data>
+  <data name="IDS_AES_GCM_PAYLOAD_INVALID" xml:space="preserve">
+    <value>La carga útil de texto cifrado AES-GCM no es válida: su longitud es insuficiente para contener el nonce y la etiqueta de autenticación.</value>
+  </data>
+  <data name="IDS_AES_KEY_LENGTH_INVALID" xml:space="preserve">
+    <value>La longitud de la clave AES debe ser de 16, 24 o 32 bytes.</value>
+  </data>
+  <data name="IDS_RSA_KEY_REQUIRED" xml:space="preserve">
+    <value>Se debe proporcionar al menos una clave privada o pública.</value>
+  </data>
+  <data name="IDS_RSA_PUBLIC_KEY_NOT_CONFIGURED" xml:space="preserve">
+    <value>No hay ninguna clave pública configurada; no es posible cifrar.</value>
+  </data>
+  <data name="IDS_RSA_PRIVATE_KEY_NOT_CONFIGURED" xml:space="preserve">
+    <value>No hay ninguna clave privada configurada; no es posible descifrar.</value>
+  </data>
+  <data name="IDS_RSA_PRIVATE_KEY_PARSE_FAILED" xml:space="preserve">
+    <value>No se pudo analizar la clave privada RSA: se admite PEM, PKCS#1 o PKCS#8 DER codificados en Base64.</value>
+  </data>
+  <data name="IDS_RSA_PUBLIC_KEY_PARSE_FAILED" xml:space="preserve">
+    <value>No se pudo analizar la clave pública RSA: se admite PEM, SPKI o PKCS#1 DER codificados en Base64.</value>
+  </data>
+  <data name="IDS_PASSWORD_COMPLEXITY_EMPTY" xml:space="preserve">
+    <value>La complejidad no especifica ningún tipo de carácter.</value>
+  </data>
+  <data name="IDS_PASSWORD_MIN_LENGTH_TOO_SMALL" xml:space="preserve">
+    <value>La longitud mínima de la contraseña no puede ser menor que el número requerido de tipos de caracteres ({0}).</value>
+  </data>
+  <data name="IDS_OBJECT_TO_GUID_FAILED" xml:space="preserve">
+    <value>No se pudo convertir el objeto en una cadena Guid.</value>
+  </data>
+  <data name="IDS_STRING_TO_TYPE_FAILED" xml:space="preserve">
+    <value>No se pudo convertir la cadena '{0}' en {1}.</value>
+  </data>
+  <data name="IDS_VALUE_TO_TYPE_FAILED" xml:space="preserve">
+    <value>No se pudo convertir el valor en {0}.</value>
+  </data>
+  <data name="IDS_JSON_NODE_NULL" xml:space="preserve">
+    <value>JsonNode no puede ser null.</value>
+  </data>
+  <data name="IDS_NAME_CANNOT_BE_NULL_OR_EMPTY" xml:space="preserve">
+    <value>El nombre no puede ser null ni estar vacío.</value>
+  </data>
+  <data name="IDS_METHOD_DECLARING_TYPE_MISSING" xml:space="preserve">
+    <value>El método {0} no tiene un tipo de declaración.</value>
+  </data>
+  <data name="IDS_FINALIZER_LOOP_CONTINUATION_INVALID" xml:space="preserve">
+    <value>El estado de continuación del bucle del finalizador no es válido.</value>
+  </data>
+  <data name="IDS_EXCEPTION_MESSAGE_CONSTRUCTOR_MISSING" xml:space="preserve">
+    <value>No se pudo crear {0}: no se encontró ningún constructor que acepte un mensaje.</value>
+  </data>
+  <data name="IDS_SINGLETON_INSTANCE_NOT_SET" xml:space="preserve">
+    <value>No se ha establecido la instancia singleton de '{0}'.</value>
+  </data>
+  <data name="IDS_EXECUTION_CONTEXT_SNAPSHOT_UNAVAILABLE" xml:space="preserve">
+    <value>No se pudo leer la instantánea actual después de insertar el contexto de ejecución.</value>
+  </data>
+  <data name="IDS_DELAY_CANNOT_BE_NEGATIVE" xml:space="preserve">
+    <value>El retraso no puede ser negativo.</value>
+  </data>
+  <data name="IDS_DELAY_OUT_OF_RANGE" xml:space="preserve">
+    <value>El retraso supera el intervalo de tiempo admitido.</value>
+  </data>
+  <data name="IDS_TIME_QUEUE_ENQUEUE_COMPLETED" xml:space="preserve">
+    <value>La cola ha completado la inserción y ya no acepta nuevas entradas.</value>
+  </data>
+  <data name="IDS_ASYNC_LOCK_NULL_RESULT" xml:space="preserve">
+    <value>La cola de espera devolvió un resultado null.</value>
+  </data>
+  <data name="IDS_DEFERRAL_COUNT_NOT_INITIALIZED" xml:space="preserve">
+    <value>El recuento de aplazamientos no se ha inicializado.</value>
+  </data>
+  <data name="IDS_ENUM_FIELD_VALUE_READ_FAILED" xml:space="preserve">
+    <value>No se pudo leer el valor del campo de enumeración {0}.</value>
+  </data>
+  <data name="IDS_NULL_TO_TYPE_FAILED" xml:space="preserve">
+    <value>No se puede convertir null a {0}.</value>
+  </data>
+  <data name="IDS_CREDENTIAL_NOT_FOUND" xml:space="preserve">
+    <value>Credencial no encontrada.</value>
+  </data>
+  <data name="IDS_CREDENTIAL_INCORRECT" xml:space="preserve">
+    <value>Credencial incorrecta.</value>
+  </data>
+  <data name="IDS_CREDENTIAL_EXPIRED" xml:space="preserve">
+    <value>Credencial expirada.</value>
+  </data>
+  <data name="IDS_ACCOUNT_NOT_FOUND" xml:space="preserve">
+    <value>Cuenta no encontrada: '{0}'.</value>
+  </data>
+  <data name="IDS_ACCOUNT_LOCKED" xml:space="preserve">
+    <value>Cuenta bloqueada: '{0}'.</value>
+  </data>
+  <data name="IDS_ACCOUNT_EXPIRED" xml:space="preserve">
+    <value>Cuenta expirada: '{0}'.</value>
+  </data>
+  <data name="IDS_EXCEPTION_PROMPT_DEFAULT" xml:space="preserve">
+    <value>Error de la aplicación</value>
+  </data>
+  <data name="IDS_HTTP_BAD_REQUEST" xml:space="preserve">
+    <value>Solicitud incorrecta</value>
+  </data>
+  <data name="IDS_HTTP_REQUEST_TIMEOUT" xml:space="preserve">
+    <value>Tiempo de espera agotado para la solicitud</value>
+  </data>
+  <data name="IDS_HTTP_NOT_FOUND" xml:space="preserve">
+    <value>No encontrado</value>
+  </data>
+  <data name="IDS_HTTP_METHOD_NOT_ALLOWED" xml:space="preserve">
+    <value>Método no permitido</value>
+  </data>
+  <data name="IDS_HTTP_CONFLICT" xml:space="preserve">
+    <value>Conflicto</value>
+  </data>
+  <data name="IDS_HTTP_INTERNAL_SERVER_ERROR" xml:space="preserve">
+    <value>Error interno del servidor</value>
+  </data>
+  <data name="IDS_HTTP_GATEWAY_TIMEOUT" xml:space="preserve">
+    <value>Tiempo de espera agotado de la puerta de enlace</value>
+  </data>
+  <data name="IDS_HTTP_SERVICE_UNAVAILABLE" xml:space="preserve">
+    <value>Servicio no disponible</value>
+  </data>
+  <data name="IDS_HTTP_FORBIDDEN" xml:space="preserve">
+    <value>Prohibido</value>
+  </data>
+  <data name="IDS_HTTP_UPGRADE_REQUIRED" xml:space="preserve">
+    <value>Actualización requerida</value>
+  </data>
+  <data name="IDS_HTTP_TOO_MANY_REQUESTS" xml:space="preserve">
+    <value>Demasiadas solicitudes</value>
+  </data>
+  <data name="IDS_HTTP_BAD_GATEWAY" xml:space="preserve">
+    <value>Puerta de enlace incorrecta</value>
+  </data>
 </root>

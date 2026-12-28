@@ -304,4 +304,145 @@
   <data name="IDS_INVALID_GUID" xml:space="preserve">
     <value>{0} は有効な GUID である必要があります。</value>
   </data>
+  <data name="IDS_PERMISSION_MISSING" xml:space="preserve">
+    <value>権限 '{0}' がありません。</value>
+  </data>
+  <data name="IDS_SENSITIVE_DATA_KEY_NULL" xml:space="preserve">
+    <value>辞書エントリのキーを null にすることはできません。</value>
+  </data>
+  <data name="IDS_AES_GCM_PAYLOAD_INVALID" xml:space="preserve">
+    <value>AES-GCM 暗号文のペイロードが無効です。nonce と認証タグを含めるには長さが不足しています。</value>
+  </data>
+  <data name="IDS_AES_KEY_LENGTH_INVALID" xml:space="preserve">
+    <value>AES キーの長さは 16、24、または 32 バイトである必要があります。</value>
+  </data>
+  <data name="IDS_RSA_KEY_REQUIRED" xml:space="preserve">
+    <value>秘密キーまたは公開キーの少なくとも一方を指定する必要があります。</value>
+  </data>
+  <data name="IDS_RSA_PUBLIC_KEY_NOT_CONFIGURED" xml:space="preserve">
+    <value>公開キーが構成されていないため、暗号化できません。</value>
+  </data>
+  <data name="IDS_RSA_PRIVATE_KEY_NOT_CONFIGURED" xml:space="preserve">
+    <value>秘密キーが構成されていないため、復号化できません。</value>
+  </data>
+  <data name="IDS_RSA_PRIVATE_KEY_PARSE_FAILED" xml:space="preserve">
+    <value>RSA 秘密キーを解析できません。PEM、Base64 エンコードの PKCS#1、または PKCS#8 DER がサポートされています。</value>
+  </data>
+  <data name="IDS_RSA_PUBLIC_KEY_PARSE_FAILED" xml:space="preserve">
+    <value>RSA 公開キーを解析できません。PEM、Base64 エンコードの SPKI、または PKCS#1 DER がサポートされています。</value>
+  </data>
+  <data name="IDS_PASSWORD_COMPLEXITY_EMPTY" xml:space="preserve">
+    <value>複雑さの指定に文字種が含まれていません。</value>
+  </data>
+  <data name="IDS_PASSWORD_MIN_LENGTH_TOO_SMALL" xml:space="preserve">
+    <value>パスワードの最小長は、必要な文字種の数（{0}）より小さくできません。</value>
+  </data>
+  <data name="IDS_OBJECT_TO_GUID_FAILED" xml:space="preserve">
+    <value>オブジェクトを Guid 文字列に変換できません。</value>
+  </data>
+  <data name="IDS_STRING_TO_TYPE_FAILED" xml:space="preserve">
+    <value>文字列 '{0}' を {1} に変換できません。</value>
+  </data>
+  <data name="IDS_VALUE_TO_TYPE_FAILED" xml:space="preserve">
+    <value>値を {0} に変換できません。</value>
+  </data>
+  <data name="IDS_JSON_NODE_NULL" xml:space="preserve">
+    <value>JsonNode を null にすることはできません。</value>
+  </data>
+  <data name="IDS_NAME_CANNOT_BE_NULL_OR_EMPTY" xml:space="preserve">
+    <value>Name を null または空にすることはできません。</value>
+  </data>
+  <data name="IDS_METHOD_DECLARING_TYPE_MISSING" xml:space="preserve">
+    <value>メソッド {0} に宣言型がありません。</value>
+  </data>
+  <data name="IDS_FINALIZER_LOOP_CONTINUATION_INVALID" xml:space="preserve">
+    <value>ファイナライザー ループの継続状態が無効です。</value>
+  </data>
+  <data name="IDS_EXCEPTION_MESSAGE_CONSTRUCTOR_MISSING" xml:space="preserve">
+    <value>{0} を作成できません。メッセージを受け取るコンストラクターが見つかりませんでした。</value>
+  </data>
+  <data name="IDS_SINGLETON_INSTANCE_NOT_SET" xml:space="preserve">
+    <value>'{0}' のシングルトン インスタンスが設定されていません。</value>
+  </data>
+  <data name="IDS_EXECUTION_CONTEXT_SNAPSHOT_UNAVAILABLE" xml:space="preserve">
+    <value>実行コンテキストをプッシュした後、現在のスナップショットを読み取れませんでした。</value>
+  </data>
+  <data name="IDS_DELAY_CANNOT_BE_NEGATIVE" xml:space="preserve">
+    <value>遅延を負の値にすることはできません。</value>
+  </data>
+  <data name="IDS_DELAY_OUT_OF_RANGE" xml:space="preserve">
+    <value>遅延がサポートされている時間範囲を超えています。</value>
+  </data>
+  <data name="IDS_TIME_QUEUE_ENQUEUE_COMPLETED" xml:space="preserve">
+    <value>キューは追加を完了しており、新しいエントリを追加できません。</value>
+  </data>
+  <data name="IDS_ASYNC_LOCK_NULL_RESULT" xml:space="preserve">
+    <value>待機キューが null の結果を返しました。</value>
+  </data>
+  <data name="IDS_DEFERRAL_COUNT_NOT_INITIALIZED" xml:space="preserve">
+    <value>遅延カウントが初期化されていません。</value>
+  </data>
+  <data name="IDS_ENUM_FIELD_VALUE_READ_FAILED" xml:space="preserve">
+    <value>列挙型フィールド {0} の値を読み取れません。</value>
+  </data>
+  <data name="IDS_NULL_TO_TYPE_FAILED" xml:space="preserve">
+    <value>null を {0} に変換できません。</value>
+  </data>
+  <data name="IDS_CREDENTIAL_NOT_FOUND" xml:space="preserve">
+    <value>資格情報が見つかりません。</value>
+  </data>
+  <data name="IDS_CREDENTIAL_INCORRECT" xml:space="preserve">
+    <value>資格情報が正しくありません。</value>
+  </data>
+  <data name="IDS_CREDENTIAL_EXPIRED" xml:space="preserve">
+    <value>資格情報の有効期限が切れています。</value>
+  </data>
+  <data name="IDS_ACCOUNT_NOT_FOUND" xml:space="preserve">
+    <value>アカウントが見つかりません: '{0}'。</value>
+  </data>
+  <data name="IDS_ACCOUNT_LOCKED" xml:space="preserve">
+    <value>アカウントがロックされています: '{0}'。</value>
+  </data>
+  <data name="IDS_ACCOUNT_EXPIRED" xml:space="preserve">
+    <value>アカウントの有効期限が切れています: '{0}'。</value>
+  </data>
+  <data name="IDS_EXCEPTION_PROMPT_DEFAULT" xml:space="preserve">
+    <value>アプリケーション エラー</value>
+  </data>
+  <data name="IDS_HTTP_BAD_REQUEST" xml:space="preserve">
+    <value>不正な要求</value>
+  </data>
+  <data name="IDS_HTTP_REQUEST_TIMEOUT" xml:space="preserve">
+    <value>要求タイムアウト</value>
+  </data>
+  <data name="IDS_HTTP_NOT_FOUND" xml:space="preserve">
+    <value>見つかりません</value>
+  </data>
+  <data name="IDS_HTTP_METHOD_NOT_ALLOWED" xml:space="preserve">
+    <value>メソッドが許可されていません</value>
+  </data>
+  <data name="IDS_HTTP_CONFLICT" xml:space="preserve">
+    <value>競合</value>
+  </data>
+  <data name="IDS_HTTP_INTERNAL_SERVER_ERROR" xml:space="preserve">
+    <value>内部サーバー エラー</value>
+  </data>
+  <data name="IDS_HTTP_GATEWAY_TIMEOUT" xml:space="preserve">
+    <value>ゲートウェイ タイムアウト</value>
+  </data>
+  <data name="IDS_HTTP_SERVICE_UNAVAILABLE" xml:space="preserve">
+    <value>サービス利用不可</value>
+  </data>
+  <data name="IDS_HTTP_FORBIDDEN" xml:space="preserve">
+    <value>禁止</value>
+  </data>
+  <data name="IDS_HTTP_UPGRADE_REQUIRED" xml:space="preserve">
+    <value>アップグレードが必要です</value>
+  </data>
+  <data name="IDS_HTTP_TOO_MANY_REQUESTS" xml:space="preserve">
+    <value>要求が多すぎます</value>
+  </data>
+  <data name="IDS_HTTP_BAD_GATEWAY" xml:space="preserve">
+    <value>不正なゲートウェイ</value>
+  </data>
 </root>

@@ -304,4 +304,145 @@
   <data name="IDS_INVALID_GUID" xml:space="preserve">
     <value>{0} 必須是有效的 GUID。</value>
   </data>
+  <data name="IDS_PERMISSION_MISSING" xml:space="preserve">
+    <value>缺少權限 '{0}'。</value>
+  </data>
+  <data name="IDS_SENSITIVE_DATA_KEY_NULL" xml:space="preserve">
+    <value>字典項目的索引鍵不能為 null。</value>
+  </data>
+  <data name="IDS_AES_GCM_PAYLOAD_INVALID" xml:space="preserve">
+    <value>AES-GCM 密文承載不合法：長度不足以包含 nonce 與認證標籤。</value>
+  </data>
+  <data name="IDS_AES_KEY_LENGTH_INVALID" xml:space="preserve">
+    <value>AES 金鑰長度必須為 16、24 或 32 位元組。</value>
+  </data>
+  <data name="IDS_RSA_KEY_REQUIRED" xml:space="preserve">
+    <value>必須至少提供私密金鑰或公開金鑰。</value>
+  </data>
+  <data name="IDS_RSA_PUBLIC_KEY_NOT_CONFIGURED" xml:space="preserve">
+    <value>未設定公開金鑰，無法加密。</value>
+  </data>
+  <data name="IDS_RSA_PRIVATE_KEY_NOT_CONFIGURED" xml:space="preserve">
+    <value>未設定私密金鑰，無法解密。</value>
+  </data>
+  <data name="IDS_RSA_PRIVATE_KEY_PARSE_FAILED" xml:space="preserve">
+    <value>無法解析 RSA 私密金鑰：支援 PEM、Base64 編碼的 PKCS#1 或 PKCS#8 DER。</value>
+  </data>
+  <data name="IDS_RSA_PUBLIC_KEY_PARSE_FAILED" xml:space="preserve">
+    <value>無法解析 RSA 公開金鑰：支援 PEM、Base64 編碼的 SPKI 或 PKCS#1 DER。</value>
+  </data>
+  <data name="IDS_PASSWORD_COMPLEXITY_EMPTY" xml:space="preserve">
+    <value>複雜度未指定任何字元類型。</value>
+  </data>
+  <data name="IDS_PASSWORD_MIN_LENGTH_TOO_SMALL" xml:space="preserve">
+    <value>密碼最小長度不能小於要求的字元類型數量（{0}）。</value>
+  </data>
+  <data name="IDS_OBJECT_TO_GUID_FAILED" xml:space="preserve">
+    <value>無法將物件轉換為 Guid 字串。</value>
+  </data>
+  <data name="IDS_STRING_TO_TYPE_FAILED" xml:space="preserve">
+    <value>無法將字串 '{0}' 轉換為 {1}。</value>
+  </data>
+  <data name="IDS_VALUE_TO_TYPE_FAILED" xml:space="preserve">
+    <value>無法將值轉換為 {0}。</value>
+  </data>
+  <data name="IDS_JSON_NODE_NULL" xml:space="preserve">
+    <value>JsonNode 不能為 null。</value>
+  </data>
+  <data name="IDS_NAME_CANNOT_BE_NULL_OR_EMPTY" xml:space="preserve">
+    <value>Name 不能為 null 或空白。</value>
+  </data>
+  <data name="IDS_METHOD_DECLARING_TYPE_MISSING" xml:space="preserve">
+    <value>方法 {0} 沒有宣告類型。</value>
+  </data>
+  <data name="IDS_FINALIZER_LOOP_CONTINUATION_INVALID" xml:space="preserve">
+    <value>完成項迴圈的接續狀態無效。</value>
+  </data>
+  <data name="IDS_EXCEPTION_MESSAGE_CONSTRUCTOR_MISSING" xml:space="preserve">
+    <value>無法建立 {0}：缺少接受訊息的建構函式。</value>
+  </data>
+  <data name="IDS_SINGLETON_INSTANCE_NOT_SET" xml:space="preserve">
+    <value>'{0}' 的單一執行個體尚未設定。</value>
+  </data>
+  <data name="IDS_EXECUTION_CONTEXT_SNAPSHOT_UNAVAILABLE" xml:space="preserve">
+    <value>執行內容推送後未能讀取目前快照。</value>
+  </data>
+  <data name="IDS_DELAY_CANNOT_BE_NEGATIVE" xml:space="preserve">
+    <value>延遲不能為負數。</value>
+  </data>
+  <data name="IDS_DELAY_OUT_OF_RANGE" xml:space="preserve">
+    <value>延遲超出支援的時間範圍。</value>
+  </data>
+  <data name="IDS_TIME_QUEUE_ENQUEUE_COMPLETED" xml:space="preserve">
+    <value>佇列已完成加入，無法再新增項目。</value>
+  </data>
+  <data name="IDS_ASYNC_LOCK_NULL_RESULT" xml:space="preserve">
+    <value>等候佇列傳回了 null 結果。</value>
+  </data>
+  <data name="IDS_DEFERRAL_COUNT_NOT_INITIALIZED" xml:space="preserve">
+    <value>延遲計數尚未初始化。</value>
+  </data>
+  <data name="IDS_ENUM_FIELD_VALUE_READ_FAILED" xml:space="preserve">
+    <value>無法讀取列舉欄位 {0} 的值。</value>
+  </data>
+  <data name="IDS_NULL_TO_TYPE_FAILED" xml:space="preserve">
+    <value>無法將 null 轉換為 {0}。</value>
+  </data>
+  <data name="IDS_CREDENTIAL_NOT_FOUND" xml:space="preserve">
+    <value>找不到認證資訊。</value>
+  </data>
+  <data name="IDS_CREDENTIAL_INCORRECT" xml:space="preserve">
+    <value>認證資訊不正確。</value>
+  </data>
+  <data name="IDS_CREDENTIAL_EXPIRED" xml:space="preserve">
+    <value>認證資訊已過期。</value>
+  </data>
+  <data name="IDS_ACCOUNT_NOT_FOUND" xml:space="preserve">
+    <value>找不到帳戶：'{0}'。</value>
+  </data>
+  <data name="IDS_ACCOUNT_LOCKED" xml:space="preserve">
+    <value>帳戶已鎖定：'{0}'。</value>
+  </data>
+  <data name="IDS_ACCOUNT_EXPIRED" xml:space="preserve">
+    <value>帳戶已過期：'{0}'。</value>
+  </data>
+  <data name="IDS_EXCEPTION_PROMPT_DEFAULT" xml:space="preserve">
+    <value>應用程式錯誤</value>
+  </data>
+  <data name="IDS_HTTP_BAD_REQUEST" xml:space="preserve">
+    <value>不正確的要求</value>
+  </data>
+  <data name="IDS_HTTP_REQUEST_TIMEOUT" xml:space="preserve">
+    <value>要求逾時</value>
+  </data>
+  <data name="IDS_HTTP_NOT_FOUND" xml:space="preserve">
+    <value>找不到</value>
+  </data>
+  <data name="IDS_HTTP_METHOD_NOT_ALLOWED" xml:space="preserve">
+    <value>不允許的方法</value>
+  </data>
+  <data name="IDS_HTTP_CONFLICT" xml:space="preserve">
+    <value>衝突</value>
+  </data>
+  <data name="IDS_HTTP_INTERNAL_SERVER_ERROR" xml:space="preserve">
+    <value>內部伺服器錯誤</value>
+  </data>
+  <data name="IDS_HTTP_GATEWAY_TIMEOUT" xml:space="preserve">
+    <value>閘道逾時</value>
+  </data>
+  <data name="IDS_HTTP_SERVICE_UNAVAILABLE" xml:space="preserve">
+    <value>服務無法使用</value>
+  </data>
+  <data name="IDS_HTTP_FORBIDDEN" xml:space="preserve">
+    <value>禁止存取</value>
+  </data>
+  <data name="IDS_HTTP_UPGRADE_REQUIRED" xml:space="preserve">
+    <value>需要升級</value>
+  </data>
+  <data name="IDS_HTTP_TOO_MANY_REQUESTS" xml:space="preserve">
+    <value>要求過多</value>
+  </data>
+  <data name="IDS_HTTP_BAD_GATEWAY" xml:space="preserve">
+    <value>不正確的閘道</value>
+  </data>
 </root>
