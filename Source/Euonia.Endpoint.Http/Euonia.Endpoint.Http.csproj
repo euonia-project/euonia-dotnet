@@ -1,6 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
     <Import Project="..\common.props" />
+    <Import Project="..\resource.props" />
 
     <PropertyGroup>
         <Description>Euonia Endpoint HTTP runtime: expose marked service methods as Minimal API endpoints. / Euonia Endpoint HTTP 运行时：把标记的服务方法暴露为 Minimal API 端点。</Description>

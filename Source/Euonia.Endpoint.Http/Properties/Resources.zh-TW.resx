@@ -1,0 +1,197 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<root>
+	<!-- 
+		Microsoft ResX Schema
+
+		Version 1.3
+
+		The primary goals of this format is to allow a simple XML format 
+		that is mostly human readable. The generation and parsing of the 
+		various data types are done through the TypeConverter classes 
+		associated with the data types.
+
+		Example:
+
+		... ado.net/XML headers & schema ...
+		<resheader name="resmimetype">text/microsoft-resx</resheader>
+		<resheader name="version">1.3</resheader>
+		<resheader name="reader">System.Resources.ResXResourceReader, System.Windows.Forms, ...</resheader>
+		<resheader name="writer">System.Resources.ResXResourceWriter, System.Windows.Forms, ...</resheader>
+		<data name="Name1">this is my long string</data>
+		<data name="Color1" type="System.Drawing.Color, System.Drawing">Blue</data>
+		<data name="Bitmap1" mimetype="application/x-microsoft.net.object.binary.base64">
+			[base64 mime encoded serialized .NET Framework object]
+		</data>
+		<data name="Icon1" type="System.Drawing.Icon, System.Drawing" mimetype="application/x-microsoft.net.object.bytearray.base64">
+			[base64 mime encoded string representing a byte array form of the .NET Framework object]
+		</data>
+
+		There are any number of "resheader" rows that contain simple 
+		name/value pairs.
+
+		Each data row contains a name, and value. The row also contains a 
+		type or mimetype. Type corresponds to a .NET class that support 
+		text/value conversion through the TypeConverter architecture. 
+		Classes that don't support this are serialized and stored with the 
+		mimetype set.
+
+		The mimetype is used for serialized objects, and tells the 
+		ResXResourceReader how to depersist the object. This is currently not 
+		extensible. For a given mimetype the value must be set accordingly:
+
+		Note - application/x-microsoft.net.object.binary.base64 is the format 
+		that the ResXResourceWriter will generate, however the reader can 
+		read any of the formats listed below.
+
+		mimetype: application/x-microsoft.net.object.binary.base64
+		value   : The object must be serialized with 
+			: System.Serialization.Formatters.Binary.BinaryFormatter
+			: and then encoded with base64 encoding.
+
+		mimetype: application/x-microsoft.net.object.soap.base64
+		value   : The object must be serialized with 
+			: System.Runtime.Serialization.Formatters.Soap.SoapFormatter
+			: and then encoded with base64 encoding.
+
+		mimetype: application/x-microsoft.net.object.bytearray.base64
+		value   : The object must be serialized into a byte array 
+			: using a System.ComponentModel.TypeConverter
+			: and then encoded with base64 encoding.
+	-->
+	
+	<xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+		<xsd:element name="root" msdata:IsDataSet="true">
+			<xsd:complexType>
+				<xsd:choice maxOccurs="unbounded">
+					<xsd:element name="data">
+						<xsd:complexType>
+							<xsd:sequence>
+								<xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+								<xsd:element name="comment" type="xsd:string" minOccurs="0" msdata:Ordinal="2" />
+							</xsd:sequence>
+							<xsd:attribute name="name" type="xsd:string" msdata:Ordinal="1" />
+							<xsd:attribute name="type" type="xsd:string" msdata:Ordinal="3" />
+							<xsd:attribute name="mimetype" type="xsd:string" msdata:Ordinal="4" />
+						</xsd:complexType>
+					</xsd:element>
+					<xsd:element name="resheader">
+						<xsd:complexType>
+							<xsd:sequence>
+								<xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+							</xsd:sequence>
+							<xsd:attribute name="name" type="xsd:string" use="required" />
+						</xsd:complexType>
+					</xsd:element>
+				</xsd:choice>
+			</xsd:complexType>
+		</xsd:element>
+	</xsd:schema>
+	<resheader name="resmimetype">
+		<value>text/microsoft-resx</value>
+	</resheader>
+	<resheader name="version">
+		<value>1.3</value>
+	</resheader>
+	<resheader name="reader">
+		<value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=2.0.3500.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+	</resheader>
+	<resheader name="writer">
+		<value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=2.0.3500.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+	</resheader>
+  <data name="IDS_SERVICE_PROVIDER_MISSING" xml:space="preserve">
+    <value>缺少服務提供者。</value>
+  </data>
+  <data name="IDS_METHOD_SIGNATURE_NOT_FOUND" xml:space="preserve">
+    <value>在 '{1}' 上找不到具有預期簽章的方法 '{0}'。</value>
+  </data>
+  <data name="IDS_HTTP_REGISTRY_NOT_REGISTERED" xml:space="preserve">
+    <value>HttpRegistry 未註冊。請先呼叫 AddDynamicHttpEndpoint。</value>
+  </data>
+  <data name="IDS_VALUETASK_CONVERSION_FAILED" xml:space="preserve">
+    <value>ValueTask 轉換工作失敗。</value>
+  </data>
+  <data name="IDS_ROUTE_EMPTY" xml:space="preserve">
+    <value>'{0}' 的 Web API 路由不能為空白。</value>
+  </data>
+  <data name="IDS_ROUTE_INVALID" xml:space="preserve">
+    <value>'{1}' 的 Web API 路由 '{0}' 無效。</value>
+  </data>
+  <data name="IDS_FILE_UPLOAD_NOT_SUPPORTED" xml:space="preserve">
+    <value>不支援檔案上傳參數 '{0}'。</value>
+  </data>
+  <data name="IDS_REF_STRUCT_NOT_SUPPORTED" xml:space="preserve">
+    <value>不支援 ref struct 參數 '{0}'。</value>
+  </data>
+  <data name="IDS_MULTIPLE_COMPLEX_PARAMETERS" xml:space="preserve">
+    <value>方法 '{0}.{1}' 具有多個複雜參數。</value>
+  </data>
+  <data name="IDS_HASHSET_CREATION_FAILED" xml:space="preserve">
+    <value>無法建立 HashSet 集結執行個體。</value>
+  </data>
+  <data name="IDS_LIST_CREATION_FAILED" xml:space="preserve">
+    <value>無法建立 List 集合執行個體。</value>
+  </data>
+  <data name="IDS_STREAMING_RETURN_NOT_SUPPORTED" xml:space="preserve">
+    <value>HTTP 公開不支援串流傳回類型：'{0}.{1}'。</value>
+  </data>
+  <data name="IDS_UNSUPPORTED_PARAMETER_SOURCE" xml:space="preserve">
+    <value>不支援的參數來源 '{0}'。</value>
+  </data>
+  <data name="IDS_UNSUPPORTED_CONTENT_TYPE_JSON_REQUIRED" xml:space="preserve">
+    <value>不支援的內容類型 '{0}'，需要 JSON。</value>
+  </data>
+  <data name="IDS_REQUEST_BODY_NULL_FOR_PARAMETER" xml:space="preserve">
+    <value>參數 '{0}' 的要求本文不能為 null。</value>
+  </data>
+  <data name="IDS_REQUIRED_PARAMETER_MISSING" xml:space="preserve">
+    <value>缺少必要參數 '{0}'。</value>
+  </data>
+  <data name="IDS_COLLECTION_CREATION_FAILED" xml:space="preserve">
+    <value>無法建立集合類型 {0}。</value>
+  </data>
+  <data name="IDS_UNSUPPORTED_SPECIAL_PARAMETER_TYPE" xml:space="preserve">
+    <value>不支援的特殊參數類型 '{0}'。</value>
+  </data>
+  <data name="IDS_PARAMETER_VALUE_CANNOT_BE_EMPTY" xml:space="preserve">
+    <value>'{0}' 的值不能為空白。</value>
+  </data>
+  <data name="IDS_VALUE_NOT_SINGLE_CHARACTER" xml:space="preserve">
+    <value>'{0}' 不是單一字元。</value>
+  </data>
+  <data name="IDS_VALUE_NOT_BOOLEAN" xml:space="preserve">
+    <value>'{0}' 不是有效的布林值。</value>
+  </data>
+  <data name="IDS_VALUE_BIND_FAILED" xml:space="preserve">
+    <value>無法將值 '{0}' 繫結至類型 '{1}'。</value>
+  </data>
+  <data name="IDS_HTTP_METHOD_ARRAY_REQUIRED" xml:space="preserve">
+    <value>'{0}' 需要 HTTP 方法陣列。</value>
+  </data>
+  <data name="IDS_HTTP_METHOD_CANNOT_BE_EMPTY" xml:space="preserve">
+    <value>'{0}' 的 HTTP 方法不能為空白。</value>
+  </data>
+  <data name="IDS_HTTP_METHOD_UNSUPPORTED" xml:space="preserve">
+    <value>'{1}' 的 HTTP 方法 '{0}' 不受支援。</value>
+  </data>
+  <data name="IDS_HTTP_METHOD_REQUIRED" xml:space="preserve">
+    <value>'{0}' 至少需要一個 HTTP 方法。</value>
+  </data>
+  <data name="IDS_SERVICE_NOT_REGISTERED" xml:space="preserve">
+    <value>服務 '{0}' 標記了 ExposeWebApiAttribute 但未註冊。</value>
+  </data>
+  <data name="IDS_ROUTE_CONFLICT" xml:space="preserve">
+    <value>'{1}.{2}' 的 HTTP 端點 '{0}' 與現有端點衝突；它可能已由先前的 MapDynamicHttpEndpoint 呼叫對應。</value>
+  </data>
+  <data name="IDS_DUPLICATE_ROUTE" xml:space="preserve">
+    <value>'{1}.{2}' 的 HTTP 端點 '{0}' 重複。</value>
+  </data>
+  <data name="IDS_INTERNAL_ERROR_TITLE" xml:space="preserve">
+    <value>處理要求時發生錯誤。</value>
+  </data>
+  <data name="IDS_INVALID_PARAMETER_TITLE" xml:space="preserve">
+    <value>無效的要求參數</value>
+  </data>
+  <data name="IDS_INVALID_PARAMETER_DETAIL" xml:space="preserve">
+    <value>參數 '{0}' 的值無效。</value>
+  </data>
+</root>
