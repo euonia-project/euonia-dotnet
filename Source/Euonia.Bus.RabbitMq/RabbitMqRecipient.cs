@@ -322,7 +322,7 @@ internal abstract class RabbitMqRecipient : DisposableObject
 				return;
 			}
 
-			taskCompletion.TrySetResult(Check.EnsureNotNull(e.Result, () => new InvalidOperationException("远程响应不能为 null。")));
+			taskCompletion.TrySetResult(e.Result!);
 		}
 
 		void OnFailed(object? s, Exception exception)
@@ -332,7 +332,7 @@ internal abstract class RabbitMqRecipient : DisposableObject
 
 		void OnCompleted(object? s, MessageHandledEventArgs e)
 		{
-			taskCompletion.TryCompleteFromCompletedTask(Task.FromResult(DefaultResponse<object>()));
+			taskCompletion.TryCompleteFromCompletedTask(Task.FromResult(default(object)!));
 		}
 	}
 
@@ -466,12 +466,6 @@ internal abstract class RabbitMqRecipient : DisposableObject
 		{
 			// 释放期间吞掉异常，以避免在终结器中抛出。
 		}
-	}
-
-	private static T DefaultResponse<T>()
-	{
-		System.Runtime.CompilerServices.Unsafe.SkipInit(out T value);
-		return value;
 	}
 
 

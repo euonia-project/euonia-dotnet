@@ -82,8 +82,7 @@ public class NewtonsoftJsonSerializer : IMessageSerializer
 
 		var value = JsonSerializer.Create(_settings).Deserialize<T>(jsonReader);
 
-		// IMessageSerializer 的契约声明反序列化结果非空。
-		return Task.FromResult(Check.EnsureNotNull(value, () => new InvalidOperationException("反序列化结果为空。")));
+		return Task.FromResult(value!);
 	}
 
 	/// <summary>
@@ -107,7 +106,7 @@ public class NewtonsoftJsonSerializer : IMessageSerializer
 	/// <returns>反序列化后的对象。</returns>
 	public T Deserialize<T>(byte[] source)
 	{
-		return Check.EnsureNotNull(JsonConvert.DeserializeObject<T>(Encoding.UTF8.GetString(source), _settings), () => new InvalidOperationException("反序列化结果为空。"));
+		return JsonConvert.DeserializeObject<T>(Encoding.UTF8.GetString(source), _settings)!;
 	}
 
 	/// <summary>
@@ -118,7 +117,7 @@ public class NewtonsoftJsonSerializer : IMessageSerializer
 	/// <returns>反序列化后的对象。</returns>
 	public T Deserialize<T>(string source)
 	{
-		return Check.EnsureNotNull(JsonConvert.DeserializeObject<T>(source, _settings), () => new InvalidOperationException("反序列化结果为空。"));
+		return JsonConvert.DeserializeObject<T>(source, _settings)!;
 	}
 
 	/// <summary>
@@ -132,7 +131,9 @@ public class NewtonsoftJsonSerializer : IMessageSerializer
 		using var reader = new StreamReader(source, new UTF8Encoding(false), false, 1024, true);
 		using var jsonReader = new JsonTextReader(reader);
 
-		return Check.EnsureNotNull(JsonSerializer.Create(_settings).Deserialize<T>(jsonReader), () => new InvalidOperationException("反序列化结果为空。"));
+		var value = JsonSerializer.Create(_settings).Deserialize<T>(jsonReader);
+
+		return value!;
 	}
 
 	/// <summary>
@@ -154,7 +155,7 @@ public class NewtonsoftJsonSerializer : IMessageSerializer
 	/// <returns>反序列化后的对象。</returns>
 	public object Deserialize(string source, Type type)
 	{
-		return Check.EnsureNotNull(JsonConvert.DeserializeObject(source, type, _settings), () => new InvalidOperationException("反序列化结果为空。"));
+		return JsonConvert.DeserializeObject(source, type, _settings)!;
 	}
 
 	/// <summary>
@@ -166,6 +167,6 @@ public class NewtonsoftJsonSerializer : IMessageSerializer
 	public IMessageEnvelope DeserializeEnvelope(string source, Type payloadType)
 	{
 		var type = typeof(RoutedMessage<>).MakeGenericType(payloadType);
-		return JsonConvert.DeserializeObject(source, type, _settings) is IMessageEnvelope envelope ? envelope : throw new InvalidOperationException("反序列化结果为空。");
+		return (IMessageEnvelope)JsonConvert.DeserializeObject(source, type, _settings)!;
 	}
 }

@@ -59,8 +59,7 @@ internal sealed class MessageExecutionEnvironment
 
 		if (!ShouldExecute(result, message))
 		{
-			Unsafe.SkipInit(out TResult skipped);
-			return skipped;
+			return default!;
 		}
 
 		try

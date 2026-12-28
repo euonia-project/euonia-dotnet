@@ -40,7 +40,7 @@ internal class ActiveMqTransporter : ITransporter
 		_serializer = Check.EnsureNotNull(provider.GetKeyedService<IMessageSerializer>(_options.SerializerProvider), () => new InvalidOperationException($"Message serializer '{_options.SerializerProvider}' is not registered."));
 		_logger = logger.CreateLogger<ActiveMqTransporter>();
 		_connection = connection;
-		Name = _options.Name;
+		Name = _options.Name ?? Constants.DefaultTransportName;
 	}
 
 	/// <inheritdoc />
@@ -164,7 +164,7 @@ internal class ActiveMqTransporter : ITransporter
 				var response = _serializer.Deserialize<ActiveMqReply<object>>(reply.Text);
 				if (response.IsSuccess)
 				{
-					task.TrySetResult(DefaultResponse<TResponse>());
+					task.TrySetResult(default(TResponse)!);
 			}
 				else
 				{
@@ -176,7 +176,7 @@ internal class ActiveMqTransporter : ITransporter
 				var response = _serializer.Deserialize<ActiveMqReply<TResponse>>(reply.Text);
 				if (response.IsSuccess)
 				{
-					task.TrySetResult(Check.EnsureNotNull(response.Result, () => new InvalidOperationException("消息响应不能为 null。")));
+					task.TrySetResult(response.Result!);
 				}
 				else
 				{
@@ -275,7 +275,7 @@ internal class ActiveMqTransporter : ITransporter
 			var response = _serializer.Deserialize<ActiveMqReply<TResponse>>(reply.Text);
 			if (response.IsSuccess)
 			{
-				task.TrySetResult(Check.EnsureNotNull(response.Result, () => new InvalidOperationException("消息响应不能为 null。")));
+				task.TrySetResult(response.Result!);
 			}
 			else
 			{
@@ -298,12 +298,6 @@ internal class ActiveMqTransporter : ITransporter
 		request.Properties[MessageHeaders.UserId] = message.User?.Identity?.Name;
 		request.Properties[MessageHeaders.MessageType] = message.TypeName;
 		return request;
-	}
-
-	private static T DefaultResponse<T>()
-	{
-		System.Runtime.CompilerServices.Unsafe.SkipInit(out T value);
-		return value;
 	}
 
 }

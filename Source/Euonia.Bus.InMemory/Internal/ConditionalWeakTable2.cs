@@ -48,7 +48,7 @@ internal sealed class ConditionalWeakTable2<TKey, TValue>
 	/// </summary>
 	/// <param name="key">要添加的键。</param>
 	/// <param name="value">要与键关联的值。</param>
-	public bool TryAdd(TKey key, TValue value)
+	public bool TryAdd(TKey key, TValue? value)
 	{
 		lock (_lockObject)
 		{
@@ -257,7 +257,7 @@ internal sealed class ConditionalWeakTable2<TKey, TValue>
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
 		public TValue GetValue()
 		{
-			return Check.EnsureNotNull(_value, static () => new InvalidOperationException("当前没有可用的枚举项。"));
+			return _value!;
 		}
 	}
 
@@ -266,7 +266,7 @@ internal sealed class ConditionalWeakTable2<TKey, TValue>
 	/// </summary>
 	/// <param name="key">新项的键。</param>
 	/// <param name="value">新项的值。</param>
-	private void CreateEntry(TKey key, TValue value)
+	private void CreateEntry(TKey key, TValue? value)
 	{
 		var container = Check.EnsureNotNull(_container, static () => new InvalidOperationException("表已释放。"));
 
@@ -391,7 +391,7 @@ internal sealed class ConditionalWeakTable2<TKey, TValue>
 		/// <summary>
 		/// 添加新键值对的辅助方法。容器绝不能已满。
 		/// </summary>
-		internal void CreateEntryNoResize(TKey key, TValue value)
+		internal void CreateEntryNoResize(TKey key, TValue? value)
 		{
 			VerifyIntegrity();
 
@@ -477,14 +477,14 @@ internal sealed class ConditionalWeakTable2<TKey, TValue>
 				if (oKey != null)
 				{
 					key = (TKey)oKey;
-					value = oValue is TValue typedValue ? typedValue : throw new InvalidOperationException("弱引用表存储的值不能为 null。");
+					value = Unsafe.As<TValue>(oValue)!;
 
 					return true;
 				}
 			}
 
-			Unsafe.SkipInit(out key);
-			Unsafe.SkipInit(out value);
+			key = default!;
+			value = default;
 
 			return false;
 		}

@@ -201,7 +201,7 @@ internal abstract class ActiveMqRecipient : DisposableObject
 				return;
 			}
 
-			taskCompletion.TrySetResult(Check.EnsureNotNull(e.Result, () => new InvalidOperationException("远程响应不能为 null。")));
+			taskCompletion.TrySetResult(e.Result!);
 		}
 
 		void OnFailed(object? s, Exception exception)
@@ -211,7 +211,7 @@ internal abstract class ActiveMqRecipient : DisposableObject
 
 		void OnCompleted(object? s, MessageHandledEventArgs e)
 		{
-			taskCompletion.TryCompleteFromCompletedTask(Task.FromResult(DefaultResponse<object>()));
+			taskCompletion.TryCompleteFromCompletedTask(Task.FromResult(default(object)!));
 		}
 	}
 
@@ -363,12 +363,6 @@ internal abstract class ActiveMqRecipient : DisposableObject
 		{
 			// 释放阶段吞掉异常，避免在终结或清理路径中再次抛出异常。
 		}
-	}
-
-	private static T DefaultResponse<T>()
-	{
-		System.Runtime.CompilerServices.Unsafe.SkipInit(out T value);
-		return value;
 	}
 
 }

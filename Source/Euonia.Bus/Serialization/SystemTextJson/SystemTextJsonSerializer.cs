@@ -87,7 +87,7 @@ public class SystemTextJsonSerializer : IMessageSerializer
 	public async Task<T> DeserializeAsync<T>(Stream source, CancellationToken cancellationToken = default)
 	{
 		// IMessageSerializer 的契约声明反序列化结果非空。
-		return Check.EnsureNotNull(await JsonSerializer.DeserializeAsync<T>(source, _options, cancellationToken: cancellationToken), () => new InvalidOperationException("反序列化结果为空。"));
+		return (await JsonSerializer.DeserializeAsync<T>(source, _options, cancellationToken: cancellationToken))!;
 	}
 
 	/// <summary>
@@ -111,7 +111,7 @@ public class SystemTextJsonSerializer : IMessageSerializer
 	/// <returns>反序列化后的对象。</returns>
 	public T Deserialize<T>(byte[] source)
 	{
-		return Check.EnsureNotNull(JsonSerializer.Deserialize<T>(Encoding.UTF8.GetString(source), _options), () => new InvalidOperationException("反序列化结果为空。"));
+		return JsonSerializer.Deserialize<T>(Encoding.UTF8.GetString(source), _options)!;
 	}
 
 	/// <summary>
@@ -122,7 +122,7 @@ public class SystemTextJsonSerializer : IMessageSerializer
 	/// <returns>反序列化后的对象。</returns>
 	public T Deserialize<T>(string source)
 	{
-		return Check.EnsureNotNull(JsonSerializer.Deserialize<T>(source, _options), () => new InvalidOperationException("反序列化结果为空。"));
+		return JsonSerializer.Deserialize<T>(source, _options)!;
 	}
 
 	/// <summary>
@@ -133,7 +133,7 @@ public class SystemTextJsonSerializer : IMessageSerializer
 	/// <returns>反序列化后的对象。</returns>
 	public T Deserialize<T>(Stream stream)
 	{
-		return Check.EnsureNotNull(JsonSerializer.Deserialize<T>(stream, _options), () => new InvalidOperationException("反序列化结果为空。"));
+		return JsonSerializer.Deserialize<T>(stream, _options)!;
 	}
 
 	/// <summary>
@@ -155,7 +155,7 @@ public class SystemTextJsonSerializer : IMessageSerializer
 	/// <returns>反序列化后的对象。</returns>
 	public object Deserialize(string source, Type type)
 	{
-		return Check.EnsureNotNull(JsonSerializer.Deserialize(source, type, _options), () => new InvalidOperationException("反序列化结果为空。"));
+		return JsonSerializer.Deserialize(source, type, _options)!;
 	}
 
 	/// <summary>
@@ -167,7 +167,7 @@ public class SystemTextJsonSerializer : IMessageSerializer
 	public IMessageEnvelope DeserializeEnvelope(string source, Type payloadType)
 	{
 		var type = typeof(RoutedMessage<>).MakeGenericType(payloadType);
-		var envelope = JsonSerializer.Deserialize(source, type, _options) is IMessageEnvelope deserializedEnvelope ? deserializedEnvelope : throw new InvalidOperationException("反序列化结果为空。");
+		var envelope = (IMessageEnvelope)JsonSerializer.Deserialize(source, type, _options)!;
 
 		NormalizeMetadata(envelope.Metadata);
 

@@ -167,7 +167,7 @@ public sealed class WeakReferenceMessenger : IMessenger
 			// Unit 令牌的快速路径
 			if (typeof(TToken) == typeof(Unit))
 			{
-				if (!mapping.TryAdd(recipient, dispatcher ?? recipient))
+				if (!mapping.TryAdd(recipient, dispatcher))
 				{
 					ThrowInvalidOperationExceptionForDuplicateRegistration();
 				}
@@ -175,7 +175,7 @@ public sealed class WeakReferenceMessenger : IMessenger
 			else
 			{
 				// 获取或创建目标接收方的处理程序字典
-				var map = Unsafe.As<TypeDictionary<TToken, object>>(mapping.GetValue(recipient, static _ => new TypeDictionary<TToken, object>()));
+				var map = Unsafe.As<TypeDictionary<TToken, object>>(mapping.GetValue(recipient, static _ => new TypeDictionary<TToken, object>())!);
 
 				// 添加新的注册项
 				ref var registeredHandler = ref map.GetOrAddValueRef(token);

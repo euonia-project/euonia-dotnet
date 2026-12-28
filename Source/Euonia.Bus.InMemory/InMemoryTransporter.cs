@@ -1,5 +1,4 @@
-﻿using System.Runtime.CompilerServices;
-using Microsoft.Extensions.Logging;
+﻿using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Nerosoft.Euonia.Modularity;
 
@@ -208,7 +207,7 @@ public class InMemoryTransporter : DisposableObject, ITransporter
 		void OnResponded(object? sender, MessageRepliedEventArgs args)
 		{
 			_logger.LogDebug("Message '{MessageId}' responded with result: {Result}", message.MessageId, args.Result);
-			taskCompletion.TrySetResult(args.Result is TResponse result ? result : throw new InvalidOperationException("消息响应类型不匹配或为 null。"));
+			taskCompletion.TrySetResult((TResponse)args.Result!);
 		}
 
 		void OnFailed(object? sender, Exception exception)
@@ -220,7 +219,7 @@ public class InMemoryTransporter : DisposableObject, ITransporter
 		void OnCompleted(object? sender, MessageHandledEventArgs args)
 		{
 			_logger.LogDebug("Message '{MessageId}' completed", message.MessageId);
-			taskCompletion.TryCompleteFromCompletedTask(Task.FromResult(DefaultResponse<TResponse>()));
+			taskCompletion.TryCompleteFromCompletedTask(Task.FromResult(default(TResponse)!));
 		}
 	}
 
@@ -280,7 +279,7 @@ public class InMemoryTransporter : DisposableObject, ITransporter
 		void OnResponded(object? sender, MessageRepliedEventArgs args)
 		{
 			_logger.LogDebug("Message '{MessageId}' responded with result: {Result}", message.MessageId, args.Result);
-			taskCompletion.TrySetResult(args.Result is TResponse result ? result : throw new InvalidOperationException("消息响应类型不匹配或为 null。"));
+			taskCompletion.TrySetResult((TResponse)args.Result!);
 		}
 
 		void OnFailed(object? sender, Exception exception)
@@ -292,7 +291,7 @@ public class InMemoryTransporter : DisposableObject, ITransporter
 		void OnCompleted(object? sender, MessageHandledEventArgs args)
 		{
 			_logger.LogDebug("Message '{MessageId}' completed", message.MessageId);
-			taskCompletion.TryCompleteFromCompletedTask(Task.FromResult(DefaultResponse<TResponse>()));
+			taskCompletion.TryCompleteFromCompletedTask(Task.FromResult(default(TResponse)!));
 		}
 	}
 
@@ -347,12 +346,6 @@ public class InMemoryTransporter : DisposableObject, ITransporter
 	/// </remarks>
 	protected override void Dispose(bool disposing)
 	{
-	}
-
-	private static T DefaultResponse<T>()
-	{
-		Unsafe.SkipInit(out T value);
-		return value;
 	}
 
 }

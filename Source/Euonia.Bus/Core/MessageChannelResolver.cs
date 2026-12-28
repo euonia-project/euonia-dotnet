@@ -59,7 +59,7 @@ internal class MessageChannelResolver
 			}
 
 			// 公共契约（Func<Type, string>）声明非空；解析不到时返回 null 由调用方回退，这里保持既有行为。
-			return Check.EnsureNotNull(channel, () => new InvalidOperationException($"无法解析消息类型 {messageType.FullName} 的通道名称。"));
+			return channel!;
 		}
 		catch
 		{

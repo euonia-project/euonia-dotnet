@@ -459,8 +459,7 @@ internal class TypeDictionary<TKey, TValue> : ITypeDictionary<TKey, TValue>
 
 	private static void Clear<T>(ref T field)
 	{
-		Unsafe.SkipInit(out T value);
-		field = value;
+		field = default!;
 	}
 }
 #pragma warning restore CS8500 // This takes the address of, gets the size of, or declares a pointer to a managed type

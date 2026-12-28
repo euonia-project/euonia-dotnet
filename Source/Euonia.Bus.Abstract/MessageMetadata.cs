@@ -30,7 +30,7 @@ public class MessageMetadata : IDictionary<string, object>
     public object? this[string key]
     {
         get => _dictionary.TryGetValue(key, out var value) ? value : null;
-        set => _dictionary[key] = Check.EnsureNotNull(value, nameof(value));
+        set => _dictionary[key] = value!;
     }
 
     object IDictionary<string, object>.this[string key]

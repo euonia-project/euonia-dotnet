@@ -106,7 +106,7 @@ internal class GrpcTransporter : ITransporter, IDisposable
 			Delivered.Invoke(this, new MessageDeliveredEventArgs(payload, null));
 		}
 
-		return Check.EnsureNotNull(reply.Result, () => new InvalidOperationException("消息响应不能为 null。"));
+		return reply.Result!;
 	}
 
 	/// <summary>

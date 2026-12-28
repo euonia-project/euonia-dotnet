@@ -194,7 +194,7 @@ internal class RabbitMqTransporter : ITransporter
 				var response = _serializer.Deserialize<RabbitMqReply<object>>(Encoding.UTF8.GetString(body));
 				if (response.IsSuccess)
 				{
-					task.TrySetResult(DefaultResponse<TResponse>());
+					task.TrySetResult(default(TResponse)!);
 				}
 				else
 				{
@@ -206,7 +206,7 @@ internal class RabbitMqTransporter : ITransporter
 				var response = _serializer.Deserialize<RabbitMqReply<TResponse>>(Encoding.UTF8.GetString(body));
 				if (response.IsSuccess)
 				{
-					task.TrySetResult(Check.EnsureNotNull(response.Result, () => new InvalidOperationException("消息响应不能为 null。")));
+					task.TrySetResult(response.Result!);
 				}
 				else
 				{
@@ -306,7 +306,7 @@ internal class RabbitMqTransporter : ITransporter
 			var response = _serializer.Deserialize<RabbitMqReply<TResponse>>(Encoding.UTF8.GetString(body));
 			if (response.IsSuccess)
 			{
-				task.TrySetResult(Check.EnsureNotNull(response.Result, () => new InvalidOperationException("消息响应不能为 null。")));
+				task.TrySetResult(response.Result!);
 			}
 			else
 			{
@@ -381,11 +381,5 @@ internal class RabbitMqTransporter : ITransporter
 		{
 			throw new MessageDeliverException(Resources.IDS_NO_CONSUMER_FOUND_FOR_CHANNEL);
 		}
-	}
-
-	private static T DefaultResponse<T>()
-	{
-		System.Runtime.CompilerServices.Unsafe.SkipInit(out T value);
-		return value;
 	}
 }

@@ -98,7 +98,7 @@ internal sealed class DefaultHandlerContext : IHandlerContext, IDisposable
 			{
 				var typedMessage = message is TMessage value ? value : throw new InvalidOperationException("消息不能为 null。");
 				var response = await handler.HandleAsync(typedMessage, context, token);
-				return Check.EnsureNotNull<object>(response, () => new InvalidOperationException("处理器响应不能为 null。"));
+				return response!;
 			};
 		}
 
