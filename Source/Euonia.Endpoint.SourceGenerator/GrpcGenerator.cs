@@ -14,24 +14,24 @@ public sealed class GrpcGenerator : IIncrementalGenerator
 
 	private static readonly DiagnosticDescriptor _methodKindMismatch = new(
 		"EUONIA001",
-		"gRPC method type mismatch",
-		"The GrpcMethod value on '{0}' does not match its streaming signature",
+		new LocalizableResourceString(nameof(Resources.IDS_GRPC_METHOD_KIND_MISMATCH_TITLE), Resources.ResourceManager, typeof(Resources)),
+		new LocalizableResourceString(nameof(Resources.IDS_GRPC_METHOD_KIND_MISMATCH_MESSAGE), Resources.ResourceManager, typeof(Resources)),
 		"Euonia.Endpoint",
 		DiagnosticSeverity.Warning,
 		isEnabledByDefault: true);
 
 	private static readonly DiagnosticDescriptor _serviceNameConflict = new(
 		"EUONIA002",
-		"gRPC service name conflict",
-		"Multiple contracts use the same gRPC service name '{0}'",
+		new LocalizableResourceString(nameof(Resources.IDS_GRPC_SERVICE_NAME_CONFLICT_TITLE), Resources.ResourceManager, typeof(Resources)),
+		new LocalizableResourceString(nameof(Resources.IDS_GRPC_SERVICE_NAME_CONFLICT_MESSAGE), Resources.ResourceManager, typeof(Resources)),
 		"Euonia.Endpoint",
 		DiagnosticSeverity.Warning,
 		isEnabledByDefault: true);
 
 	private static readonly DiagnosticDescriptor _unsupportedGeneric = new(
 		"EUONIA003",
-		"gRPC generic type or method is not supported",
-		"'{0}' is generic and cannot be exposed as a gRPC contract",
+		new LocalizableResourceString(nameof(Resources.IDS_GRPC_GENERIC_NOT_SUPPORTED_TITLE), Resources.ResourceManager, typeof(Resources)),
+		new LocalizableResourceString(nameof(Resources.IDS_GRPC_GENERIC_NOT_SUPPORTED_MESSAGE), Resources.ResourceManager, typeof(Resources)),
 		"Euonia.Endpoint",
 		DiagnosticSeverity.Warning,
 		isEnabledByDefault: true);
@@ -536,7 +536,7 @@ public sealed class GrpcGenerator : IIncrementalGenerator
 
 	private static string GetRequiredGenericArgument(ITypeSymbol type)
 	{
-		return GetGenericArgument(type) ?? throw new InvalidOperationException($"无法从 '{type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat)}' 解析泛型参数。");
+		return GetGenericArgument(type) ?? throw new InvalidOperationException(string.Format(Resources.IDS_GRPC_GENERIC_ARGUMENT_UNRESOLVED, type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat)));
 	}
 
 	private static string ToPascal(string name)
