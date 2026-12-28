@@ -120,4 +120,55 @@
   <data name="IDS_API_NAME_REQUIRED_WHEN_SECRET_SET" xml:space="preserve">
     <value>設定 ApiSecret 時必須一併設定 ApiName。</value>
   </data>
+  <data name="IDS_CONFIGURATION_NOT_REGISTERED" xml:space="preserve">
+    <value>IConfiguration 未在服務集合中註冊。</value>
+  </data>
+  <data name="IDS_APPLICATION_BUILDER_NOT_REGISTERED" xml:space="preserve">
+    <value>IApplicationBuilder 尚未註冊至容器。</value>
+  </data>
+  <data name="IDS_MINUTE_WINDOW_MUST_BE_POSITIVE" xml:space="preserve">
+    <value>分鐘視窗必須大於零。</value>
+  </data>
+  <data name="IDS_HOUR_WINDOW_MUST_BE_POSITIVE" xml:space="preserve">
+    <value>小時視窗必須大於零。</value>
+  </data>
+  <data name="IDS_PERMISSION_CODE_REQUIRED" xml:space="preserve">
+    <value>至少需要提供一個權限碼。</value>
+  </data>
+  <data name="IDS_PERMISSION_CODE_CONTAINS_SEPARATOR" xml:space="preserve">
+    <value>權限碼 '{0}' 含原則分隔符 '{1}'，單一權限碼不得包含該字元。</value>
+  </data>
+  <data name="IDS_AUTHORITY_REQUIRED_FOR_DISCOVERY_REFRESH" xml:space="preserve">
+    <value>啟用探索文件重新整理時必須設定 Authority。</value>
+  </data>
+  <data name="IDS_TENANT_HEADER_CONFLICT" xml:space="preserve">
+    <value>提供了多個衝突的租用戶標頭。</value>
+  </data>
+  <data name="IDS_TENANT_IDENTIFIER_INVALID" xml:space="preserve">
+    <value>租用戶識別碼無效。</value>
+  </data>
+  <data name="IDS_TENANT_ACCESS_DENIED" xml:space="preserve">
+    <value>存取租用戶遭到拒絕。</value>
+  </data>
+  <data name="IDS_TENANT_SCOPE_CONFLICT" xml:space="preserve">
+    <value>要求與使用中的租用戶範圍衝突。</value>
+  </data>
+  <data name="IDS_TENANT_REQUIRED" xml:space="preserve">
+    <value>需要租用戶，但無法解析。</value>
+  </data>
+  <data name="IDS_TENANT_RESOLUTION_CONFLICT" xml:space="preserve">
+    <value>解析出多個衝突的租用戶。</value>
+  </data>
+  <data name="IDS_TENANT_NOT_FOUND" xml:space="preserve">
+    <value>找不到租用戶。</value>
+  </data>
+  <data name="IDS_TENANT_NOT_ACTIVE" xml:space="preserve">
+    <value>租用戶未處於作用中狀態。</value>
+  </data>
+  <data name="IDS_TENANT_STORE_UNAVAILABLE" xml:space="preserve">
+    <value>租用戶存放區無法使用。</value>
+  </data>
+  <data name="IDS_TENANT_UNRESOLVED" xml:space="preserve">
+    <value>無法解析租用戶。</value>
+  </data>
 </root>

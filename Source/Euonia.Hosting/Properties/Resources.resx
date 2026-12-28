@@ -108,4 +108,55 @@
     <data name="IDS_API_NAME_REQUIRED_WHEN_SECRET_SET" xml:space="preserve">
     <value>ApiName must be configured if ApiSecret is set.</value>
   </data>
+  <data name="IDS_CONFIGURATION_NOT_REGISTERED" xml:space="preserve">
+    <value>IConfiguration is not registered in the service collection.</value>
+  </data>
+  <data name="IDS_APPLICATION_BUILDER_NOT_REGISTERED" xml:space="preserve">
+    <value>IApplicationBuilder has not been registered in the container.</value>
+  </data>
+  <data name="IDS_MINUTE_WINDOW_MUST_BE_POSITIVE" xml:space="preserve">
+    <value>The minute window must be greater than zero.</value>
+  </data>
+  <data name="IDS_HOUR_WINDOW_MUST_BE_POSITIVE" xml:space="preserve">
+    <value>The hour window must be greater than zero.</value>
+  </data>
+  <data name="IDS_PERMISSION_CODE_REQUIRED" xml:space="preserve">
+    <value>At least one permission code is required.</value>
+  </data>
+  <data name="IDS_PERMISSION_CODE_CONTAINS_SEPARATOR" xml:space="preserve">
+    <value>Permission code '{0}' contains the policy separator '{1}'; a single permission code must not contain this character.</value>
+  </data>
+  <data name="IDS_AUTHORITY_REQUIRED_FOR_DISCOVERY_REFRESH" xml:space="preserve">
+    <value>Authority must be configured when discovery document refresh is enabled.</value>
+  </data>
+  <data name="IDS_TENANT_HEADER_CONFLICT" xml:space="preserve">
+    <value>Multiple conflicting tenant headers were provided.</value>
+  </data>
+  <data name="IDS_TENANT_IDENTIFIER_INVALID" xml:space="preserve">
+    <value>The tenant identifier is invalid.</value>
+  </data>
+  <data name="IDS_TENANT_ACCESS_DENIED" xml:space="preserve">
+    <value>Access to the tenant was denied.</value>
+  </data>
+  <data name="IDS_TENANT_SCOPE_CONFLICT" xml:space="preserve">
+    <value>The request conflicts with an active tenant scope.</value>
+  </data>
+  <data name="IDS_TENANT_REQUIRED" xml:space="preserve">
+    <value>A tenant is required but was not resolved.</value>
+  </data>
+  <data name="IDS_TENANT_RESOLUTION_CONFLICT" xml:space="preserve">
+    <value>Multiple conflicting tenants were resolved.</value>
+  </data>
+  <data name="IDS_TENANT_NOT_FOUND" xml:space="preserve">
+    <value>The tenant was not found.</value>
+  </data>
+  <data name="IDS_TENANT_NOT_ACTIVE" xml:space="preserve">
+    <value>The tenant is not active.</value>
+  </data>
+  <data name="IDS_TENANT_STORE_UNAVAILABLE" xml:space="preserve">
+    <value>The tenant store is unavailable.</value>
+  </data>
+  <data name="IDS_TENANT_UNRESOLVED" xml:space="preserve">
+    <value>The tenant could not be resolved.</value>
+  </data>
 </root>

@@ -120,4 +120,55 @@
   <data name="IDS_API_NAME_REQUIRED_WHEN_SECRET_SET" xml:space="preserve">
     <value>Debe especificar ApiName cuando defina ApiSecret.</value>
   </data>
+  <data name="IDS_CONFIGURATION_NOT_REGISTERED" xml:space="preserve">
+    <value>IConfiguration no está registrado en la colección de servicios.</value>
+  </data>
+  <data name="IDS_APPLICATION_BUILDER_NOT_REGISTERED" xml:space="preserve">
+    <value>IApplicationBuilder no se ha registrado en el contenedor.</value>
+  </data>
+  <data name="IDS_MINUTE_WINDOW_MUST_BE_POSITIVE" xml:space="preserve">
+    <value>La ventana de minutos debe ser mayor que cero.</value>
+  </data>
+  <data name="IDS_HOUR_WINDOW_MUST_BE_POSITIVE" xml:space="preserve">
+    <value>La ventana de horas debe ser mayor que cero.</value>
+  </data>
+  <data name="IDS_PERMISSION_CODE_REQUIRED" xml:space="preserve">
+    <value>Se requiere al menos un código de permiso.</value>
+  </data>
+  <data name="IDS_PERMISSION_CODE_CONTAINS_SEPARATOR" xml:space="preserve">
+    <value>El código de permiso '{0}' contiene el separador de directiva '{1}'; un solo código de permiso no debe contener este carácter.</value>
+  </data>
+  <data name="IDS_AUTHORITY_REQUIRED_FOR_DISCOVERY_REFRESH" xml:space="preserve">
+    <value>Se debe configurar Authority cuando está habilitada la actualización del documento de detección.</value>
+  </data>
+  <data name="IDS_TENANT_HEADER_CONFLICT" xml:space="preserve">
+    <value>Se proporcionaron varios encabezados de inquilino en conflicto.</value>
+  </data>
+  <data name="IDS_TENANT_IDENTIFIER_INVALID" xml:space="preserve">
+    <value>El identificador del inquilino no es válido.</value>
+  </data>
+  <data name="IDS_TENANT_ACCESS_DENIED" xml:space="preserve">
+    <value>Se denegó el acceso al inquilino.</value>
+  </data>
+  <data name="IDS_TENANT_SCOPE_CONFLICT" xml:space="preserve">
+    <value>La solicitud entra en conflicto con un ámbito de inquilino activo.</value>
+  </data>
+  <data name="IDS_TENANT_REQUIRED" xml:space="preserve">
+    <value>Se requiere un inquilino, pero no se pudo resolver.</value>
+  </data>
+  <data name="IDS_TENANT_RESOLUTION_CONFLICT" xml:space="preserve">
+    <value>Se resolvieron varios inquilinos en conflicto.</value>
+  </data>
+  <data name="IDS_TENANT_NOT_FOUND" xml:space="preserve">
+    <value>No se encontró el inquilino.</value>
+  </data>
+  <data name="IDS_TENANT_NOT_ACTIVE" xml:space="preserve">
+    <value>El inquilino no está activo.</value>
+  </data>
+  <data name="IDS_TENANT_STORE_UNAVAILABLE" xml:space="preserve">
+    <value>El almacén de inquilinos no está disponible.</value>
+  </data>
+  <data name="IDS_TENANT_UNRESOLVED" xml:space="preserve">
+    <value>No se pudo resolver el inquilino.</value>
+  </data>
 </root>
