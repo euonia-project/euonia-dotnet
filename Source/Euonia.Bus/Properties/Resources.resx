@@ -213,4 +213,55 @@
   <data name="IDS_REMOTE_TYPE_NOT_ALLOWED" xml:space="preserve">
     <value>Message type '{0}' is not registered on this endpoint and cannot be deserialized.</value>
   </data>
+  <data name="IDS_MESSAGE_DEAD_LETTERED_BY_PARTICIPANT" xml:space="preserve">
+    <value>The message was dead-lettered by an execution scope participant.</value>
+  </data>
+  <data name="IDS_MESSAGE_DEAD_LETTERED" xml:space="preserve">
+    <value>Message '{0}' was dead-lettered: {1}</value>
+  </data>
+  <data name="IDS_HANDLER_MESSAGE_TYPE_MISMATCH" xml:space="preserve">
+    <value>Unable to convert message type '{0}' to '{1}'.</value>
+  </data>
+  <data name="IDS_HANDLER_SUBSCRIBE_ATTRIBUTE_MISSING" xml:space="preserve">
+    <value>Method {0} is missing SubscribeAttribute.</value>
+  </data>
+  <data name="IDS_DEAD_LETTER_REPLAY_CONTEXT_MISSING" xml:space="preserve">
+    <value>Cannot replay dead letter '{0}': no {1} is registered.</value>
+  </data>
+  <data name="IDS_DEAD_LETTER_CONTENT_MISSING" xml:space="preserve">
+    <value>The dead letter record is missing message content.</value>
+  </data>
+  <data name="IDS_DEAD_LETTER_REPLAY_TASK_REQUIRED" xml:space="preserve">
+    <value>The replay method did not return a task.</value>
+  </data>
+  <data name="IDS_DEAD_LETTER_CONTENT_TYPE_MISMATCH" xml:space="preserve">
+    <value>The dead letter message content type does not match: expected '{0}', actual '{1}'.</value>
+  </data>
+  <data name="IDS_OUTBOX_ENTRY_CONTENT_MISSING" xml:space="preserve">
+    <value>The outbox entry is missing message content.</value>
+  </data>
+  <data name="IDS_OUTBOX_REDELIVER_TASK_REQUIRED" xml:space="preserve">
+    <value>The redelivery method did not return a task.</value>
+  </data>
+  <data name="IDS_INBOX_ENTRY_CONTENT_MISSING" xml:space="preserve">
+    <value>The inbox entry is missing message content.</value>
+  </data>
+  <data name="IDS_INBOX_LEASE_OUT_OF_RANGE" xml:space="preserve">
+    <value>The inbox handler lease must be zero (disabled) or at least {0} seconds.</value>
+  </data>
+  <data name="IDS_SEND_COMPLETED_WITHOUT_RESULT" xml:space="preserve">
+    <value>The send operation completed without producing a result.</value>
+  </data>
+  <data name="IDS_MESSAGE_PAYLOAD_CANNOT_BE_NULL" xml:space="preserve">
+    <value>The message payload cannot be null.</value>
+  </data>
+  <data name="IDS_REMOTE_CALL_FAILED" xml:space="preserve">
+    <value>Remote call failed without detailed error information.</value>
+  </data>
+  <data name="IDS_INBOX_NO_HANDLER_REGISTERED" xml:space="preserve">
+    <value>No handler is registered on the message channel.</value>
+  </data>
+  <data name="IDS_INBOX_HANDLER_NOT_REGISTERED" xml:space="preserve">
+    <value>The target handler is no longer registered.</value>
+  </data>
 </root>

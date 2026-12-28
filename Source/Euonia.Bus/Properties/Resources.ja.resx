@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <root>
   <!-- 
     Microsoft ResX Schema 
@@ -212,5 +212,56 @@
   </data>
   <data name="IDS_REMOTE_TYPE_NOT_ALLOWED" xml:space="preserve">
     <value>メッセージ型 '{0}' はこのエンドポイントに登録されていないため、逆シリアル化できません。</value>
+  </data>
+  <data name="IDS_MESSAGE_DEAD_LETTERED_BY_PARTICIPANT" xml:space="preserve">
+    <value>実行スコープの参加者によってメッセージが配信不能キューに入れられました。</value>
+  </data>
+  <data name="IDS_MESSAGE_DEAD_LETTERED" xml:space="preserve">
+    <value>メッセージ '{0}' は配信不能キューに入れられました: {1}</value>
+  </data>
+  <data name="IDS_HANDLER_MESSAGE_TYPE_MISMATCH" xml:space="preserve">
+    <value>メッセージの種類 '{0}' を '{1}' に変換できません。</value>
+  </data>
+  <data name="IDS_HANDLER_SUBSCRIBE_ATTRIBUTE_MISSING" xml:space="preserve">
+    <value>メソッド {0} に SubscribeAttribute がありません。</value>
+  </data>
+  <data name="IDS_DEAD_LETTER_REPLAY_CONTEXT_MISSING" xml:space="preserve">
+    <value>配信不能メッセージ '{0}' を再生できません。{1} が登録されていません。</value>
+  </data>
+  <data name="IDS_DEAD_LETTER_CONTENT_MISSING" xml:space="preserve">
+    <value>配信不能レコードにメッセージ コンテンツがありません。</value>
+  </data>
+  <data name="IDS_DEAD_LETTER_REPLAY_TASK_REQUIRED" xml:space="preserve">
+    <value>再生メソッドがタスクを返しませんでした。</value>
+  </data>
+  <data name="IDS_DEAD_LETTER_CONTENT_TYPE_MISMATCH" xml:space="preserve">
+    <value>配信不能メッセージのコンテンツ タイプが一致しません: 予期 '{0}'、実際 '{1}'。</value>
+  </data>
+  <data name="IDS_OUTBOX_ENTRY_CONTENT_MISSING" xml:space="preserve">
+    <value>送信ボックス エントリにメッセージ コンテンツがありません。</value>
+  </data>
+  <data name="IDS_OUTBOX_REDELIVER_TASK_REQUIRED" xml:space="preserve">
+    <value>再配信メソッドがタスクを返しませんでした。</value>
+  </data>
+  <data name="IDS_INBOX_ENTRY_CONTENT_MISSING" xml:space="preserve">
+    <value>受信ボックス エントリにメッセージ コンテンツがありません。</value>
+  </data>
+  <data name="IDS_INBOX_LEASE_OUT_OF_RANGE" xml:space="preserve">
+    <value>受信ボックス ハンドラーのリースは 0（無効）または {0} 秒以上である必要があります。</value>
+  </data>
+  <data name="IDS_SEND_COMPLETED_WITHOUT_RESULT" xml:space="preserve">
+    <value>送信操作は結果を生成せずに完了しました。</value>
+  </data>
+  <data name="IDS_MESSAGE_PAYLOAD_CANNOT_BE_NULL" xml:space="preserve">
+    <value>メッセージ ペイロードを null にすることはできません。</value>
+  </data>
+  <data name="IDS_REMOTE_CALL_FAILED" xml:space="preserve">
+    <value>リモート呼び出しは詳細なエラー情報なしで失敗しました。</value>
+  </data>
+  <data name="IDS_INBOX_NO_HANDLER_REGISTERED" xml:space="preserve">
+    <value>メッセージ チャネルにハンドラーが登録されていません。</value>
+  </data>
+  <data name="IDS_INBOX_HANDLER_NOT_REGISTERED" xml:space="preserve">
+    <value>ターゲット ハンドラーは登録されていません。</value>
   </data>
 </root>
