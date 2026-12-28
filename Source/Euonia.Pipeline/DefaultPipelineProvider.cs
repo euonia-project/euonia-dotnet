@@ -59,6 +59,7 @@ public class DefaultPipelineProvider<TRequest, TResponse> : PipelineBase<TReques
 	/// <exception cref="InvalidOperationException">当行为声明了多个或没有处理方法、返回类型不是 Task 或没有参数时抛出。</exception>
 	protected override PipelineDelegate<TRequest, TResponse> GetNext(PipelineDelegate<TRequest, TResponse> next, Type behaviorType, params object[] constructorArguments)
 	{
+		constructorArguments ??= [];
 		if (typeof(IPipelineBehavior<TRequest, TResponse>).GetTypeInfo().IsAssignableFrom(behaviorType.GetTypeInfo()))
 		{
 			return async context =>

@@ -287,7 +287,8 @@ public abstract class PipelineBase<TRequest, TResponse> : IPipeline<TRequest, TR
 	/// </remarks>
 	private async Task<TResponse> RunCoreAsync(TRequest context, Func<TRequest, Task<TResponse>>? accumulate)
 	{
-		var behaviors = ResolveBehaviors(context!.GetType(), useAheadOfOthers: true);
+		ArgumentNullException.ThrowIfNull(context);
+		var behaviors = ResolveBehaviors(context.GetType(), useAheadOfOthers: true);
 
 		List<ComponentEntry> entries;
 		lock (_sync)
