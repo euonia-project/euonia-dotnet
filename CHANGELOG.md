@@ -11,7 +11,7 @@
 
 ### 核心（Euonia.Core）
 
-- **新增**：`Check.EnsureNotNull` 新增自定义异常工厂重载，覆盖引用类型、可空值类型与延迟值工厂，统一使用 `Func<Exception>` 报告空值。
+- **新增**：`Check.EnsureNotNull` 新增自定义异常工厂重载，覆盖引用类型、可空值类型与延迟值工厂（`EnsureNotNullFromFactory`，避免与委托值重载冲突），统一使用 `Func<Exception>` 报告空值。
 - **新增**：`InvalidOperationException.ThrowIfNull` 静态扩展成员（仅校验并抛出异常，配合 `[NotNull]` 参与流分析），以及适用于所有异常类型的 `ThrowIf(condition, message)` / `ThrowIf(condition, factory)` 静态扩展成员（`[DoesNotReturnIf(true)]`）；`ExceptionAssert.ThrowIf` 同步补充非返回流标注。
 - **调整**：完善 `Check`、`Optional`、`RequestContext`、`MethodInvokerBuilder` 等核心类型的可空标注与空值处理，移除 null-forgiving `!` 抑制。
 
@@ -22,11 +22,11 @@
 
 ### 管道（Euonia.Pipeline）
 
-- **修复**：管道响应为 `null` 时抛出 `InvalidOperationException`；泛型默认响应不再依赖 null 抑制。
+- **修复**：管道泛型默认响应不再依赖 null 抑制，保留合法的 `null` 响应语义。
 
 ### 验证（Euonia.Validation）
 
-- **行为变更**：`ValidatableObject<T>.Value` 在未设置值时抛出 `InvalidOperationException`，不再返回 `default`。
+- **修复**：`ValidatableObject<T>.Value` 允许合法的 `null` 值，避免设置可空值时抛异常。
 - **修复**：`ValidationRegistrar` 无法解析验证器泛型参数时抛出明确的 `InvalidOperationException`。
 
 ### 工作单元（Euonia.Uow）
@@ -35,12 +35,17 @@
 
 ### 缓存（Euonia.Caching.Redis）
 
-- **修复**：`RedisConfiguration` 生成连接字符串时显式调用 `ToString(includePassword: true)`，确保连接串保留密码并消除 `SER309` 分析器警告。
+- **修复**：`RedisConfiguration` 对外连接字符串保持脱敏，仅在 `RedisConnectionManager` 建立连接时从 `ConfigurationOptions` 补齐真实密码，同时修复带密码配置的鉴权失败与明文泄露。
 
 ### 总线（Euonia.Bus / 传输适配器）
 
 - **调整**：消息上下文标识保持可空契约；各传输器触发 `Delivered` 前校验消息负载非空，并拆分为分步逻辑构造事件参数，避免深层嵌套。
 - **修复**：总线及各传输器的序列化、响应读取、消息负载与通道/会话获取补充明确空值异常。
+
+### 对象模型（Euonia.Osba）
+
+- **新增**：`OsbaOptions.GraphValidationMode`（默认 `SelfOnly`，控制保存期默认图校验策略，可被 `EditableObject<T>.GraphValidationMode` 覆写）与 `OsbaOptions.ObjectGraphMaxDepth`（默认 64，控制对象图校验最大业务层级深度，显式 `ObjectGraphValidationOptions.MaxDepth` 优先）。
+- **行为变更**：属性级规则即时检查默认关闭。新增 `OsbaOptions.CheckRuleOnPropertyChanged`（默认 `false`），作为全局默认值；`OsbaOptions` 改用 .NET DI 的 `services.Configure<OsbaOptions>(...)` 注册并用 `IOptions<OsbaOptions>` 注入读取（新增 `Microsoft.Extensions.Options` 依赖，同时保留直接注册具体类型以兼容注入）；`ObjectBase.CheckRuleOnPropertyChanged` 默认读取该选项，业务类型仍可覆写为 `true` / `false` 覆盖全局设置（类型优先）。默认模式下属性赋值只做变更追踪与通知，属性级规则在保存、命令执行、`ValidateAsync` / `EnsureValidAsync`（先补跑已变更属性规则再对象级）或完整图校验时执行。需要纯本地即时反馈时可在 `AddBusinessObject(options => options.CheckRuleOnPropertyChanged = true)` 或类型覆写中显式开启。
 
 ### 其他项目
 
@@ -52,8 +57,6 @@
 
 ### 对象模型（Euonia.Osba）
 
-- **新增**：`OsbaOptions.GraphValidationMode`（默认 `SelfOnly`，控制保存期默认图校验策略，可被 `EditableObject<T>.GraphValidationMode` 覆写）与 `OsbaOptions.ObjectGraphMaxDepth`（默认 64，控制对象图校验最大业务层级深度，显式 `ObjectGraphValidationOptions.MaxDepth` 优先）。
-- **行为变更**：属性级规则即时检查默认关闭。新增 `OsbaOptions.CheckRuleOnPropertyChanged`（默认 `false`），作为全局默认值；`OsbaOptions` 改用 .NET DI 的 `services.Configure<OsbaOptions>(...)` 注册并用 `IOptions<OsbaOptions>` 注入读取（新增 `Microsoft.Extensions.Options` 依赖，移除直接注册具体类型）；`ObjectBase.CheckRuleOnPropertyChanged` 默认读取该选项，业务类型仍可覆写为 `true` / `false` 覆盖全局设置（类型优先）。默认模式下属性赋值只做变更追踪与通知，属性级规则在保存、命令执行、`ValidateAsync` / `EnsureValidAsync`（先补跑已变更属性规则再对象级）或完整图校验时执行。需要纯本地即时反馈时可在 `AddBusinessObject(options => options.CheckRuleOnPropertyChanged = true)` 或类型覆写中显式开启。
 - **新增**：对象图规则校验：`IObjectGraphNode` 向下子节点快照、`ObjectGraphValidator`、`ObjectGraphValidationReport`、`ObjectGraphValidationException`、`ObjectGraphDepthExceededException`、`ObjectGraphReferenceAttribute`；`ObjectBase` 新增 `ValidateGraphAsync` / `EnsureGraphValidAsync` / `GetGraphChildren`，`ObservableList<T>` 与 `ObservableDictionary<TKey,TValue>` 支持子节点枚举。
 - **新增**：`EditableObject<T>.GraphValidationMode` 可选保存期策略（默认 `SelfOnly` 保持旧行为；`ChangedGraph` / `ReachableGraph` 在工厂保存前统一完整校验根与后代并聚合错误）。图校验完整重跑所有可读属性规则（包括 `LoadProperty` / 绕过写入 / 未触碰的 `[Required]`），支持推迟属性规则、`$` 统一根路径、稳定错误排序、共享节点/环去重、业务层级深度截断、节点挂起无结论（仅根挂起向整图传播，非根挂起不传染后代）、根操作范围以显式参数传给当前校验节点（不写入异步环境污染无关对象）以及未标记脏的干净根保存前校验；失败时不调用工厂保存方法，不修改节点编辑状态或脏追踪。
 - **测试**：新增对象图校验测试，覆盖默认兼容、全属性校验、干净根、根/子聚合异常、集合/字典路径、嵌套聚合、共享节点、环、推迟属性规则、根/非根挂起、执行器作用域与不泄漏到无关对象、RelatedProperties 既有级联回归、属性规则去重、非 BusinessObject 节点、无读权限、外部聚合引用、删除策略、深度/截断/参数/取消、未接线配置错误与确定性排序。

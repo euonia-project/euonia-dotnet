@@ -48,7 +48,7 @@ internal sealed class ObjectScopeAuthorizer(ScopeModelRegistry registry) : IObje
 	/// </remarks>
 	public async ValueTask EnsureResolvedAsync(IServiceProvider scope, CancellationToken cancellationToken = default)
 	{
-		var guard = scope.GetService<IScopeGuard>();
+		var guard = scope?.GetService<IScopeGuard>();
 
 		if (guard == null)
 		{
@@ -67,7 +67,7 @@ internal sealed class ObjectScopeAuthorizer(ScopeModelRegistry registry) : IObje
 
 	private IScopeGuard Guard(IServiceProvider scope)
 	{
-		var guard = scope.GetService<IScopeGuard>();
+		var guard = scope?.GetService<IScopeGuard>();
 
 		if (guard is null)
 		{

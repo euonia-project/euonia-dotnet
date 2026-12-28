@@ -166,6 +166,11 @@ public abstract class MongoDbContext : IEntityQueryCache
 	public async Task<T?> FindByKeyAsync<T>(object id, CancellationToken cancellationToken = default)
 		where T : class
 	{
+		if (id == null)
+		{
+			return null;
+		}
+
 		var keyString = id.ToString() ?? string.Empty;
 		if (!TryResolveEntityKeyType<T>(out var keyType) || keyType == null
 			|| !TryConvertKey(keyString, keyType, out var typedKey) || typedKey == null)
@@ -641,7 +646,7 @@ public abstract class MongoDbContext : IEntityQueryCache
 	/// <returns>表示异步操作的任务。</returns>
 	internal async Task InvalidateEntityCacheAsync(object entity, CancellationToken cancellationToken = default)
 	{
-		if (_cacheManager == null)
+		if (_cacheManager == null || entity == null)
 		{
 			return;
 		}
@@ -688,7 +693,7 @@ public abstract class MongoDbContext : IEntityQueryCache
 	/// <returns>表示异步操作的任务。</returns>
 	protected async Task InvalidateEntityCacheByEntityAsync(object entity, Type entityType, CancellationToken cancellationToken)
 	{
-		if (_cacheManager == null || !_cacheManager.IsEnabledFor(entityType))
+		if (_cacheManager == null || entity == null || !_cacheManager.IsEnabledFor(entityType))
 		{
 			return;
 		}
@@ -774,7 +779,7 @@ public abstract class MongoDbContext : IEntityQueryCache
 	/// <returns>表示异步操作的任务。</returns>
 	protected async Task InvalidateEntityCacheByKeyAsync(Type entityType, BsonValue key, CancellationToken cancellationToken)
 	{
-		if (_cacheManager == null || !_cacheManager.IsEnabledFor(entityType) || key.IsBsonNull)
+		if (_cacheManager == null || !_cacheManager.IsEnabledFor(entityType) || key == null || key.IsBsonNull)
 		{
 			return;
 		}
@@ -888,7 +893,10 @@ public abstract class MongoDbContext : IEntityQueryCache
 			var typedKey = keyType == typeof(string)
 				? key
 				: Convert.ChangeType(key, keyType, System.Globalization.CultureInfo.InvariantCulture);
-			await _cacheManager.RemoveAsync(entityType, keyType, typedKey, cancellationToken).ConfigureAwait(false);
+			if (typedKey != null)
+			{
+				await _cacheManager.RemoveAsync(entityType, keyType, typedKey, cancellationToken).ConfigureAwait(false);
+			}
 		}
 		catch
 		{
@@ -943,7 +951,7 @@ public abstract class MongoDbContext : IEntityQueryCache
 	protected async Task TrySetCachedEntityAsync<T>(T entity, string version, CancellationToken cancellationToken = default)
 		where T : class
 	{
-		if (_cacheManager == null || string.IsNullOrWhiteSpace(version) || !_cacheManager.IsEnabledFor(typeof(T)))
+		if (_cacheManager == null || entity == null || string.IsNullOrWhiteSpace(version) || !_cacheManager.IsEnabledFor(typeof(T)))
 		{
 			return;
 		}
@@ -1072,7 +1080,7 @@ public abstract class MongoDbContext : IEntityQueryCache
 		}
 
 		var effectiveKey = string.IsNullOrEmpty(scope) ? cacheKey : $"{cacheKey}|scope:{scope}";
-		return _cacheManager.GetOrSetQueryAsync(effectiveKey, dependencyEntityTypes, queryFactory, expiration, cancellationToken);
+		return _cacheManager.GetOrSetQueryAsync(effectiveKey, dependencyEntityTypes ?? Array.Empty<Type>(), queryFactory, expiration, cancellationToken);
 	}
 
 	/// <summary>

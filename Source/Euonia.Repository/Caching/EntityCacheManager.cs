@@ -311,7 +311,7 @@ internal sealed class DefaultEntityCacheManager : IEntityCacheManager
 		where TEntity : class, IEntity<TKey>
 	{
 		var policy = GetPolicy(typeof(TEntity));
-		if (_provider == null || !policy.Enabled)
+		if (_provider == null || !policy.Enabled || key == null)
 		{
 			return null;
 		}
@@ -368,7 +368,7 @@ internal sealed class DefaultEntityCacheManager : IEntityCacheManager
 	/// <inheritdoc />
 	public async Task SetByEntityAsync(object entity, string version, CancellationToken cancellationToken = default)
 	{
-		if (string.IsNullOrWhiteSpace(version))
+		if (entity == null || string.IsNullOrWhiteSpace(version))
 		{
 			return;
 		}
@@ -390,7 +390,7 @@ internal sealed class DefaultEntityCacheManager : IEntityCacheManager
 		ArgumentNullException.ThrowIfNull(keyType);
 
 		var policy = GetPolicy(entityType);
-		if (_provider == null || !policy.Enabled || string.IsNullOrWhiteSpace(version))
+		if (_provider == null || !policy.Enabled || key == null || entity == null || string.IsNullOrWhiteSpace(version))
 		{
 			return;
 		}
@@ -450,7 +450,7 @@ internal sealed class DefaultEntityCacheManager : IEntityCacheManager
 		where TEntity : class, IEntity<TKey>
 	{
 		var policy = GetPolicy(typeof(TEntity));
-		if (_provider == null || !policy.Enabled || string.IsNullOrWhiteSpace(version))
+		if (_provider == null || !policy.Enabled || key == null || entity == null || string.IsNullOrWhiteSpace(version))
 		{
 			return;
 		}
@@ -494,7 +494,7 @@ internal sealed class DefaultEntityCacheManager : IEntityCacheManager
 		where TEntity : class, IEntity<TKey>
 	{
 		var policy = GetPolicy(typeof(TEntity));
-		if (_provider == null || !policy.Enabled)
+		if (_provider == null || !policy.Enabled || key == null)
 		{
 			return;
 		}
@@ -535,7 +535,7 @@ internal sealed class DefaultEntityCacheManager : IEntityCacheManager
 		ArgumentNullException.ThrowIfNull(keyType);
 
 		var policy = GetPolicy(entityType);
-		if (_provider == null || !policy.Enabled)
+		if (_provider == null || !policy.Enabled || key == null)
 		{
 			return;
 		}
@@ -566,6 +566,11 @@ internal sealed class DefaultEntityCacheManager : IEntityCacheManager
 	/// <inheritdoc />
 	public Task RemoveByEntityAsync(object entity, CancellationToken cancellationToken = default)
 	{
+		if (entity == null)
+		{
+			return Task.CompletedTask;
+		}
+
 		return RemoveByEntityAsync(entity, ResolveEntityType(entity), cancellationToken);
 	}
 
@@ -601,6 +606,11 @@ internal sealed class DefaultEntityCacheManager : IEntityCacheManager
 	/// <inheritdoc />
 	public void RemoveByEntity(object entity, Type entityType)
 	{
+		if (entity == null)
+		{
+			return;
+		}
+
 		ArgumentNullException.ThrowIfNull(entityType);
 		var policy = GetPolicy(entityType);
 		if (_provider == null || !policy.Enabled)
@@ -664,7 +674,7 @@ internal sealed class DefaultEntityCacheManager : IEntityCacheManager
 			try
 			{
 				// 空结果同样属于合法缓存值，因此不以 null 作为未命中判断。
-				return Check.EnsureNotNull(_serializer.Deserialize<TResult>(cached), () => new InvalidOperationException("缓存反序列化结果为空。"));
+				return _serializer.Deserialize<TResult>(cached)!;
 			}
 			catch
 			{
@@ -679,7 +689,7 @@ internal sealed class DefaultEntityCacheManager : IEntityCacheManager
 			return result;
 		}
 
-		var effectiveExpiration = expiration ?? ResolveQueryExpiration(dependencyEntityTypes);
+		var effectiveExpiration = expiration ?? ResolveQueryExpiration(dependencyEntityTypes ?? Array.Empty<Type>());
 		try
 		{
 			// 使用读取阶段拿到的版本写入：若期间已失效，该写入成为孤儿，不会污染新版本。
@@ -914,7 +924,7 @@ internal sealed class DefaultEntityCacheManager : IEntityCacheManager
 	/// <inheritdoc />
 	public async Task InvalidateQueriesByEntityTypesAsync(IEnumerable<Type> entityTypes, CancellationToken cancellationToken = default)
 	{
-		if (!IsEnabled)
+		if (!IsEnabled || entityTypes == null)
 		{
 			return;
 		}
@@ -940,17 +950,20 @@ internal sealed class DefaultEntityCacheManager : IEntityCacheManager
 	public TimeSpan? ResolveQueryExpiration(IReadOnlyCollection<Type> entityTypes)
 	{
 		TimeSpan? expiration = null;
-		foreach (var entityType in entityTypes.Where(x => x != null).Distinct())
+		if (entityTypes != null)
 		{
-			var policy = GetPolicy(entityType);
-			if (!policy.Enabled || policy.AbsoluteExpirationRelativeToNow is not { } candidate)
+			foreach (var entityType in entityTypes.Where(x => x != null).Distinct())
 			{
-				continue;
-			}
+				var policy = GetPolicy(entityType);
+				if (!policy.Enabled || policy.AbsoluteExpirationRelativeToNow is not { } candidate)
+				{
+					continue;
+				}
 
-			if (expiration == null || candidate < expiration.Value)
-			{
-				expiration = candidate;
+				if (expiration == null || candidate < expiration.Value)
+				{
+					expiration = candidate;
+				}
 			}
 		}
 
@@ -1105,7 +1118,7 @@ internal sealed class DefaultEntityCacheManager : IEntityCacheManager
 	/// <inheritdoc />
 	public string? ResolveQueryScope(object context)
 	{
-		if (Options.QueryCacheScope == null)
+		if (Options.QueryCacheScope == null || context == null)
 		{
 			return null;
 		}

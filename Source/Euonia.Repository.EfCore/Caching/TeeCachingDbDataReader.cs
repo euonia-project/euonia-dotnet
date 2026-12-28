@@ -295,6 +295,10 @@ internal sealed class TeeCachingDbDataReader : DbDataReader
 		try
 		{
 			var providerValue = _inner.GetProviderSpecificValue(index);
+			if (providerValue is null)
+			{
+				return standardValue is null;
+			}
 
 			if (providerValue is DBNull)
 			{
@@ -326,7 +330,7 @@ internal sealed class TeeCachingDbDataReader : DbDataReader
 		{
 			var providerType = reader.GetProviderSpecificFieldType(index);
 			var standardType = reader.GetFieldType(index);
-			return providerType == standardType;
+			return providerType == null || standardType == null || providerType == standardType;
 		}
 		catch
 		{
@@ -385,7 +389,7 @@ internal sealed class TeeCachingDbDataReader : DbDataReader
 			}
 
 			row[index] = value;
-			if (_currentSet.Types[index] == typeof(object))
+			if (_currentSet.Types[index] == typeof(object) && value != null)
 			{
 				_currentSet.Types[index] = value.GetType();
 			}

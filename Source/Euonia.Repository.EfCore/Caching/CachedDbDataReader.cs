@@ -319,13 +319,13 @@ internal sealed class CachedDbDataReader : DbDataReader
 
 			if (target == typeof(string))
 			{
-				return Convert.ToString(value, CultureInfo.InvariantCulture) is { } convertedText ? (T)(object)convertedText : DefaultValue<T>();
+				return Convert.ToString(value, CultureInfo.InvariantCulture) is { } convertedText ? (T)(object)convertedText : default!;
 			}
 
 			var converter = TypeDescriptor.GetConverter(target);
 			if (converter.CanConvertFrom(value.GetType()))
 			{
-				return converter.ConvertFrom(null, CultureInfo.InvariantCulture, value) is { } converted ? (T)converted : DefaultValue<T>();
+				return converter.ConvertFrom(null, CultureInfo.InvariantCulture, value) is { } converted ? (T)converted : default!;
 			}
 
 			return (T)Convert.ChangeType(value, target, CultureInfo.InvariantCulture);
@@ -445,12 +445,6 @@ internal sealed class CachedDbDataReader : DbDataReader
 		{
 			_ordinals[set.Names[index]] = index;
 		}
-	}
-
-	private static T DefaultValue<T>()
-	{
-		System.Runtime.CompilerServices.Unsafe.SkipInit(out T value);
-		return value;
 	}
 
 }
