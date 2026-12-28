@@ -77,8 +77,12 @@ public class RedisConfiguration
 
         _configurationOptions = CreateConfigurationOptions();
 
-        // 稍后作为连接查找的键使用，并且该对象无论使用哪个构造函数都应保持一致
-        ConnectionString = _configurationOptions.ToString(includePassword: true);
+        // 对外连接字符串保持脱敏；真实密码只在建立连接时从 ConfigurationOptions 补齐。
+        _connectionString = _configurationOptions.ToString(includePassword: false);
+        if (string.IsNullOrWhiteSpace(_connectionString))
+        {
+            throw new ArgumentException(Resources.IDS_INVALID_REDIS_CONNECTION_STRING);
+        }
     }
 
     /// <summary>
@@ -186,12 +190,21 @@ public class RedisConfiguration
             // 修复 #175
             Database = parsedOptions.DefaultDatabase ?? Database;
 
-            _connectionString = parsedOptions.ToString(includePassword: true);
+            _connectionString = parsedOptions.ToString(includePassword: false);
             if (string.IsNullOrWhiteSpace(_connectionString))
             {
                 throw new ArgumentException(Resources.IDS_INVALID_REDIS_CONNECTION_STRING);
             }
         }
+    }
+
+    /// <summary>
+    /// 获取连接字符串；<paramref name="includePassword"/> 为 <c>true</c> 时补齐真实密码，仅供连接管理内部使用。
+    /// </summary>
+    internal string GetConnectionString(bool includePassword)
+    {
+        var options = Check.EnsureNotNull(_configurationOptions, () => new InvalidOperationException("Redis 配置尚未初始化。"));
+        return includePassword ? options.ToString(includePassword: true) : options.ToString(includePassword: false);
     }
 
     /// <summary>

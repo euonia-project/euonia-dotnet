@@ -1,5 +1,4 @@
 ﻿using Nerosoft.Euonia.Caching.Internal;
-using System.Runtime.CompilerServices;
 using System.Runtime.Serialization;
 
 namespace Nerosoft.Euonia.Caching;
@@ -70,8 +69,7 @@ public class CacheItem<T> : ISerializable, ICacheItemProperties
 	{
 		Key = string.Empty;
 		ValueType = typeof(T);
-		Unsafe.SkipInit(out T value);
-		Value = value;
+		Value = default!;
 	}
 
 	/// <summary>
@@ -85,9 +83,7 @@ public class CacheItem<T> : ISerializable, ICacheItemProperties
 		Check.EnsureNotNull(info, nameof(info));
 
 		Key = Check.EnsureNotNull(info.GetString(nameof(Key)), static () => new SerializationException("缓存项缺少 Key。"));
-		Value = info.GetValue(nameof(Value), typeof(T)) is T typedValue
-			? typedValue
-			: throw new SerializationException("缓存项缺少 Value。");
+		Value = (T)info.GetValue(nameof(Value), typeof(T))!;
 		ValueType = info.GetValue(nameof(ValueType), typeof(Type)) is Type valueType
 			? valueType
 			: throw new SerializationException("缓存项缺少 ValueType。");

@@ -76,12 +76,14 @@ public partial class BaseCacheManager<TValue>
                 return item.Value;
             }
 
-            TValue? returnValue;
+            TValue? returnValue = default;
+#pragma warning disable CS8600 // out 返回值在缓存值为 null 时合法为 null，由下方 updated 分支处理
             var updated = string.IsNullOrWhiteSpace(item.Region) ? TryUpdate(item.Key, updateValue, maxRetries, out returnValue) : TryUpdate(item.Key, item.Region, updateValue, maxRetries, out returnValue);
+#pragma warning restore CS8600
 
-            if (updated && returnValue is { } updatedValue)
+            if (updated)
             {
-                return updatedValue;
+                return returnValue!;
             }
         }
         while (tries <= maxRetries);
@@ -142,9 +144,9 @@ public partial class BaseCacheManager<TValue>
         Check.EnsureNotNull(updateValue, nameof(updateValue));
         Check.Ensure(maxRetries >= 0, "Maximum number of retries must be greater than or equal to zero.");
 
-        if (!UpdateInternal(_cacheHandles, key, updateValue, maxRetries, true, out var value))
-            throw new InvalidOperationException("缓存更新失败。");
-        return value;
+        UpdateInternal(_cacheHandles, key, updateValue, maxRetries, true, out var value);
+
+        return value!;
     }
 
     /// <inheritdoc />
@@ -155,9 +157,9 @@ public partial class BaseCacheManager<TValue>
         Check.EnsureNotNull(updateValue, nameof(updateValue));
         Check.Ensure(maxRetries >= 0, "Maximum number of retries must be greater than or equal to zero.");
 
-        if (!UpdateInternal(_cacheHandles, key, region, updateValue, maxRetries, true, out var value))
-            throw new InvalidOperationException("缓存更新失败。");
-        return value;
+        UpdateInternal(_cacheHandles, key, region, updateValue, maxRetries, true, out var value);
+
+        return value!;
     }
 
 	/// <summary>
@@ -220,7 +222,7 @@ public partial class BaseCacheManager<TValue>
         {
             case CacheItemUpdateResultState.Success:
                 // 仅在成功时，返回值不会为 null
-                value = Check.EnsureNotNull(result.Value, static () => new InvalidOperationException("更新结果缺少缓存值。")).Value;
+                value = result.Value!.Value;
                 handle.Stats.OnUpdate(key, region, result);
 
                 // 逐出其他句柄中的该项，因为我们不知道其他句柄上的更新是否真的能成功……

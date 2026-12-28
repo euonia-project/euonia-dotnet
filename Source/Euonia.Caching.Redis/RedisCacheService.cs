@@ -80,7 +80,7 @@ public class RedisCacheService : BaseCacheService, ICacheService
 	public TValue AddOrUpdate<TValue>(string key, Func<TValue> factory, TimeSpan? timeout = null)
 	{
 		var value = factory();
-		return AddOrUpdate(key, value, timeout);
+		return AddOrUpdate(key, value, timeout)!;
 	}
 
 	/// <inheritdoc />
@@ -153,15 +153,15 @@ public class RedisCacheService : BaseCacheService, ICacheService
 
 		// 缓存写入放在飞行内部：飞行记录在写入完成后才移除，之后到达的请求要么命中缓存，要么仍能加入飞行，
 		// 不会在“飞行已移除、缓存未写入”的窗口里再次执行工厂。
-		var value = await _getOrAddFlights.RunAsync(
+		var value = (TValue)(await _getOrAddFlights.RunAsync(
 			(key, typeof(TValue)),
 			async () =>
 			{
 				var produced = await factory().ConfigureAwait(false);
 				var stored = manager.GetOrAdd(key, _ => GetCacheItem(key, produced, timeout));
 				return (object?)stored.Value;
-			}).ConfigureAwait(false);
-		return value is TValue typedValue ? typedValue : throw new InvalidOperationException("缓存工厂未能返回有效值。");
+			}).ConfigureAwait(false))!;
+		return value;
 	}
 
 	/// <inheritdoc />
@@ -178,8 +178,7 @@ public class RedisCacheService : BaseCacheService, ICacheService
 
 		// 不要在此处重写键：AddOrUpdate 内部会重写，避免双重前缀
 		var value = await factory();
-		var updated = AddOrUpdate(key, value, timeout);
-		return Check.EnsureNotNull(updated, () => new InvalidOperationException("缓存更新未能返回值。"));
+		return AddOrUpdate(key, value, timeout)!;
 	}
 
 	/// <inheritdoc />
@@ -195,8 +194,7 @@ public class RedisCacheService : BaseCacheService, ICacheService
 		cancellationToken.ThrowIfCancellationRequested();
 
 		var item = await factory();
-		var updated = AddOrUpdate(item);
-		return Check.EnsureNotNull(updated, () => new InvalidOperationException("缓存更新未能返回值。"));
+		return AddOrUpdate(item)!;
 	}
 
 	/// <inheritdoc />
