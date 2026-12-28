@@ -91,15 +91,16 @@ public sealed class EntityCacheSaveChangesInterceptor : SaveChangesInterceptor
 				continue;
 			}
 
+			// 使用模型声明的类型，避免代理类型导致策略判定/缓存键不一致。
+			var entityType = entry.Metadata.ClrType;
+			state.Types.Add(entityType);
+
 			var entity = entry.Entity;
 			if (entity == null)
 			{
 				continue;
 			}
 
-			// 使用模型声明的类型，避免代理类型导致策略判定/缓存键不一致。
-			var entityType = entry.Metadata.ClrType;
-			state.Types.Add(entityType);
 			if (_cacheManager.IsEnabledFor(entityType))
 			{
 				// 保存成功后再解析主键，以覆盖数据库生成值。

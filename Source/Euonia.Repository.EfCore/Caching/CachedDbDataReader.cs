@@ -319,13 +319,24 @@ internal sealed class CachedDbDataReader : DbDataReader
 
 			if (target == typeof(string))
 			{
-				return Convert.ToString(value, CultureInfo.InvariantCulture) is { } convertedText ? (T)(object)convertedText : default!;
+				return (T)(object)Convert.ToString(value, CultureInfo.InvariantCulture)!;
 			}
 
 			var converter = TypeDescriptor.GetConverter(target);
 			if (converter.CanConvertFrom(value.GetType()))
 			{
-				return converter.ConvertFrom(null, CultureInfo.InvariantCulture, value) is { } converted ? (T)converted : default!;
+				var converted = converter.ConvertFrom(null, CultureInfo.InvariantCulture, value);
+				if (converted is null)
+				{
+					if (default(T) is null)
+					{
+						return default!;
+					}
+
+					throw new InvalidCastException($"Unable to convert column {ordinal} value to '{typeof(T)}'.");
+				}
+
+				return (T)converted;
 			}
 
 			return (T)Convert.ChangeType(value, target, CultureInfo.InvariantCulture);
