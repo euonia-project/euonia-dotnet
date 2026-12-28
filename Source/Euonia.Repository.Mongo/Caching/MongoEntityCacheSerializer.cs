@@ -58,7 +58,7 @@ internal sealed class ObjectIdJsonConverter : JsonConverter<BsonObjectId>
 			return BsonObjectId.Empty;
 		}
 
-		throw new JsonException("ObjectId must be a 24-character hex string.");
+		throw new JsonException(Resources.IDS_OBJECT_ID_HEX_STRING_REQUIRED);
 	}
 
 	/// <inheritdoc />

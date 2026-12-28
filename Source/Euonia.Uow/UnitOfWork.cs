@@ -105,7 +105,7 @@ public sealed class UnitOfWork : UnitOfWorkBase, IUnitOfWork
 	private IUnitOfWorkOptions? _options;
 
 	/// <inheritdoc />
-	public IUnitOfWorkOptions Options => Check.EnsureNotNull(_options, static () => new InvalidOperationException("工作单元尚未初始化。"));
+	public IUnitOfWorkOptions Options => Check.EnsureNotNull(_options, static () => new InvalidOperationException(Resources.IDS_UOW_NOT_INITIALIZED));
 
 	/// <summary>
 	/// 完成过程中发生失败时捕获的异常。
@@ -402,7 +402,7 @@ public sealed class UnitOfWork : UnitOfWorkBase, IUnitOfWork
 
 			if (failures != null)
 			{
-				Exception ??= new AggregateException("One or more unit-of-work contexts failed to dispose.", failures);
+				Exception ??= new AggregateException(Resources.IDS_UOW_DISPOSE_FAILED, failures);
 			}
 		}
 

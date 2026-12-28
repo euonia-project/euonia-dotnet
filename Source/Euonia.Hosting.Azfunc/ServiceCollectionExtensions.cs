@@ -76,7 +76,7 @@ public static class ServiceCollectionExtensions
 			else if (!Uri.TryCreate(jwt.Authority, UriKind.Absolute, out var authority)
 			         || (authority.Scheme != Uri.UriSchemeHttps && authority.Scheme != Uri.UriSchemeHttp))
 			{
-				throw new ArgumentException("Authority 必须是 http 或 https 绝对地址。", nameof(options));
+				throw new ArgumentException(Resources.IDS_AUTHORITY_MUST_BE_ABSOLUTE_HTTP_URI, nameof(options));
 			}
 
 			// Authority 模式下颁发者来自发现文档；其余情况启用颁发者校验时必须显式配置。
@@ -84,13 +84,13 @@ public static class ServiceCollectionExtensions
 			    && string.IsNullOrWhiteSpace(jwt.Authority)
 			    && (jwt.Issuer is null || !jwt.Issuer.Any()))
 			{
-				throw new ArgumentException("启用 JWT 颁发者校验时必须配置 Issuer。", nameof(options));
+				throw new ArgumentException(Resources.IDS_ISSUER_REQUIRED, nameof(options));
 			}
 
 			if (jwt.ValidateAudience
 			    && string.IsNullOrWhiteSpace(jwt.Audience))
 			{
-				throw new ArgumentException("启用 JWT 受众校验时必须配置 Audience。", nameof(options));
+				throw new ArgumentException(Resources.IDS_AUDIENCE_REQUIRED, nameof(options));
 			}
 		}
 	}

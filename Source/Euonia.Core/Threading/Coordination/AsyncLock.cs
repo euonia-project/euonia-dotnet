@@ -162,7 +162,7 @@ public sealed class AsyncLock
 
 	private static async Task<T> RequireResultAsync<T>(Task<T?> task) where T : class
 	{
-		return Check.EnsureNotNull(await task.ConfigureAwait(false), () => new InvalidOperationException("等待队列返回了 null 结果。"));
+		return Check.EnsureNotNull(await task.ConfigureAwait(false), () => new InvalidOperationException(Resources.IDS_ASYNC_LOCK_NULL_RESULT));
 	}
 
 	/// <summary>

@@ -1,6 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
     <Import Project="..\common.props" />
+    <Import Project="..\resource.props" />
 
     <PropertyGroup>
         <Description>Euonia 审计能力内核：作用域/动作模型、记录契约、写入队列、脱敏序列化与 InMemory 存储。 / Auditing kernel for Euonia: scope/action model, record contracts, write queue, masked serialization and in-memory store.</Description>

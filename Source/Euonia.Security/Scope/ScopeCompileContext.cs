@@ -118,7 +118,7 @@ internal sealed class ScopeCompileContext<T>
 		var element = Expression.Parameter(mapping.ElementType, "v");
 
 		// CollectionCondition 只由 IsCollection 为真的映射进入（见 GrantCondition）。
-		var collection = Check.EnsureNotNull(mapping.Collection, () => new InvalidOperationException("集合维度的映射缺少集合导航表达式。"));
+		var collection = Check.EnsureNotNull(mapping.Collection, () => new InvalidOperationException(Resources.IDS_SCOPE_DIMENSION_COLLECTION_NAVIGATION_MISSING));
 		var source = Rebind(collection);
 
 		foreach (var filter in mapping.Filters)

@@ -52,7 +52,7 @@ public abstract class Event : IEvent
 	/// </summary>
 	public string EventId
 	{
-		get => Check.EnsureNotNull(this[PROPERTY_ID], () => new InvalidOperationException("事件标识符尚未初始化。"));
+		get => Check.EnsureNotNull(this[PROPERTY_ID], () => new InvalidOperationException(Resources.IDS_EVENT_ID_NOT_INITIALIZED));
 		set => this[PROPERTY_ID] = value;
 	}
 
@@ -61,7 +61,7 @@ public abstract class Event : IEvent
 	/// </summary>
 	public string CorrelationId
 	{
-		get => Check.EnsureNotNull(this[PROPERTY_CORRELATION_ID], () => new InvalidOperationException("关联标识符尚未初始化。"));
+		get => Check.EnsureNotNull(this[PROPERTY_CORRELATION_ID], () => new InvalidOperationException(Resources.IDS_EVENT_CORRELATION_ID_NOT_INITIALIZED));
 		set => this[PROPERTY_CORRELATION_ID] = value;
 	}
 

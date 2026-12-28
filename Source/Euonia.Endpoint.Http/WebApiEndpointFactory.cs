@@ -39,12 +39,12 @@ internal static class WebApiEndpointFactory
 					if (binding.IsInternal)
 					{
 						logger.LogError("Internal error while binding parameter '{Parameter}' for {Service}.{Method}: {Message}", binding.ErrorName, descriptor.ServiceType.FullName, descriptor.Method.Name, binding.ErrorMessage);
-						await Results.Problem(statusCode: StatusCodes.Status500InternalServerError, title: "An error occurred while processing the request.").ExecuteAsync(context).ConfigureAwait(false);
+						await Results.Problem(statusCode: StatusCodes.Status500InternalServerError, title: Resources.IDS_INTERNAL_ERROR_TITLE).ExecuteAsync(context).ConfigureAwait(false);
 					}
 					else
 					{
 						logger.LogWarning("Invalid value for parameter '{Parameter}' for {Service}.{Method}: {Message}", binding.ErrorName, descriptor.ServiceType.FullName, descriptor.Method.Name, binding.ErrorMessage);
-						await Results.Problem(statusCode: StatusCodes.Status400BadRequest, title: "Invalid request parameter", detail: $"Invalid value for parameter '{binding.ErrorName}'.").ExecuteAsync(context).ConfigureAwait(false);
+						await Results.Problem(statusCode: StatusCodes.Status400BadRequest, title: Resources.IDS_INVALID_PARAMETER_TITLE, detail: string.Format(Resources.IDS_INVALID_PARAMETER_DETAIL, binding.ErrorName)).ExecuteAsync(context).ConfigureAwait(false);
 					}
 
 					return;
@@ -102,7 +102,7 @@ internal static class WebApiEndpointFactory
 		if (type.IsGenericType && type.GetGenericTypeDefinition() == typeof(ValueTask<>))
 		{
 			var asTask = type.GetMethod("AsTask") ?? throw new MissingMethodException(type.FullName, "AsTask");
-			var valueTaskAsTask = (Task)(asTask.Invoke(result, null) ?? throw new InvalidOperationException("ValueTask 转换任务失败。"));
+			var valueTaskAsTask = (Task)(asTask.Invoke(result, null) ?? throw new InvalidOperationException(Resources.IDS_VALUETASK_CONVERSION_FAILED));
 			await valueTaskAsTask.ConfigureAwait(false);
 			return GetTaskResult(valueTaskAsTask);
 		}

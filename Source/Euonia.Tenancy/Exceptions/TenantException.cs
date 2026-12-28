@@ -40,7 +40,7 @@ public sealed class TenantRequiredException : TenantException
 	/// 初始化 <see cref="TenantRequiredException"/> 的新实例。
 	/// </summary>
 	public TenantRequiredException()
-		: base(TenantFailureCodes.Required, "A tenant is required but was not resolved.")
+		: base(TenantFailureCodes.Required, Resources.IDS_TENANT_REQUIRED)
 	{
 	}
 }
@@ -56,7 +56,7 @@ public sealed class TenantInvalidException : TenantException
 	/// </summary>
 	/// <param name="tenantId">非法租户标识。</param>
 	public TenantInvalidException(string? tenantId)
-		: base(TenantFailureCodes.Invalid, $"The tenant identifier '{tenantId}' is invalid.")
+		: base(TenantFailureCodes.Invalid, string.Format(Resources.IDS_TENANT_IDENTIFIER_INVALID, tenantId))
 	{
 	}
 }
@@ -72,7 +72,7 @@ public sealed class TenantNotFoundException : TenantException
 	/// </summary>
 	/// <param name="tenantId">未找到的租户标识。</param>
 	public TenantNotFoundException(string? tenantId)
-		: base(TenantFailureCodes.NotFound, $"The tenant '{tenantId}' was not found.")
+		: base(TenantFailureCodes.NotFound, string.Format(Resources.IDS_TENANT_NOT_FOUND, tenantId))
 	{
 	}
 }
@@ -89,7 +89,7 @@ public sealed class TenantSuspendedException : TenantException
 	/// <param name="tenantId">租户标识。</param>
 	/// <param name="status">租户状态。</param>
 	public TenantSuspendedException(string tenantId, TenantStatus status)
-		: base(status == TenantStatus.Archived ? TenantFailureCodes.Archived : TenantFailureCodes.Suspended, $"The tenant '{tenantId}' is {status}.")
+		: base(status == TenantStatus.Archived ? TenantFailureCodes.Archived : TenantFailureCodes.Suspended, string.Format(Resources.IDS_TENANT_STATUS_NOT_ACTIVE, tenantId, status))
 	{
 	}
 }
@@ -105,7 +105,7 @@ public sealed class TenantAccessDeniedException : TenantException
 	/// </summary>
 	/// <param name="tenantId">租户标识。</param>
 	public TenantAccessDeniedException(string tenantId)
-		: base(TenantFailureCodes.Forbidden, $"Access to the tenant '{tenantId}' was denied.")
+		: base(TenantFailureCodes.Forbidden, string.Format(Resources.IDS_TENANT_ACCESS_DENIED, tenantId))
 	{
 	}
 }
@@ -121,7 +121,7 @@ public sealed class TenantStoreUnavailableException : TenantException
 	/// </summary>
 	/// <param name="innerException">导致当前异常的异常。</param>
 	public TenantStoreUnavailableException(Exception innerException)
-		: base(TenantFailureCodes.StoreUnavailable, "The tenant store is unavailable.", innerException)
+		: base(TenantFailureCodes.StoreUnavailable, Resources.IDS_TENANT_STORE_UNAVAILABLE, innerException)
 	{
 	}
 }

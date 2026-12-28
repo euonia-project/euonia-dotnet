@@ -439,7 +439,7 @@ public sealed class ScopeGuard : IScopeGuard, IDisposable
 		{
 			return explain.Invoke(null, [resource, policy, registration.Descriptor, GetSubjects(), key]) is ScopeDecision decision
 				? decision
-				: throw new InvalidOperationException($"Scope explanation for '{declaredType}' returned null.");
+				: throw new InvalidOperationException(string.Format(Resources.IDS_SCOPE_EXPLANATION_NULL, declaredType));
 		}
 		catch (TargetInvocationException exception) when (exception.InnerException != null)
 		{

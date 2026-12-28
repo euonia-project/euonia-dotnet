@@ -129,7 +129,7 @@ public sealed class PropertyInfo<T> : IPropertyInfo, IIndexedPropertyInfo
 	{
 		return obj is IPropertyInfo other
 			? string.Compare(Name, other.Name, StringComparison.InvariantCulture)
-			: throw new ArgumentException("对象必须实现 IPropertyInfo。", nameof(obj));
+			: throw new ArgumentException(Resources.IDS_OBJECT_MUST_IMPLEMENT_PROPERTY_INFO, nameof(obj));
 	}
 
 	/// <inheritdoc />

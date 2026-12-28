@@ -22,7 +22,7 @@ public sealed class CircuitBreakerAttribute : Attribute
 		get => _maxFailures;
 		set
 		{
-			Check.Ensure(value > 0, nameof(MaxFailures), "Max failures must be greater than zero.");
+			Check.Ensure(value > 0, Resources.IDS_CIRCUIT_BREAKER_MAX_FAILURES_MUST_BE_POSITIVE);
 			_maxFailures = value;
 		}
 	}
@@ -38,7 +38,7 @@ public sealed class CircuitBreakerAttribute : Attribute
 		get => _resetTimeoutSeconds;
 		set
 		{
-			Check.Ensure(value > 0, nameof(ResetTimeoutSeconds), "Reset timeout must be greater than zero.");
+			Check.Ensure(value > 0, Resources.IDS_CIRCUIT_BREAKER_RESET_TIMEOUT_MUST_BE_POSITIVE);
 			_resetTimeoutSeconds = value;
 		}
 	}
@@ -54,7 +54,7 @@ public sealed class CircuitBreakerAttribute : Attribute
 		get => _successThreshold;
 		set
 		{
-			Check.Ensure(value > 0, nameof(SuccessThreshold), "Success threshold must be greater than zero.");
+			Check.Ensure(value > 0, Resources.IDS_CIRCUIT_BREAKER_SUCCESS_THRESHOLD_MUST_BE_POSITIVE);
 			_successThreshold = value;
 		}
 	}

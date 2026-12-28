@@ -46,7 +46,7 @@ public sealed class JwtAuthenticationMiddleware(ILogger<JwtAuthenticationMiddlew
 		if (method is null)
 		{
 			logger.LogWarning("无法解析函数 {Function} 的入口方法，已拒绝请求。", context.FunctionDefinition.Name);
-			throw new AuthenticationException("无法解析函数入口方法。");
+			throw new AuthenticationException(Resources.IDS_FUNCTION_ENTRY_METHOD_UNRESOLVABLE);
 		}
 
 		// 函数入口类型即解析时所用的类型（ReflectedType）；继承自基类函数类时
@@ -81,7 +81,7 @@ public sealed class JwtAuthenticationMiddleware(ILogger<JwtAuthenticationMiddlew
 
 		if (httpContext.User.Identity?.IsAuthenticated != true)
 		{
-			throw new AuthenticationException("请求未经身份验证。");
+			throw new AuthenticationException(Resources.IDS_REQUEST_NOT_AUTHENTICATED);
 		}
 
 		var permissionAttributes = new List<RequiresPermissionAttribute>();
@@ -96,7 +96,7 @@ public sealed class JwtAuthenticationMiddleware(ILogger<JwtAuthenticationMiddlew
 
 			if (!string.IsNullOrWhiteSpace(authorize.Policy))
 			{
-				throw new UnauthorizedAccessException("Azure Functions 不支持基于策略的授权特性；请使用角色、RequiresPermissionAttribute 或 IPermissionChecker。");
+				throw new UnauthorizedAccessException(Resources.IDS_POLICY_AUTHORIZATION_NOT_SUPPORTED);
 			}
 
 			if (string.IsNullOrWhiteSpace(authorize.Roles))
@@ -108,7 +108,7 @@ public sealed class JwtAuthenticationMiddleware(ILogger<JwtAuthenticationMiddlew
 
 			if (!roles.Any(httpContext.User.IsInRole))
 			{
-				throw new UnauthorizedAccessException("当前用户不属于所需角色。");
+				throw new UnauthorizedAccessException(Resources.IDS_USER_NOT_IN_REQUIRED_ROLE);
 			}
 		}
 
@@ -140,7 +140,7 @@ public sealed class JwtAuthenticationMiddleware(ILogger<JwtAuthenticationMiddlew
 		{
 			var checker = Check.EnsureNotNull(
 				context.InstanceServices.GetService<IPermissionChecker>(),
-				() => new InvalidOperationException("函数声明了 RequiresPermissionAttribute，但未注册 IPermissionChecker；请调用 AddFunctionsSecurity 并配置权限体系。"));
+				() => new InvalidOperationException(Resources.IDS_PERMISSION_CHECKER_NOT_REGISTERED));
 
 			foreach (var requirement in requirements)
 			{
@@ -157,7 +157,7 @@ public sealed class JwtAuthenticationMiddleware(ILogger<JwtAuthenticationMiddlew
 
 				if (!granted)
 				{
-					throw new UnauthorizedAccessException($"当前用户缺少所需权限：{string.Join(" | ", requirement.Permissions)}。");
+					throw new UnauthorizedAccessException(string.Format(Resources.IDS_USER_MISSING_REQUIRED_PERMISSIONS, string.Join(" | ", requirement.Permissions)));
 				}
 			}
 		}
@@ -194,7 +194,7 @@ public sealed class JwtAuthenticationMiddleware(ILogger<JwtAuthenticationMiddlew
 			|| !string.Equals(header.Scheme, "Bearer", StringComparison.OrdinalIgnoreCase)
 			|| string.IsNullOrWhiteSpace(header.Parameter))
 		{
-			throw new AuthenticationException("Authorization 头不是有效的 Bearer 令牌。");
+			throw new AuthenticationException(Resources.IDS_AUTHORIZATION_HEADER_NOT_BEARER);
 		}
 
 		return await JwtTokenValidator.ValidateAsync(header.Parameter, options, cancellationToken);

@@ -52,7 +52,7 @@ public sealed partial class FileLockProvider : ILockProvider<FileSynchronization
 
     private string Directory => _cachedDirectory ??= Check.EnsureNotNull(
         Path.GetDirectoryName(Name),
-        () => new InvalidOperationException($"无法解析锁文件 {Name} 的所在目录。"));
+        () => new InvalidOperationException(string.Format(Resources.IDS_LOCK_FILE_DIRECTORY_UNRESOLVABLE, Name)));
 
     private FileSynchronizationHandle? TryAcquire(CancellationToken cancellationToken)
     {

@@ -71,7 +71,7 @@ internal sealed class DualWindowRateLimiterStore : IDisposable
 			}
 		}
 
-		return Check.EnsureNotNull(lazy?.Value, () => new InvalidOperationException("分区限流器未能创建。"));
+		return Check.EnsureNotNull(lazy?.Value, () => new InvalidOperationException(Resources.IDS_PARTITION_RATE_LIMITER_CREATION_FAILED));
 	}
 
 	/// <summary>

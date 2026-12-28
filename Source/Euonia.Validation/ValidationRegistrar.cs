@@ -27,7 +27,7 @@ public class ValidationRegistrar : DefaultAutomaticRegistration
     {
         return new List<Type>
         {
-            typeof(IValidator<>).MakeGenericType(Check.EnsureNotNull(GetFirstGenericArgument(type, 1), () => new InvalidOperationException($"无法解析 {type} 的验证器泛型参数。")))
+            typeof(IValidator<>).MakeGenericType(Check.EnsureNotNull(GetFirstGenericArgument(type, 1), () => new InvalidOperationException(string.Format(Resources.IDS_VALIDATOR_GENERIC_ARGUMENT_UNRESOLVED, type))))
         };
     }
 

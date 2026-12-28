@@ -64,7 +64,7 @@ internal static class JwtTokenValidator
 		}
 		else
 		{
-			var signingKey = Check.EnsureNotNull(options.SigningKey, static () => new InvalidOperationException("未配置 Authority 时必须提供 SigningKey。"));
+			var signingKey = Check.EnsureNotNull(options.SigningKey, static () => new InvalidOperationException(Resources.IDS_SIGNING_KEY_REQUIRED_WITHOUT_AUTHORITY));
 			parameters.IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(signingKey));
 		}
 
@@ -76,7 +76,7 @@ internal static class JwtTokenValidator
 		}
 		catch (Exception exception) when (exception is SecurityTokenException or ArgumentException)
 		{
-			throw new AuthenticationException("无效的访问令牌。", exception);
+			throw new AuthenticationException(Resources.IDS_INVALID_ACCESS_TOKEN, exception);
 		}
 	}
 
@@ -89,7 +89,7 @@ internal static class JwtTokenValidator
 	/// <returns>OIDC 配置。</returns>
 	private static Task<OpenIdConnectConfiguration> GetConfigurationAsync(JwtAuthenticationOptions options, CancellationToken cancellationToken)
 	{
-		var authority = Check.EnsureNotNull(options.Authority, () => new InvalidOperationException("未配置 Authority。")).TrimEnd('/');
+		var authority = Check.EnsureNotNull(options.Authority, () => new InvalidOperationException(Resources.IDS_AUTHORITY_NOT_CONFIGURED)).TrimEnd('/');
 		var manager = MetadataCache.GetOrAdd(authority, _ => new ConfigurationManager<OpenIdConnectConfiguration>(
 			$"{authority}/.well-known/openid-configuration",
 			new OpenIdConnectConfigurationRetriever(),

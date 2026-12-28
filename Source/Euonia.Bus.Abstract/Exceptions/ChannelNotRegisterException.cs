@@ -13,7 +13,7 @@ public class ChannelNotRegisterException : Exception
 	/// </summary>
 	/// <param name="channel">未注册的通道名称。</param>
 	public ChannelNotRegisterException(string channel)
-		: this(channel, $"Channel '{channel}' is not registered")
+		: this(channel, string.Format(Resources.IDS_CHANNEL_NOT_REGISTERED, channel))
 	{
 		Channel = channel;
 	}

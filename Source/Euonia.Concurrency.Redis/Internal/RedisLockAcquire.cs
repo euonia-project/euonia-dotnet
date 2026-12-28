@@ -169,7 +169,7 @@ internal readonly struct RedisLockAcquire
             }
 
             incompleteTasks.Remove(completed);
-            Invariant.Require(incompleteTasks.Count > 1, "should be more than just timeout left");
+            Invariant.Require(incompleteTasks.Count > 1, Resources.IDS_TIMEOUT_TASK_REQUIRED);
         }
     }
 

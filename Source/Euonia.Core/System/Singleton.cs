@@ -16,7 +16,7 @@ public class Singleton<T> where T : class
     /// <exception cref="InvalidOperationException">尚未设置实例时（getter）抛出。</exception>
     public static T Instance
     {
-        get => Check.EnsureNotNull(_container.TryGetValue(typeof(T), out var lazy) ? lazy.Value : null, () => new InvalidOperationException($"The singleton instance of '{typeof(T)}' has not been set."));
+        get => Check.EnsureNotNull(_container.TryGetValue(typeof(T), out var lazy) ? lazy.Value : null, () => new InvalidOperationException(string.Format(Nerosoft.Euonia.Core.Properties.Resources.IDS_SINGLETON_INSTANCE_NOT_SET, typeof(T))));
         set => _container[typeof(T)] = new Lazy<T>(() => value);
     }
 

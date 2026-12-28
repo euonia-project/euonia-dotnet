@@ -33,7 +33,7 @@ public static class TenancyEfCoreServiceCollectionExtensions
 		                      && x.ServiceType.GetGenericArguments()[0] == typeof(TContext)))
 		{
 			throw new ConfigurationException(
-				$"'{typeof(TContext).FullName}' is registered with AddDbContextPool, which is not compatible with tenant-aware connection routing. Use AddDbContext or a scoped AddDbContextFactory instead.");
+				string.Format(Resources.IDS_DBCONTEXT_POOL_NOT_SUPPORTED_WITH_TENANCY, typeof(TContext).FullName));
 		}
 
 		services.TryAddScoped<ITenantConnectionStringResolver<TContext>, TenantConnectionStringResolver<TContext>>();

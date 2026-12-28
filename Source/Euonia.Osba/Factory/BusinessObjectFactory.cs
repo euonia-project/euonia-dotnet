@@ -258,7 +258,7 @@ public class BusinessObjectFactory : IObjectFactory
 
 			// 规则在执行体之前裁决（先属性级、再对象级）：不通过则命令根本不会执行。
 			// 顺序刻意排在两个授权判定之后——授权是权威闸门，不该让未授权的调用方先看到字段级校验细节。
-			await ObjectRuleGuard.EnsureRulesAsync(target, "Object not valid for execute.", cancellationToken).ConfigureAwait(false);
+			await ObjectRuleGuard.EnsureRulesAsync(target, Resources.IDS_OBJECT_NOT_VALID_FOR_EXECUTE, cancellationToken).ConfigureAwait(false);
 
 			var lifecycle = target as IObjectLifecycle;
 			if (lifecycle != null)
@@ -506,7 +506,7 @@ public class BusinessObjectFactory : IObjectFactory
 						static t => Check.EnsureNotNull(
 							t.GetMethod(nameof(ValueTask<int>.AsTask)),
 							() => new MissingMethodException(t.FullName, nameof(ValueTask<int>.AsTask))));
-					return asTask.Invoke(result, null) is Task task ? task : throw new InvalidOperationException("ValueTask 转换任务失败。");
+					return asTask.Invoke(result, null) is Task task ? task : throw new InvalidOperationException(Resources.IDS_VALUETASK_CONVERSION_FAILED);
 				}
 
 				return Task.CompletedTask;
@@ -545,9 +545,7 @@ public class BusinessObjectFactory : IObjectFactory
 		}
 
 		throw new NotSupportedException(
-			$"Type '{typeof(TTarget).FullName}' does not implement '{method.Name}'. " +
-			"Add the corresponding [FactoryInsert]/[FactoryUpdate]/[FactoryDelete]/[FactoryExecute] method " +
-			"or override the base method; the base implementation is a no-op.");
+			string.Format(Resources.IDS_TYPE_DOES_NOT_IMPLEMENT_METHOD, typeof(TTarget).FullName, method.Name));
 	}
 
 	/// <summary>
@@ -644,7 +642,7 @@ public class BusinessObjectFactory : IObjectFactory
 	{
 		var @object = Check.EnsureNotNull(
 			ActivatorUtilities.GetServiceOrCreateInstance<TTarget>(_provider),
-			() => new InvalidOperationException($"无法创建对象实例 {typeof(TTarget)}。"));
+			() => new InvalidOperationException(string.Format(Resources.IDS_OBJECT_INSTANCE_CREATION_FAILED, typeof(TTarget))));
 
 		// 对象可能同时实现 IHasLazyServiceProvider 和 IUseBusinessContext，两段初始化必须都要执行；
 		// 合并成 switch 只会命中第一个匹配分支，因此这里保留 ReSharper 的抑制。

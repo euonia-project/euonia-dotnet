@@ -33,7 +33,7 @@ public partial class LazyServiceProvider
         return Check.EnsureNotNull(Resolve(
             new ServiceIdentifier(serviceKey, serviceType),
             ResolutionMode.KeyedService,
-            () => ServiceProvider.GetRequiredKeyedService(serviceType, serviceKey)), () => new InvalidOperationException($"无法解析必需键化服务 {serviceType}。"));
+            () => ServiceProvider.GetRequiredKeyedService(serviceType, serviceKey)), () => new InvalidOperationException(string.Format(Nerosoft.Euonia.Modularity.Properties.Resources.IDS_REQUIRED_KEYED_SERVICE_UNRESOLVED, serviceType)));
     }
 
     /// <inheritdoc />

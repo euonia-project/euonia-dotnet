@@ -60,7 +60,7 @@ internal sealed class AuditingScope : IAuditingScope
 			// 完成状态检查与动作登记必须在同一临界区，否则并发 Complete 会静默丢弃已开始的动作。
 			if (Volatile.Read(ref _completed) == 1)
 			{
-				throw new InvalidOperationException($"Auditing scope '{ScopeId}' is already completed; actions can no longer be recorded.");
+				throw new InvalidOperationException(string.Format(Resources.IDS_SCOPE_ALREADY_COMPLETED, ScopeId));
 			}
 
 			Guid? parentActionId = _actionStack.Count > 0 ? _actionStack[^1] : null;

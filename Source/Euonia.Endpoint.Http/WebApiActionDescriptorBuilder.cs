@@ -45,7 +45,7 @@ internal sealed class WebApiActionDescriptorBuilder
 		var routePattern = WebApiNaming.CombinePath(prefix, route).TrimStart('/');
 		if (string.IsNullOrWhiteSpace(routePattern))
 		{
-			throw new InvalidOperationException($"Web API route cannot be empty for '{description}'.");
+			throw new InvalidOperationException(string.Format(Resources.IDS_ROUTE_EMPTY, description));
 		}
 
 		RoutePattern routePatternModel;
@@ -55,7 +55,7 @@ internal sealed class WebApiActionDescriptorBuilder
 		}
 		catch (Exception exception) when (exception is RoutePatternException or ArgumentException)
 		{
-			throw new InvalidOperationException($"Invalid Web API route '{routePattern}' for '{description}'.", exception);
+			throw new InvalidOperationException(string.Format(Resources.IDS_ROUTE_INVALID, routePattern, description), exception);
 		}
 
 		var httpMethods = WebApiHttpMethods.Normalize(attribute.Method, description);
@@ -85,12 +85,12 @@ internal sealed class WebApiActionDescriptorBuilder
 		{
 			if (parameter.ParameterType == typeof(IFormFile) || parameter.ParameterType == typeof(IFormFileCollection))
 			{
-				throw new NotSupportedException($"File upload parameter '{parameter.Name}' is not supported.");
+				throw new NotSupportedException(string.Format(Resources.IDS_FILE_UPLOAD_NOT_SUPPORTED, parameter.Name));
 			}
 
 			if (parameter.ParameterType.IsByRefLike)
 			{
-				throw new NotSupportedException($"Ref struct parameter '{parameter.Name}' is not supported.");
+				throw new NotSupportedException(string.Format(Resources.IDS_REF_STRUCT_NOT_SUPPORTED, parameter.Name));
 			}
 
 			var source = GetParameterSource(parameter, routeParameters);
@@ -99,7 +99,7 @@ internal sealed class WebApiActionDescriptorBuilder
 				bodyCount++;
 				if (bodyCount > 1)
 				{
-					throw new InvalidOperationException($"Method '{exposed.ServiceType.FullName}.{exposed.Method.Name}' has more than one complex parameter.");
+					throw new InvalidOperationException(string.Format(Resources.IDS_MULTIPLE_COMPLEX_PARAMETERS, exposed.ServiceType.FullName, exposed.Method.Name));
 				}
 			}
 
@@ -222,7 +222,7 @@ internal sealed class WebApiActionDescriptorBuilder
 			var add = setType.GetMethod(nameof(HashSet<>.Add)) ?? throw new MissingMethodException(setType.FullName, nameof(HashSet<>.Add));
 			return array =>
 			{
-				var set = Activator.CreateInstance(setType) ?? throw new InvalidOperationException("无法创建 HashSet 集合实例。");
+				var set = Activator.CreateInstance(setType) ?? throw new InvalidOperationException(Resources.IDS_HASHSET_CREATION_FAILED);
 				foreach (var item in array)
 				{
 					add.Invoke(set, new[] { item });
@@ -239,7 +239,7 @@ internal sealed class WebApiActionDescriptorBuilder
 			var listType = typeof(List<>).MakeGenericType(elementType);
 			return array =>
 			{
-				var list = (IList)(Activator.CreateInstance(listType) ?? throw new InvalidOperationException("无法创建 List 集合实例。"));
+				var list = (IList)(Activator.CreateInstance(listType) ?? throw new InvalidOperationException(Resources.IDS_LIST_CREATION_FAILED));
 				foreach (var item in array)
 				{
 					list.Add(item);
@@ -317,7 +317,7 @@ internal sealed class WebApiActionDescriptorBuilder
 		if ((type.IsGenericType && type.GetGenericTypeDefinition() == typeof(IAsyncEnumerable<>))
 		    || type.GetInterfaces().Any(@interface => @interface.IsGenericType && @interface.GetGenericTypeDefinition() == typeof(IAsyncEnumerable<>)))
 		{
-			throw new NotSupportedException($"Streaming return type is not supported by HTTP exposure: '{method.DeclaringType?.FullName}.{method.Name}'.");
+			throw new NotSupportedException(string.Format(Resources.IDS_STREAMING_RETURN_NOT_SUPPORTED, method.DeclaringType?.FullName, method.Name));
 		}
 	}
 

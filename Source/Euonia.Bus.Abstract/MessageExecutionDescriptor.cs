@@ -119,7 +119,7 @@ public readonly record struct MessageExecutionDescriptor
 			return null;
 		}
 
-		var context = Check.EnsureNotNull(Copy(PublisherContext), () => new InvalidOperationException("发布方请求上下文不可复制。"));
+		var context = Check.EnsureNotNull(Copy(PublisherContext), () => new InvalidOperationException(Resources.IDS_PUBLISHER_REQUEST_CONTEXT_NOT_COPYABLE));
 		context.RequestServices = requestServices;
 		return context;
 	}

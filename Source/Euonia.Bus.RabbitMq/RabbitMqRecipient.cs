@@ -46,7 +46,7 @@ internal abstract class RabbitMqRecipient : DisposableObject
 		Connection = factory;
 		_serializer = Check.EnsureNotNull(
 			provider.GetKeyedService<IMessageSerializer>(Options.SerializerProvider),
-			() => new InvalidOperationException($"Message serializer '{Options.SerializerProvider}' is not registered."));
+			() => new InvalidOperationException(string.Format(Resources.IDS_SERIALIZER_NOT_REGISTERED, Options.SerializerProvider)));
 	}
 
 	/// <summary>
@@ -64,7 +64,7 @@ internal abstract class RabbitMqRecipient : DisposableObject
 		MessageType = messageType;
 		_serializer = Check.EnsureNotNull(
 			provider.GetKeyedService<IMessageSerializer>(Options.SerializerProvider),
-			() => new InvalidOperationException($"Message serializer '{Options.SerializerProvider}' is not registered."));
+			() => new InvalidOperationException(string.Format(Resources.IDS_SERIALIZER_NOT_REGISTERED, Options.SerializerProvider)));
 	}
 
 	/// <summary>
@@ -268,8 +268,8 @@ internal abstract class RabbitMqRecipient : DisposableObject
 				replyProps.Type = reply.Result?.GetType().Name;
 
 				var response = SerializeMessage(reply);
-				var replyChannel = Check.EnsureNotNull(Channel, () => new InvalidOperationException("RabbitMQ 通道尚未初始化。"));
-				var replyQueue = Check.EnsureNotNull(props.ReplyTo, () => new InvalidOperationException("回复队列未设置。"));
+				var replyChannel = Check.EnsureNotNull(Channel, () => new InvalidOperationException(Resources.IDS_CHANNEL_NOT_INITIALIZED));
+				var replyQueue = Check.EnsureNotNull(props.ReplyTo, () => new InvalidOperationException(Resources.IDS_REPLY_QUEUE_NOT_SET));
 				await replyChannel.BasicPublishAsync(string.Empty, replyQueue, true, replyProps, response);
 			}
 
@@ -473,6 +473,6 @@ internal abstract class RabbitMqRecipient : DisposableObject
 	}
 
 
-	private IChannel ActiveChannel => Check.EnsureNotNull(Channel, static () => new InvalidOperationException("RabbitMQ 通道尚未初始化。"));
+	private IChannel ActiveChannel => Check.EnsureNotNull(Channel, static () => new InvalidOperationException(Resources.IDS_CHANNEL_NOT_INITIALIZED));
 
 }

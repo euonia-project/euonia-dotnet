@@ -67,7 +67,7 @@ public static class RateLimitingApplicationBuilderExtensions
 				await response.WriteAsJsonAsync(new
 				{
 					code = StatusCodes.Status429TooManyRequests,
-					message = "请求过于频繁，请稍后重试",
+					message = Resources.IDS_TOO_MANY_REQUESTS,
 					retryAfterSeconds
 				}, cancellationToken);
 			};

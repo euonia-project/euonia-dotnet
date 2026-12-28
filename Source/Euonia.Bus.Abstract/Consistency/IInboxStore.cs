@@ -176,7 +176,7 @@ public interface IInboxStore
 	/// <returns>认领成功返回 <c>true</c>；记录不存在、已被其他实例持有、已终结或已超出重试上限时返回 <c>false</c>。</returns>
 	bool TryAcquireLease(string messageId, string handler, DateTime now, DateTime leaseExpiresAt, int maxRetryAttempts, out long fence)
 	{
-		throw new NotSupportedException($"{GetType().FullName} does not implement atomic lease acquisition; implement {nameof(IAtomicInboxStore)} to participate in inbox retries.");
+		throw new NotSupportedException(string.Format(Resources.IDS_INBOX_STORE_ATOMIC_LEASE_NOT_SUPPORTED, GetType().FullName, nameof(IAtomicInboxStore)));
 	}
 
 	/// <summary>
@@ -192,7 +192,7 @@ public interface IInboxStore
 	/// <returns>转换成功返回 <c>true</c>；记录已不再是 Failed 时返回 <c>false</c>。</returns>
 	bool TryMarkAsDeadLettered(string messageId, string handler, string errorMessage)
 	{
-		throw new NotSupportedException($"{GetType().FullName} does not implement conditional dead-lettering; implement {nameof(IAtomicInboxStore)} to participate in inbox retries.");
+		throw new NotSupportedException(string.Format(Resources.IDS_INBOX_STORE_CONDITIONAL_DEAD_LETTER_NOT_SUPPORTED, GetType().FullName, nameof(IAtomicInboxStore)));
 	}
 
 	/// <summary>
@@ -205,7 +205,7 @@ public interface IInboxStore
 	/// </remarks>
 	bool TryBeginDeadLetterHandoff(string messageId, string handler, string errorMessage)
 	{
-		throw new NotSupportedException($"{GetType().FullName} does not implement atomic dead-letter hand-off.");
+		throw new NotSupportedException(string.Format(Resources.IDS_INBOX_STORE_ATOMIC_DEAD_LETTER_HANDOFF_NOT_SUPPORTED, GetType().FullName));
 	}
 
 	/// <summary>
@@ -214,7 +214,7 @@ public interface IInboxStore
 	/// <remarks>原子收件箱实现必须覆写，以便调度器恢复中断的死信交接。</remarks>
 	IReadOnlyList<InboxHandler> GetDeadLetterHandoffMessages()
 	{
-		throw new NotSupportedException($"{GetType().FullName} does not implement dead-letter hand-off recovery.");
+		throw new NotSupportedException(string.Format(Resources.IDS_INBOX_STORE_DEAD_LETTER_HANDOFF_RECOVERY_NOT_SUPPORTED, GetType().FullName));
 	}
 
 	/// <summary>
@@ -223,7 +223,7 @@ public interface IInboxStore
 	/// <remarks>只有仍处于 <see cref="InboxHandlerStatus.DeadLetterHandoffPending"/> 的记录才能完成。</remarks>
 	bool TryCompleteDeadLetterHandoff(string messageId, string handler)
 	{
-		throw new NotSupportedException($"{GetType().FullName} does not implement atomic dead-letter hand-off.");
+		throw new NotSupportedException(string.Format(Resources.IDS_INBOX_STORE_ATOMIC_DEAD_LETTER_HANDOFF_NOT_SUPPORTED, GetType().FullName));
 	}
 
 	/// <summary>
@@ -238,7 +238,7 @@ public interface IInboxStore
 	/// <param name="now">当前时间（本地时间），用于判断租约是否已过期。</param>
 	/// <param name="errorMessage">回收时记录的原因。</param>
 	/// <returns>回收成功返回 <c>true</c>；租约仍有效或状态已变化时返回 <c>false</c>。</returns>
-	bool TryReclaim(string messageId, string handler, DateTime now, string errorMessage) => throw new NotSupportedException($"{nameof(TryReclaim)} requires an {nameof(IAtomicInboxStore)} implementation.");
+	bool TryReclaim(string messageId, string handler, DateTime now, string errorMessage) => throw new NotSupportedException(string.Format(Resources.IDS_INBOX_STORE_TRYRECLAIM_REQUIRES_ATOMIC, nameof(TryReclaim), nameof(IAtomicInboxStore)));
 
 	/// <summary>
 	/// 获取租约已过期（早于 <paramref name="cutoff"/>）且仍处于 <see cref="InboxHandlerStatus.Pending"/> 的处理程序记录。

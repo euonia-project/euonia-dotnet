@@ -91,7 +91,7 @@ public sealed class OsbaOptions
 		{
 			if (!Enum.IsDefined(typeof(ObjectGraphValidationMode), value))
 			{
-				throw new ArgumentOutOfRangeException(nameof(value), value, "Unknown object graph validation mode.");
+				throw new ArgumentOutOfRangeException(nameof(value), value, Resources.IDS_UNKNOWN_GRAPH_VALIDATION_MODE);
 			}
 
 			_graphValidationMode = value;
@@ -114,7 +114,7 @@ public sealed class OsbaOptions
 		{
 			if (value < 0)
 			{
-				throw new ArgumentOutOfRangeException(nameof(value), value, "ObjectGraphMaxDepth cannot be negative.");
+				throw new ArgumentOutOfRangeException(nameof(value), value, Resources.IDS_OBJECT_GRAPH_MAX_DEPTH_NEGATIVE);
 			}
 
 			_objectGraphMaxDepth = value;

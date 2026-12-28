@@ -253,13 +253,13 @@ public sealed class BackplaneMessage
                 if (!string.IsNullOrEmpty(message.Region))
                 {
                     writer.WriteByte(2);
-                    writer.WriteString(Check.EnsureNotNull(message.Region, static () => new InvalidOperationException("背板消息缺少 Region。")));
+                    writer.WriteString(Check.EnsureNotNull(message.Region, static () => new InvalidOperationException(Resources.IDS_BACKPLANE_MESSAGE_MISSING_REGION)));
                 }
                 else
                 {
                     writer.WriteByte(1);
                 }
-                writer.WriteString(Check.EnsureNotNull(message.Key, static () => new InvalidOperationException("背板消息缺少 Key。")));
+                writer.WriteString(Check.EnsureNotNull(message.Key, static () => new InvalidOperationException(Resources.IDS_BACKPLANE_MESSAGE_MISSING_KEY)));
 
                 break;
 
@@ -267,22 +267,22 @@ public sealed class BackplaneMessage
                 if (!string.IsNullOrEmpty(message.Region))
                 {
                     writer.WriteByte(2);
-                    writer.WriteString(Check.EnsureNotNull(message.Region, static () => new InvalidOperationException("背板消息缺少 Region。")));
+                    writer.WriteString(Check.EnsureNotNull(message.Region, static () => new InvalidOperationException(Resources.IDS_BACKPLANE_MESSAGE_MISSING_REGION)));
                 }
                 else
                 {
                     writer.WriteByte(1);
                 }
-                writer.WriteString(Check.EnsureNotNull(message.Key, static () => new InvalidOperationException("背板消息缺少 Key。")));
+                writer.WriteString(Check.EnsureNotNull(message.Key, static () => new InvalidOperationException(Resources.IDS_BACKPLANE_MESSAGE_MISSING_KEY)));
 
                 break;
 
             case ClearRegion:
-                writer.WriteString(Check.EnsureNotNull(message.Region, static () => new InvalidOperationException("背板消息缺少 Region。")));
+                writer.WriteString(Check.EnsureNotNull(message.Region, static () => new InvalidOperationException(Resources.IDS_BACKPLANE_MESSAGE_MISSING_REGION)));
                 break;
 
             case RemoveByPrefix:
-                writer.WriteString(Check.EnsureNotNull(message.Key, static () => new InvalidOperationException("背板消息缺少 Key。")));
+                writer.WriteString(Check.EnsureNotNull(message.Key, static () => new InvalidOperationException(Resources.IDS_BACKPLANE_MESSAGE_MISSING_KEY)));
                 break;
 
             case Clear:

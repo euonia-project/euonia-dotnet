@@ -8,13 +8,13 @@ namespace System;
 [Serializable, HttpStatusCode(HttpStatusCode.UpgradeRequired)]
 public class UpgradeRequiredException : Exception
 {
-    private const string DEFAULT_MESSAGE = "Upgrade Required";
+    private static string DefaultMessage => Nerosoft.Euonia.Core.Properties.Resources.IDS_HTTP_UPGRADE_REQUIRED;
 
     /// <summary>
     /// 初始化 <see cref="UpgradeRequiredException"/> 类的新实例。
     /// </summary>
     public UpgradeRequiredException()
-        : base(DEFAULT_MESSAGE)
+        : base(DefaultMessage)
     {
     }
 

@@ -202,7 +202,7 @@ public static class ServiceCollectionExtensions
 				{
 					var instance = ActivatorUtilities.CreateInstance(provider, implementationType);
 					// ApplicationServiceTarget<T> 存在接受单个实例的构造函数，反射创建不会返回 null。
-					return Check.EnsureNotNull(Activator.CreateInstance(holderType, instance), () => new InvalidOperationException($"无法创建应用服务目标 {holderType}。"));
+					return Check.EnsureNotNull(Activator.CreateInstance(holderType, instance), () => new InvalidOperationException(string.Format(Resources.IDS_APPLICATION_SERVICE_TARGET_CREATE_FAILED, holderType)));
 				});
 
 				// 实现类直接解析也走代理（类代理），避免绕过拦截器；

@@ -8,13 +8,13 @@ namespace System;
 [Serializable, HttpStatusCode(HttpStatusCode.ServiceUnavailable)]
 public class ServiceUnavailableException : Exception
 {
-    private const string DEFAULT_MESSAGE = "Service Unavailable";
+    private static string DefaultMessage => Nerosoft.Euonia.Core.Properties.Resources.IDS_HTTP_SERVICE_UNAVAILABLE;
 
     /// <summary>
     /// 初始化 <see cref="ServiceUnavailableException"/> 类的新实例。
     /// </summary>
     public ServiceUnavailableException()
-        : base(DEFAULT_MESSAGE)
+        : base(DefaultMessage)
     {
     }
 

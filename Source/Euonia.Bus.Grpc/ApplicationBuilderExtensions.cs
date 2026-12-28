@@ -24,7 +24,7 @@ public static class ApplicationBuilderExtensions
             endpoints.MapGrpcServices();
             endpoints.MapGet("/", async context =>
             {
-                await context.Response.WriteAsync("Communication with gRPC endpoints must be called through a gRPC client");
+                await context.Response.WriteAsync(Resources.IDS_GRPC_CLIENT_REQUIRED);
             });
             configure?.Invoke(endpoints);
         });

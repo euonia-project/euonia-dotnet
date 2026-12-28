@@ -44,7 +44,7 @@ public sealed class RequiresPermissionAttribute : AuthorizeAttribute
 	{
 		if (permissions is not { Length: > 0 } || permissions.Any(string.IsNullOrWhiteSpace))
 		{
-			throw new ArgumentException("至少需要提供一个权限码。", nameof(permissions));
+			throw new ArgumentException(Resources.IDS_PERMISSION_CODE_REQUIRED, nameof(permissions));
 		}
 
 		var codes = new string[permissions.Length];
@@ -56,7 +56,7 @@ public sealed class RequiresPermissionAttribute : AuthorizeAttribute
 			// '|' 是策略名分隔符：码里含它会被还原成多个码的“或”判定，必须拒绝
 			if (code.Contains(PolicySeparator, StringComparison.Ordinal))
 			{
-				throw new ArgumentException($"权限码 '{permissions[index]}' 含策略分隔符 '{PolicySeparator}'，单个权限码不得包含该字符。", nameof(permissions));
+				throw new ArgumentException(string.Format(Resources.IDS_PERMISSION_CODE_CONTAINS_SEPARATOR, permissions[index], PolicySeparator), nameof(permissions));
 			}
 
 			// 与启动期声明扫描共用唯一校验器：空白与保留前缀 '@' 两入口同一套规则与文案

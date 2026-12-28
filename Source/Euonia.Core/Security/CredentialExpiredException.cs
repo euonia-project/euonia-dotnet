@@ -12,7 +12,7 @@ public class CredentialExpiredException : CredentialException
 	/// <param name="credential">已过期的凭据对象。</param>
         /// <remarks>默认消息不携带凭据内容（避免泄漏敏感信息；异常→状态码管道读取 <see cref="Exception.Message"/>，无参消息会停留在 BCL 默认值）。</remarks>
         public CredentialExpiredException(object credential)
-                : base(credential, "Credential expired.")
+                : base(credential, Resources.IDS_CREDENTIAL_EXPIRED)
         {
         }
 

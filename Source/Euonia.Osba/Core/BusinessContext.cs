@@ -157,7 +157,7 @@ public class BusinessContext
 		}
 		else
 		{
-			result = Check.EnsureNotNull(Activator.CreateInstance(objectType, parameters), () => new InvalidOperationException($"无法创建对象 {objectType}。"));
+			result = Check.EnsureNotNull(Activator.CreateInstance(objectType, parameters), () => new InvalidOperationException(string.Format(Resources.IDS_OBJECT_CREATION_FAILED, objectType)));
 		}
 
 		if (result is IUseBusinessContext tmp)

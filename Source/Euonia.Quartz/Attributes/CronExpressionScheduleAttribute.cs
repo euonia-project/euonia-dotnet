@@ -131,7 +131,7 @@ public class CronExpressionScheduleAttribute : BackgroundJobScheduleAttribute
 	{
 		if (hour is < 0 or > 23)
 		{
-			throw new ArgumentOutOfRangeException(nameof(hour), hour, "Hour of day must be between 0 and 23, inclusive.");
+			throw new ArgumentOutOfRangeException(nameof(hour), hour, Resources.IDS_HOUR_OUT_OF_RANGE);
 		}
 	}
 
@@ -139,7 +139,7 @@ public class CronExpressionScheduleAttribute : BackgroundJobScheduleAttribute
 	{
 		if (minute is < 0 or > 59)
 		{
-			throw new ArgumentOutOfRangeException(nameof(minute), minute, "Minute of hour must be between 0 and 59, inclusive.");
+			throw new ArgumentOutOfRangeException(nameof(minute), minute, Resources.IDS_MINUTE_OUT_OF_RANGE);
 		}
 	}
 
@@ -147,7 +147,7 @@ public class CronExpressionScheduleAttribute : BackgroundJobScheduleAttribute
 	{
 		if (dayOfMonth is < 1 or > 31)
 		{
-			throw new ArgumentOutOfRangeException(nameof(dayOfMonth), dayOfMonth, "Day of month must be between 1 and 31, inclusive.");
+			throw new ArgumentOutOfRangeException(nameof(dayOfMonth), dayOfMonth, Resources.IDS_DAY_OF_MONTH_OUT_OF_RANGE);
 		}
 	}
 }

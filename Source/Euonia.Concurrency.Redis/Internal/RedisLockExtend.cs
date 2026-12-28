@@ -37,7 +37,7 @@ internal readonly struct RedisLockExtend
     /// <exception cref="OperationCanceledException">取消令牌已触发。</exception>
     public async Task<bool?> TryExtendAsync()
     {
-        Invariant.Require(!TaskHelper.IsSynchronous, "should only be called from a background renewal thread which is async");
+        Invariant.Require(!TaskHelper.IsSynchronous, Resources.IDS_RENEWAL_REQUIRES_BACKGROUND_THREAD);
 
         var incompleteTasks = new HashSet<Task>();
         foreach (var kvp in _tryAcquireOrRenewTasks.ToArray())

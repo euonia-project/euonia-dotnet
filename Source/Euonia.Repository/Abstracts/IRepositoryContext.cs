@@ -63,7 +63,7 @@ public interface IRepositoryContext : IDisposable
 	/// <exception cref="NotSupportedException">实现不支持事务时抛出。</exception>
 	Task BeginTransactionAsync(CancellationToken cancellationToken = default)
 	{
-		throw new NotSupportedException("This repository context does not support transactions. Override BeginTransactionAsync in the context implementation.");
+		throw new NotSupportedException(Resources.IDS_CONTEXT_TRANSACTIONS_NOT_SUPPORTED);
 	}
 
 	/// <summary>

@@ -95,7 +95,7 @@ public abstract class ObservableObject<T> : BusinessObject<T>, IOperableProperty
 
 		if (!CanTransitionTo(target))
 		{
-			throw new InvalidOperationException($"Object state transition from '{current}' to '{target}' is not allowed.");
+			throw new InvalidOperationException(string.Format(Resources.IDS_OBJECT_STATE_TRANSITION_NOT_ALLOWED, current, target));
 		}
 
 		State = target;

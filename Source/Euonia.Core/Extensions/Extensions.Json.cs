@@ -35,12 +35,12 @@ public static partial class Extensions
 		{
 			if (node is null)
 			{
-				throw new ArgumentNullException(nameof(node), "JsonNode cannot be null.");
+				throw new ArgumentNullException(nameof(node), Resources.IDS_JSON_NODE_NULL);
 			}
 
 			if (string.IsNullOrEmpty(name))
 			{
-				throw new ArgumentException("Name cannot be null or empty.", nameof(name));
+				throw new ArgumentException(Resources.IDS_NAME_CANNOT_BE_NULL_OR_EMPTY, nameof(name));
 			}
 
 			var names = name.Split('.', '/');

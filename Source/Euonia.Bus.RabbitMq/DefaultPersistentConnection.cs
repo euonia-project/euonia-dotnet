@@ -160,7 +160,7 @@ internal class DefaultPersistentConnection : DisposableObject, IPersistentConnec
 			waited += TimeSpan.FromSeconds(1);
 			if (waited >= ConnectionRecoveryTimeout)
 			{
-				throw new TimeoutException($"The RabbitMQ connection did not recover within {ConnectionRecoveryTimeout}.");
+				throw new TimeoutException(string.Format(Resources.IDS_CONNECTION_RECOVERY_TIMEOUT, ConnectionRecoveryTimeout));
 			}
 		}
 	}

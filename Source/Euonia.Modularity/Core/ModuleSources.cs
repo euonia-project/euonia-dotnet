@@ -24,7 +24,7 @@ public class FileModuleSource : IModuleSource
 
         if (assemblyFiles.Length == 0)
         {
-            throw new ArgumentException("At least one assembly file is required.", nameof(assemblyFiles));
+            throw new ArgumentException(Resources.IDS_AT_LEAST_ONE_ASSEMBLY_FILE_REQUIRED, nameof(assemblyFiles));
         }
 
         _assemblyFiles = assemblyFiles;
@@ -81,7 +81,7 @@ public class FolderModuleSource : IModuleSource
     {
         if (string.IsNullOrWhiteSpace(path))
         {
-            throw new ArgumentException("The folder path cannot be null or whitespace.", nameof(path));
+            throw new ArgumentException(Resources.IDS_FOLDER_PATH_REQUIRED, nameof(path));
         }
 
         _path = path;
@@ -100,7 +100,7 @@ public class FolderModuleSource : IModuleSource
         var fullPath = Path.GetFullPath(_path);
         if (!Directory.Exists(fullPath))
         {
-            throw new DirectoryNotFoundException($"The module folder '{fullPath}' was not found.");
+            throw new DirectoryNotFoundException(string.Format(Resources.IDS_MODULE_FOLDER_NOT_FOUND, fullPath));
         }
 
         return AssemblyHelper.LoadAssemblies(fullPath, _searchOption)

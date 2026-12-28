@@ -62,7 +62,7 @@ internal sealed class MessageQueue
 	/// <returns>与该类型关联的队列；若尚不存在，则创建并注册一个空队列后返回。</returns>
 	internal static MessageQueue GetQueue(Type type)
 	{
-		return GetQueue(Check.EnsureNotNull(type.FullName, static () => new InvalidOperationException("消息类型缺少 FullName。")));
+		return GetQueue(Check.EnsureNotNull(type.FullName, static () => new InvalidOperationException(Resources.IDS_MESSAGE_TYPE_FULLNAME_MISSING)));
 	}
 
 	/// <summary>
@@ -87,6 +87,6 @@ internal sealed class MessageQueue
 	/// <param name="queue">要注册的消息队列实例。</param>
 	internal static void AddQueue(Type type, MessageQueue queue)
 	{
-		AddQueue(Check.EnsureNotNull(type.FullName, static () => new InvalidOperationException("消息类型缺少 FullName。")), queue);
+		AddQueue(Check.EnsureNotNull(type.FullName, static () => new InvalidOperationException(Resources.IDS_MESSAGE_TYPE_FULLNAME_MISSING)), queue);
 	}
 }

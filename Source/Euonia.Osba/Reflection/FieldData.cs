@@ -234,7 +234,7 @@ public class FieldData<T> : IFieldData<T>, IFieldDataInternal
 
 			// 使用与 PushHistory 相同的有效容量：深度调小后数组可能更长，
 			// 若按数组长度取模会读到已经不在环内的陈旧槽位。
-			var history = Check.EnsureNotNull(_history, () => new InvalidOperationException("历史缓冲区尚未初始化。"));
+			var history = Check.EnsureNotNull(_history, () => new InvalidOperationException(Resources.IDS_HISTORY_BUFFER_NOT_INITIALIZED));
 			var capacity = _historyDepth < 0 ? history.Length : Math.Min(history.Length, _historyDepth);
 			var index = (_historyStart + _historyCount - 1) % capacity;
 			value = history[index];
@@ -393,7 +393,7 @@ public class FieldData<T> : IFieldData<T>, IFieldDataInternal
 			capacity = Math.Min(capacity, _historyDepth);
 		}
 
-		var history = Check.EnsureNotNull(_history, () => new InvalidOperationException("历史缓冲区尚未初始化。"));
+		var history = Check.EnsureNotNull(_history, () => new InvalidOperationException(Resources.IDS_HISTORY_BUFFER_NOT_INITIALIZED));
 		if (_historyCount < capacity)
 		{
 			history[(_historyStart + _historyCount) % capacity] = value;

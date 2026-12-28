@@ -52,7 +52,7 @@ public abstract class ModuleContextBase : IModuleContext
     /// <exception cref="InvalidOperationException">当配置尚未初始化时抛出。</exception>
     protected internal IConfiguration Configuration
     {
-        get => Check.EnsureNotNull(_configuration, static () => new InvalidOperationException("模块配置尚未初始化。"));
+        get => Check.EnsureNotNull(_configuration, static () => new InvalidOperationException(Resources.IDS_MODULE_CONFIGURATION_NOT_INITIALIZED));
         internal set => _configuration = value;
     }
 

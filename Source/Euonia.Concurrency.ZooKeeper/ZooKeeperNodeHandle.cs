@@ -132,7 +132,7 @@ internal sealed class ZooKeeperNodeHandle : ISynchronizationHandle
                     {
                         var directory = Check.EnsureNotNull<ZooKeeperPath>(
                             _nodePath.GetDirectory(),
-                            () => new InvalidOperationException("节点路径没有父目录。"));
+                            () => new InvalidOperationException(Resources.IDS_NODE_PATH_HAS_NO_PARENT));
                         await _connection.ZooKeeper.deleteAsync(directory.ToString()).ConfigureAwait(false);
                     }
                     catch (KeeperException.NotEmptyException) { } // 无法删除仍有其他子节点的节点
@@ -162,7 +162,7 @@ internal sealed class ZooKeeperNodeHandle : ISynchronizationHandle
         );
         // 这是必要的，因为如果连接断开且始终未恢复，我们将永远收不到会话过期通知
         using var connectionLostRegistration = connection.ConnectionLostToken.Register(
-            () => watcher.TaskCompletionSource.TrySetException(new InvalidOperationException("Lost connection to ZooKeeper"))
+            () => watcher.TaskCompletionSource.TrySetException(new InvalidOperationException(Resources.IDS_CONNECTION_LOST))
         );
 
         var exists = await connection.ZooKeeper.existsAsync(path, watcher).ConfigureAwait(false);

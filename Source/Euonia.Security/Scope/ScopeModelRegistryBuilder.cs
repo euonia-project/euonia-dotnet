@@ -54,7 +54,7 @@ internal sealed class ScopeModelRegistryBuilder
 
 		foreach (var modelType in GetModelTypes(assemblies))
 		{
-			_entries.Add((modelType.Name, () => Activator.CreateInstance(modelType) as IScopeModel ?? throw new InvalidOperationException($"Failed to create scope model '{modelType}'.")));
+			_entries.Add((modelType.Name, () => Activator.CreateInstance(modelType) as IScopeModel ?? throw new InvalidOperationException(string.Format(Resources.IDS_SCOPE_MODEL_CREATION_FAILED, modelType))));
 		}
 
 		return this;
@@ -194,7 +194,7 @@ internal sealed class ScopeModelRegistryBuilder
 		{
 			compiled = Check.EnsureNotNull(
 				compile.Invoke(null, [policy, descriptor, probe.Build(), scopeKey]),
-				() => new InvalidOperationException("策略编译返回了 null。"));
+				() => new InvalidOperationException(Resources.IDS_SCOPE_POLICY_COMPILE_RETURNED_NULL));
 		}
 		catch (TargetInvocationException exception) when (exception.InnerException != null)
 		{
@@ -220,7 +220,7 @@ internal sealed class ScopeModelRegistryBuilder
 
 	private static IEnumerable<Type> GetModelTypes(IEnumerable<Assembly> assemblies)
 	{
-		var types = Check.EnsureNotNull(AssemblyHelper.LoadTypes(assemblies), static () => new InvalidOperationException("无法加载程序集类型。"));
+		var types = Check.EnsureNotNull(AssemblyHelper.LoadTypes(assemblies), static () => new InvalidOperationException(Resources.IDS_ASSEMBLY_TYPES_LOAD_FAILED));
 		return types.Where(static type => type.IsClass && !type.IsAbstract && type.IsAssignableTo(typeof(IScopeModel)));
 	}
 }

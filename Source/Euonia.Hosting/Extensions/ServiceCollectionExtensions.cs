@@ -66,7 +66,7 @@ public static class ServiceCollectionExtensions
 		{
 			var configuration = Check.EnsureNotNull(
 				services.GetConfiguration(),
-				() => new InvalidOperationException("IConfiguration is not registered in the service collection."));
+				() => new InvalidOperationException(Resources.IDS_CONFIGURATION_NOT_REGISTERED));
 			var bearerOptions = configuration.GetSection(configurationSectionName).Get<JwtAuthenticationOptions>();
 			ArgumentNullException.ThrowIfNull(bearerOptions);
 			return services.AddJwtAuthentication(bearerOptions);

@@ -83,7 +83,7 @@ internal class ExceptionHandlingInterceptor : Interceptor
             exception = exception.InnerException;
         }
 
-        var message = exception?.Message ?? "Rpc request failed.";
+        var message = exception?.Message ?? Resources.IDS_RPC_REQUEST_FAILED;
         return new RpcException(new Status(StatusCode.Internal, message));
 
         static StatusCode ConvertToStatusCode(Exception exception)

@@ -34,7 +34,7 @@ public static class BusEndpointExtensions
 			if (serializer == null)
 			{
 				context.Response.StatusCode = StatusCodes.Status500InternalServerError;
-				await context.Response.WriteAsync($"Message serializer '{options.SerializerProvider}' is not registered.", context.RequestAborted);
+				await context.Response.WriteAsync(string.Format(Resources.IDS_SERIALIZER_NOT_REGISTERED, options.SerializerProvider), context.RequestAborted);
 				return;
 			}
 

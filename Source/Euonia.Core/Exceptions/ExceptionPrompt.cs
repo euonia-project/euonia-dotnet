@@ -46,7 +46,7 @@ public static class ExceptionPrompt
             return applicationException.Message;
         }
 
-        return "Application error";
+        return Nerosoft.Euonia.Core.Properties.Resources.IDS_EXCEPTION_PROMPT_DEFAULT;
     }
 
     private static string GetExceptionPrompt(Exception exception)

@@ -124,7 +124,7 @@ public class TypeHelper
 				return default!;
 			}
 
-			throw new InvalidCastException($"无法将 null 转换为 {typeof(T)}。");
+			throw new InvalidCastException(string.Format(Resources.IDS_NULL_TO_TYPE_FAILED, typeof(T)));
 		}
 
 		return (T)coerced;
@@ -147,7 +147,7 @@ public class TypeHelper
 				return default!;
 			}
 
-			throw new InvalidCastException($"无法将 null 转换为 {typeof(TOutput)}。");
+			throw new InvalidCastException(string.Format(Resources.IDS_NULL_TO_TYPE_FAILED, typeof(TOutput)));
 		}
 
 		return (TOutput)coerced;

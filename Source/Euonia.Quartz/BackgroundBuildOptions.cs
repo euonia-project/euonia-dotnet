@@ -329,7 +329,7 @@ public class BackgroundBuildOptions
 	/// </exception>
 	public BackgroundBuildOptions UseZeroSizeThreadPool(Action<ThreadPoolOptions>? configure = null)
 	{
-		throw new NotSupportedException("Quartz.NET 4.x no longer supports the zero size thread pool.");
+		throw new NotSupportedException(Resources.IDS_ZERO_SIZE_THREAD_POOL_NOT_SUPPORTED);
 	}
 
 	/// <summary>
@@ -344,7 +344,7 @@ public class BackgroundBuildOptions
 	/// </exception>
 	public BackgroundBuildOptions UseDedicatedThreadPool(int maxConcurrency, Action<ThreadPoolOptions>? configure = null)
 	{
-		throw new NotSupportedException("Quartz.NET 4.x no longer supports the dedicated thread pool.");
+		throw new NotSupportedException(Resources.IDS_DEDICATED_THREAD_POOL_NOT_SUPPORTED);
 	}
 
 	/// <summary>
@@ -358,7 +358,7 @@ public class BackgroundBuildOptions
 	/// </exception>
 	public BackgroundBuildOptions UseDedicatedThreadPool(Action<ThreadPoolOptions>? configure = null)
 	{
-		throw new NotSupportedException("Quartz.NET 4.x no longer supports the dedicated thread pool.");
+		throw new NotSupportedException(Resources.IDS_DEDICATED_THREAD_POOL_NOT_SUPPORTED);
 	}
 
 	/// <summary>

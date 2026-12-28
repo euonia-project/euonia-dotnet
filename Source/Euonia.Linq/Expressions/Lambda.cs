@@ -386,7 +386,7 @@ public static class Lambda
         var parameter = CreateParameter<T>();
         return parameter.Property(propertyName)
                         .Equal(value)
-                        .ToLambda<Func<T, bool>>(parameter) ?? throw new InvalidOperationException("无法创建 Lambda 表达式。");
+                        .ToLambda<Func<T, bool>>(parameter) ?? throw new InvalidOperationException(Resources.IDS_LAMBDA_CREATION_FAILED);
     }
 
     /// <summary>
@@ -408,7 +408,7 @@ public static class Lambda
         var parameter = CreateParameter<T>();
         return parameter.Property(propertyName)
                         .NotEqual(value)
-                        .ToLambda<Func<T, bool>>(parameter) ?? throw new InvalidOperationException("无法创建 Lambda 表达式。");
+                        .ToLambda<Func<T, bool>>(parameter) ?? throw new InvalidOperationException(Resources.IDS_LAMBDA_CREATION_FAILED);
     }
 
     /// <summary>
@@ -422,7 +422,7 @@ public static class Lambda
         var parameter = CreateParameter<T>();
         return parameter.Property(propertyName)
                         .Greater(value)
-                        .ToLambda<Func<T, bool>>(parameter) ?? throw new InvalidOperationException("无法创建 Lambda 表达式。");
+                        .ToLambda<Func<T, bool>>(parameter) ?? throw new InvalidOperationException(Resources.IDS_LAMBDA_CREATION_FAILED);
     }
 
     /// <summary>
@@ -436,7 +436,7 @@ public static class Lambda
         var parameter = CreateParameter<T>();
         return parameter.Property(propertyName)
                         .GreaterEqual(value)
-                        .ToLambda<Func<T, bool>>(parameter) ?? throw new InvalidOperationException("无法创建 Lambda 表达式。");
+                        .ToLambda<Func<T, bool>>(parameter) ?? throw new InvalidOperationException(Resources.IDS_LAMBDA_CREATION_FAILED);
     }
 
     /// <summary>
@@ -450,7 +450,7 @@ public static class Lambda
         var parameter = CreateParameter<T>();
         return parameter.Property(propertyName)
                         .Less(value)
-                        .ToLambda<Func<T, bool>>(parameter) ?? throw new InvalidOperationException("无法创建 Lambda 表达式。");
+                        .ToLambda<Func<T, bool>>(parameter) ?? throw new InvalidOperationException(Resources.IDS_LAMBDA_CREATION_FAILED);
     }
 
     /// <summary>
@@ -464,7 +464,7 @@ public static class Lambda
         var parameter = CreateParameter<T>();
         return parameter.Property(propertyName)
                         .LessEqual(value)
-                        .ToLambda<Func<T, bool>>(parameter) ?? throw new InvalidOperationException("无法创建 Lambda 表达式。");
+                        .ToLambda<Func<T, bool>>(parameter) ?? throw new InvalidOperationException(Resources.IDS_LAMBDA_CREATION_FAILED);
     }
 
     /// <summary>
@@ -478,7 +478,7 @@ public static class Lambda
         var parameter = CreateParameter<T>();
         return parameter.Property(propertyName)
                         .StartsWith(value)
-                        .ToLambda<Func<T, bool>>(parameter) ?? throw new InvalidOperationException("无法创建 Lambda 表达式。");
+                        .ToLambda<Func<T, bool>>(parameter) ?? throw new InvalidOperationException(Resources.IDS_LAMBDA_CREATION_FAILED);
     }
 
     /// <summary>
@@ -492,7 +492,7 @@ public static class Lambda
         var parameter = CreateParameter<T>();
         return parameter.Property(propertyName)
                         .EndsWith(value)
-                        .ToLambda<Func<T, bool>>(parameter) ?? throw new InvalidOperationException("无法创建 Lambda 表达式。");
+                        .ToLambda<Func<T, bool>>(parameter) ?? throw new InvalidOperationException(Resources.IDS_LAMBDA_CREATION_FAILED);
     }
 
     /// <summary>
@@ -506,7 +506,7 @@ public static class Lambda
         var parameter = CreateParameter<T>();
         return parameter.Property(propertyName)
                         .Contains(value)
-                        .ToLambda<Func<T, bool>>(parameter) ?? throw new InvalidOperationException("无法创建 Lambda 表达式。");
+                        .ToLambda<Func<T, bool>>(parameter) ?? throw new InvalidOperationException(Resources.IDS_LAMBDA_CREATION_FAILED);
     }
 
     /// <summary>
@@ -520,6 +520,6 @@ public static class Lambda
     {
         var parameter = Expression.Parameter(typeof(T), "t");
         return parameter.Property(propertyName).Operation(@operator, value).ToLambda<Func<T, bool>>(parameter)
-               ?? throw new InvalidOperationException("无法创建 Lambda 表达式。");
+               ?? throw new InvalidOperationException(Resources.IDS_LAMBDA_CREATION_FAILED);
     }
 }

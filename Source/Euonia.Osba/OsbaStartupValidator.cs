@@ -55,7 +55,7 @@ public sealed class OsbaConfigurationException : Exception
 
 	private static string BuildMessage(IReadOnlyList<OsbaDiagnostic> diagnostics)
 	{
-		var builder = new StringBuilder("Euonia.Osba startup validation failed:");
+		var builder = new StringBuilder(Resources.IDS_OSBA_STARTUP_VALIDATION_FAILED);
 		foreach (var diagnostic in diagnostics)
 		{
 			builder.AppendLine();
@@ -130,13 +130,13 @@ public static class OsbaStartupValidator
 		{
 			if (method.IsGenericMethodDefinition)
 			{
-				diagnostics.Add(Error("OSBA-F001", $"Factory method '{method.Name}' must not be generic.", type));
+				diagnostics.Add(Error("OSBA-F001", string.Format(Resources.IDS_FACTORY_METHOD_MUST_NOT_BE_GENERIC, method.Name), type));
 			}
 
 			if (method.ReturnType.IsGenericType &&
 			    method.ReturnType.GetGenericTypeDefinition() == typeof(IAsyncEnumerable<>))
 			{
-				diagnostics.Add(Error("OSBA-F002", $"Factory method '{method.Name}' returns IAsyncEnumerable, which is not supported.", type));
+				diagnostics.Add(Error("OSBA-F002", string.Format(Resources.IDS_FACTORY_METHOD_ASYNC_ENUMERABLE_NOT_SUPPORTED, method.Name), type));
 			}
 
 			// Task<T> / ValueTask<T> 包裹的 IAsyncEnumerable 同样无法被工厂边界消费。
@@ -145,26 +145,26 @@ public static class OsbaStartupValidator
 			    unwrapped.IsGenericType &&
 			    unwrapped.GetGenericTypeDefinition() == typeof(IAsyncEnumerable<>))
 			{
-				diagnostics.Add(Error("OSBA-F002", $"Factory method '{method.Name}' returns IAsyncEnumerable, which is not supported.", type));
+				diagnostics.Add(Error("OSBA-F002", string.Format(Resources.IDS_FACTORY_METHOD_ASYNC_ENUMERABLE_NOT_SUPPORTED, method.Name), type));
 			}
 
 			foreach (var parameter in method.GetParameters())
 			{
 				if (parameter.ParameterType.IsByRef)
 				{
-					diagnostics.Add(Error("OSBA-F003", $"Factory method '{method.Name}' has a by-ref parameter '{parameter.Name}'.", type));
+					diagnostics.Add(Error("OSBA-F003", string.Format(Resources.IDS_FACTORY_METHOD_BYREF_PARAMETER_NOT_SUPPORTED, method.Name, parameter.Name), type));
 				}
 			}
 
 			var attributes = method.GetCustomAttributes<FactoryMethodAttribute>(true).ToArray();
 			if (attributes.Length > 1)
 			{
-				diagnostics.Add(Warning("OSBA-F004", $"Factory method '{method.Name}' declares multiple factory attributes; resolution is ambiguous.", type));
+				diagnostics.Add(Warning("OSBA-F004", string.Format(Resources.IDS_FACTORY_METHOD_MULTIPLE_ATTRIBUTES, method.Name), type));
 			}
 
 			if (method.IsAbstract)
 			{
-				diagnostics.Add(Warning("OSBA-F005", $"Factory method '{method.Name}' is abstract and cannot be invoked.", type));
+				diagnostics.Add(Warning("OSBA-F005", string.Format(Resources.IDS_FACTORY_METHOD_ABSTRACT, method.Name), type));
 			}
 		}
 	}
@@ -180,7 +180,7 @@ public static class OsbaStartupValidator
 		}
 		catch (Exception exception) when (exception is NotSupportedException or InvalidOperationException or ArgumentException)
 		{
-			diagnostics.Add(Error("OSBA-I001", $"[Inject] property is not resolvable: {exception.Message}", type));
+			diagnostics.Add(Error("OSBA-I001", string.Format(Resources.IDS_INJECT_PROPERTY_NOT_RESOLVABLE, exception.Message), type));
 		}
 	}
 
@@ -195,7 +195,7 @@ public static class OsbaStartupValidator
 		}
 		catch (Exception exception)
 		{
-			diagnostics.Add(Error("OSBA-P001", $"Property metadata cannot be built: {exception.Message}", type));
+			diagnostics.Add(Error("OSBA-P001", string.Format(Resources.IDS_PROPERTY_METADATA_BUILD_FAILED, exception.Message), type));
 		}
 	}
 
@@ -222,7 +222,7 @@ public static class OsbaStartupValidator
 		if (!hasAny)
 		{
 			diagnostics.Add(Warning("OSBA-P002",
-				"Editable object does not implement Insert/Update/Delete; saving it will fail with StrictFactoryMethods enabled.",
+				Resources.IDS_EDITABLE_OBJECT_MISSING_PERSISTENCE_METHODS,
 				type));
 		}
 	}

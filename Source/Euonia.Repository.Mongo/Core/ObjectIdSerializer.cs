@@ -34,10 +34,10 @@ public class ObjectIdSerializer : IBsonSerializer
         if (ValueType == typeof(Guid))
         {
             // ObjectId 是 12 字节，无法无损还原 16 字节 Guid；Guid 键应使用 GuidSerializer。
-            throw new NotSupportedException("ObjectId cannot be converted to Guid losslessly; use GuidSerializer for Guid keys.");
+            throw new NotSupportedException(Resources.IDS_OBJECT_ID_TO_GUID_NOT_SUPPORTED);
         }
 
-        return Check.EnsureNotNull(TypeDescriptor.GetConverter(ValueType).ConvertFrom(objectId.ToString()), () => new InvalidOperationException($"无法转换 ObjectId 为 {ValueType}。"));
+        return Check.EnsureNotNull(TypeDescriptor.GetConverter(ValueType).ConvertFrom(objectId.ToString()), () => new InvalidOperationException(string.Format(Resources.IDS_OBJECT_ID_CONVERSION_FAILED, ValueType)));
     }
 
     /// <inheritdoc />

@@ -40,7 +40,7 @@ public sealed class DecimalValue
 	{
 		if (value > long.MaxValue || value < long.MinValue)
 		{
-			throw new ArgumentOutOfRangeException(nameof(value), "The value is outside the supported DecimalValue range.");
+			throw new ArgumentOutOfRangeException(nameof(value), Resources.IDS_DECIMAL_VALUE_OUT_OF_RANGE);
 		}
 
 		var units = decimal.Truncate(value);

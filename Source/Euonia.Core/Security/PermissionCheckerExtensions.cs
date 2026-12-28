@@ -23,7 +23,7 @@ public static class PermissionCheckerExtensions
 
 		if (!await checker.IsGrantedAsync(permission, cancellationToken).ConfigureAwait(false))
 		{
-			throw new ForbiddenException($"缺少权限 '{permission}'。");
+			throw new ForbiddenException(string.Format(Resources.IDS_PERMISSION_MISSING, permission));
 		}
 	}
 }

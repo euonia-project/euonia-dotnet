@@ -41,7 +41,7 @@ internal class RabbitMqTransporter : ITransporter
 		_options = options.Value;
 		_serializer = Check.EnsureNotNull(
 			provider.GetKeyedService<IMessageSerializer>(_options.SerializerProvider),
-			() => new InvalidOperationException($"Message serializer '{_options.SerializerProvider}' is not registered."));
+			() => new InvalidOperationException(string.Format(Resources.IDS_SERIALIZER_NOT_REGISTERED, _options.SerializerProvider)));
 		_logger = logger.CreateLogger<RabbitMqTransporter>();
 		_connection = connection;
 		Name = _options.Name ?? Constants.DefaultTransportName;
@@ -58,7 +58,7 @@ internal class RabbitMqTransporter : ITransporter
 	/// <returns>表示异步发布操作的任务。</returns>
 	public async Task PublishAsync<TMessage>(IMessageEnvelope<TMessage> message, CancellationToken cancellationToken = default)
 	{
-		InvalidOperationException.ThrowIf(Delivered != null && message.Payload == null, "消息负载不能为 null。");
+		InvalidOperationException.ThrowIf(Delivered != null && message.Payload == null, Resources.IDS_MESSAGE_PAYLOAD_CANNOT_BE_NULL);
 
 		await using var channel = await _connection.CreateChannelAsync(new CreateChannelOptions(publisherConfirmationsEnabled: true, publisherConfirmationTrackingEnabled: true));
 
@@ -93,7 +93,7 @@ internal class RabbitMqTransporter : ITransporter
 			            // AMQP 保证 basic.return 先于 basic.ack；确认完成时若已收到退回，则不能报告成功。
 			            if (returned.Task.IsCompleted)
 			            {
-				            throw new MessageDeliverException($"The message '{message.MessageId}' was returned by RabbitMQ as unroutable.");
+				            throw new MessageDeliverException(string.Format(Resources.IDS_MESSAGE_UNROUTABLE, message.MessageId));
 			            }
 
 			            Delivered?.Invoke(this, new MessageDeliveredEventArgs(message.Payload!, null));
@@ -111,7 +111,7 @@ internal class RabbitMqTransporter : ITransporter
 	/// <returns>表示异步发送操作并返回强类型响应的任务。</returns>
 	public async Task<TResponse> SendAsync<TMessage, TResponse>(IMessageEnvelope<TMessage> message, CancellationToken cancellationToken = default)
 	{
-		InvalidOperationException.ThrowIf(Delivered != null && message.Payload == null, "消息负载不能为 null。");
+		InvalidOperationException.ThrowIf(Delivered != null && message.Payload == null, Resources.IDS_MESSAGE_PAYLOAD_CANNOT_BE_NULL);
 
 		var task = new TaskCompletionSource<TResponse>(TaskCreationOptions.RunContinuationsAsynchronously);
 
@@ -226,7 +226,7 @@ internal class RabbitMqTransporter : ITransporter
 	/// <exception cref="MessageDeliverException">当传输层未能完成调用时抛出。</exception>
 	public async Task<TResponse> CallAsync<TRequest, TResponse>(IMessageEnvelope<TRequest> message, CancellationToken cancellationToken = default)
 	{
-		InvalidOperationException.ThrowIf(Delivered != null && message.Payload == null, "消息负载不能为 null。");
+		InvalidOperationException.ThrowIf(Delivered != null && message.Payload == null, Resources.IDS_MESSAGE_PAYLOAD_CANNOT_BE_NULL);
 
 		var task = new TaskCompletionSource<TResponse>(TaskCreationOptions.RunContinuationsAsynchronously);
 

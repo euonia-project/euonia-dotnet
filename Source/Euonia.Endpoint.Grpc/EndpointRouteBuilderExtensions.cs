@@ -24,7 +24,7 @@ public static class EndpointRouteBuilderExtensions
 	public static IEndpointRouteBuilder MapDynamicGrpcEndpoint(this IEndpointRouteBuilder endpoints)
 	{
 		ArgumentNullException.ThrowIfNull(endpoints);
-		var provider = endpoints.ServiceProvider ?? throw new InvalidOperationException("Missing service provider.");
+		var provider = endpoints.ServiceProvider ?? throw new InvalidOperationException(Resources.IDS_SERVICE_PROVIDER_MISSING);
 		var logger = provider.GetService<ILoggerFactory>()?.CreateLogger("Nerosoft.Euonia.Endpoint.Grpc");
 		var options = provider.GetService<IOptions<GrpcExposureOptions>>()?.Value ?? new GrpcExposureOptions();
 		if (!options.EnableExposeApplicationServiceAsGrpc)

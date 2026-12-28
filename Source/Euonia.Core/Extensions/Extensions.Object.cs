@@ -41,8 +41,8 @@ public static partial class Extensions
 
 		if (typeof(T) == typeof(Guid))
 		{
-			var text = Check.EnsureNotNull(obj.ToString(), () => new InvalidOperationException("无法将对象转换为 Guid 字符串。"));
-			var converted = Check.EnsureNotNull(TypeDescriptor.GetConverter(typeof(T)).ConvertFromInvariantString(text), () => new InvalidOperationException($"无法将字符串 '{text}' 转换为 {typeof(T)}。"));
+			var text = Check.EnsureNotNull(obj.ToString(), () => new InvalidOperationException(Resources.IDS_OBJECT_TO_GUID_FAILED));
+			var converted = Check.EnsureNotNull(TypeDescriptor.GetConverter(typeof(T)).ConvertFromInvariantString(text), () => new InvalidOperationException(string.Format(Resources.IDS_STRING_TO_TYPE_FAILED, text, typeof(T))));
 			return (T)converted;
 		}
 

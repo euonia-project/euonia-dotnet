@@ -19,7 +19,7 @@ internal class RedisSynchronizationModule : ModuleContextBase
             var configuration = provider.GetRequiredService<IConfiguration>();
             var connectionString = Check.EnsureNotNull(
                 configuration.GetValue<string>("RedisSynchronization:ConnectionString"),
-                () => new InvalidOperationException("RedisSynchronization:ConnectionString 未配置。"));
+                () => new InvalidOperationException(Resources.IDS_CONNECTION_STRING_NOT_CONFIGURED));
             var connection = ConnectionMultiplexer.Connect(connectionString);
             var database = configuration.GetValue("RedisSynchronization:Database", -1);
             var expiry = configuration.GetValue<TimeSpan?>("RedisSynchronization:Expiry");

@@ -20,7 +20,7 @@ public sealed class ExecutionContextScopeFactory : IExecutionContextScopeFactory
 		public Scope(Action<ExecutionContextValues> configure)
 		{
 			_lease = AmbientExecutionContext.Push(configure);
-			Context = Check.EnsureNotNull(AmbientExecutionContext.Current, () => new InvalidOperationException("执行上下文推入后未能读取当前快照。"));
+			Context = Check.EnsureNotNull(AmbientExecutionContext.Current, () => new InvalidOperationException(Resources.IDS_EXECUTION_CONTEXT_SNAPSHOT_UNAVAILABLE));
 		}
 
 		public ExecutionContextValues Context { get; }

@@ -8,13 +8,13 @@ namespace System;
 [Serializable, HttpStatusCode(HttpStatusCode.TooManyRequests)]
 public class TooManyRequestsException : Exception
 {
-	private const string DEFAULT_MESSAGE = "Too Many Requests";
+	private static string DefaultMessage => Nerosoft.Euonia.Core.Properties.Resources.IDS_HTTP_TOO_MANY_REQUESTS;
 
 	/// <summary>
 	/// 初始化 <see cref="TooManyRequestsException"/> 类的新实例。
 	/// </summary>
 	public TooManyRequestsException()
-		: base(DEFAULT_MESSAGE)
+		: base(DefaultMessage)
 	{
 	}
 

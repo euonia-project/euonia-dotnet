@@ -314,7 +314,7 @@ public sealed class EntityCacheCommandInterceptor : DbCommandInterceptor
 			return false;
 		}
 
-		var scope = _cacheManager.ResolveQueryScope(Check.EnsureNotNull(eventData.Context, () => new InvalidOperationException("命令事件缺少数据上下文。")));
+		var scope = _cacheManager.ResolveQueryScope(Check.EnsureNotNull(eventData.Context, () => new InvalidOperationException(Resources.IDS_COMMAND_EVENT_CONTEXT_MISSING)));
 		if (_cacheManager.RequireQueryCacheScope && string.IsNullOrEmpty(scope))
 		{
 			// 多租户/RLS 场景未提供作用域时默认不缓存，避免跨会话复用。

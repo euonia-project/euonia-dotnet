@@ -78,7 +78,7 @@ public class SendBuilder<TMessage, TResult> : DispatchBuilder<SendBuilder<TMessa
 		_subject ??= new Subject<TResult>();
 		var subscription = _subject.Subscribe(result => tcs.TrySetResult(result),
 		                                       exception => tcs.TrySetException(exception),
-		                                       () => tcs.TrySetException(new MessageDeliverException("The send operation completed without producing a result.")));
+		                                       () => tcs.TrySetException(new MessageDeliverException(Resources.IDS_SEND_COMPLETED_WITHOUT_RESULT)));
 
 		try
 		{

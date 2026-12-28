@@ -41,7 +41,7 @@ public static class TypeAdapterFactory
 	/// <exception cref="InvalidOperationException">尚未通过 <see cref="SetCurrent"/> 配置工厂。</exception>
 	internal static ITypeAdapter GetRequiredAdapter()
 	{
-		return CreateAdapter() ?? throw new InvalidOperationException($"类型适配器工厂尚未配置，请先调用 {nameof(SetCurrent)}。");
+		return CreateAdapter() ?? throw new InvalidOperationException(string.Format(Resources.IDS_TYPE_ADAPTER_FACTORY_NOT_CONFIGURED, nameof(SetCurrent)));
 	}
 
 	#endregion

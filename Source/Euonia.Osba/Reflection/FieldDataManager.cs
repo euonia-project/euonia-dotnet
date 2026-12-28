@@ -350,7 +350,7 @@ public class FieldDataManager
 					return default!;
 				}
 
-				throw new InvalidOperationException("字段值类型不匹配。");
+				throw new InvalidOperationException(Resources.IDS_FIELD_VALUE_TYPE_MISMATCH);
 		}
 	}
 

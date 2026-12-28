@@ -38,7 +38,7 @@ public class RuntimeCacheHandle<TValue> : BaseCacheHandle<TValue>
 		if (string.Equals(DEFAULT_NAME, configuration.Name, StringComparison.InvariantCultureIgnoreCase))
 		{
 			//我们无法通过代码更改默认缓存配置，对吧？
-			Check.Ensure(options == null, "MemoryCache Default instance can only be configured through app/web.config.");
+			Check.Ensure(options == null, Resources.IDS_DEFAULT_INSTANCE_CONFIGURATION_UNSUPPORTED);
 
 			_isDefaultCache = true;
 			_cache = MemoryCache.Default;
@@ -365,7 +365,7 @@ public class RuntimeCacheHandle<TValue> : BaseCacheHandle<TValue>
 
 		if (!isToken)
 		{
-			var resolvedKey = Check.EnsureNotNull(key, () => new InvalidOperationException("非 token 键必须解析出 key。"));
+			var resolvedKey = Check.EnsureNotNull(key, () => new InvalidOperationException(Resources.IDS_NON_TOKEN_KEY_MUST_RESOLVE));
 			if (hasRegion)
 			{
 				Stats.OnRemove(region);

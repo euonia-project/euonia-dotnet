@@ -13,7 +13,7 @@ public class AccountLockedException : AccountException
 	/// <param name="lockoutUntil">账户锁定的截止时间。</param>
 	/// <remarks>默认消息用 <paramref name="identity"/> 格式化（异常→状态码管道读取 <see cref="Exception.Message"/>，无参消息会停留在 BCL 默认值）。</remarks>
 	public AccountLockedException(string identity, DateTimeOffset? lockoutUntil = null)
-			: base(identity, $"Account locked: '{identity}'.")
+			: base(identity, string.Format(Resources.IDS_ACCOUNT_LOCKED, identity))
 	{
 		LockoutUntil = lockoutUntil;
 	}

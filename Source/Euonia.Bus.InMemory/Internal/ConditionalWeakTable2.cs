@@ -40,7 +40,7 @@ internal sealed class ConditionalWeakTable2<TKey, TValue>
 	/// <inheritdoc cref="ConditionalWeakTable{TKey, TValue}.TryGetValue(TKey, out TValue)"/>
 	public bool TryGetValue(TKey key, [MaybeNullWhen(false)] out TValue value)
 	{
-		return Check.EnsureNotNull(_container, static () => new InvalidOperationException("表已释放。")).TryGetValueWorker(key, out value);
+		return Check.EnsureNotNull(_container, static () => new InvalidOperationException(Nerosoft.Euonia.Bus.InMemory.Properties.Resources.IDS_WEAK_TABLE_DISPOSED)).TryGetValueWorker(key, out value);
 	}
 
 	/// <summary>
@@ -52,7 +52,7 @@ internal sealed class ConditionalWeakTable2<TKey, TValue>
 	{
 		lock (_lockObject)
 		{
-			var entryIndex = Check.EnsureNotNull(_container, static () => new InvalidOperationException("表已释放。")).FindEntry(key, out _);
+			var entryIndex = Check.EnsureNotNull(_container, static () => new InvalidOperationException(Nerosoft.Euonia.Bus.InMemory.Properties.Resources.IDS_WEAK_TABLE_DISPOSED)).FindEntry(key, out _);
 
 			if (entryIndex != -1)
 			{
@@ -70,7 +70,7 @@ internal sealed class ConditionalWeakTable2<TKey, TValue>
 	{
 		lock (_lockObject)
 		{
-			return Check.EnsureNotNull(_container, static () => new InvalidOperationException("表已释放。")).Remove(key);
+			return Check.EnsureNotNull(_container, static () => new InvalidOperationException(Nerosoft.Euonia.Bus.InMemory.Properties.Resources.IDS_WEAK_TABLE_DISPOSED)).Remove(key);
 		}
 	}
 
@@ -103,7 +103,7 @@ internal sealed class ConditionalWeakTable2<TKey, TValue>
 		lock (_lockObject)
 		{
 			// 既然已获取锁，必须重新检查，以防在添加该键的竞争中被抢先
-			if (Check.EnsureNotNull(_container, static () => new InvalidOperationException("表已释放。")).TryGetValueWorker(key, out var existingValue))
+			if (Check.EnsureNotNull(_container, static () => new InvalidOperationException(Nerosoft.Euonia.Bus.InMemory.Properties.Resources.IDS_WEAK_TABLE_DISPOSED)).TryGetValueWorker(key, out var existingValue))
 			{
 				return existingValue;
 			}
@@ -216,7 +216,7 @@ internal sealed class ConditionalWeakTable2<TKey, TValue>
 			// 必须从表中获取当前容器。自我们获取枚举器以来它可能已经改变，
 			// 但由于至少存在一个活动枚举器，索引到键值对的映射不应改变。
 			// 如果表（或更确切地说其当时的容器）已被终结，则此值为 null。
-			var c = Check.EnsureNotNull(_table?._container, static () => new InvalidOperationException("枚举器已释放或表已被回收。"));
+			var c = Check.EnsureNotNull(_table?._container, static () => new InvalidOperationException(Nerosoft.Euonia.Bus.InMemory.Properties.Resources.IDS_WEAK_TABLE_ENUMERATOR_DISPOSED_OR_COLLECTED));
 
 			var currentIndex = _currentIndex;
 			var maxIndexInclusive = _maxIndexInclusive;
@@ -248,7 +248,7 @@ internal sealed class ConditionalWeakTable2<TKey, TValue>
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
 		public TKey GetKey()
 		{
-			return Check.EnsureNotNull(_key, static () => new InvalidOperationException("当前没有可用的枚举项。"));
+			return Check.EnsureNotNull(_key, static () => new InvalidOperationException(Nerosoft.Euonia.Bus.InMemory.Properties.Resources.IDS_WEAK_TABLE_NO_CURRENT_ITEM));
 		}
 
 		/// <summary>
@@ -268,7 +268,7 @@ internal sealed class ConditionalWeakTable2<TKey, TValue>
 	/// <param name="value">新项的值。</param>
 	private void CreateEntry(TKey key, TValue? value)
 	{
-		var container = Check.EnsureNotNull(_container, static () => new InvalidOperationException("表已释放。"));
+		var container = Check.EnsureNotNull(_container, static () => new InvalidOperationException(Nerosoft.Euonia.Bus.InMemory.Properties.Resources.IDS_WEAK_TABLE_DISPOSED));
 
 		if (!container.HasCapacity)
 		{

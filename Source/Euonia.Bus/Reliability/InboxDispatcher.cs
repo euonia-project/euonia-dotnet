@@ -132,7 +132,7 @@ internal sealed class InboxDispatcher : IDisposable
 				if (!_container.TryGetValue(entry.Channel, out var registrations) || registrations is not { Count: > 0 })
 				{
 					_logger?.LogWarning("Inbox message {MessageId} has no handler registered on channel {Channel}; it will be moved to the dead letter store.", item.MessageId, entry.Channel);
-					DeadLetter(store, deadLetterStore, entry, item, "No handler is registered on the message channel.");
+					DeadLetter(store, deadLetterStore, entry, item, Resources.IDS_INBOX_NO_HANDLER_REGISTERED);
 					continue;
 				}
 
@@ -140,7 +140,7 @@ internal sealed class InboxDispatcher : IDisposable
 				if (registration == null)
 				{
 					_logger?.LogWarning("Inbox message {MessageId} has no handler named {Handler} on channel {Channel}; it will be moved to the dead letter store.", item.MessageId, item.Name, entry.Channel);
-					DeadLetter(store, deadLetterStore, entry, item, "The target handler is no longer registered.");
+					DeadLetter(store, deadLetterStore, entry, item, Resources.IDS_INBOX_HANDLER_NOT_REGISTERED);
 					continue;
 				}
 
@@ -371,7 +371,7 @@ internal sealed class InboxDispatcher : IDisposable
 
 	private async Task ExecuteAsync(HandlerRegistration registration, InboxEntry entry)
 	{
-		var context = new MessageContext(Check.EnsureNotNull(entry.Content, () => new InvalidOperationException("收件箱条目缺少消息内容。")))
+		var context = new MessageContext(Check.EnsureNotNull(entry.Content, () => new InvalidOperationException(Resources.IDS_INBOX_ENTRY_CONTENT_MISSING)))
 		{
 			Transport = "inbox",
 		};

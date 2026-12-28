@@ -14,7 +14,7 @@ public sealed class MessageDeadLetteredException : BusinessException
 	/// <param name="messageId">消息标识。</param>
 	/// <param name="reason">转入死信的原因。</param>
 	public MessageDeadLetteredException(string? messageId, string reason)
-		: base("MessageDeadLettered", $"Message '{messageId}' was dead-lettered: {reason}")
+		: base("MessageDeadLettered", string.Format(Resources.IDS_MESSAGE_DEAD_LETTERED, messageId, reason))
 	{
 	}
 }

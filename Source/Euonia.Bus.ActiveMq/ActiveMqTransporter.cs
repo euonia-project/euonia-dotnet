@@ -37,7 +37,7 @@ internal class ActiveMqTransporter : ITransporter
 	public ActiveMqTransporter(IServiceProvider provider, IPersistentConnection connection, IOptions<ActiveMqBusOptions> options, ILoggerFactory logger)
 	{
 		_options = options.Value;
-		_serializer = Check.EnsureNotNull(provider.GetKeyedService<IMessageSerializer>(_options.SerializerProvider), () => new InvalidOperationException($"Message serializer '{_options.SerializerProvider}' is not registered."));
+		_serializer = Check.EnsureNotNull(provider.GetKeyedService<IMessageSerializer>(_options.SerializerProvider), () => new InvalidOperationException(string.Format(Resources.IDS_SERIALIZER_NOT_REGISTERED, _options.SerializerProvider)));
 		_logger = logger.CreateLogger<ActiveMqTransporter>();
 		_connection = connection;
 		Name = _options.Name ?? Constants.DefaultTransportName;
@@ -50,7 +50,7 @@ internal class ActiveMqTransporter : ITransporter
 	/// </remarks>
 	public async Task PublishAsync<TMessage>(IMessageEnvelope<TMessage> message, CancellationToken cancellationToken = default)
 	{
-		InvalidOperationException.ThrowIf(Delivered != null && message.Payload == null, "消息负载不能为 null。");
+		InvalidOperationException.ThrowIf(Delivered != null && message.Payload == null, Resources.IDS_MESSAGE_PAYLOAD_CANNOT_BE_NULL);
 
 		using var session = await _connection.CreateSessionAsync();
 		var destination = await session.GetTopicAsync(message.Channel);
@@ -81,7 +81,7 @@ internal class ActiveMqTransporter : ITransporter
 	/// <returns>表示异步操作的任务，任务结果为回复的消息。</returns>
 	public async Task<TResponse> SendAsync<TMessage, TResponse>(IMessageEnvelope<TMessage> message, CancellationToken cancellationToken = default)
 	{
-		InvalidOperationException.ThrowIf(Delivered != null && message.Payload == null, "消息负载不能为 null。");
+		InvalidOperationException.ThrowIf(Delivered != null && message.Payload == null, Resources.IDS_MESSAGE_PAYLOAD_CANNOT_BE_NULL);
 
 		var task = new TaskCompletionSource<TResponse>(TaskCreationOptions.RunContinuationsAsynchronously);
 
@@ -144,7 +144,7 @@ internal class ActiveMqTransporter : ITransporter
 		{
 			if (replyMessage is not ITextMessage reply)
 			{
-				task.TrySetException(new InvalidOperationException("Received message is not a text message."));
+				task.TrySetException(new InvalidOperationException(Resources.IDS_RECEIVED_MESSAGE_NOT_TEXT));
 				return;
 			}
 
@@ -192,7 +192,7 @@ internal class ActiveMqTransporter : ITransporter
 	/// <returns>表示异步操作的任务，任务结果为回复的消息。</returns>
 	public async Task<TResponse> CallAsync<TRequest, TResponse>(IMessageEnvelope<TRequest> message, CancellationToken cancellationToken = default)
 	{
-		InvalidOperationException.ThrowIf(Delivered != null && message.Payload == null, "消息负载不能为 null。");
+		InvalidOperationException.ThrowIf(Delivered != null && message.Payload == null, Resources.IDS_MESSAGE_PAYLOAD_CANNOT_BE_NULL);
 
 		var task = new TaskCompletionSource<TResponse>(TaskCreationOptions.RunContinuationsAsynchronously);
 
@@ -255,7 +255,7 @@ internal class ActiveMqTransporter : ITransporter
 		{
 			if (replyMessage is not ITextMessage reply)
 			{
-				task.TrySetException(new InvalidOperationException("Received message is not a text message."));
+				task.TrySetException(new InvalidOperationException(Resources.IDS_RECEIVED_MESSAGE_NOT_TEXT));
 				return;
 			}
 

@@ -43,7 +43,7 @@ public static class ServiceCollectionExtensions
 				}
 
 				// 使用提供的连接 URI 创建并返回 RabbitMQ 连接工厂。
-				var connectionString = Check.EnsureNotNull(options.Connection, static () => new InvalidOperationException("RabbitMQ 连接字符串未配置。"));
+				var connectionString = Check.EnsureNotNull(options.Connection, static () => new InvalidOperationException(Resources.IDS_CONNECTION_STRING_NOT_CONFIGURED));
 				var factory = new ConnectionFactory { Uri = new Uri(connectionString) };
 				return factory;
 			});

@@ -25,7 +25,7 @@ public sealed class ObjectGraphDepthExceededException : InvalidOperationExceptio
 	private static string BuildMessage(int maxDepth, IReadOnlyList<string> truncatedPaths)
 	{
 		ArgumentNullException.ThrowIfNull(truncatedPaths);
-		return $"Object graph validation was truncated because the configured maximum depth of {maxDepth} was exceeded. Truncated paths: {string.Join(", ", truncatedPaths)}.";
+		return string.Format(Resources.IDS_OBJECT_GRAPH_DEPTH_EXCEEDED, maxDepth, string.Join(", ", truncatedPaths));
 	}
 
 	/// <summary>

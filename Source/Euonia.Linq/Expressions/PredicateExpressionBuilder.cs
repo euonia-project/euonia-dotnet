@@ -85,6 +85,6 @@ public class PredicateExpressionBuilder<TEntity>
 
         return Check.EnsureNotNull(
             _result.ToLambda<Func<TEntity, bool>>(_parameter),
-            () => new InvalidOperationException("无法创建 Lambda 表达式。"));
+            () => new InvalidOperationException(Resources.IDS_LAMBDA_CREATION_FAILED));
     }
 }

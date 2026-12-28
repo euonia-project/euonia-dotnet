@@ -47,7 +47,7 @@ public abstract class Command : ICommand
 	/// </summary>
 	public virtual string CommandId
 	{
-		get => Check.EnsureNotNull(this[PROPERTY_ID], () => new InvalidOperationException("命令标识符尚未初始化。"));
+		get => Check.EnsureNotNull(this[PROPERTY_ID], () => new InvalidOperationException(Resources.IDS_COMMAND_ID_NOT_INITIALIZED));
 		set => this[PROPERTY_ID] = value;
 	}
 }

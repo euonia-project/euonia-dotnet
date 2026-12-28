@@ -142,10 +142,10 @@ public readonly struct ZooKeeperPath : IEquatable<ZooKeeperPath>
 		// 逻辑基于 https://github.com/apache/zookeeper/blob/master/zookeeper-server/src/main/java/org/apache/zookeeper/common/PathUtils.java#L43
 		// （引用自 https://stackoverflow.com/questions/55463167/node-name-limitations-in-zookeeper）
 
-		if (path.Length == 0) { return ("may not be empty", null); }
-		if (path[0] != Separator) { return ("must start with the '/' character", null); }
+		if (path.Length == 0) { return (Resources.IDS_PATH_REASON_EMPTY, null); }
+		if (path[0] != Separator) { return (Resources.IDS_PATH_REASON_START_SLASH, null); }
 		if (path.Length == 1) { return null; }
-		if (path[^1] == Separator) { return ("must not end with the '/' character", path.Length - 1); }
+		if (path[^1] == Separator) { return (Resources.IDS_PATH_REASON_END_SLASH, path.Length - 1); }
 
 		for (var i = 1; i < path.Length; ++i)
 		{
@@ -154,13 +154,13 @@ public readonly struct ZooKeeperPath : IEquatable<ZooKeeperPath>
 			switch (path[i])
 			{
 				case '\0':
-					return ("may not contain the null character", i);
+					return (Resources.IDS_PATH_REASON_NULL_CHAR, i);
 				case Separator when path[i - 1] == Separator:
-					return ("may not contain empty segments", i);
+					return (Resources.IDS_PATH_REASON_EMPTY_SEGMENTS, i);
 				case '.' when path[i - (path[i - 1] == '.' ? 2 : 1)] == Separator && ((i + 1 == path.Length) || path[i + 1] == Separator):
-					return ("may not be a relative path", i);
+					return (Resources.IDS_PATH_REASON_RELATIVE, i);
 				case var @char when IsNonNullInvalidPathChar(@char):
-					return ("invalid character", i);
+					return (Resources.IDS_PATH_REASON_INVALID_CHARACTER, i);
 			}
 		}
 

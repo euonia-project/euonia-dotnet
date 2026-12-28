@@ -65,7 +65,7 @@ public sealed class RedisSynchronizationOptionsBuilder
 		var value = new TimeoutValue(extensionCadence);
 		if (value.IsZero)
 		{
-			throw new ArgumentOutOfRangeException(nameof(extensionCadence), extensionCadence, "Extension cadence must be greater than zero; automatic extension cannot be disabled.");
+			throw new ArgumentOutOfRangeException(nameof(extensionCadence), extensionCadence, Resources.IDS_EXTENSION_CADENCE_MUST_BE_POSITIVE);
 		}
 
 		_extensionCadence = value;

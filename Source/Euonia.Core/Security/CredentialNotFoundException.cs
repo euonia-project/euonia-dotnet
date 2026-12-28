@@ -12,7 +12,7 @@ public class CredentialNotFoundException : CredentialException
 	/// <param name="credential">未找到的凭据对象。</param>
         /// <remarks>默认消息带凭据描述（异常→状态码管道读取 <see cref="Exception.Message"/>，无参消息会停留在 BCL 默认值）。凭据对象本身不进消息，避免泄漏敏感内容。</remarks>
         public CredentialNotFoundException(object credential)
-                : base(credential, "Credential not found.")
+                : base(credential, Resources.IDS_CREDENTIAL_NOT_FOUND)
         {
         }
 

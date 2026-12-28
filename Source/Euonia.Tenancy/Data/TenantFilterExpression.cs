@@ -26,13 +26,13 @@ public static class TenantFilterExpression
 
 		if (existing.Parameters.Count != 1 || tenant.Parameters.Count != 1)
 		{
-			throw new ArgumentException("Query filters must have exactly one parameter.");
+			throw new ArgumentException(Resources.IDS_QUERY_FILTER_ONE_PARAMETER);
 		}
 
 		var parameter = existing.Parameters[0];
 		if (parameter.Type != tenant.Parameters[0].Type)
 		{
-			throw new ArgumentException("Query filters must use the same parameter type.");
+			throw new ArgumentException(Resources.IDS_QUERY_FILTER_SAME_PARAMETER_TYPE);
 		}
 
 		var body = new ParameterReplacer(tenant.Parameters[0], parameter).Visit(tenant.Body);

@@ -196,7 +196,7 @@ internal sealed class MessageExecutionEnvironment
 	{
 		if (result.DeadLettered)
 		{
-			throw new MessageDeadLetteredException(message?.MessageId, "The message was dead-lettered by an execution scope participant.");
+			throw new MessageDeadLetteredException(message?.MessageId, Resources.IDS_MESSAGE_DEAD_LETTERED_BY_PARTICIPANT);
 		}
 
 		return !result.Skipped;

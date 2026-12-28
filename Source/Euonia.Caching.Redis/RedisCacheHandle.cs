@@ -545,9 +545,9 @@ return result";
 			throw new InvalidOperationException(string.Format(Resources.IDS_ERROR_RETRIEVING, fullKey));
 		}
 
-		var values = Check.EnsureNotNull((RedisValue[]?)result, () => new InvalidOperationException("Redis 返回了空的 GET 结果。"));
+		var values = Check.EnsureNotNull((RedisValue[]?)result, () => new InvalidOperationException(Resources.IDS_REDIS_GET_RESULT_EMPTY));
 		if (values.Length == 0)
-			throw new InvalidOperationException("Redis 返回的 GET 结果不完整。");
+			throw new InvalidOperationException(Resources.IDS_REDIS_GET_RESULT_INCOMPLETE);
 
 		// 第一项存储值
 		var item = values[0];
@@ -583,7 +583,7 @@ return result";
 			}
 		}
 
-		var value = Check.EnsureNotNull(FromRedisValue(item, valueTypeItem.ToString()), () => new InvalidOperationException("Redis 缓存值不能为 null。"));
+		var value = Check.EnsureNotNull(FromRedisValue(item, valueTypeItem.ToString()), () => new InvalidOperationException(Resources.IDS_REDIS_CACHE_VALUE_REQUIRED));
 
 		var cacheItem =
 			usesDefaultExpiration ? string.IsNullOrWhiteSpace(region) ? new CacheItem<TValue>(key, value) : new CacheItem<TValue>(key, region, value) :
@@ -664,7 +664,7 @@ return result";
 				}
 			}
 
-			var value = Check.EnsureNotNull(FromRedisValue(item, valueTypeItem.ToString()), () => new InvalidOperationException("Redis 缓存值不能为 null。"));
+			var value = Check.EnsureNotNull(FromRedisValue(item, valueTypeItem.ToString()), () => new InvalidOperationException(Resources.IDS_REDIS_CACHE_VALUE_REQUIRED));
 
 			var cacheItem =
 				usesDefaultExpiration ? string.IsNullOrWhiteSpace(region) ? new CacheItem<TValue>(key, value) : new CacheItem<TValue>(key, region, value) :
@@ -765,7 +765,7 @@ return result";
 				// 我们无法在此返回原始值，因为拿不到它
 				var cacheKey = Check.EnsureNotNull(
 					tuple.Item1,
-					() => new InvalidOperationException("Redis 键不完整。"));
+					() => new InvalidOperationException(Resources.IDS_REDIS_KEY_INCOMPLETE));
 				TriggerCacheSpecificRemove(cacheKey, tuple.Item2, CacheItemRemovedReason.Expired, null);
 			});
 
@@ -784,7 +784,7 @@ return result";
 				// 我们无法在此返回原始值，因为拿不到它
 				var cacheKey = Check.EnsureNotNull(
 					tuple.Item1,
-					() => new InvalidOperationException("Redis 键不完整。"));
+					() => new InvalidOperationException(Resources.IDS_REDIS_KEY_INCOMPLETE));
 				TriggerCacheSpecificRemove(cacheKey, tuple.Item2, CacheItemRemovedReason.Evicted, null);
 			});
 
@@ -803,7 +803,7 @@ return result";
 				// 我们无法在此返回原始值，因为拿不到它
 				var cacheKey = Check.EnsureNotNull(
 					tuple.Item1,
-					() => new InvalidOperationException("Redis 键不完整。"));
+					() => new InvalidOperationException(Resources.IDS_REDIS_KEY_INCOMPLETE));
 				TriggerCacheSpecificRemove(cacheKey, tuple.Item2, CacheItemRemovedReason.ExternalDelete, null);
 			});
 	}
@@ -916,7 +916,7 @@ return result";
 	private T Retry<T>(Func<T> action)
 	{
 		var result = RetryOrNull(action);
-		return Check.EnsureNotNull(result, () => new InvalidOperationException("Redis 重试操作未能返回值。"));
+		return Check.EnsureNotNull(result, () => new InvalidOperationException(Resources.IDS_REDIS_RETRY_RETURNED_NO_VALUE));
 	}
 
 	/// <summary>

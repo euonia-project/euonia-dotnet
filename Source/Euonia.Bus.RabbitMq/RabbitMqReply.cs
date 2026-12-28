@@ -30,7 +30,7 @@ internal class RabbitMqReply<TResult>
 	/// <returns>失败时返回携带原始错误消息的异常；成功时返回通用失败异常。</returns>
 	public Exception ToException()
 	{
-		return Error?.ToException() ?? new MessageDeliverException("Remote call failed without detailed error information.");
+		return Error?.ToException() ?? new MessageDeliverException(Resources.IDS_REMOTE_CALL_FAILED);
 	}
 
 	/// <summary>

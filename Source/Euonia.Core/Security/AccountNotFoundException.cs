@@ -17,7 +17,7 @@ public class AccountNotFoundException : AccountException
         /// （"Exception of type '…' was thrown."）——既泄漏类型名又没有信息。
         /// </remarks>
         public AccountNotFoundException(string identity)
-                : base(identity, $"Account not found: '{identity}'.")
+                : base(identity, string.Format(Resources.IDS_ACCOUNT_NOT_FOUND, identity))
         {
         }
 

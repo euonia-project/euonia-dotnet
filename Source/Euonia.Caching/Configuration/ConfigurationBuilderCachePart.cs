@@ -195,7 +195,7 @@ public class ConfigurationBuilderCachePart
     /// </exception>
     public ConfigurationBuilderCachePart WithMaxRetries(int retries)
     {
-        Check.Ensure(retries > 0, "Maximum number of retries must be greater than 0.");
+        Check.Ensure(retries > 0, Resources.IDS_MAX_RETRIES_MUST_BE_POSITIVE);
 
         Configuration.MaxRetries = retries;
         return this;
@@ -215,7 +215,7 @@ public class ConfigurationBuilderCachePart
     /// </exception>
     public ConfigurationBuilderCachePart WithRetryTimeout(int timeoutMillis)
     {
-        Check.Ensure(timeoutMillis >= 0, "Retry timeout must be greater than or equal to zero.");
+        Check.Ensure(timeoutMillis >= 0, Resources.IDS_RETRY_TIMEOUT_MUST_BE_NON_NEGATIVE);
 
         Configuration.RetryTimeout = timeoutMillis;
         return this;

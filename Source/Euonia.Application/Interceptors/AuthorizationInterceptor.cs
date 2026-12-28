@@ -114,7 +114,7 @@ public class AuthorizationInterceptor : IInterceptor, IOrderedInterceptor
 		if (!string.IsNullOrEmpty(attribute.Policy))
 		{
 			// 失败关闭：声明了策略却无法评估时抛异常，绝不能静默放行。
-			var authorizationService = Check.EnsureNotNull(scope.ServiceProvider.GetService<IAuthorizationService>(), () => new InvalidOperationException($"An authorization policy '{attribute.Policy}' was declared, but {nameof(IAuthorizationService)} is not registered in the service container."));
+			var authorizationService = Check.EnsureNotNull(scope.ServiceProvider.GetService<IAuthorizationService>(), () => new InvalidOperationException(string.Format(Resources.IDS_AUTHORIZATION_SERVICE_NOT_REGISTERED, attribute.Policy, nameof(IAuthorizationService))));
 
 			var principal = user.Claims ?? new ClaimsPrincipal(new ClaimsIdentity());
 			var result = authorizationService.AuthorizeAsync(principal, attribute.Policy).GetAwaiter().GetResult();
