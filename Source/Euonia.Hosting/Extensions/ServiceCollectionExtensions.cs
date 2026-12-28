@@ -49,10 +49,10 @@ public static class ServiceCollectionExtensions
 		/// - 可选地添加基于 Name/Subject 要求的授权策略（当 <see cref="JwtAuthenticationOptions.UsePolicy"/> 为 true 时）。
 		/// 注意：调用方需要确保 <see cref="JwtAuthenticationOptions.SigningKey"/> 等必需字段被正确设置。
 		/// </remarks>
-		public IServiceCollection AddJwtAuthentication(Action<JwtAuthenticationOptions> optionsAction)
+		public IServiceCollection AddJwtAuthentication(Action<JwtAuthenticationOptions>? optionsAction)
 		{
 			var bearerOptions = new JwtAuthenticationOptions();
-			optionsAction(bearerOptions);
+			optionsAction?.Invoke(bearerOptions);
 
 			return services.AddJwtAuthentication(bearerOptions);
 		}

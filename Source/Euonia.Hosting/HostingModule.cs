@@ -43,11 +43,6 @@ public class HostingModule : ModuleContextBase
 		base.OnApplicationInitialization(context);
 		var app = context.GetApplicationBuilder();
 
-		if (app == null)
-		{
-			return;
-		}
-
 		// 请求上下文安装到请求作用域的访问器实例；服务访问器已是作用域服务，无需额外绑定。
 		app.UseDefaultRequestContextAccessor();
 	}
