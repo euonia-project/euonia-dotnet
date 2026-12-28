@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <root>
   <!-- 
     Microsoft ResX Schema 
@@ -134,5 +134,44 @@
   </data>
   <data name="IDS_NODE_CREATED_BUT_NO_LONGER_EXISTS" xml:space="preserve">
     <value>节点 '{0}' 已创建，但已不存在</value>
+  </data>
+  <data name="IDS_NODE_PATH_HAS_NO_PARENT" xml:space="preserve">
+    <value>节点路径没有父目录。</value>
+  </data>
+  <data name="IDS_CONNECTION_LOST" xml:space="preserve">
+    <value>与 ZooKeeper 的连接已断开</value>
+  </data>
+  <data name="IDS_CHILD_MISSING_CREATION_TIME" xml:space="preserve">
+    <value>子节点缺少创建时间。</value>
+  </data>
+  <data name="IDS_CHILD_MISSING_SEQUENCE_NUMBER" xml:space="preserve">
+    <value>子节点缺少序号。</value>
+  </data>
+  <data name="IDS_CONNECTION_TIMEOUT" xml:space="preserve">
+    <value>连接 ZooKeeper 超过 {0}ms 后超时</value>
+  </data>
+  <data name="IDS_CONNECTION_FAILED_STATE" xml:space="preserve">
+    <value>连接 ZooKeeper 失败。状态：{0}</value>
+  </data>
+  <data name="IDS_PATH_REASON_EMPTY" xml:space="preserve">
+    <value>不能为空</value>
+  </data>
+  <data name="IDS_PATH_REASON_START_SLASH" xml:space="preserve">
+    <value>必须以 '/' 字符开头</value>
+  </data>
+  <data name="IDS_PATH_REASON_END_SLASH" xml:space="preserve">
+    <value>不能以 '/' 字符结尾</value>
+  </data>
+  <data name="IDS_PATH_REASON_NULL_CHAR" xml:space="preserve">
+    <value>不能包含空字符</value>
+  </data>
+  <data name="IDS_PATH_REASON_EMPTY_SEGMENTS" xml:space="preserve">
+    <value>不能包含空段</value>
+  </data>
+  <data name="IDS_PATH_REASON_RELATIVE" xml:space="preserve">
+    <value>不能是相对路径</value>
+  </data>
+  <data name="IDS_PATH_REASON_INVALID_CHARACTER" xml:space="preserve">
+    <value>无效字符</value>
   </data>
 </root>

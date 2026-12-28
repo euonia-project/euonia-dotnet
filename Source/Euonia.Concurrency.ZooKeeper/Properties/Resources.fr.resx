@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <root>
   <!-- 
     Microsoft ResX Schema 
@@ -134,5 +134,44 @@
   </data>
   <data name="IDS_NODE_CREATED_BUT_NO_LONGER_EXISTS" xml:space="preserve">
     <value>Le nœud '{0}' a été créé, mais n'existe plus</value>
+  </data>
+  <data name="IDS_NODE_PATH_HAS_NO_PARENT" xml:space="preserve">
+    <value>Le chemin du nœud n'a pas de répertoire parent.</value>
+  </data>
+  <data name="IDS_CONNECTION_LOST" xml:space="preserve">
+    <value>Connexion à ZooKeeper perdue</value>
+  </data>
+  <data name="IDS_CHILD_MISSING_CREATION_TIME" xml:space="preserve">
+    <value>Il manque une heure de création au nœud enfant.</value>
+  </data>
+  <data name="IDS_CHILD_MISSING_SEQUENCE_NUMBER" xml:space="preserve">
+    <value>Il manque un numéro de séquence au nœud enfant.</value>
+  </data>
+  <data name="IDS_CONNECTION_TIMEOUT" xml:space="preserve">
+    <value>Délai d'expiration dépassé lors de la connexion à ZooKeeper après {0} ms</value>
+  </data>
+  <data name="IDS_CONNECTION_FAILED_STATE" xml:space="preserve">
+    <value>Échec de la connexion à ZooKeeper. État : {0}</value>
+  </data>
+  <data name="IDS_PATH_REASON_EMPTY" xml:space="preserve">
+    <value>ne peut pas être vide</value>
+  </data>
+  <data name="IDS_PATH_REASON_START_SLASH" xml:space="preserve">
+    <value>doit commencer par le caractère '/'</value>
+  </data>
+  <data name="IDS_PATH_REASON_END_SLASH" xml:space="preserve">
+    <value>ne doit pas se terminer par le caractère '/'</value>
+  </data>
+  <data name="IDS_PATH_REASON_NULL_CHAR" xml:space="preserve">
+    <value>ne peut pas contenir le caractère nul</value>
+  </data>
+  <data name="IDS_PATH_REASON_EMPTY_SEGMENTS" xml:space="preserve">
+    <value>ne peut pas contenir de segments vides</value>
+  </data>
+  <data name="IDS_PATH_REASON_RELATIVE" xml:space="preserve">
+    <value>ne peut pas être un chemin relatif</value>
+  </data>
+  <data name="IDS_PATH_REASON_INVALID_CHARACTER" xml:space="preserve">
+    <value>caractère non valide</value>
   </data>
 </root>

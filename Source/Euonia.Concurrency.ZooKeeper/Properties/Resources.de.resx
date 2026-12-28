@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <root>
   <!-- 
     Microsoft ResX Schema 
@@ -134,5 +134,44 @@
   </data>
   <data name="IDS_NODE_CREATED_BUT_NO_LONGER_EXISTS" xml:space="preserve">
     <value>Der Knoten '{0}' wurde erstellt, ist aber nicht mehr vorhanden</value>
+  </data>
+  <data name="IDS_NODE_PATH_HAS_NO_PARENT" xml:space="preserve">
+    <value>Der Knotenpfad hat kein übergeordnetes Verzeichnis.</value>
+  </data>
+  <data name="IDS_CONNECTION_LOST" xml:space="preserve">
+    <value>Verbindung zu ZooKeeper verloren</value>
+  </data>
+  <data name="IDS_CHILD_MISSING_CREATION_TIME" xml:space="preserve">
+    <value>Dem untergeordneten Knoten fehlt eine Erstellungszeit.</value>
+  </data>
+  <data name="IDS_CHILD_MISSING_SEQUENCE_NUMBER" xml:space="preserve">
+    <value>Dem untergeordneten Knoten fehlt eine Sequenznummer.</value>
+  </data>
+  <data name="IDS_CONNECTION_TIMEOUT" xml:space="preserve">
+    <value>Zeitüberschreitung beim Verbinden mit ZooKeeper nach {0} ms</value>
+  </data>
+  <data name="IDS_CONNECTION_FAILED_STATE" xml:space="preserve">
+    <value>Verbinden mit ZooKeeper fehlgeschlagen. Status: {0}</value>
+  </data>
+  <data name="IDS_PATH_REASON_EMPTY" xml:space="preserve">
+    <value>darf nicht leer sein</value>
+  </data>
+  <data name="IDS_PATH_REASON_START_SLASH" xml:space="preserve">
+    <value>muss mit dem Zeichen '/' beginnen</value>
+  </data>
+  <data name="IDS_PATH_REASON_END_SLASH" xml:space="preserve">
+    <value>darf nicht mit dem Zeichen '/' enden</value>
+  </data>
+  <data name="IDS_PATH_REASON_NULL_CHAR" xml:space="preserve">
+    <value>darf kein Nullzeichen enthalten</value>
+  </data>
+  <data name="IDS_PATH_REASON_EMPTY_SEGMENTS" xml:space="preserve">
+    <value>darf keine leeren Segmente enthalten</value>
+  </data>
+  <data name="IDS_PATH_REASON_RELATIVE" xml:space="preserve">
+    <value>darf kein relativer Pfad sein</value>
+  </data>
+  <data name="IDS_PATH_REASON_INVALID_CHARACTER" xml:space="preserve">
+    <value>ungültiges Zeichen</value>
   </data>
 </root>

@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <root>
   <!-- 
     Microsoft ResX Schema 
@@ -134,5 +134,44 @@
   </data>
   <data name="IDS_NODE_CREATED_BUT_NO_LONGER_EXISTS" xml:space="preserve">
     <value>노드 '{0}'이(가) 생성되었지만 현재는 존재하지 않습니다</value>
+  </data>
+  <data name="IDS_NODE_PATH_HAS_NO_PARENT" xml:space="preserve">
+    <value>노드 경로에 부모 디렉터리가 없습니다.</value>
+  </data>
+  <data name="IDS_CONNECTION_LOST" xml:space="preserve">
+    <value>ZooKeeper 연결이 끊어졌습니다</value>
+  </data>
+  <data name="IDS_CHILD_MISSING_CREATION_TIME" xml:space="preserve">
+    <value>자식 노드에 생성 시간이 없습니다.</value>
+  </data>
+  <data name="IDS_CHILD_MISSING_SEQUENCE_NUMBER" xml:space="preserve">
+    <value>자식 노드에 시퀀스 번호가 없습니다.</value>
+  </data>
+  <data name="IDS_CONNECTION_TIMEOUT" xml:space="preserve">
+    <value>{0}ms 후 ZooKeeper 연결 시간이 초과되었습니다</value>
+  </data>
+  <data name="IDS_CONNECTION_FAILED_STATE" xml:space="preserve">
+    <value>ZooKeeper에 연결하지 못했습니다. 상태: {0}</value>
+  </data>
+  <data name="IDS_PATH_REASON_EMPTY" xml:space="preserve">
+    <value>비어 있을 수 없습니다</value>
+  </data>
+  <data name="IDS_PATH_REASON_START_SLASH" xml:space="preserve">
+    <value>문자 '/'로 시작해야 합니다</value>
+  </data>
+  <data name="IDS_PATH_REASON_END_SLASH" xml:space="preserve">
+    <value>문자 '/'로 끝날 수 없습니다</value>
+  </data>
+  <data name="IDS_PATH_REASON_NULL_CHAR" xml:space="preserve">
+    <value>null 문자를 포함할 수 없습니다</value>
+  </data>
+  <data name="IDS_PATH_REASON_EMPTY_SEGMENTS" xml:space="preserve">
+    <value>빈 세그먼트를 포함할 수 없습니다</value>
+  </data>
+  <data name="IDS_PATH_REASON_RELATIVE" xml:space="preserve">
+    <value>상대 경로일 수 없습니다</value>
+  </data>
+  <data name="IDS_PATH_REASON_INVALID_CHARACTER" xml:space="preserve">
+    <value>잘못된 문자</value>
   </data>
 </root>
