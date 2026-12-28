@@ -120,4 +120,7 @@
   <data name="IDS_PARENT_KEY_NOT_VALID" xml:space="preserve">
     <value>Der übergeordnete Schlüssel ist keine gültige Schlüsselmenge.</value>
   </data>
+  <data name="IDS_FACTORY_RETURNED_INVALID_VALUE" xml:space="preserve">
+    <value>Die Cache-Factory hat keinen gültigen Wert zurückgegeben.</value>
+  </data>
 </root>
