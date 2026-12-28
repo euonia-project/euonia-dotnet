@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <root>
   <!-- 
     Microsoft ResX Schema 
@@ -218,5 +218,44 @@
   </data>
   <data name="IDS_CONFIGURATION_PROPERTY_PARSE_FAILED" xml:space="preserve">
     <value>屬性 '{1}' 的值無法解析 [{0}]。</value>
+  </data>
+  <data name="IDS_CACHE_ITEM_MISSING_KEY" xml:space="preserve">
+    <value>快取項目缺少 Key。</value>
+  </data>
+  <data name="IDS_CACHE_ITEM_MISSING_VALUE_TYPE" xml:space="preserve">
+    <value>快取項目缺少 ValueType。</value>
+  </data>
+  <data name="IDS_CACHE_ITEM_MISSING_EXPIRATION_MODE" xml:space="preserve">
+    <value>快取項目缺少 ExpirationMode。</value>
+  </data>
+  <data name="IDS_CACHE_ITEM_MISSING_EXPIRATION_TIMEOUT" xml:space="preserve">
+    <value>快取項目缺少 ExpirationTimeout。</value>
+  </data>
+  <data name="IDS_CACHE_FACTORY_METHOD_RETURNED_NULL" xml:space="preserve">
+    <value>快取工廠方法傳回了 null。</value>
+  </data>
+  <data name="IDS_CACHE_MANAGER_CREATION_FAILED" xml:space="preserve">
+    <value>無法建立快取管理員 {0}。</value>
+  </data>
+  <data name="IDS_BACKPLANE_MESSAGE_MISSING_REGION" xml:space="preserve">
+    <value>背板訊息缺少 Region。</value>
+  </data>
+  <data name="IDS_BACKPLANE_MESSAGE_MISSING_KEY" xml:space="preserve">
+    <value>背板訊息缺少 Key。</value>
+  </data>
+  <data name="IDS_CACHE_HANDLE_CONFIGURATION_MISSING_HANDLE_TYPE" xml:space="preserve">
+    <value>快取控制代碼設定缺少 HandleType。</value>
+  </data>
+  <data name="IDS_CACHE_INSTANCE_CREATION_FAILED" xml:space="preserve">
+    <value>無法建立執行個體 {0}。</value>
+  </data>
+  <data name="IDS_MAX_RETRIES_MUST_BE_NON_NEGATIVE" xml:space="preserve">
+    <value>最大重試次數必須大於或等於零。</value>
+  </data>
+  <data name="IDS_MAX_RETRIES_MUST_BE_POSITIVE" xml:space="preserve">
+    <value>最大重試次數必須大於 0。</value>
+  </data>
+  <data name="IDS_RETRY_TIMEOUT_MUST_BE_NON_NEGATIVE" xml:space="preserve">
+    <value>重試逾時時間必須大於或等於零。</value>
   </data>
 </root>

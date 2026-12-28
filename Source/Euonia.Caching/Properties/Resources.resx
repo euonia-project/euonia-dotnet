@@ -219,4 +219,43 @@
   <data name="IDS_CONFIGURATION_PROPERTY_PARSE_FAILED" xml:space="preserve">
     <value>The value of the property '{1}' cannot be parsed [{0}].</value>
   </data>
+  <data name="IDS_CACHE_ITEM_MISSING_KEY" xml:space="preserve">
+    <value>The cache item is missing Key.</value>
+  </data>
+  <data name="IDS_CACHE_ITEM_MISSING_VALUE_TYPE" xml:space="preserve">
+    <value>The cache item is missing ValueType.</value>
+  </data>
+  <data name="IDS_CACHE_ITEM_MISSING_EXPIRATION_MODE" xml:space="preserve">
+    <value>The cache item is missing ExpirationMode.</value>
+  </data>
+  <data name="IDS_CACHE_ITEM_MISSING_EXPIRATION_TIMEOUT" xml:space="preserve">
+    <value>The cache item is missing ExpirationTimeout.</value>
+  </data>
+  <data name="IDS_CACHE_FACTORY_METHOD_RETURNED_NULL" xml:space="preserve">
+    <value>The cache factory method returned null.</value>
+  </data>
+  <data name="IDS_CACHE_MANAGER_CREATION_FAILED" xml:space="preserve">
+    <value>Failed to create cache manager {0}.</value>
+  </data>
+  <data name="IDS_BACKPLANE_MESSAGE_MISSING_REGION" xml:space="preserve">
+    <value>The backplane message is missing Region.</value>
+  </data>
+  <data name="IDS_BACKPLANE_MESSAGE_MISSING_KEY" xml:space="preserve">
+    <value>The backplane message is missing Key.</value>
+  </data>
+  <data name="IDS_CACHE_HANDLE_CONFIGURATION_MISSING_HANDLE_TYPE" xml:space="preserve">
+    <value>The cache handle configuration is missing HandleType.</value>
+  </data>
+  <data name="IDS_CACHE_INSTANCE_CREATION_FAILED" xml:space="preserve">
+    <value>Failed to create instance {0}.</value>
+  </data>
+  <data name="IDS_MAX_RETRIES_MUST_BE_NON_NEGATIVE" xml:space="preserve">
+    <value>Maximum number of retries must be greater than or equal to zero.</value>
+  </data>
+  <data name="IDS_MAX_RETRIES_MUST_BE_POSITIVE" xml:space="preserve">
+    <value>Maximum number of retries must be greater than 0.</value>
+  </data>
+  <data name="IDS_RETRY_TIMEOUT_MUST_BE_NON_NEGATIVE" xml:space="preserve">
+    <value>Retry timeout must be greater than or equal to zero.</value>
+  </data>
 </root>
