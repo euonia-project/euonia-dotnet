@@ -1,0 +1,164 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<root>
+	<!-- 
+		Microsoft ResX Schema
+
+		Version 1.3
+
+		The primary goals of this format is to allow a simple XML format 
+		that is mostly human readable. The generation and parsing of the 
+		various data types are done through the TypeConverter classes 
+		associated with the data types.
+
+		Example:
+
+		... ado.net/XML headers & schema ...
+		<resheader name="resmimetype">text/microsoft-resx</resheader>
+		<resheader name="version">1.3</resheader>
+		<resheader name="reader">System.Resources.ResXResourceReader, System.Windows.Forms, ...</resheader>
+		<resheader name="writer">System.Resources.ResXResourceWriter, System.Windows.Forms, ...</resheader>
+		<data name="Name1">this is my long string</data>
+		<data name="Color1" type="System.Drawing.Color, System.Drawing">Blue</data>
+		<data name="Bitmap1" mimetype="application/x-microsoft.net.object.binary.base64">
+			[base64 mime encoded serialized .NET Framework object]
+		</data>
+		<data name="Icon1" type="System.Drawing.Icon, System.Drawing" mimetype="application/x-microsoft.net.object.bytearray.base64">
+			[base64 mime encoded string representing a byte array form of the .NET Framework object]
+		</data>
+
+		There are any number of "resheader" rows that contain simple 
+		name/value pairs.
+
+		Each data row contains a name, and value. The row also contains a 
+		type or mimetype. Type corresponds to a .NET class that support 
+		text/value conversion through the TypeConverter architecture. 
+		Classes that don't support this are serialized and stored with the 
+		mimetype set.
+
+		The mimetype is used for serialized objects, and tells the 
+		ResXResourceReader how to depersist the object. This is currently not 
+		extensible. For a given mimetype the value must be set accordingly:
+
+		Note - application/x-microsoft.net.object.binary.base64 is the format 
+		that the ResXResourceWriter will generate, however the reader can 
+		read any of the formats listed below.
+
+		mimetype: application/x-microsoft.net.object.binary.base64
+		value   : The object must be serialized with 
+			: System.Serialization.Formatters.Binary.BinaryFormatter
+			: and then encoded with base64 encoding.
+
+		mimetype: application/x-microsoft.net.object.soap.base64
+		value   : The object must be serialized with 
+			: System.Runtime.Serialization.Formatters.Soap.SoapFormatter
+			: and then encoded with base64 encoding.
+
+		mimetype: application/x-microsoft.net.object.bytearray.base64
+		value   : The object must be serialized into a byte array 
+			: using a System.ComponentModel.TypeConverter
+			: and then encoded with base64 encoding.
+	-->
+	
+	<xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+		<xsd:element name="root" msdata:IsDataSet="true">
+			<xsd:complexType>
+				<xsd:choice maxOccurs="unbounded">
+					<xsd:element name="data">
+						<xsd:complexType>
+							<xsd:sequence>
+								<xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+								<xsd:element name="comment" type="xsd:string" minOccurs="0" msdata:Ordinal="2" />
+							</xsd:sequence>
+							<xsd:attribute name="name" type="xsd:string" msdata:Ordinal="1" />
+							<xsd:attribute name="type" type="xsd:string" msdata:Ordinal="3" />
+							<xsd:attribute name="mimetype" type="xsd:string" msdata:Ordinal="4" />
+						</xsd:complexType>
+					</xsd:element>
+					<xsd:element name="resheader">
+						<xsd:complexType>
+							<xsd:sequence>
+								<xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+							</xsd:sequence>
+							<xsd:attribute name="name" type="xsd:string" use="required" />
+						</xsd:complexType>
+					</xsd:element>
+				</xsd:choice>
+			</xsd:complexType>
+		</xsd:element>
+	</xsd:schema>
+	<resheader name="resmimetype">
+		<value>text/microsoft-resx</value>
+	</resheader>
+	<resheader name="version">
+		<value>1.3</value>
+	</resheader>
+	<resheader name="reader">
+		<value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=2.0.3500.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+	</resheader>
+	<resheader name="writer">
+		<value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=2.0.3500.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+	</resheader>
+  <data name="IDS_TENANT_STORE_NOT_REGISTERED" xml:space="preserve">
+    <value>已启用多租户，但未注册 ITenantStore。请在启动宿主前注册租户存储（例如 AddConfigurationTenantStore 或 AddInMemoryTenantStore）。</value>
+  </data>
+  <data name="IDS_DEFAULT_TENANT_ID_NOT_VALID" xml:space="preserve">
+    <value>Euonia:MultiTenancy:DefaultTenantId 不是有效的租户标识符。</value>
+  </data>
+  <data name="IDS_CROSS_TENANT_ROLE_EMPTY" xml:space="preserve">
+    <value>Euonia:MultiTenancy:CrossTenantRoles 包含空的角色名称。</value>
+  </data>
+  <data name="IDS_DATABASE_PER_TENANT_CONNECTION_REQUIRED" xml:space="preserve">
+    <value>DatabasePerTenant 隔离需要 MultiTenancyOptions.ConnectionStringTemplate，或为每个租户显式提供 TenantInfo.ConnectionString。</value>
+  </data>
+  <data name="IDS_CROSS_TENANT_SCOPE_ARGUMENTS_REQUIRED" xml:space="preserve">
+    <value>跨租户作用域需要同时提供 actorTenantId、targetTenantId 和 crossTenantReason。</value>
+  </data>
+  <data name="IDS_TARGET_TENANT_MISMATCH" xml:space="preserve">
+    <value>目标租户 '{0}' 与作用域租户 '{1}' 不匹配。</value>
+  </data>
+  <data name="IDS_CROSS_TENANT_SCOPE_NOT_AUTHORIZED" xml:space="preserve">
+    <value>宿主策略未授权跨租户作用域。</value>
+  </data>
+  <data name="IDS_NO_ACTIVE_EXECUTION_CONTEXT" xml:space="preserve">
+    <value>当前没有活动的执行上下文。</value>
+  </data>
+  <data name="IDS_QUERY_FILTER_ONE_PARAMETER" xml:space="preserve">
+    <value>查询筛选器必须具有且仅有一个参数。</value>
+  </data>
+  <data name="IDS_QUERY_FILTER_SAME_PARAMETER_TYPE" xml:space="preserve">
+    <value>查询筛选器必须使用相同的参数类型。</value>
+  </data>
+  <data name="IDS_ENTITY_TENANT_CANNOT_CHANGE" xml:space="preserve">
+    <value>现有实体的租户不能更改。</value>
+  </data>
+  <data name="IDS_CROSS_TENANT_SCOPE_READ_ONLY" xml:space="preserve">
+    <value>全租户跨租户作用域为只读；写入请使用目标租户作用域。</value>
+  </data>
+  <data name="IDS_CROSS_TENANT_ADD_FORBIDDEN" xml:space="preserve">
+    <value>不能在租户作用域 '{1}' 内添加租户 '{0}' 的实体。</value>
+  </data>
+  <data name="IDS_CROSS_TENANT_MODIFY_FORBIDDEN" xml:space="preserve">
+    <value>不能修改或删除当前租户作用域 '{0}' 之外的租户数据。</value>
+  </data>
+  <data name="IDS_TENANT_SCOPE_CONFLICT" xml:space="preserve">
+    <value>不能在活动的租户作用域内将租户从 '{0}' 切换到 '{1}'。请改用 BeginIsolated 或 BeginCrossTenant。</value>
+  </data>
+  <data name="IDS_TENANT_REQUIRED" xml:space="preserve">
+    <value>需要租户，但未能解析。</value>
+  </data>
+  <data name="IDS_TENANT_IDENTIFIER_INVALID" xml:space="preserve">
+    <value>租户标识符 '{0}' 无效。</value>
+  </data>
+  <data name="IDS_TENANT_NOT_FOUND" xml:space="preserve">
+    <value>未找到租户 '{0}'。</value>
+  </data>
+  <data name="IDS_TENANT_STATUS_NOT_ACTIVE" xml:space="preserve">
+    <value>租户 '{0}' 处于 {1} 状态。</value>
+  </data>
+  <data name="IDS_TENANT_ACCESS_DENIED" xml:space="preserve">
+    <value>访问租户 '{0}' 被拒绝。</value>
+  </data>
+  <data name="IDS_TENANT_STORE_UNAVAILABLE" xml:space="preserve">
+    <value>租户存储不可用。</value>
+  </data>
+</root>

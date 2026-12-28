@@ -129,4 +129,16 @@
   <data name="IDS_UOW_COMPLETION_ALREADY_REQUESTED" xml:space="preserve">
     <value>この作業単位では完了が既に要求されています。</value>
   </data>
+  <data name="IDS_UOW_NOT_INITIALIZED" xml:space="preserve">
+    <value>作業単位が初期化されていません。</value>
+  </data>
+  <data name="IDS_UOW_DISPOSE_FAILED" xml:space="preserve">
+    <value>1 つ以上の作業単位コンテキストを破棄できませんでした。</value>
+  </data>
+  <data name="IDS_UOW_ASYNC_ENUMERABLE_RETURN_UNSUPPORTED" xml:space="preserve">
+    <value>サポートされていない非同期列挙可能な戻り値の型 '{0}' です。</value>
+  </data>
+  <data name="IDS_UOW_ASYNC_RETURN_UNSUPPORTED" xml:space="preserve">
+    <value>サポートされていない非同期戻り値の型 '{0}' です。</value>
+  </data>
 </root>

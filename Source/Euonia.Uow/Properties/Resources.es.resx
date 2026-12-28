@@ -129,4 +129,16 @@
   <data name="IDS_UOW_COMPLETION_ALREADY_REQUESTED" xml:space="preserve">
     <value>Ya se solicitó la finalización de esta unidad de trabajo.</value>
   </data>
+  <data name="IDS_UOW_NOT_INITIALIZED" xml:space="preserve">
+    <value>La unidad de trabajo no se ha inicializado.</value>
+  </data>
+  <data name="IDS_UOW_DISPOSE_FAILED" xml:space="preserve">
+    <value>No se pudo eliminar uno o varios contextos de la unidad de trabajo.</value>
+  </data>
+  <data name="IDS_UOW_ASYNC_ENUMERABLE_RETURN_UNSUPPORTED" xml:space="preserve">
+    <value>Tipo de valor devuelto enumerable asíncrono no admitido '{0}'.</value>
+  </data>
+  <data name="IDS_UOW_ASYNC_RETURN_UNSUPPORTED" xml:space="preserve">
+    <value>Tipo de valor devuelto asíncrono no admitido '{0}'.</value>
+  </data>
 </root>

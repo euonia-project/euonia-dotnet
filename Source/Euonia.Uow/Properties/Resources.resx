@@ -110,4 +110,16 @@
   <data name="IDS_UOW_COMPLETION_ALREADY_REQUESTED" xml:space="preserve">
     <value>Completion has already been requested for this unit of work.</value>
   </data>
+  <data name="IDS_UOW_NOT_INITIALIZED" xml:space="preserve">
+    <value>The unit of work has not been initialized.</value>
+  </data>
+  <data name="IDS_UOW_DISPOSE_FAILED" xml:space="preserve">
+    <value>One or more unit-of-work contexts failed to dispose.</value>
+  </data>
+  <data name="IDS_UOW_ASYNC_ENUMERABLE_RETURN_UNSUPPORTED" xml:space="preserve">
+    <value>Unsupported asynchronous enumerable return type '{0}'.</value>
+  </data>
+  <data name="IDS_UOW_ASYNC_RETURN_UNSUPPORTED" xml:space="preserve">
+    <value>Unsupported asynchronous return type '{0}'.</value>
+  </data>
 </root>

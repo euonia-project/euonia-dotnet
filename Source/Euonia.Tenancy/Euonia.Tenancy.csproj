@@ -1,6 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
     <Import Project="..\common.props" />
+    <Import Project="..\resource.props" />
 
     <PropertyGroup>
         <Description>Euonia 多租户能力内核：租户上下文、解析链、存储、隔离模式、EF/Mongo/消息/后台任务的租户适配契约与消息匿名化默认实现。 / Multi-tenancy kernel for Euonia: tenant context, resolution chain, stores, isolation modes and adapters for EF Core, Mongo, messaging and background jobs.</Description>
