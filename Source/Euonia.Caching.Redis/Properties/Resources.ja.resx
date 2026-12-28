@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <root>
   <!-- 
     Microsoft ResX Schema 
@@ -158,5 +158,47 @@
   </data>
   <data name="IDS_CLEAR_REQUIRES_ALLOW_ADMIN" xml:space="preserve">
     <value>このキャッシュを消去すると FLUSHDB が発行されるため、Clear は使用できません。FLUSHDB には Redis 接続上の 'allowAdmin=true' が必要です (データベース {0})。FLUSHDB はこのキャッシュだけでなく論理データベース全体を消去することに注意してください。キャッシュには専用のデータベースを使用してください。元のエラー: {1}</value>
+  </data>
+  <data name="IDS_REDIS_GET_RESULT_EMPTY" xml:space="preserve">
+    <value>Redis が空の GET 結果を返しました。</value>
+  </data>
+  <data name="IDS_REDIS_GET_RESULT_INCOMPLETE" xml:space="preserve">
+    <value>Redis が不完全な GET 結果を返しました。</value>
+  </data>
+  <data name="IDS_REDIS_CACHE_VALUE_REQUIRED" xml:space="preserve">
+    <value>Redis キャッシュ値を null にすることはできません。</value>
+  </data>
+  <data name="IDS_REDIS_KEY_INCOMPLETE" xml:space="preserve">
+    <value>Redis キーが不完全です。</value>
+  </data>
+  <data name="IDS_REDIS_RETRY_RETURNED_NO_VALUE" xml:space="preserve">
+    <value>Redis の再試行操作が値を返しませんでした。</value>
+  </data>
+  <data name="IDS_FACTORY_RETURNED_INVALID_VALUE" xml:space="preserve">
+    <value>キャッシュ ファクトリが有効な値を返しませんでした。</value>
+  </data>
+  <data name="IDS_REDIS_CONNECTION_STRING_NOT_CONFIGURED" xml:space="preserve">
+    <value>Redis 接続文字列が構成されていません。</value>
+  </data>
+  <data name="IDS_REDIS_BACKPLANE_CONFIG_KEY_MISSING" xml:space="preserve">
+    <value>バックプレーンの Redis 構成キーが構成されていません。</value>
+  </data>
+  <data name="IDS_BACKPLANE_MESSAGE_CONTENT_REQUIRED" xml:space="preserve">
+    <value>バックプレーン メッセージの内容を null にすることはできません。</value>
+  </data>
+  <data name="IDS_BACKPLANE_MESSAGE_MISSING_REGION" xml:space="preserve">
+    <value>バックプレーン メッセージに Region がありません。</value>
+  </data>
+  <data name="IDS_BACKPLANE_MESSAGE_MISSING_KEY" xml:space="preserve">
+    <value>バックプレーン メッセージに Key がありません。</value>
+  </data>
+  <data name="IDS_REDIS_VALUE_DESERIALIZE_FAILED" xml:space="preserve">
+    <value>Redis の値を {0} に逆シリアル化できません。</value>
+  </data>
+  <data name="IDS_REDIS_CONFIGURATION_NOT_INITIALIZED" xml:space="preserve">
+    <value>Redis 構成が初期化されていません。</value>
+  </data>
+  <data name="IDS_REDIS_CONNECTION_STRING_NOT_INITIALIZED" xml:space="preserve">
+    <value>Redis 接続文字列が初期化されていません。</value>
   </data>
 </root>

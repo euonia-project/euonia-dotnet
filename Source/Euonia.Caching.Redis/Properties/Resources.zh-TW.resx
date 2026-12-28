@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <root>
   <!-- 
     Microsoft ResX Schema 
@@ -158,5 +158,47 @@
   </data>
   <data name="IDS_CLEAR_REQUIRES_ALLOW_ADMIN" xml:space="preserve">
     <value>無法執行 Clear：清空此快取會發出 FLUSHDB，而此命令要求 Redis 連線設定 'allowAdmin=true'（資料庫 {0}）。請注意 FLUSHDB 會清空整個邏輯資料庫，而不只是此快取；建議為快取使用專屬的資料庫。底層錯誤：{1}</value>
+  </data>
+  <data name="IDS_REDIS_GET_RESULT_EMPTY" xml:space="preserve">
+    <value>Redis 傳回了空的 GET 結果。</value>
+  </data>
+  <data name="IDS_REDIS_GET_RESULT_INCOMPLETE" xml:space="preserve">
+    <value>Redis 傳回的 GET 結果不完整。</value>
+  </data>
+  <data name="IDS_REDIS_CACHE_VALUE_REQUIRED" xml:space="preserve">
+    <value>Redis 快取值不能為 null。</value>
+  </data>
+  <data name="IDS_REDIS_KEY_INCOMPLETE" xml:space="preserve">
+    <value>Redis 索引鍵不完整。</value>
+  </data>
+  <data name="IDS_REDIS_RETRY_RETURNED_NO_VALUE" xml:space="preserve">
+    <value>Redis 重試作業未傳回值。</value>
+  </data>
+  <data name="IDS_FACTORY_RETURNED_INVALID_VALUE" xml:space="preserve">
+    <value>快取工廠未能傳回有效值。</value>
+  </data>
+  <data name="IDS_REDIS_CONNECTION_STRING_NOT_CONFIGURED" xml:space="preserve">
+    <value>Redis 連接字串尚未設定。</value>
+  </data>
+  <data name="IDS_REDIS_BACKPLANE_CONFIG_KEY_MISSING" xml:space="preserve">
+    <value>背板未設定 Redis 設定索引鍵。</value>
+  </data>
+  <data name="IDS_BACKPLANE_MESSAGE_CONTENT_REQUIRED" xml:space="preserve">
+    <value>背板訊息內容不能為 null。</value>
+  </data>
+  <data name="IDS_BACKPLANE_MESSAGE_MISSING_REGION" xml:space="preserve">
+    <value>背板訊息缺少 Region。</value>
+  </data>
+  <data name="IDS_BACKPLANE_MESSAGE_MISSING_KEY" xml:space="preserve">
+    <value>背板訊息缺少 Key。</value>
+  </data>
+  <data name="IDS_REDIS_VALUE_DESERIALIZE_FAILED" xml:space="preserve">
+    <value>無法將 Redis 值還原序列化為 {0}。</value>
+  </data>
+  <data name="IDS_REDIS_CONFIGURATION_NOT_INITIALIZED" xml:space="preserve">
+    <value>Redis 設定尚未初始化。</value>
+  </data>
+  <data name="IDS_REDIS_CONNECTION_STRING_NOT_INITIALIZED" xml:space="preserve">
+    <value>Redis 連接字串尚未初始化。</value>
   </data>
 </root>

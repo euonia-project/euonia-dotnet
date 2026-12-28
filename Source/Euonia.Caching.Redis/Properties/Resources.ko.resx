@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <root>
   <!-- 
     Microsoft ResX Schema 
@@ -158,5 +158,47 @@
   </data>
   <data name="IDS_CLEAR_REQUIRES_ALLOW_ADMIN" xml:space="preserve">
     <value>이 캐시를 지우면 FLUSHDB가 실행되므로 Clear를 사용할 수 없습니다. FLUSHDB에는 Redis 연결의 'allowAdmin=true'가 필요합니다(데이터베이스 {0}). FLUSHDB는 이 캐시만 지우는 것이 아니라 논리적 데이터베이스 전체를 지우므로 캐시 전용 데이터베이스를 사용하십시오. 원래 오류: {1}</value>
+  </data>
+  <data name="IDS_REDIS_GET_RESULT_EMPTY" xml:space="preserve">
+    <value>Redis가 빈 GET 결과를 반환했습니다.</value>
+  </data>
+  <data name="IDS_REDIS_GET_RESULT_INCOMPLETE" xml:space="preserve">
+    <value>Redis가 불완전한 GET 결과를 반환했습니다.</value>
+  </data>
+  <data name="IDS_REDIS_CACHE_VALUE_REQUIRED" xml:space="preserve">
+    <value>Redis 캐시 값은 null일 수 없습니다.</value>
+  </data>
+  <data name="IDS_REDIS_KEY_INCOMPLETE" xml:space="preserve">
+    <value>Redis 키가 불완전합니다.</value>
+  </data>
+  <data name="IDS_REDIS_RETRY_RETURNED_NO_VALUE" xml:space="preserve">
+    <value>Redis 재시도 작업이 값을 반환하지 않았습니다.</value>
+  </data>
+  <data name="IDS_FACTORY_RETURNED_INVALID_VALUE" xml:space="preserve">
+    <value>캐시 팩터리가 유효한 값을 반환하지 않았습니다.</value>
+  </data>
+  <data name="IDS_REDIS_CONNECTION_STRING_NOT_CONFIGURED" xml:space="preserve">
+    <value>Redis 연결 문자열이 구성되지 않았습니다.</value>
+  </data>
+  <data name="IDS_REDIS_BACKPLANE_CONFIG_KEY_MISSING" xml:space="preserve">
+    <value>백플레인의 Redis 구성 키가 구성되지 않았습니다.</value>
+  </data>
+  <data name="IDS_BACKPLANE_MESSAGE_CONTENT_REQUIRED" xml:space="preserve">
+    <value>백플레인 메시지 내용은 null일 수 없습니다.</value>
+  </data>
+  <data name="IDS_BACKPLANE_MESSAGE_MISSING_REGION" xml:space="preserve">
+    <value>백플레인 메시지에 Region이 없습니다.</value>
+  </data>
+  <data name="IDS_BACKPLANE_MESSAGE_MISSING_KEY" xml:space="preserve">
+    <value>백플레인 메시지에 Key가 없습니다.</value>
+  </data>
+  <data name="IDS_REDIS_VALUE_DESERIALIZE_FAILED" xml:space="preserve">
+    <value>Redis 값을 {0}(으)로 역직렬화할 수 없습니다.</value>
+  </data>
+  <data name="IDS_REDIS_CONFIGURATION_NOT_INITIALIZED" xml:space="preserve">
+    <value>Redis 구성이 초기화되지 않았습니다.</value>
+  </data>
+  <data name="IDS_REDIS_CONNECTION_STRING_NOT_INITIALIZED" xml:space="preserve">
+    <value>Redis 연결 문자열이 초기화되지 않았습니다.</value>
   </data>
 </root>
