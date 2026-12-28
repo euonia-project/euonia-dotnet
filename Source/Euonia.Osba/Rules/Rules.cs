@@ -195,6 +195,11 @@ public class Rules : IRules
 	/// </remarks>
 	internal void DetachOperationRules(RuleScope scope)
 	{
+		if (scope == null)
+		{
+			return;
+		}
+
 		lock (_lockObject)
 		{
 			for (var index = _operationScopes.Count - 1; index >= 0; index--)
@@ -334,6 +339,11 @@ public class Rules : IRules
 	/// <param name="rules">要添加的规则集合；为 <c>null</c> 时不执行任何操作。</param>
 	public void AddInstanceRules(IEnumerable<IRuleBase> rules)
 	{
+		if (rules == null)
+		{
+			return;
+		}
+
 		foreach (var rule in rules)
 		{
 			AddInstanceRule(rule);
@@ -695,7 +705,7 @@ public class Rules : IRules
 				return;
 			}
 
-			var existing = BrokenRules.Select(t => new ValidationResult(t.Property ?? NullString(), t.Description));
+			var existing = BrokenRules.Select(t => new ValidationResult(t.Property!, t.Description));
 			throw new ValidationException(message, existing);
 		}
 
@@ -706,7 +716,7 @@ public class Rules : IRules
 			return;
 		}
 
-		var errors = BrokenRules.Select(t => new ValidationResult(t.Property ?? NullString(), t.Description));
+		var errors = BrokenRules.Select(t => new ValidationResult(t.Property!, t.Description));
 		throw new ValidationException(message, errors);
 	}
 
@@ -878,6 +888,11 @@ public class Rules : IRules
 	/// </remarks>
 	internal async Task CheckRulesAsync(IEnumerable<IPropertyInfo> properties, CancellationToken cancellationToken = default)
 	{
+		if (properties == null)
+		{
+			return;
+		}
+
 		foreach (var property in properties)
 		{
 			await CheckRulesAsync(property, cancellationToken).ConfigureAwait(false);
@@ -1227,10 +1242,4 @@ public class Rules : IRules
 	}
 
 	#endregion
-
-	private static string NullString()
-	{
-		System.Runtime.CompilerServices.Unsafe.SkipInit(out string value);
-		return value;
-	}
 }

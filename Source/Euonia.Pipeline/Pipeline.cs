@@ -57,7 +57,7 @@ public class Pipeline
                 result = ((Func<TRequest, TResponse>)@delegate)(request);
             }
 
-            return result is null ? throw new InvalidOperationException("管道响应不能为 null。") : result;
+            return result!;
         }));
 
         return ((Func<TRequest, TResponse>)@delegate)(context);

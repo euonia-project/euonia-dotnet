@@ -168,6 +168,11 @@ public abstract class ActuatorBase<TTarget>
 	/// <returns>当前执行器，用于链式调用。</returns>
 	public ActuatorBase<TTarget> WithRules(IEnumerable<IRuleBase> rules)
 	{
+		if (rules == null)
+		{
+			return this;
+		}
+
 		foreach (var rule in rules)
 		{
 			WithRule(rule);

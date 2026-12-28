@@ -490,7 +490,7 @@ public static class ServiceCollectionCommonExtensions
             where TService : class
             where TImplementation : class, TService
         {
-            var interceptorArray = interceptors.ToArray() ?? EmptyInterceptors;
+            var interceptorArray = interceptors?.ToArray() ?? EmptyInterceptors;
             AddProxiedCore(services, typeof(TService), typeof(TImplementation), ServiceLifetime.Scoped, (_, _) => interceptorArray);
             return services;
         }
@@ -561,7 +561,7 @@ public static class ServiceCollectionCommonExtensions
             where TService : class
             where TImplementation : class, TService
         {
-            var interceptorArray = interceptors.ToArray() ?? EmptyInterceptors;
+            var interceptorArray = interceptors?.ToArray() ?? EmptyInterceptors;
             AddProxiedCore(services, typeof(TService), typeof(TImplementation), ServiceLifetime.Singleton, (_, _) => interceptorArray);
             return services;
         }
@@ -632,7 +632,7 @@ public static class ServiceCollectionCommonExtensions
             where TService : class
             where TImplementation : class, TService
         {
-            var interceptorArray = interceptors.ToArray() ?? EmptyInterceptors;
+            var interceptorArray = interceptors?.ToArray() ?? EmptyInterceptors;
             AddProxiedCore(services, typeof(TService), typeof(TImplementation), ServiceLifetime.Transient, (_, _) => interceptorArray);
             return services;
         }

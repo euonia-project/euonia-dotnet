@@ -48,6 +48,7 @@ public class BusinessObjectFactory : IObjectFactory
 	/// <inheritdoc/>
 	public virtual TTarget Create<TTarget>(params object?[] criteria)
 	{
+		criteria ??= [null];
 		var method = ObjectReflector.FindFactoryMethod<TTarget, FactoryCreateAttribute>(criteria);
 		var target = RequireObjectInstance<TTarget>();
 		ArgumentNullException.ThrowIfNull(target);

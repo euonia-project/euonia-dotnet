@@ -68,6 +68,11 @@ public class ObservableList<TItem> : ObservableCollection<TItem>, INotifyBusy, I
 	/// <inheritdoc />
 	public void AddParent(ObjectBase parent, IPropertyInfo property)
 	{
+		if (parent == null)
+		{
+			return;
+		}
+
 		if (_parentLinks.Any(link => ReferenceEquals(link.Parent, parent) && ReferenceEquals(link.Property, property)))
 		{
 			return;
@@ -109,6 +114,11 @@ public class ObservableList<TItem> : ObservableCollection<TItem>, INotifyBusy, I
 	/// <inheritdoc />
 	public void RemoveParent(ObjectBase parent, IPropertyInfo property)
 	{
+		if (parent == null)
+		{
+			return;
+		}
+
 		for (var index = _parentLinks.Count - 1; index >= 0; index--)
 		{
 			var link = _parentLinks[index];

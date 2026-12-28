@@ -1,5 +1,4 @@
-﻿using System.Runtime.CompilerServices;
-namespace Nerosoft.Euonia.Osba;
+﻿namespace Nerosoft.Euonia.Osba;
 
 /// <summary>
 /// 字段数据。
@@ -71,8 +70,8 @@ public class FieldData<T> : IFieldData<T>, IFieldDataInternal
 	/// </summary>
 	public FieldData()
 	{
-		Unsafe.SkipInit(out _value);
-		Unsafe.SkipInit(out _originalValue);
+		_value = default!;
+		_originalValue = default!;
 	}
 
 	/// <inheritdoc />
@@ -250,14 +249,14 @@ public class FieldData<T> : IFieldData<T>, IFieldDataInternal
 	object? IFieldData.Value
 	{
 		get => Value;
-		set => SetValue(value == null ? DefaultValue() : (T)value, trackHistory: true);
+		set => SetValue(value == null ? default! : (T)value, trackHistory: true);
 	}
 
 	object? IFieldData.OriginalValue => OriginalValue;
 
 	void IFieldDataInternal.SetValue(object? value, bool trackHistory)
 	{
-		SetValue(value == null ? DefaultValue() : (T)value, trackHistory);
+		SetValue(value == null ? default! : (T)value, trackHistory);
 	}
 
 	/// <summary>
@@ -556,12 +555,6 @@ public class FieldData<T> : IFieldData<T>, IFieldDataInternal
 				}
 			}
 		}
-	}
-
-	private static T DefaultValue()
-	{
-		Unsafe.SkipInit(out T value);
-		return value;
 	}
 
 }

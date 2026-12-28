@@ -79,7 +79,7 @@ public abstract class ObjectBase : IOsbaObject, IHasRuleCheck, IObjectLifecycle,
 	/// </summary>
 	public BusinessContext BusinessContext
 	{
-		get => field ?? NullContext();
+		get => field!;
 		set
 		{
 			field = value;
@@ -90,12 +90,6 @@ public abstract class ObjectBase : IOsbaObject, IHasRuleCheck, IObjectLifecycle,
 			Initialize();
 			InitializeRules();
 		}
-	}
-
-	private static BusinessContext NullContext()
-	{
-		System.Runtime.CompilerServices.Unsafe.SkipInit(out BusinessContext value);
-		return value;
 	}
 
 	private static OsbaOptions ResolveOsbaOptions(BusinessContext? context)
@@ -529,7 +523,7 @@ public abstract class ObjectBase : IOsbaObject, IHasRuleCheck, IObjectLifecycle,
 	/// <returns>规则管理器。</returns>
 	private RuleManager ResolveRuleManager()
 	{
-		var registry = BusinessContext.GetService<IRuleRegistry>();
+		var registry = BusinessContext?.GetService<IRuleRegistry>();
 		return registry?.GetRules(GetType()) ?? RuleManager.GetRules(GetType());
 	}
 
@@ -564,7 +558,7 @@ public abstract class ObjectBase : IOsbaObject, IHasRuleCheck, IObjectLifecycle,
 				// 清理当前实际使用的注册表（可能是容器级 IRuleRegistry，而不是进程级默认表），
 				// 并丢弃半初始化的管理器：否则下次会在同一个半初始化实例上重复执行 AddDataAnnotations/AddRules，
 				// 造成规则与通知重复。
-				var registry = BusinessContext.GetService<IRuleRegistry>();
+				var registry = BusinessContext?.GetService<IRuleRegistry>();
 				if (registry != null)
 				{
 					registry.CleanRules(GetType());
@@ -950,7 +944,7 @@ public abstract class ObjectBase : IOsbaObject, IHasRuleCheck, IObjectLifecycle,
 	/// <param name="property">父对象上持有本对象的属性。</param>
 	internal void AddParent(ObjectBase parent, IPropertyInfo property)
 	{
-		if (ReferenceEquals(parent, this))
+		if (parent == null || ReferenceEquals(parent, this))
 		{
 			return;
 		}
@@ -1328,11 +1322,11 @@ public abstract class ObjectBase : IOsbaObject, IHasRuleCheck, IObjectLifecycle,
 			if (data is IFieldData<TValue> fd)
 				result = fd.Value;
 			else
-				result = data.Value is TValue converted ? converted : throw new InvalidOperationException("字段值类型不匹配。");
+				result = (TValue)data.Value!;
 		}
 		else
 		{
-			result = Check.EnsureNotNull(propertyInfo.DefaultValue, () => new InvalidOperationException("属性默认值不能为 null。"));
+			result = propertyInfo.DefaultValue;
 			FieldManager.LoadFieldData(propertyInfo, result);
 			AttachChild(propertyInfo, null, result);
 		}
@@ -1351,11 +1345,11 @@ public abstract class ObjectBase : IOsbaObject, IHasRuleCheck, IObjectLifecycle,
 		var info = FieldManager.GetFieldData(propertyInfo);
 		if (info != null)
 		{
-			result = Check.EnsureNotNull(info.Value, () => new InvalidOperationException("字段值不能为 null。"));
+			result = info.Value!;
 		}
 		else
 		{
-			result = Check.EnsureNotNull(propertyInfo.DefaultValue, () => new InvalidOperationException("属性默认值不能为 null。"));
+			result = propertyInfo.DefaultValue!;
 			FieldManager.LoadFieldData(propertyInfo, result);
 			AttachChild(propertyInfo, null, result);
 		}

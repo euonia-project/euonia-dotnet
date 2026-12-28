@@ -39,7 +39,7 @@ public partial class LazyServiceProvider
     /// <inheritdoc />
     public virtual T GetKeyedService<T>(object serviceKey, T defaultValue)
     {
-        return (T)GetKeyedService(typeof(T), serviceKey, Check.EnsureNotNull((object?)defaultValue, nameof(defaultValue)));
+        return (T)GetKeyedService(typeof(T), serviceKey, defaultValue!)!;
     }
 
     /// <inheritdoc />
@@ -47,12 +47,7 @@ public partial class LazyServiceProvider
     {
         Check.EnsureNotNull(factory, nameof(factory));
 
-        return (T)GetKeyedService(
-            typeof(T),
-            serviceKey,
-            provider => Check.EnsureNotNull(
-                (object?)factory(provider),
-                () => new InvalidOperationException("键化服务工厂返回了 null。")));
+        return (T)GetKeyedService(typeof(T), serviceKey, provider => factory(provider)!)!;
     }
 
     /// <inheritdoc />
@@ -61,10 +56,10 @@ public partial class LazyServiceProvider
         Check.EnsureNotNull(serviceType, nameof(serviceType));
         Check.EnsureNotNull(factory, nameof(factory));
 
-        return Check.EnsureNotNull(Resolve(
+        return Resolve(
             new ServiceIdentifier(serviceKey, serviceType),
             ResolutionMode.KeyedFactory,
-            () => factory(ServiceProvider)), () => new InvalidOperationException($"键化服务工厂为 {serviceType} 返回了 null。"));
+            () => factory(ServiceProvider))!;
     }
 
     /// <inheritdoc />

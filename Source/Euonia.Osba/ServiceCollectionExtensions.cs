@@ -1,5 +1,6 @@
 using System.Reflection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Options;
 using Nerosoft.Euonia.Osba;
 using Nerosoft.Euonia.Security;
 
@@ -42,6 +43,13 @@ public static class ServiceCollectionExtensions
 
 		// 通过 .NET DI 的 Configure 注册标准 IOptions<OsbaOptions>。
 		services.Configure(configure ?? (_ => { }));
+		// 保持对具体类型 OsbaOptions 的直接注入兼容，并让后续 Configure<OsbaOptions> 生效。
+		services.TryAddSingleton(sp => sp.GetRequiredService<IOptions<OsbaOptions>>().Value);
+		services.AddOptions<OsbaOptions>().PostConfigure(final =>
+		{
+			// 指标/追踪是进程级静态仪表；以最终装配的选项为准。
+			OsbaDiagnostics.Enabled = final.EnableDiagnostics;
+		});
 
 		// 指标/追踪是进程级静态仪表；以本次装配的选项为准。
 		OsbaDiagnostics.Enabled = options.EnableDiagnostics;
@@ -64,23 +72,37 @@ public static class ServiceCollectionExtensions
 		}
 
 		// 启动期校验是显式选项：默认关闭，避免测试程序集中的半成品类型让 Host 启动失败。
-		if (options.ValidateOnStartup)
+		var validated = options.ValidateOnStartup;
+		if (validated)
 		{
-			var diagnostics = OsbaStartupValidator.Validate(assemblies);
-
-			// 警告不阻止启动，但必须可见：否则「缺持久化方法」这类隐患要等到第一次保存才暴露。
-			foreach (var warning in diagnostics.Where(d => d.Severity == OsbaDiagnosticSeverity.Warning))
-			{
-				OsbaDiagnostics.Log(
-					null,
-					OsbaDiagnosticLevel.Warning,
-					$"{warning.Code}: {warning.Message}{(warning.Type == null ? string.Empty : $" ({warning.Type.FullName})")}");
-			}
-
-			OsbaStartupValidator.ThrowIfErrors(diagnostics);
+			ValidateOnStartup(assemblies);
 		}
 
+		services.AddOptions<OsbaOptions>().PostConfigure(final =>
+		{
+			if (final.ValidateOnStartup && !validated)
+			{
+				ValidateOnStartup(assemblies);
+			}
+		});
+
 		return services;
+	}
+
+	private static void ValidateOnStartup(Assembly[] assemblies)
+	{
+		var diagnostics = OsbaStartupValidator.Validate(assemblies);
+
+		// 警告不阻止启动，但必须可见：否则「缺持久化方法」这类隐患要等到第一次保存才暴露。
+		foreach (var warning in diagnostics.Where(d => d.Severity == OsbaDiagnosticSeverity.Warning))
+		{
+			OsbaDiagnostics.Log(
+				null,
+				OsbaDiagnosticLevel.Warning,
+				$"{warning.Code}: {warning.Message}{(warning.Type == null ? string.Empty : $" ({warning.Type.FullName})")}");
+		}
+
+		OsbaStartupValidator.ThrowIfErrors(diagnostics);
 	}
 
 }

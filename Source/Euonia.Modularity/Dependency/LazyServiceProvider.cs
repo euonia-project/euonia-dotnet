@@ -73,7 +73,7 @@ public partial class LazyServiceProvider : ILazyServiceProvider
     }
 
     /// <inheritdoc />
-    public virtual T GetService<T>(T defaultValue) => (T)GetService(typeof(T), Check.EnsureNotNull((object?)defaultValue, nameof(defaultValue)));
+    public virtual T GetService<T>(T defaultValue) => (T)GetService(typeof(T), defaultValue!)!;
 
     /// <inheritdoc />
     public virtual object GetService(Type serviceType, object defaultValue)
@@ -87,7 +87,7 @@ public partial class LazyServiceProvider : ILazyServiceProvider
     }
 
     /// <inheritdoc />
-    public virtual T GetService<T>(Func<IServiceProvider, object> factory) => (T)GetService(typeof(T), factory);
+    public virtual T GetService<T>(Func<IServiceProvider, object> factory) => (T)GetService(typeof(T), factory)!;
 
     /// <inheritdoc />
     public virtual object GetService(Type serviceType, Func<IServiceProvider, object> factory)
@@ -95,10 +95,10 @@ public partial class LazyServiceProvider : ILazyServiceProvider
         Check.EnsureNotNull(serviceType, nameof(serviceType));
         Check.EnsureNotNull(factory, nameof(factory));
 
-        return Check.EnsureNotNull(Resolve(
+        return Resolve(
             new ServiceIdentifier(serviceType),
             ResolutionMode.Factory,
-            () => factory(ServiceProvider)), () => new InvalidOperationException($"服务工厂为 {serviceType} 返回了 null。"));
+            () => factory(ServiceProvider))!;
     }
 
     private object? Resolve(ServiceIdentifier identifier, ResolutionMode mode, Func<object?> factory)

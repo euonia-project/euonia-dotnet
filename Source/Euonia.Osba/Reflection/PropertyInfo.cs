@@ -80,7 +80,7 @@ public sealed class PropertyInfo<T> : IPropertyInfo, IIndexedPropertyInfo
 		_friendlyName = friendlyName;
 		_propertyInfo = objectType?.GetProperty(name, BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance);
 		_defaultValueFactory = defaultValueFactory;
-		_defaultValue = CreateDefault();
+		_defaultValue = default!;
 	}
 
 	/// <inheritdoc />
@@ -157,13 +157,7 @@ public sealed class PropertyInfo<T> : IPropertyInfo, IIndexedPropertyInfo
 			return (T)(object)string.Empty;
 		}
 
-		return CreateDefault();
-	}
-
-	private static T CreateDefault()
-	{
-		System.Runtime.CompilerServices.Unsafe.SkipInit(out T value);
-		return value;
+		return default!;
 	}
 
 	IFieldData IPropertyInfo.NewFieldData(string name)
@@ -200,7 +194,7 @@ public sealed class PropertyInfo<T> : IPropertyInfo, IIndexedPropertyInfo
 	{
 		if (value == null)
 		{
-			return CreateDefault();
+			return default!;
 		}
 
 		var type = typeof(T);

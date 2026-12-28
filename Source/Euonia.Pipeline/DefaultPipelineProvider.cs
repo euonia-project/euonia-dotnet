@@ -64,7 +64,7 @@ public class DefaultPipelineProvider<TRequest, TResponse> : PipelineBase<TReques
 			return async context =>
 			{
 				IPipelineBehavior<TRequest, TResponse> behavior;
-				if (constructorArguments.Length == 0)
+				if (constructorArguments == null || constructorArguments.Length == 0)
 				{
 					behavior = (IPipelineBehavior<TRequest, TResponse>)ActivatorUtilities.GetServiceOrCreateInstance(_provider, behaviorType); //(IPipelineBehavior)_provider.GetService(behaviorType);
 				}

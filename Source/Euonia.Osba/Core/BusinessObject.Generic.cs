@@ -520,7 +520,7 @@ public abstract class BusinessObject<T> : ObjectBase<T>, IBusinessObject, IObjec
 		if (IsBypassingRuleChecks || CanReadProperty(propertyInfo, true))
 			result = ReadProperty(propertyInfo);
 		else
-			result = Check.EnsureNotNull(propertyInfo.DefaultValue, () => new InvalidOperationException("属性默认值不能为 null。"));
+			result = propertyInfo.DefaultValue;
 		return result;
 	}
 
@@ -539,7 +539,7 @@ public abstract class BusinessObject<T> : ObjectBase<T>, IBusinessObject, IObjec
 		}
 		else
 		{
-			result = Check.EnsureNotNull(propertyInfo.DefaultValue, () => new InvalidOperationException("属性默认值不能为 null。"));
+			result = propertyInfo.DefaultValue!;
 		}
 
 		return result;
