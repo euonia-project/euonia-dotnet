@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <root>
   <!-- 
     Microsoft ResX Schema 
@@ -125,5 +125,20 @@
   </data>
   <data name="IDS_VALUE_MUST_BE_GREATER_OR_EQUALS_AND_LESS_THAN" xml:space="preserve">
     <value>Doit être &gt;= {0} et &lt; {1}.</value>
+  </data>
+  <data name="IDS_EXTENSION_CADENCE_MUST_BE_POSITIVE" xml:space="preserve">
+    <value>La cadence d'extension doit être supérieure à zéro ; l'extension automatique ne peut pas être désactivée.</value>
+  </data>
+  <data name="IDS_CONNECTION_STRING_NOT_CONFIGURED" xml:space="preserve">
+    <value>RedisSynchronization:ConnectionString n'a pas été configuré.</value>
+  </data>
+  <data name="IDS_TRY_ACQUIRE_TASKS_DISPOSED" xml:space="preserve">
+    <value>Les tâches d'acquisition du verrou ont été supprimées.</value>
+  </data>
+  <data name="IDS_RENEWAL_REQUIRES_BACKGROUND_THREAD" xml:space="preserve">
+    <value>ne doit être appelé que depuis un thread de renouvellement en arrière-plan asynchrone</value>
+  </data>
+  <data name="IDS_TIMEOUT_TASK_REQUIRED" xml:space="preserve">
+    <value>il devrait rester plus qu'un simple délai d'expiration</value>
   </data>
 </root>

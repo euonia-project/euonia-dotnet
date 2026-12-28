@@ -126,4 +126,19 @@
   <data name="IDS_VALUE_MUST_BE_GREATER_OR_EQUALS_AND_LESS_THAN" xml:space="preserve">
     <value>Must be &gt;= {0} and &lt; {1}.</value>
   </data>
+  <data name="IDS_EXTENSION_CADENCE_MUST_BE_POSITIVE" xml:space="preserve">
+    <value>Extension cadence must be greater than zero; automatic extension cannot be disabled.</value>
+  </data>
+  <data name="IDS_CONNECTION_STRING_NOT_CONFIGURED" xml:space="preserve">
+    <value>RedisSynchronization:ConnectionString has not been configured.</value>
+  </data>
+  <data name="IDS_TRY_ACQUIRE_TASKS_DISPOSED" xml:space="preserve">
+    <value>The lock acquisition tasks have been disposed.</value>
+  </data>
+  <data name="IDS_RENEWAL_REQUIRES_BACKGROUND_THREAD" xml:space="preserve">
+    <value>should only be called from a background renewal thread which is async</value>
+  </data>
+  <data name="IDS_TIMEOUT_TASK_REQUIRED" xml:space="preserve">
+    <value>should be more than just timeout left</value>
+  </data>
 </root>
