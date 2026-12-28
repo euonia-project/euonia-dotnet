@@ -68,7 +68,7 @@ internal class GrpcTransporter : ITransporter, IDisposable
 	/// <returns>表示异步调用操作并返回强类型响应的任务。</returns>
 	public async Task<TResponse> CallAsync<TRequest, TResponse>(IMessageEnvelope<TRequest> message, CancellationToken cancellationToken = default)
 	{
-		InvalidOperationException.ThrowIf(Delivered != null && message.Payload == null, "消息负载不能为 null。");
+		InvalidOperationException.ThrowIf(Delivered != null && message.Payload == null, Resources.IDS_MESSAGE_PAYLOAD_CANNOT_BE_NULL);
 
 		var request = new Google.Protobuf.GrpcRequest
 		{
@@ -99,7 +99,7 @@ internal class GrpcTransporter : ITransporter, IDisposable
 
 		if (!reply.IsSuccess)
 		{
-			throw reply.Error?.ToException() ?? new MessageDeliverException("Remote call failed without detailed error information.");
+			throw reply.Error?.ToException() ?? new MessageDeliverException(Resources.IDS_REMOTE_CALL_FAILED);
 		}
 
 		Delivered?.Invoke(this, new MessageDeliveredEventArgs(message.Payload!, null));
@@ -116,7 +116,7 @@ internal class GrpcTransporter : ITransporter, IDisposable
 		// 返回已失败的任务而不是同步抛出：ITransporter 的方法契约是返回 Task，
 		// 同步抛出会让 Select(...) + Task.WhenAll(...) 这类组合在组合阶段就中断，
 		// 异常不会进入任务。
-		return Task.FromException(new NotSupportedException("The gRPC transporter only supports request/response (CallAsync) invocations."));
+		return Task.FromException(new NotSupportedException(Resources.IDS_TRANSPORT_ONLY_SUPPORTS_REQUEST_RESPONSE));
 	}
 
 	/// <summary>
@@ -128,7 +128,7 @@ internal class GrpcTransporter : ITransporter, IDisposable
 		// 返回已失败的任务而不是同步抛出：ITransporter 的方法契约是返回 Task，
 		// 同步抛出会让 Select(...) + Task.WhenAll(...) 这类组合在组合阶段就中断，
 		// 异常不会进入任务。
-		return Task.FromException<TResponse>(new NotSupportedException("The gRPC transporter only supports request/response (CallAsync) invocations."));
+		return Task.FromException<TResponse>(new NotSupportedException(Resources.IDS_TRANSPORT_ONLY_SUPPORTS_REQUEST_RESPONSE));
 	}
 
 	/// <summary>

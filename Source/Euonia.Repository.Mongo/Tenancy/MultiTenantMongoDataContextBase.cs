@@ -109,7 +109,7 @@ public abstract class MultiTenantMongoDataContextBase<TContext> : DataContextBas
 		if (entity is not IMultiTenantEntity multiTenant)
 		{
 			throw new InvalidOperationException(
-				$"Entity '{entity.GetType().FullName}' implements IMultiTenant but not IMultiTenantEntity; MongoDB tenant isolation requires an explicit TenantId property.");
+				string.Format(Resources.IDS_MONGO_ENTITY_NOT_MULTITENANT_ENTITY, entity.GetType().FullName));
 		}
 
 		StampTenant(multiTenant);
@@ -137,7 +137,7 @@ public abstract class MultiTenantMongoDataContextBase<TContext> : DataContextBas
 
 		if (IgnoreTenantFilter)
 		{
-			throw new CrossTenantOperationException("The all-tenant cross-tenant scope is read-only; use a target tenant scope for writes.");
+			throw new CrossTenantOperationException(Resources.IDS_CROSS_TENANT_SCOPE_READ_ONLY);
 		}
 
 		if (string.IsNullOrEmpty(CurrentTenantId))
@@ -147,7 +147,7 @@ public abstract class MultiTenantMongoDataContextBase<TContext> : DataContextBas
 
 		if (!string.IsNullOrEmpty(tenantId) && !string.Equals(tenantId, CurrentTenantId, StringComparison.Ordinal))
 		{
-			throw new CrossTenantOperationException($"Cannot write an entity of tenant '{tenantId}' inside tenant scope '{CurrentTenantId}'.");
+			throw new CrossTenantOperationException(string.Format(Resources.IDS_MONGO_WRITE_IN_TENANT_SCOPE_FORBIDDEN, tenantId, CurrentTenantId));
 		}
 
 		if (entity is IMultiTenantEntity multiTenant)

@@ -21,7 +21,7 @@ public abstract class LockAttribute : Attribute
 	protected LockAttribute(string token, int maximumCount = 1)
 	{
 		Token = token;
-		Check.Ensure(maximumCount > 0, nameof(maximumCount), "Maximum count must be greater than zero.");
+		Check.Ensure(maximumCount > 0, Resources.IDS_LOCK_MAXIMUM_COUNT_MUST_BE_POSITIVE);
 		MaximumCount = maximumCount;
 	}
 
@@ -40,7 +40,7 @@ public abstract class LockAttribute : Attribute
 		get;
 		init
 		{
-			Check.Ensure(value > 0, nameof(Timeout), "Timeout must be greater than zero.");
+			Check.Ensure(value > 0, Resources.IDS_LOCK_TIMEOUT_MUST_BE_POSITIVE);
 			field = value;
 		}
 	} = 30000;

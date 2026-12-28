@@ -120,4 +120,7 @@
   <data name="IDS_PARENT_KEY_NOT_VALID" xml:space="preserve">
     <value>父键不是有效的键集合。</value>
   </data>
+  <data name="IDS_FACTORY_RETURNED_INVALID_VALUE" xml:space="preserve">
+    <value>缓存工厂未能返回有效值。</value>
+  </data>
 </root>

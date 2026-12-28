@@ -56,7 +56,7 @@ public partial class LazyServiceProvider : ILazyServiceProvider
         return Check.EnsureNotNull(Resolve(
             new ServiceIdentifier(serviceType),
             ResolutionMode.Service,
-            () => ServiceProvider.GetRequiredService(serviceType)), () => new InvalidOperationException($"无法解析必需服务 {serviceType}。"));
+            () => ServiceProvider.GetRequiredService(serviceType)), () => new InvalidOperationException(string.Format(Nerosoft.Euonia.Modularity.Properties.Resources.IDS_REQUIRED_SERVICE_UNRESOLVED, serviceType)));
     }
 
     /// <inheritdoc />

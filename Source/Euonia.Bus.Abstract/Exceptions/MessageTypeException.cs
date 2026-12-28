@@ -9,7 +9,7 @@ public class MessageTypeException : Exception
 	/// 初始化 <see cref="MessageTypeException"/> 类的新实例。
 	/// </summary>
 	public MessageTypeException()
-		: this("The message type is invalid.")
+		: this(Resources.IDS_MESSAGE_TYPE_INVALID)
 	{
 	}
 

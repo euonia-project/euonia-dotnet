@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <root>
   <!-- 
     Microsoft ResX Schema 
@@ -137,5 +137,26 @@
   </data>
   <data name="IDS_NO_CONSUMER_FOUND_FOR_CHANNEL" xml:space="preserve">
     <value>Für den Kanal wurde kein Consumer gefunden.</value>
+  </data>
+  <data name="IDS_REMOTE_CALL_FAILED" xml:space="preserve">
+    <value>Der Remote-Aufruf ist ohne detaillierte Fehlerinformationen fehlgeschlagen.</value>
+  </data>
+  <data name="IDS_SERIALIZER_NOT_REGISTERED" xml:space="preserve">
+    <value>Nachrichtenserialisierer '{0}' ist nicht registriert.</value>
+  </data>
+  <data name="IDS_REPLY_QUEUE_NOT_SET" xml:space="preserve">
+    <value>Die Antwortwarteschlange wurde nicht festgelegt.</value>
+  </data>
+  <data name="IDS_CONNECTION_STRING_NOT_CONFIGURED" xml:space="preserve">
+    <value>Die RabbitMQ-Verbindungszeichenfolge wurde nicht konfiguriert.</value>
+  </data>
+  <data name="IDS_CONNECTION_RECOVERY_TIMEOUT" xml:space="preserve">
+    <value>Die RabbitMQ-Verbindung wurde nicht innerhalb von {0} wiederhergestellt.</value>
+  </data>
+  <data name="IDS_MESSAGE_UNROUTABLE" xml:space="preserve">
+    <value>Die Nachricht '{0}' wurde von RabbitMQ als nicht zustellbar zurückgegeben.</value>
+  </data>
+  <data name="IDS_MESSAGE_PAYLOAD_CANNOT_BE_NULL" xml:space="preserve">
+    <value>Die Nachrichtennutzlast darf nicht null sein.</value>
   </data>
 </root>

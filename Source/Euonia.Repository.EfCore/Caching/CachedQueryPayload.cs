@@ -230,7 +230,7 @@ internal sealed class CachedQueryPayload
 		var tag = GetTag(value.GetType());
 		if (tag == ValueTag.Unsupported)
 		{
-			throw new NotSupportedException($"Unsupported cache value type '{value.GetType()}'.");
+			throw new NotSupportedException(string.Format(Resources.IDS_UNSUPPORTED_CACHE_VALUE_TYPE, value.GetType()));
 		}
 
 		writer.Write((byte)tag);

@@ -71,7 +71,7 @@ public abstract class MultiTenantDataContextBase<TContext> : DataContextBase<TCo
 				if (cacheKeyFactory != null && cacheKeyFactory is not TenantModelCacheKeyFactory)
 				{
 					throw new ConfigurationException(
-						$"'{GetType().FullName}' uses SharedSchema but the registered IModelCacheKeyFactory is '{cacheKeyFactory.GetType().Name}'. Use 'AddTenantDbContext' or set 'Euonia:MultiTenancy:ValidateModelCacheKeyFactory=false'.");
+						string.Format(Resources.IDS_SHARED_SCHEMA_CACHE_KEY_FACTORY_INVALID, GetType().FullName, cacheKeyFactory.GetType().Name));
 				}
 			}
 		}
@@ -83,7 +83,7 @@ public abstract class MultiTenantDataContextBase<TContext> : DataContextBase<TCo
 		if (tenancyOptions.Value.Enabled == false)
 		{
 			throw new ConfigurationException(
-				$"'{GetType().FullName}' derives from MultiTenantDataContextBase but multi-tenancy is disabled. Enable 'Euonia:MultiTenancy:Enabled' or remove the tenant base class.");
+				string.Format(Resources.IDS_TENANCY_DISABLED, GetType().FullName));
 		}
 	}
 

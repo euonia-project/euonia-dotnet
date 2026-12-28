@@ -170,4 +170,28 @@
   <data name="IDS_PROXY_SERVICE_TYPE_MUST_BE_INTERFACE" xml:space="preserve">
     <value>The proxied service type '{0}' must be an interface.</value>
   </data>
+  <data name="IDS_AT_LEAST_ONE_ASSEMBLY_FILE_REQUIRED" xml:space="preserve">
+    <value>At least one assembly file is required.</value>
+  </data>
+  <data name="IDS_FOLDER_PATH_REQUIRED" xml:space="preserve">
+    <value>The folder path cannot be null or whitespace.</value>
+  </data>
+  <data name="IDS_MODULE_FOLDER_NOT_FOUND" xml:space="preserve">
+    <value>The module folder '{0}' was not found.</value>
+  </data>
+  <data name="IDS_MODULE_CONFIGURATION_NOT_INITIALIZED" xml:space="preserve">
+    <value>The module configuration has not been initialized.</value>
+  </data>
+  <data name="IDS_REQUIRED_KEYED_SERVICE_UNRESOLVED" xml:space="preserve">
+    <value>Unable to resolve required keyed service {0}.</value>
+  </data>
+  <data name="IDS_REDIRECTED_SERVICE_UNRESOLVED" xml:space="preserve">
+    <value>Unable to resolve redirected service {0}.</value>
+  </data>
+  <data name="IDS_REQUIRED_SERVICE_UNRESOLVED" xml:space="preserve">
+    <value>Unable to resolve required service {0}.</value>
+  </data>
+  <data name="IDS_SERVICE_NAME_REQUIRED" xml:space="preserve">
+    <value>The service name cannot be null or whitespace.</value>
+  </data>
 </root>

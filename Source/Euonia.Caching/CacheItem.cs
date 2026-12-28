@@ -82,18 +82,18 @@ public class CacheItem<T> : ISerializable, ICacheItemProperties
 	{
 		Check.EnsureNotNull(info, nameof(info));
 
-		Key = Check.EnsureNotNull(info.GetString(nameof(Key)), static () => new SerializationException("缓存项缺少 Key。"));
+		Key = Check.EnsureNotNull(info.GetString(nameof(Key)), static () => new SerializationException(Resources.IDS_CACHE_ITEM_MISSING_KEY));
 		Value = (T)info.GetValue(nameof(Value), typeof(T))!;
 		ValueType = info.GetValue(nameof(ValueType), typeof(Type)) is Type valueType
 			? valueType
-			: throw new SerializationException("缓存项缺少 ValueType。");
+			: throw new SerializationException(Resources.IDS_CACHE_ITEM_MISSING_VALUE_TYPE);
 		Region = info.GetString(nameof(Region));
 		ExpirationMode = info.GetValue(nameof(ExpirationMode), typeof(CacheExpirationMode)) is CacheExpirationMode mode
 			? mode
-			: throw new SerializationException("缓存项缺少 ExpirationMode。");
+			: throw new SerializationException(Resources.IDS_CACHE_ITEM_MISSING_EXPIRATION_MODE);
 		ExpirationTimeout = info.GetValue(nameof(ExpirationTimeout), typeof(TimeSpan)) is TimeSpan timeout
 			? timeout
-			: throw new SerializationException("缓存项缺少 ExpirationTimeout。");
+			: throw new SerializationException(Resources.IDS_CACHE_ITEM_MISSING_EXPIRATION_TIMEOUT);
 		CreatedUtc = info.GetDateTime(nameof(CreatedUtc));
 		LastAccessedUtc = info.GetDateTime(nameof(LastAccessedUtc));
 		UsesExpirationDefaults = info.GetBoolean(nameof(UsesExpirationDefaults));

@@ -156,4 +156,13 @@
   <data name="IDS_PAGE_SIZE_MUST_BE_GREATER_THAN_OR_EQUAL_TO_ZERO" xml:space="preserve">
     <value>페이지 크기는 0 이상이어야 합니다.</value>
   </data>
+  <data name="IDS_LAMBDA_CREATION_FAILED" xml:space="preserve">
+    <value>Lambda 식을 만들지 못했습니다.</value>
+  </data>
+  <data name="IDS_PROPERTY_NOT_FOUND_ON_TYPE" xml:space="preserve">
+    <value>속성 '{0}'을(를) '{1}'에서 찾을 수 없습니다.</value>
+  </data>
+  <data name="IDS_VALUE_CONVERSION_FAILED" xml:space="preserve">
+    <value>값 '{0}'을(를) 속성 '{2}'의 '{1}'(으)로 변환할 수 없습니다.</value>
+  </data>
 </root>

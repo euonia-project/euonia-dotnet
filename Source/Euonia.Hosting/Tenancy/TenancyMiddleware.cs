@@ -44,14 +44,14 @@ internal sealed class TenancyMiddleware
 		if (rawHeaderValues.Length > 1)
 		{
 			context.Items[TenantHttpKeys.Failure] = TenantFailureCodes.Conflict;
-			await TenantErrorWriter.WriteAsync(context, StatusCodes.Status400BadRequest, TenantFailureCodes.Conflict, "Multiple conflicting tenant headers were provided.");
+			await TenantErrorWriter.WriteAsync(context, StatusCodes.Status400BadRequest, TenantFailureCodes.Conflict, Resources.IDS_TENANT_HEADER_CONFLICT);
 			return;
 		}
 
 		if (!string.IsNullOrEmpty(rawHeader) && !TenantIdValidator.IsValid(rawHeader))
 		{
 			context.Items[TenantHttpKeys.Failure] = TenantFailureCodes.Invalid;
-			await TenantErrorWriter.WriteAsync(context, StatusCodes.Status400BadRequest, TenantFailureCodes.Invalid, "The tenant identifier is invalid.");
+			await TenantErrorWriter.WriteAsync(context, StatusCodes.Status400BadRequest, TenantFailureCodes.Invalid, Resources.IDS_TENANT_IDENTIFIER_INVALID);
 			return;
 		}
 
@@ -76,7 +76,7 @@ internal sealed class TenancyMiddleware
 		{
 			context.Items[TenantHttpKeys.Failure] = TenantFailureCodes.Forbidden;
 			context.Items[TenantHttpKeys.Candidates] = result.Candidates;
-			await TenantErrorWriter.WriteAsync(context, options.ExposeTenantExistence ? StatusCodes.Status403Forbidden : StatusCodes.Status404NotFound, TenantFailureCodes.Forbidden, "Access to the tenant was denied.");
+			await TenantErrorWriter.WriteAsync(context, options.ExposeTenantExistence ? StatusCodes.Status403Forbidden : StatusCodes.Status404NotFound, TenantFailureCodes.Forbidden, Resources.IDS_TENANT_ACCESS_DENIED);
 			return;
 		}
 
@@ -89,7 +89,7 @@ internal sealed class TenancyMiddleware
 		{
 			// 外层已存在不同租户作用域（例如消息管道内再走 HTTP）：映射为冲突而不是 500。
 			context.Items[TenantHttpKeys.Failure] = TenantFailureCodes.Conflict;
-			await TenantErrorWriter.WriteAsync(context, StatusCodes.Status409Conflict, TenantFailureCodes.Conflict, "The request conflicts with an active tenant scope.");
+			await TenantErrorWriter.WriteAsync(context, StatusCodes.Status409Conflict, TenantFailureCodes.Conflict, Resources.IDS_TENANT_SCOPE_CONFLICT);
 			return;
 		}
 
@@ -145,18 +145,18 @@ internal sealed class TenancyMiddleware
 
 		var (status, message) = result.FailureCode switch
 		{
-			TenantFailureCodes.Required => (StatusCodes.Status400BadRequest, "A tenant is required but was not resolved."),
-			TenantFailureCodes.Invalid => (StatusCodes.Status400BadRequest, "The tenant identifier is invalid."),
-			TenantFailureCodes.Conflict => (StatusCodes.Status400BadRequest, "Multiple conflicting tenants were resolved."),
-			TenantFailureCodes.NotFound => (StatusCodes.Status404NotFound, "The tenant was not found."),
+			TenantFailureCodes.Required => (StatusCodes.Status400BadRequest, Resources.IDS_TENANT_REQUIRED),
+			TenantFailureCodes.Invalid => (StatusCodes.Status400BadRequest, Resources.IDS_TENANT_IDENTIFIER_INVALID),
+			TenantFailureCodes.Conflict => (StatusCodes.Status400BadRequest, Resources.IDS_TENANT_RESOLUTION_CONFLICT),
+			TenantFailureCodes.NotFound => (StatusCodes.Status404NotFound, Resources.IDS_TENANT_NOT_FOUND),
 			TenantFailureCodes.Suspended or TenantFailureCodes.Archived => options.ExposeTenantExistence
-				? (StatusCodes.Status403Forbidden, "The tenant is not active.")
-				: (StatusCodes.Status404NotFound, "The tenant was not found."),
+				? (StatusCodes.Status403Forbidden, Resources.IDS_TENANT_NOT_ACTIVE)
+				: (StatusCodes.Status404NotFound, Resources.IDS_TENANT_NOT_FOUND),
 			TenantFailureCodes.Forbidden => options.ExposeTenantExistence
-				? (StatusCodes.Status403Forbidden, "Access to the tenant was denied.")
-				: (StatusCodes.Status404NotFound, "The tenant was not found."),
-			TenantFailureCodes.StoreUnavailable => (StatusCodes.Status503ServiceUnavailable, "The tenant store is unavailable."),
-			_ => (StatusCodes.Status400BadRequest, "The tenant could not be resolved."),
+				? (StatusCodes.Status403Forbidden, Resources.IDS_TENANT_ACCESS_DENIED)
+				: (StatusCodes.Status404NotFound, Resources.IDS_TENANT_NOT_FOUND),
+			TenantFailureCodes.StoreUnavailable => (StatusCodes.Status503ServiceUnavailable, Resources.IDS_TENANT_STORE_UNAVAILABLE),
+			_ => (StatusCodes.Status400BadRequest, Resources.IDS_TENANT_UNRESOLVED),
 		};
 
 		logger.LogDebug("Tenant resolution failed with {FailureCode} for {Path}.", result.FailureCode, context.Request.Path);

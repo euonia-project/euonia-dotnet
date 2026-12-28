@@ -139,7 +139,7 @@ public class RedisConfiguration
     /// </summary>
     public ConfigurationOptions ConfigurationOptions
     {
-	    get { return Check.EnsureNotNull(_configurationOptions, () => new InvalidOperationException("Redis 配置尚未初始化。")); }
+	    get { return Check.EnsureNotNull(_configurationOptions, () => new InvalidOperationException(Resources.IDS_REDIS_CONFIGURATION_NOT_INITIALIZED)); }
     }
 
     /// <summary>
@@ -173,7 +173,7 @@ public class RedisConfiguration
     /// </value>
     public string ConnectionString
     {
-	    get { return Check.EnsureNotNull(_connectionString, () => new InvalidOperationException("Redis 连接字符串尚未初始化。")); }
+	    get { return Check.EnsureNotNull(_connectionString, () => new InvalidOperationException(Resources.IDS_REDIS_CONNECTION_STRING_NOT_INITIALIZED)); }
 	    set
         {
             var parsedOptions = ConfigurationOptions.Parse(value, true);
@@ -203,7 +203,7 @@ public class RedisConfiguration
     /// </summary>
     internal string GetConnectionString(bool includePassword)
     {
-        var options = Check.EnsureNotNull(_configurationOptions, () => new InvalidOperationException("Redis 配置尚未初始化。"));
+        var options = Check.EnsureNotNull(_configurationOptions, () => new InvalidOperationException(Resources.IDS_REDIS_CONFIGURATION_NOT_INITIALIZED));
         return includePassword ? options.ToString(includePassword: true) : options.ToString(includePassword: false);
     }
 

@@ -129,4 +129,16 @@
   <data name="IDS_UOW_COMPLETION_ALREADY_REQUESTED" xml:space="preserve">
     <value>이 작업 단위에서는 완료를 이미 요청했습니다.</value>
   </data>
+  <data name="IDS_UOW_NOT_INITIALIZED" xml:space="preserve">
+    <value>작업 단위가 초기화되지 않았습니다.</value>
+  </data>
+  <data name="IDS_UOW_DISPOSE_FAILED" xml:space="preserve">
+    <value>하나 이상의 작업 단위 컨텍스트를 삭제하지 못했습니다.</value>
+  </data>
+  <data name="IDS_UOW_ASYNC_ENUMERABLE_RETURN_UNSUPPORTED" xml:space="preserve">
+    <value>지원되지 않는 비동기 열거 가능 반환 형식 '{0}'입니다.</value>
+  </data>
+  <data name="IDS_UOW_ASYNC_RETURN_UNSUPPORTED" xml:space="preserve">
+    <value>지원되지 않는 비동기 반환 형식 '{0}'입니다.</value>
+  </data>
 </root>

@@ -164,7 +164,7 @@ public class IdentityServerAuthenticationOptions : AuthenticationSchemeOptions
 
 		if (DiscoveryDocumentRefreshInterval.HasValue)
 		{
-			var authority = Check.EnsureNotNull(Authority, () => new InvalidOperationException("启用发现文档刷新时必须配置 Authority。"));
+			var authority = Check.EnsureNotNull(Authority, () => new InvalidOperationException(Resources.IDS_AUTHORITY_REQUIRED_FOR_DISCOVERY_REFRESH));
 			var parsedUrl = DiscoveryEndpoint.ParseUrl(authority);
 
 			var httpClient = new HttpClient(JwtBackChannelHandler ?? new HttpClientHandler())

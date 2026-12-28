@@ -166,7 +166,7 @@ public sealed class GrpcMetadataRegistry
 			if (candidates.Length > 1)
 			{
 				throw new InvalidOperationException(
-					$"Method '{serviceType.FullName}.{methodName}' is overloaded; parameter types are required to resolve authorization metadata.");
+					string.Format(Resources.IDS_GRPC_METHOD_OVERLOADED, serviceType.FullName, methodName));
 			}
 
 			return candidates[0];
@@ -176,7 +176,7 @@ public sealed class GrpcMetadataRegistry
 		                                                      .Select(parameter => parameter.ParameterType)
 		                                                      .SequenceEqual(parameterTypes));
 		return match ?? throw new InvalidOperationException(
-			$"No overload of '{serviceType.FullName}.{methodName}' matches the specified parameter types.");
+			string.Format(Resources.IDS_GRPC_METHOD_OVERLOAD_NOT_FOUND, serviceType.FullName, methodName));
 	}
 
 	private static void AddMetadata(List<object> metadata, Type type)

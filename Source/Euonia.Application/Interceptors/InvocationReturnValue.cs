@@ -9,7 +9,7 @@ namespace Nerosoft.Euonia.Application;
 /// </remarks>
 internal static class InvocationReturnValue
 {
-	private const string MissingTaskMessage = "拦截调用未返回任务。";
+	private static string MissingTaskMessage => Resources.IDS_INVOCATION_RETURN_VALUE_TASK_REQUIRED;
 
 	public static Task AsTask(object? value)
 	{

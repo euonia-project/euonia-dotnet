@@ -132,4 +132,10 @@
   <data name="IDS_LOCK_FILE_DIRECTORY_CREATE_FAILED" xml:space="preserve">
     <value>Es konnte nicht sichergestellt werden, dass das Verzeichnis der Sperrdatei {0} existiert</value>
   </data>
+  <data name="IDS_SYNCHRONIZATION_DIRECTORY_NOT_CONFIGURED" xml:space="preserve">
+    <value>FileSynchronizationOptions.Directory ist nicht konfiguriert. Legen Sie den Konfigurationswert '{0}:Directory' oder die Umgebungsvariable '{0}__Directory' fest.</value>
+  </data>
+  <data name="IDS_LOCK_FILE_DIRECTORY_UNRESOLVABLE" xml:space="preserve">
+    <value>Das Verzeichnis der Sperrdatei {0} konnte nicht aufgelöst werden.</value>
+  </data>
 </root>

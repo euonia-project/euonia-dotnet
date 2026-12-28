@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <root>
   <!-- 
     Microsoft ResX Schema 
@@ -218,5 +218,44 @@
   </data>
   <data name="IDS_CONFIGURATION_PROPERTY_PARSE_FAILED" xml:space="preserve">
     <value>プロパティ '{1}' の値 [{0}] を解析できません。</value>
+  </data>
+  <data name="IDS_CACHE_ITEM_MISSING_KEY" xml:space="preserve">
+    <value>キャッシュ項目に Key がありません。</value>
+  </data>
+  <data name="IDS_CACHE_ITEM_MISSING_VALUE_TYPE" xml:space="preserve">
+    <value>キャッシュ項目に ValueType がありません。</value>
+  </data>
+  <data name="IDS_CACHE_ITEM_MISSING_EXPIRATION_MODE" xml:space="preserve">
+    <value>キャッシュ項目に ExpirationMode がありません。</value>
+  </data>
+  <data name="IDS_CACHE_ITEM_MISSING_EXPIRATION_TIMEOUT" xml:space="preserve">
+    <value>キャッシュ項目に ExpirationTimeout がありません。</value>
+  </data>
+  <data name="IDS_CACHE_FACTORY_METHOD_RETURNED_NULL" xml:space="preserve">
+    <value>キャッシュ ファクトリ メソッドが null を返しました。</value>
+  </data>
+  <data name="IDS_CACHE_MANAGER_CREATION_FAILED" xml:space="preserve">
+    <value>キャッシュ マネージャー {0} を作成できませんでした。</value>
+  </data>
+  <data name="IDS_BACKPLANE_MESSAGE_MISSING_REGION" xml:space="preserve">
+    <value>バックプレーン メッセージに Region がありません。</value>
+  </data>
+  <data name="IDS_BACKPLANE_MESSAGE_MISSING_KEY" xml:space="preserve">
+    <value>バックプレーン メッセージに Key がありません。</value>
+  </data>
+  <data name="IDS_CACHE_HANDLE_CONFIGURATION_MISSING_HANDLE_TYPE" xml:space="preserve">
+    <value>キャッシュ ハンドル構成に HandleType がありません。</value>
+  </data>
+  <data name="IDS_CACHE_INSTANCE_CREATION_FAILED" xml:space="preserve">
+    <value>インスタンス {0} を作成できませんでした。</value>
+  </data>
+  <data name="IDS_MAX_RETRIES_MUST_BE_NON_NEGATIVE" xml:space="preserve">
+    <value>最大再試行回数は 0 以上である必要があります。</value>
+  </data>
+  <data name="IDS_MAX_RETRIES_MUST_BE_POSITIVE" xml:space="preserve">
+    <value>最大再試行回数は 0 より大きい必要があります。</value>
+  </data>
+  <data name="IDS_RETRY_TIMEOUT_MUST_BE_NON_NEGATIVE" xml:space="preserve">
+    <value>再試行タイムアウトは 0 以上である必要があります。</value>
   </data>
 </root>

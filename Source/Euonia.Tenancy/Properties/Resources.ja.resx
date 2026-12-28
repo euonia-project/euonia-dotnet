@@ -1,0 +1,164 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<root>
+	<!-- 
+		Microsoft ResX Schema
+
+		Version 1.3
+
+		The primary goals of this format is to allow a simple XML format 
+		that is mostly human readable. The generation and parsing of the 
+		various data types are done through the TypeConverter classes 
+		associated with the data types.
+
+		Example:
+
+		... ado.net/XML headers & schema ...
+		<resheader name="resmimetype">text/microsoft-resx</resheader>
+		<resheader name="version">1.3</resheader>
+		<resheader name="reader">System.Resources.ResXResourceReader, System.Windows.Forms, ...</resheader>
+		<resheader name="writer">System.Resources.ResXResourceWriter, System.Windows.Forms, ...</resheader>
+		<data name="Name1">this is my long string</data>
+		<data name="Color1" type="System.Drawing.Color, System.Drawing">Blue</data>
+		<data name="Bitmap1" mimetype="application/x-microsoft.net.object.binary.base64">
+			[base64 mime encoded serialized .NET Framework object]
+		</data>
+		<data name="Icon1" type="System.Drawing.Icon, System.Drawing" mimetype="application/x-microsoft.net.object.bytearray.base64">
+			[base64 mime encoded string representing a byte array form of the .NET Framework object]
+		</data>
+
+		There are any number of "resheader" rows that contain simple 
+		name/value pairs.
+
+		Each data row contains a name, and value. The row also contains a 
+		type or mimetype. Type corresponds to a .NET class that support 
+		text/value conversion through the TypeConverter architecture. 
+		Classes that don't support this are serialized and stored with the 
+		mimetype set.
+
+		The mimetype is used for serialized objects, and tells the 
+		ResXResourceReader how to depersist the object. This is currently not 
+		extensible. For a given mimetype the value must be set accordingly:
+
+		Note - application/x-microsoft.net.object.binary.base64 is the format 
+		that the ResXResourceWriter will generate, however the reader can 
+		read any of the formats listed below.
+
+		mimetype: application/x-microsoft.net.object.binary.base64
+		value   : The object must be serialized with 
+			: System.Serialization.Formatters.Binary.BinaryFormatter
+			: and then encoded with base64 encoding.
+
+		mimetype: application/x-microsoft.net.object.soap.base64
+		value   : The object must be serialized with 
+			: System.Runtime.Serialization.Formatters.Soap.SoapFormatter
+			: and then encoded with base64 encoding.
+
+		mimetype: application/x-microsoft.net.object.bytearray.base64
+		value   : The object must be serialized into a byte array 
+			: using a System.ComponentModel.TypeConverter
+			: and then encoded with base64 encoding.
+	-->
+	
+	<xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+		<xsd:element name="root" msdata:IsDataSet="true">
+			<xsd:complexType>
+				<xsd:choice maxOccurs="unbounded">
+					<xsd:element name="data">
+						<xsd:complexType>
+							<xsd:sequence>
+								<xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+								<xsd:element name="comment" type="xsd:string" minOccurs="0" msdata:Ordinal="2" />
+							</xsd:sequence>
+							<xsd:attribute name="name" type="xsd:string" msdata:Ordinal="1" />
+							<xsd:attribute name="type" type="xsd:string" msdata:Ordinal="3" />
+							<xsd:attribute name="mimetype" type="xsd:string" msdata:Ordinal="4" />
+						</xsd:complexType>
+					</xsd:element>
+					<xsd:element name="resheader">
+						<xsd:complexType>
+							<xsd:sequence>
+								<xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+							</xsd:sequence>
+							<xsd:attribute name="name" type="xsd:string" use="required" />
+						</xsd:complexType>
+					</xsd:element>
+				</xsd:choice>
+			</xsd:complexType>
+		</xsd:element>
+	</xsd:schema>
+	<resheader name="resmimetype">
+		<value>text/microsoft-resx</value>
+	</resheader>
+	<resheader name="version">
+		<value>1.3</value>
+	</resheader>
+	<resheader name="reader">
+		<value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=2.0.3500.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+	</resheader>
+	<resheader name="writer">
+		<value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=2.0.3500.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+	</resheader>
+  <data name="IDS_TENANT_STORE_NOT_REGISTERED" xml:space="preserve">
+    <value>マルチテナントは有効ですが、ITenantStore が登録されていません。ホストを起動する前にテナント ストア（AddConfigurationTenantStore や AddInMemoryTenantStore など）を登録してください。</value>
+  </data>
+  <data name="IDS_DEFAULT_TENANT_ID_NOT_VALID" xml:space="preserve">
+    <value>Euonia:MultiTenancy:DefaultTenantId は有効なテナント識別子ではありません。</value>
+  </data>
+  <data name="IDS_CROSS_TENANT_ROLE_EMPTY" xml:space="preserve">
+    <value>Euonia:MultiTenancy:CrossTenantRoles に空のロール名が含まれています。</value>
+  </data>
+  <data name="IDS_DATABASE_PER_TENANT_CONNECTION_REQUIRED" xml:space="preserve">
+    <value>DatabasePerTenant 分離には、MultiTenancyOptions.ConnectionStringTemplate またはすべてのテナントに対する明示的な TenantInfo.ConnectionString が必要です。</value>
+  </data>
+  <data name="IDS_CROSS_TENANT_SCOPE_ARGUMENTS_REQUIRED" xml:space="preserve">
+    <value>クロステナント スコープには actorTenantId、targetTenantId、crossTenantReason を同時に指定する必要があります。</value>
+  </data>
+  <data name="IDS_TARGET_TENANT_MISMATCH" xml:space="preserve">
+    <value>ターゲット テナント '{0}' がスコープ テナント '{1}' と一致しません。</value>
+  </data>
+  <data name="IDS_CROSS_TENANT_SCOPE_NOT_AUTHORIZED" xml:space="preserve">
+    <value>クロステナント スコープはホスト ポリシーで承認されていません。</value>
+  </data>
+  <data name="IDS_NO_ACTIVE_EXECUTION_CONTEXT" xml:space="preserve">
+    <value>アクティブな実行コンテキストがありません。</value>
+  </data>
+  <data name="IDS_QUERY_FILTER_ONE_PARAMETER" xml:space="preserve">
+    <value>クエリ フィルターにはパラメーターが 1 つだけ必要です。</value>
+  </data>
+  <data name="IDS_QUERY_FILTER_SAME_PARAMETER_TYPE" xml:space="preserve">
+    <value>クエリ フィルターは同じパラメーター型を使用する必要があります。</value>
+  </data>
+  <data name="IDS_ENTITY_TENANT_CANNOT_CHANGE" xml:space="preserve">
+    <value>既存のエンティティのテナントは変更できません。</value>
+  </data>
+  <data name="IDS_CROSS_TENANT_SCOPE_READ_ONLY" xml:space="preserve">
+    <value>全テナント クロステナント スコープは読み取り専用です。書き込みにはターゲット テナント スコープを使用してください。</value>
+  </data>
+  <data name="IDS_CROSS_TENANT_ADD_FORBIDDEN" xml:space="preserve">
+    <value>テナント '{0}' のエンティティをテナント スコープ '{1}' 内に追加できません。</value>
+  </data>
+  <data name="IDS_CROSS_TENANT_MODIFY_FORBIDDEN" xml:space="preserve">
+    <value>現在のテナント スコープ '{0}' の外部にあるテナント データは変更または削除できません。</value>
+  </data>
+  <data name="IDS_TENANT_SCOPE_CONFLICT" xml:space="preserve">
+    <value>アクティブなテナント スコープ内でテナントを '{0}' から '{1}' に切り替えることはできません。代わりに BeginIsolated または BeginCrossTenant を使用してください。</value>
+  </data>
+  <data name="IDS_TENANT_REQUIRED" xml:space="preserve">
+    <value>テナントが必要ですが、解決できませんでした。</value>
+  </data>
+  <data name="IDS_TENANT_IDENTIFIER_INVALID" xml:space="preserve">
+    <value>テナント識別子 '{0}' が無効です。</value>
+  </data>
+  <data name="IDS_TENANT_NOT_FOUND" xml:space="preserve">
+    <value>テナント '{0}' が見つかりませんでした。</value>
+  </data>
+  <data name="IDS_TENANT_STATUS_NOT_ACTIVE" xml:space="preserve">
+    <value>テナント '{0}' は {1} です。</value>
+  </data>
+  <data name="IDS_TENANT_ACCESS_DENIED" xml:space="preserve">
+    <value>テナント '{0}' へのアクセスが拒否されました。</value>
+  </data>
+  <data name="IDS_TENANT_STORE_UNAVAILABLE" xml:space="preserve">
+    <value>テナント ストアが利用できません。</value>
+  </data>
+</root>

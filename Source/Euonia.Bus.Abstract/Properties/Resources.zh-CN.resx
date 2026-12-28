@@ -120,4 +120,37 @@
   <data name="IDS_MESSAGE_TYPE_NOT_QUEUE_TOPIC_REQUEST" xml:space="preserve">
     <value>消息类型 {0} 不是队列/主题/请求类型。</value>
   </data>
+  <data name="IDS_PUBLISHER_REQUEST_CONTEXT_NOT_COPYABLE" xml:space="preserve">
+    <value>发布方请求上下文不可复制。</value>
+  </data>
+  <data name="IDS_INBOX_STORE_ATOMIC_LEASE_NOT_SUPPORTED" xml:space="preserve">
+    <value>{0} 未实现原子租约获取；请实现 {1} 以参与收件箱重试。</value>
+  </data>
+  <data name="IDS_INBOX_STORE_CONDITIONAL_DEAD_LETTER_NOT_SUPPORTED" xml:space="preserve">
+    <value>{0} 未实现条件式死信处理；请实现 {1} 以参与收件箱重试。</value>
+  </data>
+  <data name="IDS_INBOX_STORE_ATOMIC_DEAD_LETTER_HANDOFF_NOT_SUPPORTED" xml:space="preserve">
+    <value>{0} 未实现原子死信交接。</value>
+  </data>
+  <data name="IDS_INBOX_STORE_DEAD_LETTER_HANDOFF_RECOVERY_NOT_SUPPORTED" xml:space="preserve">
+    <value>{0} 未实现死信交接恢复。</value>
+  </data>
+  <data name="IDS_INBOX_STORE_TRYRECLAIM_REQUIRES_ATOMIC" xml:space="preserve">
+    <value>{0} 需要 {1} 实现。</value>
+  </data>
+  <data name="IDS_DEAD_LETTER_STORE_ATOMIC_REPLAY_CLAIM_NOT_SUPPORTED" xml:space="preserve">
+    <value>{0} 未实现原子重放认领。</value>
+  </data>
+  <data name="IDS_MESSAGE_TYPE_INVALID" xml:space="preserve">
+    <value>消息类型无效。</value>
+  </data>
+  <data name="IDS_CHANNEL_NOT_REGISTERED" xml:space="preserve">
+    <value>通道 '{0}' 未注册</value>
+  </data>
+  <data name="IDS_MESSAGE_DELIVER_ERROR" xml:space="preserve">
+    <value>消息投递发生错误。</value>
+  </data>
+  <data name="IDS_REMOTE_CALL_FAILED" xml:space="preserve">
+    <value>远程调用失败，且没有详细的错误信息。</value>
+  </data>
 </root>

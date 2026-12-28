@@ -110,4 +110,52 @@
   <data name="IDS_CONNECTION_STRING_NOT_RESOLVED" xml:space="preserve">
     <value>No valid connection string could be resolved. Check the configuration or the registered IConnectionStringResolver.</value>
   </data>
+  <data name="IDS_TENANT_FILTER_CREATION_FAILED" xml:space="preserve">
+    <value>Failed to create the soft-delete query filter.</value>
+  </data>
+  <data name="IDS_COMMAND_EVENT_CONTEXT_MISSING" xml:space="preserve">
+    <value>The command event is missing its data context.</value>
+  </data>
+  <data name="IDS_DBCONTEXT_POOL_NOT_SUPPORTED_WITH_TENANCY" xml:space="preserve">
+    <value>'{0}' is registered with AddDbContextPool, which is not compatible with tenant-aware connection routing. Use AddDbContext or a scoped AddDbContextFactory instead.</value>
+  </data>
+  <data name="IDS_TENANT_CONNECTION_STRING_NOT_RESOLVED" xml:space="preserve">
+    <value>No connection string could be resolved for tenant '{0}'. Configure TenantInfo.ConnectionString or MultiTenancyOptions.ConnectionStringTemplate.</value>
+  </data>
+  <data name="IDS_ENTITY_TYPE_MODEL_NOT_FOUND" xml:space="preserve">
+    <value>No model was found for entity type {0}.</value>
+  </data>
+  <data name="IDS_SHARED_SCHEMA_CACHE_KEY_FACTORY_INVALID" xml:space="preserve">
+    <value>'{0}' uses SharedSchema but the registered IModelCacheKeyFactory is '{1}'. Use 'AddTenantDbContext' or set 'Euonia:MultiTenancy:ValidateModelCacheKeyFactory=false'.</value>
+  </data>
+  <data name="IDS_TENANCY_DISABLED" xml:space="preserve">
+    <value>'{0}' derives from MultiTenantDataContextBase but multi-tenancy is disabled. Enable 'Euonia:MultiTenancy:Enabled' or remove the tenant base class.</value>
+  </data>
+  <data name="IDS_UOW_DATA_CONTEXT_NOT_FOUND" xml:space="preserve">
+    <value>The data context for the current unit of work was not found.</value>
+  </data>
+  <data name="IDS_UNSUPPORTED_CACHE_VALUE_TYPE" xml:space="preserve">
+    <value>Unsupported cache value type '{0}'.</value>
+  </data>
+  <data name="IDS_NO_CURRENT_ROW" xml:space="preserve">
+    <value>No current row.</value>
+  </data>
+  <data name="IDS_COLUMN_CONTAINS_NULL" xml:space="preserve">
+    <value>Column {0} contains NULL.</value>
+  </data>
+  <data name="IDS_COLUMN_NOT_BINARY" xml:space="preserve">
+    <value>Column {0} is not binary data.</value>
+  </data>
+  <data name="IDS_COLUMN_CONVERSION_FAILED" xml:space="preserve">
+    <value>Unable to convert column {0} value to '{1}'.</value>
+  </data>
+  <data name="IDS_COLUMN_CONVERSION_FROM_TYPE_FAILED" xml:space="preserve">
+    <value>Unable to convert column {0} value of type '{1}' to '{2}'.</value>
+  </data>
+  <data name="IDS_NO_RESULT_SET" xml:space="preserve">
+    <value>No result set.</value>
+  </data>
+  <data name="IDS_DATA_READER_CLOSED" xml:space="preserve">
+    <value>The data reader is closed.</value>
+  </data>
 </root>

@@ -129,4 +129,10 @@
   <data name="IDS_CANCELLATION_TOKEN_NOT_SUPPORTED" xml:space="preserve">
     <value>처리기 메서드에서 CancellationToken 매개변수를 제거하십시오.</value>
   </data>
+  <data name="IDS_HANDLE_METHOD_RETURN_TYPE_INVALID" xml:space="preserve">
+    <value>handle 메서드 '{0}.{1}'은(는) '{2}'을(를) 반환해야 합니다.</value>
+  </data>
+  <data name="IDS_HANDLE_METHOD_FIRST_PARAMETER_INVALID" xml:space="preserve">
+    <value>'{0}.{1}'의 첫 번째 매개 변수는 '{2}'을(를) 허용해야 합니다.</value>
+  </data>
 </root>

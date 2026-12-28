@@ -51,12 +51,12 @@ public sealed class DualWindowRateLimiterOptions
 
 		if (MinuteWindow <= TimeSpan.Zero)
 		{
-			throw new ArgumentOutOfRangeException(nameof(MinuteWindow), "分钟窗口必须大于零。");
+			throw new ArgumentOutOfRangeException(nameof(MinuteWindow), Resources.IDS_MINUTE_WINDOW_MUST_BE_POSITIVE);
 		}
 
 		if (HourWindow <= TimeSpan.Zero)
 		{
-			throw new ArgumentOutOfRangeException(nameof(HourWindow), "小时窗口必须大于零。");
+			throw new ArgumentOutOfRangeException(nameof(HourWindow), Resources.IDS_HOUR_WINDOW_MUST_BE_POSITIVE);
 		}
 	}
 }

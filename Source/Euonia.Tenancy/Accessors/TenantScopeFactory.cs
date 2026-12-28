@@ -65,13 +65,13 @@ public sealed class TenantScopeFactory : ITenantScopeFactory
 
 		if (string.IsNullOrEmpty(actorTenantId) || string.IsNullOrEmpty(targetTenantId) || string.IsNullOrWhiteSpace(crossTenantReason))
 		{
-			throw new ArgumentException("Cross-tenant scope requires actorTenantId, targetTenantId and crossTenantReason together.");
+			throw new ArgumentException(Resources.IDS_CROSS_TENANT_SCOPE_ARGUMENTS_REQUIRED);
 		}
 
 		EnsureCanSwitch(tenant.Id);
 		if (!string.Equals(tenant.Id, targetTenantId, StringComparison.Ordinal))
 		{
-			throw new ArgumentException($"Target tenant '{targetTenantId}' does not match the scope tenant '{tenant.Id}'.");
+			throw new ArgumentException(string.Format(Resources.IDS_TARGET_TENANT_MISMATCH, targetTenantId, tenant.Id));
 		}
 
 		TenantIdValidator.Validate(actorTenantId);
@@ -128,7 +128,7 @@ public sealed class TenantScopeFactory : ITenantScopeFactory
 		                 || (targetTenantId == null && options?.AllowSystemCrossTenant == true);
 		if (!authorized)
 		{
-			throw new UnauthorizedAccessException("Cross-tenant scope is not authorized by the host policy.");
+			throw new UnauthorizedAccessException(Resources.IDS_CROSS_TENANT_SCOPE_NOT_AUTHORIZED);
 		}
 	}
 
@@ -175,7 +175,7 @@ public sealed class TenantScopeFactory : ITenantScopeFactory
 		public Scope(IDisposable lease)
 		{
 			_lease = lease;
-			var current = Check.EnsureNotNull(AmbientExecutionContext.Current, () => new InvalidOperationException("当前没有活动的执行上下文。"));
+			var current = Check.EnsureNotNull(AmbientExecutionContext.Current, () => new InvalidOperationException(Resources.IDS_NO_ACTIVE_EXECUTION_CONTEXT));
 			Context = new TenantContext
 			{
 				TenantId = current.TenantId,

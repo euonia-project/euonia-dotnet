@@ -6,6 +6,7 @@ namespace Nerosoft.Euonia.Application.Tests;
 /// <see cref="CircuitBreakerInterceptor"/> 的行为测试，覆盖闭路执行、失败阈值开路、重置超时后的半开探测、
 /// 单飞探测、成功阈值关闭，以及与重试拦截器不同嵌套顺序下的计数语义。
 /// </summary>
+[Collection("CircuitBreaker")]
 public class CircuitBreakerInterceptorTests
 {
 	private static string KeyOf(string method) => $"{typeof(CircuitProbe).FullName}.{method}";

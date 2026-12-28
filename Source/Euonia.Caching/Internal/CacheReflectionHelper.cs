@@ -55,7 +55,7 @@ internal static class CacheReflectionHelper
 
 		foreach (var handleConfiguration in managerConfiguration.CacheHandleConfigurations)
 		{
-			var handleType = Check.EnsureNotNull(handleConfiguration.HandleType, static () => new InvalidOperationException("缓存句柄配置缺少 HandleType。"));
+			var handleType = Check.EnsureNotNull(handleConfiguration.HandleType, static () => new InvalidOperationException(Resources.IDS_CACHE_HANDLE_CONFIGURATION_MISSING_HANDLE_TYPE));
 
 			Type instanceType;
 
@@ -130,7 +130,7 @@ internal static class CacheReflectionHelper
 
 		try
 		{
-			return Check.EnsureNotNull(Activator.CreateInstance(instanceType, args), () => new InvalidOperationException($"无法创建实例 {instanceType}。"));
+			return Check.EnsureNotNull(Activator.CreateInstance(instanceType, args), () => new InvalidOperationException(string.Format(Resources.IDS_CACHE_INSTANCE_CREATION_FAILED, instanceType)));
 		}
 		catch (Exception ex)
 		{

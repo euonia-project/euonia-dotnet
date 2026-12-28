@@ -61,7 +61,7 @@ public static class TenantModelBuilderExtensions
 			|| (context.CurrentTenantId != null
 			    && EF.Property<string>(item, nameof(IMultiTenantEntity.TenantId)) == context.CurrentTenantId);
 
-		Check.EnsureNotNull(modelBuilder.Model.FindEntityType(typeof(TEntity)), () => new InvalidOperationException($"未找到实体类型 {typeof(TEntity)} 的模型。"))
+		Check.EnsureNotNull(modelBuilder.Model.FindEntityType(typeof(TEntity)), () => new InvalidOperationException(string.Format(Resources.IDS_ENTITY_TYPE_MODEL_NOT_FOUND, typeof(TEntity))))
 			.SetQueryFilter(TenantFilterNames.Tenant, filter);
 	}
 }

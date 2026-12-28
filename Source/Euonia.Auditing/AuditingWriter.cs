@@ -133,7 +133,7 @@ public sealed class AuditingWriter : IAuditingWriter, IHostedService, IAsyncDisp
 		{
 			if (Volatile.Read(ref _restartBlocked) == 1)
 			{
-				throw new InvalidOperationException("Auditing writer cannot restart because the previous stop timed out.");
+				throw new InvalidOperationException(Resources.IDS_WRITER_CANNOT_RESTART);
 			}
 
 			if (Interlocked.Exchange(ref _started, 1) == 1)

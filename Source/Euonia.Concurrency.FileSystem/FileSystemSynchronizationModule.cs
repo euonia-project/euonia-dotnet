@@ -36,9 +36,7 @@ public class FileSystemLockModule : ModuleContextBase
             if (string.IsNullOrWhiteSpace(directory))
             {
                 throw new InvalidOperationException(
-                    "FileSynchronizationOptions.Directory is not configured. " +
-                    $"Set the '{FileSynchronizationOptions.ConfigurationSection}:Directory' configuration value " +
-                    $"or the '{FileSynchronizationOptions.ConfigurationSection}__Directory' environment variable.");
+                    string.Format(Resources.IDS_SYNCHRONIZATION_DIRECTORY_NOT_CONFIGURED, FileSynchronizationOptions.ConfigurationSection));
             }
 
             return new FileSynchronizationFactory(new DirectoryInfo(directory));

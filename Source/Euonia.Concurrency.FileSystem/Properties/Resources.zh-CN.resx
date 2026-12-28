@@ -132,4 +132,10 @@
   <data name="IDS_LOCK_FILE_DIRECTORY_CREATE_FAILED" xml:space="preserve">
     <value>无法确保锁文件目录 {0} 存在。</value>
   </data>
+  <data name="IDS_SYNCHRONIZATION_DIRECTORY_NOT_CONFIGURED" xml:space="preserve">
+    <value>FileSynchronizationOptions.Directory 未配置。请设置配置值 '{0}:Directory' 或环境变量 '{0}__Directory'。</value>
+  </data>
+  <data name="IDS_LOCK_FILE_DIRECTORY_UNRESOLVABLE" xml:space="preserve">
+    <value>无法解析锁文件 {0} 的所在目录。</value>
+  </data>
 </root>

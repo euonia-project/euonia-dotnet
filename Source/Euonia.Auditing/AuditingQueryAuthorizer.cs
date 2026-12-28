@@ -36,13 +36,13 @@ public static class AuditingQueryAuthorizer
 
 		if (string.IsNullOrWhiteSpace(query.CrossTenantReason))
 		{
-			throw new ArgumentException("Cross-tenant auditing query requires a reason.", nameof(query));
+			throw new ArgumentException(Resources.IDS_CROSS_TENANT_REASON_REQUIRED, nameof(query));
 		}
 
 		// 调用方不能仅靠自设 bool 越过租户隔离：必须由宿主注册显式授权策略。
 		if (crossTenantAuthorization?.Invoke(query) != true)
 		{
-			throw new UnauthorizedAccessException("Cross-tenant auditing query is not authorized by the host policy.");
+			throw new UnauthorizedAccessException(Resources.IDS_CROSS_TENANT_NOT_AUTHORIZED);
 		}
 	}
 
@@ -68,12 +68,12 @@ public static class AuditingQueryAuthorizer
 
 		if (string.IsNullOrEmpty(actorTenantId))
 		{
-			throw new UnauthorizedAccessException("Reading an auditing scope without a tenant context is not allowed.");
+			throw new UnauthorizedAccessException(Resources.IDS_READ_SCOPE_WITHOUT_TENANT);
 		}
 
 		if (!scopeId.StartsWith($"{actorTenantId}:", StringComparison.Ordinal))
 		{
-			throw new UnauthorizedAccessException($"Tenant '{actorTenantId}' cannot read auditing scope '{scopeId}'.");
+			throw new UnauthorizedAccessException(string.Format(Resources.IDS_TENANT_CANNOT_READ_SCOPE, actorTenantId, scopeId));
 		}
 	}
 
@@ -95,7 +95,7 @@ public static class AuditingQueryAuthorizer
 		        && !string.IsNullOrEmpty(context.TargetTenantId)
 		        && string.Equals(context.ActorTenantId, context.TargetTenantId, StringComparison.Ordinal)))
 		{
-			throw new UnauthorizedAccessException("Deleting auditing records requires an explicit cross-tenant scope with different actor/target and a reason.");
+			throw new UnauthorizedAccessException(Resources.IDS_DELETE_REQUIRES_EXPLICIT_CROSS_TENANT);
 		}
 	}
 
@@ -135,7 +135,7 @@ public static class AuditingQueryAuthorizer
 			Take = query.Take switch
 			{
 				0 => 50,
-				< 0 => throw new ArgumentOutOfRangeException(nameof(query), "Take cannot be negative."),
+				< 0 => throw new ArgumentOutOfRangeException(nameof(query), Resources.IDS_TAKE_CANNOT_BE_NEGATIVE),
 				_ => Math.Min(query.Take, 500),
 			},
 			AllowCrossTenant = query.AllowCrossTenant,
@@ -148,7 +148,7 @@ public static class AuditingQueryAuthorizer
 			// 无租户上下文（后台/系统）也必须显式声明跨租户查询，避免匿名/跳过租户解析的请求读到全量数据。
 			if (!query.AllowCrossTenant)
 			{
-				throw new UnauthorizedAccessException("Querying auditing records without a tenant context requires AllowCrossTenant and a reason.");
+				throw new UnauthorizedAccessException(Resources.IDS_QUERY_WITHOUT_TENANT_REQUIRES_CROSS_TENANT);
 			}
 
 			return normalized;
@@ -161,7 +161,7 @@ public static class AuditingQueryAuthorizer
 
 		if (!string.IsNullOrEmpty(normalized.TenantId) && !string.Equals(normalized.TenantId, actorTenantId, StringComparison.Ordinal))
 		{
-			throw new UnauthorizedAccessException($"Tenant '{actorTenantId}' cannot query auditing records of tenant '{normalized.TenantId}'.");
+			throw new UnauthorizedAccessException(string.Format(Resources.IDS_TENANT_CANNOT_QUERY, actorTenantId, normalized.TenantId));
 		}
 
 		normalized.TenantId ??= actorTenantId;

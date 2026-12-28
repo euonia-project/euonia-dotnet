@@ -8,13 +8,13 @@ namespace System;
 [Serializable, HttpStatusCode(HttpStatusCode.InternalServerError)]
 public class InternalServerErrorException : Exception
 {
-	private const string DEFAULT_MESSAGE = "Internal Server Error";
+	private static string DefaultMessage => Nerosoft.Euonia.Core.Properties.Resources.IDS_HTTP_INTERNAL_SERVER_ERROR;
 
 	/// <summary>
 	/// 初始化 <see cref="InternalServerErrorException"/> 类的新实例。
 	/// </summary>
 	public InternalServerErrorException()
-		: base(DEFAULT_MESSAGE)
+		: base(DefaultMessage)
 	{
 	}
 

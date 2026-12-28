@@ -58,7 +58,7 @@ internal static class WebApiParameterBinder
 				WebApiParameterSource.Route => BindRoute(context, descriptor),
 				WebApiParameterSource.Query => BindQuery(context, descriptor),
 				WebApiParameterSource.Body => await BindBodyAsync(context, descriptor, jsonOptions, cancellationToken).ConfigureAwait(false),
-				_ => throw new InvalidOperationException($"Unsupported parameter source '{descriptor.Source}'.")
+				_ => throw new InvalidOperationException(string.Format(Resources.IDS_UNSUPPORTED_PARAMETER_SOURCE, descriptor.Source))
 			};
 
 			return WebApiBindingResult.Success(value);
@@ -104,13 +104,13 @@ internal static class WebApiParameterBinder
 		var contentType = context.Request.ContentType;
 		if (!string.IsNullOrEmpty(contentType) && !contentType.Contains("json", StringComparison.OrdinalIgnoreCase))
 		{
-			throw new InvalidOperationException($"Unsupported content type '{contentType}'; JSON is required.");
+			throw new InvalidOperationException(string.Format(Resources.IDS_UNSUPPORTED_CONTENT_TYPE_JSON_REQUIRED, contentType));
 		}
 
 		var value = await JsonSerializer.DeserializeAsync(context.Request.Body, descriptor.ValueType, jsonOptions, cancellationToken).ConfigureAwait(false);
 		if (value == null && !descriptor.IsOptional)
 		{
-			throw new InvalidOperationException($"Request body cannot be null for parameter '{descriptor.Name}'.");
+			throw new InvalidOperationException(string.Format(Resources.IDS_REQUEST_BODY_NULL_FOR_PARAMETER, descriptor.Name));
 		}
 
 		return value;
@@ -128,7 +128,7 @@ internal static class WebApiParameterBinder
 			return descriptor.DefaultValue;
 		}
 
-		throw new InvalidOperationException($"Missing required parameter '{descriptor.Name}'.");
+		throw new InvalidOperationException(string.Format(Resources.IDS_REQUIRED_PARAMETER_MISSING, descriptor.Name));
 	}
 
 	private static object CreateEmptyCollection(Type type, Type elementType)
@@ -144,18 +144,18 @@ internal static class WebApiParameterBinder
 			if (definition == typeof(ISet<>) || definition == typeof(IReadOnlySet<>))
 			{
 				return Activator.CreateInstance(typeof(HashSet<>).MakeGenericType(elementType))
-					?? throw new InvalidOperationException("无法创建 HashSet 集合实例。");
+					?? throw new InvalidOperationException(Resources.IDS_HASHSET_CREATION_FAILED);
 			}
 
 			if (definition == typeof(IEnumerable<>) || definition == typeof(ICollection<>)
 			    || definition == typeof(IList<>) || definition == typeof(IReadOnlyCollection<>)
 			    || definition == typeof(IReadOnlyList<>))
 			{
-				return Activator.CreateInstance(typeof(List<>).MakeGenericType(elementType)) ?? throw new InvalidOperationException("无法创建 List 集合实例。");
+				return Activator.CreateInstance(typeof(List<>).MakeGenericType(elementType)) ?? throw new InvalidOperationException(Resources.IDS_LIST_CREATION_FAILED);
 			}
 		}
 
-		return Activator.CreateInstance(type) ?? throw new InvalidOperationException($"无法创建集合类型 {type}。");
+		return Activator.CreateInstance(type) ?? throw new InvalidOperationException(string.Format(Resources.IDS_COLLECTION_CREATION_FAILED, type));
 	}
 
 	private static object? GetSpecial(HttpContext context, Type type)
@@ -166,7 +166,7 @@ internal static class WebApiParameterBinder
 		if (type == typeof(ClaimsPrincipal)) return context.User;
 		if (type == typeof(Stream)) return context.Request.Body;
 		if (type == typeof(PipeReader)) return context.Request.BodyReader;
-		throw new InvalidOperationException($"Unsupported special parameter type '{type.FullName}'.");
+		throw new InvalidOperationException(string.Format(Resources.IDS_UNSUPPORTED_SPECIAL_PARAMETER_TYPE, type.FullName));
 	}
 
 	private static bool TryGetRouteValue(HttpContext context, string name, out string value)
@@ -237,7 +237,7 @@ internal static class WebApiParameterBinder
 			if (definition == typeof(HashSet<>) || definition == typeof(ISet<>))
 			{
 				var set = Activator.CreateInstance(typeof(HashSet<>).MakeGenericType(elementType))
-					?? throw new InvalidOperationException("无法创建 HashSet 集合实例。");
+					?? throw new InvalidOperationException(Resources.IDS_HASHSET_CREATION_FAILED);
 				var add = set.GetType().GetMethod("Add") ?? throw new MissingMethodException(set.GetType().FullName, "Add");
 				foreach (var item in array)
 				{
@@ -249,7 +249,7 @@ internal static class WebApiParameterBinder
 		}
 
 		var listInstance = Activator.CreateInstance(typeof(List<>).MakeGenericType(elementType))
-				?? throw new InvalidOperationException("无法创建 List 集合实例。");
+				?? throw new InvalidOperationException(Resources.IDS_LIST_CREATION_FAILED);
 		var list = (IList)listInstance;
 		foreach (var item in array)
 		{
@@ -268,7 +268,7 @@ internal static class WebApiParameterBinder
 		if (string.IsNullOrEmpty(value))
 		{
 			if (isNullable) return null;
-			throw new InvalidOperationException($"Value for '{targetType.Name}' cannot be empty.");
+			throw new InvalidOperationException(string.Format(Resources.IDS_PARAMETER_VALUE_CANNOT_BE_EMPTY, targetType.Name));
 		}
 
 		if (targetType == typeof(object)) return value;
@@ -276,7 +276,7 @@ internal static class WebApiParameterBinder
 		{
 			if (value.Length != 1)
 			{
-				throw new InvalidOperationException($"'{value}' is not a single character.");
+				throw new InvalidOperationException(string.Format(Resources.IDS_VALUE_NOT_SINGLE_CHARACTER, value));
 			}
 
 			return value[0];
@@ -284,7 +284,7 @@ internal static class WebApiParameterBinder
 		if (targetType == typeof(bool))
 		{
 			if (bool.TryParse(value, out var boolean)) return boolean;
-			return value switch { "1" => true, "0" => false, _ => throw new InvalidOperationException($"'{value}' is not a valid boolean.") };
+			return value switch { "1" => true, "0" => false, _ => throw new InvalidOperationException(string.Format(Resources.IDS_VALUE_NOT_BOOLEAN, value)) };
 		}
 
 		if (targetType == typeof(Guid)) return Guid.Parse(value);
@@ -306,6 +306,6 @@ internal static class WebApiParameterBinder
 			return Convert.ChangeType(value, targetType, CultureInfo.InvariantCulture);
 		}
 
-		throw new InvalidOperationException($"Cannot bind value '{value}' to type '{targetType.FullName}'.");
+		throw new InvalidOperationException(string.Format(Resources.IDS_VALUE_BIND_FAILED, value, targetType.FullName));
 	}
 }

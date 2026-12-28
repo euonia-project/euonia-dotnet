@@ -79,7 +79,7 @@ public sealed class ScopeModelDescriptor
 		Check.EnsureNotNull(model, nameof(model));
 
 		var builderType = typeof(ScopeModelBuilder<>).MakeGenericType(model.ResourceType);
-		var builder = Activator.CreateInstance(builderType) as IScopeModelBuilder ?? throw new InvalidOperationException($"Failed to create scope model builder for '{model.ResourceType}'.");
+		var builder = Activator.CreateInstance(builderType) as IScopeModelBuilder ?? throw new InvalidOperationException(string.Format(Resources.IDS_SCOPE_MODEL_BUILDER_CREATION_FAILED, model.ResourceType));
 
 		model.Define(builder);
 

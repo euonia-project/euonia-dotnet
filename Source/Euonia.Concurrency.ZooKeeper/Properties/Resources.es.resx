@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <root>
   <!-- 
     Microsoft ResX Schema 
@@ -134,5 +134,44 @@
   </data>
   <data name="IDS_NODE_CREATED_BUT_NO_LONGER_EXISTS" xml:space="preserve">
     <value>El nodo '{0}' se creó, pero ya no existe</value>
+  </data>
+  <data name="IDS_NODE_PATH_HAS_NO_PARENT" xml:space="preserve">
+    <value>La ruta del nodo no tiene directorio principal.</value>
+  </data>
+  <data name="IDS_CONNECTION_LOST" xml:space="preserve">
+    <value>Se perdió la conexión con ZooKeeper</value>
+  </data>
+  <data name="IDS_CHILD_MISSING_CREATION_TIME" xml:space="preserve">
+    <value>Al nodo secundario le falta una hora de creación.</value>
+  </data>
+  <data name="IDS_CHILD_MISSING_SEQUENCE_NUMBER" xml:space="preserve">
+    <value>Al nodo secundario le falta un número de secuencia.</value>
+  </data>
+  <data name="IDS_CONNECTION_TIMEOUT" xml:space="preserve">
+    <value>Tiempo de espera agotado al conectar con ZooKeeper después de {0} ms</value>
+  </data>
+  <data name="IDS_CONNECTION_FAILED_STATE" xml:space="preserve">
+    <value>No se pudo conectar con ZooKeeper. Estado: {0}</value>
+  </data>
+  <data name="IDS_PATH_REASON_EMPTY" xml:space="preserve">
+    <value>no puede estar vacía</value>
+  </data>
+  <data name="IDS_PATH_REASON_START_SLASH" xml:space="preserve">
+    <value>debe comenzar con el carácter '/'</value>
+  </data>
+  <data name="IDS_PATH_REASON_END_SLASH" xml:space="preserve">
+    <value>no debe terminar con el carácter '/'</value>
+  </data>
+  <data name="IDS_PATH_REASON_NULL_CHAR" xml:space="preserve">
+    <value>no puede contener el carácter nulo</value>
+  </data>
+  <data name="IDS_PATH_REASON_EMPTY_SEGMENTS" xml:space="preserve">
+    <value>no puede contener segmentos vacíos</value>
+  </data>
+  <data name="IDS_PATH_REASON_RELATIVE" xml:space="preserve">
+    <value>no puede ser una ruta relativa</value>
+  </data>
+  <data name="IDS_PATH_REASON_INVALID_CHARACTER" xml:space="preserve">
+    <value>carácter no válido</value>
   </data>
 </root>

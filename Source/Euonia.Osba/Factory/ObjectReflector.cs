@@ -18,9 +18,9 @@ public class ObjectReflector
 
 	private static readonly string[] _collectionTypesName =
 	[
-		Check.EnsureNotNull(typeof(IList<>).FullName, () => new InvalidOperationException("IList<> 缺少 FullName。")),
-		Check.EnsureNotNull(typeof(ICollection<>).FullName, () => new InvalidOperationException("ICollection<> 缺少 FullName。")),
-		Check.EnsureNotNull(typeof(IEnumerable<>).FullName, () => new InvalidOperationException("IEnumerable<> 缺少 FullName。"))
+		Check.EnsureNotNull(typeof(IList<>).FullName, () => new InvalidOperationException(Resources.IDS_ILIST_FULLNAME_MISSING)),
+		Check.EnsureNotNull(typeof(ICollection<>).FullName, () => new InvalidOperationException(Resources.IDS_ICOLLECTION_FULLNAME_MISSING)),
+		Check.EnsureNotNull(typeof(IEnumerable<>).FullName, () => new InvalidOperationException(Resources.IDS_IENUMERABLE_FULLNAME_MISSING))
 	];
 
 	private static readonly ConcurrentDictionary<Type, List<Tuple<PropertyInfo, Type, bool, object?>>> _propertyCache = new();

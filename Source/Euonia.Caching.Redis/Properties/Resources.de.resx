@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <root>
   <!-- 
     Microsoft ResX Schema 
@@ -158,5 +158,47 @@
   </data>
   <data name="IDS_CLEAR_REQUIRES_ALLOW_ADMIN" xml:space="preserve">
     <value>Clear ist nicht verfügbar, da das Leeren dieses Caches FLUSHDB ausführt, wofür 'allowAdmin=true' in der Redis-Verbindung erforderlich ist (Datenbank {0}). Beachten Sie, dass FLUSHDB die gesamte logische Datenbank löscht, nicht nur diesen Cache. Verwenden Sie für das Caching eine dedizierte Datenbank. Zugrunde liegender Fehler: {1}</value>
+  </data>
+  <data name="IDS_REDIS_GET_RESULT_EMPTY" xml:space="preserve">
+    <value>Redis hat ein leeres GET-Ergebnis zurückgegeben.</value>
+  </data>
+  <data name="IDS_REDIS_GET_RESULT_INCOMPLETE" xml:space="preserve">
+    <value>Redis hat ein unvollständiges GET-Ergebnis zurückgegeben.</value>
+  </data>
+  <data name="IDS_REDIS_CACHE_VALUE_REQUIRED" xml:space="preserve">
+    <value>Der Redis-Cachewert darf nicht null sein.</value>
+  </data>
+  <data name="IDS_REDIS_KEY_INCOMPLETE" xml:space="preserve">
+    <value>Der Redis-Schlüssel ist unvollständig.</value>
+  </data>
+  <data name="IDS_REDIS_RETRY_RETURNED_NO_VALUE" xml:space="preserve">
+    <value>Der Redis-Wiederholungsvorgang hat keinen Wert zurückgegeben.</value>
+  </data>
+  <data name="IDS_FACTORY_RETURNED_INVALID_VALUE" xml:space="preserve">
+    <value>Die Cache-Factory hat keinen gültigen Wert zurückgegeben.</value>
+  </data>
+  <data name="IDS_REDIS_CONNECTION_STRING_NOT_CONFIGURED" xml:space="preserve">
+    <value>Die Redis-Verbindungszeichenfolge wurde nicht konfiguriert.</value>
+  </data>
+  <data name="IDS_REDIS_BACKPLANE_CONFIG_KEY_MISSING" xml:space="preserve">
+    <value>Der Redis-Konfigurationsschlüssel für die Backplane wurde nicht konfiguriert.</value>
+  </data>
+  <data name="IDS_BACKPLANE_MESSAGE_CONTENT_REQUIRED" xml:space="preserve">
+    <value>Der Inhalt der Backplane-Nachricht darf nicht null sein.</value>
+  </data>
+  <data name="IDS_BACKPLANE_MESSAGE_MISSING_REGION" xml:space="preserve">
+    <value>Der Backplane-Nachricht fehlt Region.</value>
+  </data>
+  <data name="IDS_BACKPLANE_MESSAGE_MISSING_KEY" xml:space="preserve">
+    <value>Der Backplane-Nachricht fehlt Key.</value>
+  </data>
+  <data name="IDS_REDIS_VALUE_DESERIALIZE_FAILED" xml:space="preserve">
+    <value>Der Redis-Wert konnte nicht in {0} deserialisiert werden.</value>
+  </data>
+  <data name="IDS_REDIS_CONFIGURATION_NOT_INITIALIZED" xml:space="preserve">
+    <value>Die Redis-Konfiguration wurde nicht initialisiert.</value>
+  </data>
+  <data name="IDS_REDIS_CONNECTION_STRING_NOT_INITIALIZED" xml:space="preserve">
+    <value>Die Redis-Verbindungszeichenfolge wurde nicht initialisiert.</value>
   </data>
 </root>

@@ -141,4 +141,37 @@
   <data name="IDS_CIRCUIT_OPEN" xml:space="preserve">
     <value>Le circuit '{0}' est ouvert après {1} échecs ; nouvelle tentative dans {2} secondes.</value>
   </data>
+  <data name="IDS_INTERCEPTOR_DECLARING_TYPE_MISSING" xml:space="preserve">
+    <value>La méthode interceptée n'a pas de type déclarant.</value>
+  </data>
+  <data name="IDS_AUDITING_CONTINUATION_STATE_INVALID" xml:space="preserve">
+    <value>L'état de continuation de l'audit n'est pas valide.</value>
+  </data>
+  <data name="IDS_AUTHORIZATION_SERVICE_NOT_REGISTERED" xml:space="preserve">
+    <value>Une stratégie d'autorisation '{0}' a été déclarée, mais {1} n'est pas enregistré dans le conteneur de services.</value>
+  </data>
+  <data name="IDS_APPLICATION_SERVICE_TARGET_CREATE_FAILED" xml:space="preserve">
+    <value>Impossible de créer la cible du service d'application {0}.</value>
+  </data>
+  <data name="IDS_LAZY_SERVICE_PROVIDER_NOT_SET" xml:space="preserve">
+    <value>LazyServiceProvider n'a pas été défini.</value>
+  </data>
+  <data name="IDS_LOCK_MAXIMUM_COUNT_MUST_BE_POSITIVE" xml:space="preserve">
+    <value>Le nombre maximal doit être supérieur à zéro.</value>
+  </data>
+  <data name="IDS_LOCK_TIMEOUT_MUST_BE_POSITIVE" xml:space="preserve">
+    <value>Le délai d'expiration doit être supérieur à zéro.</value>
+  </data>
+  <data name="IDS_CIRCUIT_BREAKER_MAX_FAILURES_MUST_BE_POSITIVE" xml:space="preserve">
+    <value>Le nombre maximal d'échecs doit être supérieur à zéro.</value>
+  </data>
+  <data name="IDS_CIRCUIT_BREAKER_RESET_TIMEOUT_MUST_BE_POSITIVE" xml:space="preserve">
+    <value>Le délai de réinitialisation doit être supérieur à zéro.</value>
+  </data>
+  <data name="IDS_CIRCUIT_BREAKER_SUCCESS_THRESHOLD_MUST_BE_POSITIVE" xml:space="preserve">
+    <value>Le seuil de réussite doit être supérieur à zéro.</value>
+  </data>
+  <data name="IDS_INVOCATION_RETURN_VALUE_TASK_REQUIRED" xml:space="preserve">
+    <value>L'appel intercepté n'a pas renvoyé de tâche.</value>
+  </data>
 </root>

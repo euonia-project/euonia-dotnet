@@ -122,4 +122,37 @@
   <data name="IDS_CIRCUIT_OPEN" xml:space="preserve">
     <value>Circuit '{0}' is open after {1} failures; probe after {2} seconds.</value>
   </data>
+  <data name="IDS_INTERCEPTOR_DECLARING_TYPE_MISSING" xml:space="preserve">
+    <value>The intercepted method has no declaring type.</value>
+  </data>
+  <data name="IDS_AUDITING_CONTINUATION_STATE_INVALID" xml:space="preserve">
+    <value>The auditing continuation state is invalid.</value>
+  </data>
+  <data name="IDS_AUTHORIZATION_SERVICE_NOT_REGISTERED" xml:space="preserve">
+    <value>An authorization policy '{0}' was declared, but {1} is not registered in the service container.</value>
+  </data>
+  <data name="IDS_APPLICATION_SERVICE_TARGET_CREATE_FAILED" xml:space="preserve">
+    <value>Failed to create application service target {0}.</value>
+  </data>
+  <data name="IDS_LAZY_SERVICE_PROVIDER_NOT_SET" xml:space="preserve">
+    <value>LazyServiceProvider has not been set.</value>
+  </data>
+  <data name="IDS_LOCK_MAXIMUM_COUNT_MUST_BE_POSITIVE" xml:space="preserve">
+    <value>Maximum count must be greater than zero.</value>
+  </data>
+  <data name="IDS_LOCK_TIMEOUT_MUST_BE_POSITIVE" xml:space="preserve">
+    <value>Timeout must be greater than zero.</value>
+  </data>
+  <data name="IDS_CIRCUIT_BREAKER_MAX_FAILURES_MUST_BE_POSITIVE" xml:space="preserve">
+    <value>Max failures must be greater than zero.</value>
+  </data>
+  <data name="IDS_CIRCUIT_BREAKER_RESET_TIMEOUT_MUST_BE_POSITIVE" xml:space="preserve">
+    <value>Reset timeout must be greater than zero.</value>
+  </data>
+  <data name="IDS_CIRCUIT_BREAKER_SUCCESS_THRESHOLD_MUST_BE_POSITIVE" xml:space="preserve">
+    <value>Success threshold must be greater than zero.</value>
+  </data>
+  <data name="IDS_INVOCATION_RETURN_VALUE_TASK_REQUIRED" xml:space="preserve">
+    <value>The intercepted call did not return a task.</value>
+  </data>
 </root>

@@ -181,7 +181,7 @@ internal sealed class OutboxDispatcher : IDisposable
 
 		try
 		{
-			var envelope = Check.EnsureNotNull(entry.Content, () => new InvalidOperationException("发件箱条目缺少消息内容。"));
+			var envelope = Check.EnsureNotNull(entry.Content, () => new InvalidOperationException(Resources.IDS_OUTBOX_ENTRY_CONTENT_MISSING));
 			await RedeliverAsync(envelope, item.Name);
 		}
 		catch (Exception exception)
@@ -291,7 +291,7 @@ internal sealed class OutboxDispatcher : IDisposable
 	{
 		var payloadType = EnvelopeTypeResolver.GetMessageType(envelope);
 		var method = _redeliverMethods.GetOrAdd(payloadType, type => Check.EnsureNotNull(typeof(OutboxDispatcher).GetMethod(nameof(RedeliverCoreAsync), BindingFlags.Instance | BindingFlags.NonPublic), () => new MissingMethodException(nameof(RedeliverCoreAsync))).MakeGenericMethod(type));
-		return method.Invoke(this, [envelope, transportName]) is Task task ? task : throw new InvalidOperationException("重投递方法未能返回任务。");
+		return method.Invoke(this, [envelope, transportName]) is Task task ? task : throw new InvalidOperationException(Resources.IDS_OUTBOX_REDELIVER_TASK_REQUIRED);
 	}
 
 	private Task RedeliverCoreAsync<TMessage>(IMessageEnvelope envelope, string transportName)

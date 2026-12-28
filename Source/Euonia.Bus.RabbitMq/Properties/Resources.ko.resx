@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <root>
   <!-- 
     Microsoft ResX Schema 
@@ -137,5 +137,26 @@
   </data>
   <data name="IDS_NO_CONSUMER_FOUND_FOR_CHANNEL" xml:space="preserve">
     <value>채널에 해당하는 소비자를 찾을 수 없습니다.</value>
+  </data>
+  <data name="IDS_REMOTE_CALL_FAILED" xml:space="preserve">
+    <value>원격 호출이 자세한 오류 정보 없이 실패했습니다.</value>
+  </data>
+  <data name="IDS_SERIALIZER_NOT_REGISTERED" xml:space="preserve">
+    <value>메시지 직렬 변환기 '{0}'이(가) 등록되지 않았습니다.</value>
+  </data>
+  <data name="IDS_REPLY_QUEUE_NOT_SET" xml:space="preserve">
+    <value>회신 큐가 설정되지 않았습니다.</value>
+  </data>
+  <data name="IDS_CONNECTION_STRING_NOT_CONFIGURED" xml:space="preserve">
+    <value>RabbitMQ 연결 문자열이 구성되지 않았습니다.</value>
+  </data>
+  <data name="IDS_CONNECTION_RECOVERY_TIMEOUT" xml:space="preserve">
+    <value>RabbitMQ 연결이 {0} 이내에 복구되지 않았습니다.</value>
+  </data>
+  <data name="IDS_MESSAGE_UNROUTABLE" xml:space="preserve">
+    <value>메시지 '{0}'이(가) 라우팅할 수 없는 메시지로 RabbitMQ에서 반환되었습니다.</value>
+  </data>
+  <data name="IDS_MESSAGE_PAYLOAD_CANNOT_BE_NULL" xml:space="preserve">
+    <value>메시지 페이로드는 null일 수 없습니다.</value>
   </data>
 </root>

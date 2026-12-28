@@ -178,4 +178,115 @@
   <data name="IDS_KEYED_SERVICE_NOT_SUPPORTED" xml:space="preserve">
     <value>Für die Eigenschaftsinjektion ist ein benannter Dienst erforderlich (serviceKey = '{0}'), der aktuelle Container ({1}) implementiert jedoch IKeyedServiceProvider nicht.</value>
   </data>
+  <data name="IDS_UNKNOWN_GRAPH_VALIDATION_MODE" xml:space="preserve">
+    <value>Unbekannter Modus zur Validierung des Objektgraphs.</value>
+  </data>
+  <data name="IDS_OBJECT_GRAPH_MAX_DEPTH_NEGATIVE" xml:space="preserve">
+    <value>ObjectGraphMaxDepth darf nicht negativ sein.</value>
+  </data>
+  <data name="IDS_OBJECT_CREATION_FAILED" xml:space="preserve">
+    <value>Das Objekt {0} konnte nicht erstellt werden.</value>
+  </data>
+  <data name="IDS_RULE_BYPASS_SCOPE_DISPOSED" xml:space="preserve">
+    <value>Das Ziel des Regelumgehungsbereichs wurde freigegeben.</value>
+  </data>
+  <data name="IDS_FIELD_VALUE_TYPE_MISMATCH" xml:space="preserve">
+    <value>Der Feldwerttyp stimmt nicht überein.</value>
+  </data>
+  <data name="IDS_OBJECT_STATE_TRANSITION_NOT_ALLOWED" xml:space="preserve">
+    <value>Der Objektstatusübergang von '{0}' nach '{1}' ist nicht zulässig.</value>
+  </data>
+  <data name="IDS_ONLY_GRAPH_VALIDATION_MODES_ACCEPTED" xml:space="preserve">
+    <value>Es werden nur Graphvalidierungsmodi akzeptiert.</value>
+  </data>
+  <data name="IDS_GRAPH_ROOT_INVALID" xml:space="preserve">
+    <value>Der Graphstamm muss ein ObjectBase sein oder IObjectGraphNode implementieren.</value>
+  </data>
+  <data name="IDS_MAX_DEPTH_NEGATIVE" xml:space="preserve">
+    <value>MaxDepth darf nicht negativ sein.</value>
+  </data>
+  <data name="IDS_GRAPH_CHILD_PATH_SEGMENT_MISSING" xml:space="preserve">
+    <value>Der Objektgraphknoten '{0}' hat ein untergeordnetes Element ohne Pfadsegment zurückgegeben.</value>
+  </data>
+  <data name="IDS_OBJECT_NOT_ATTACHED_TO_CONTEXT" xml:space="preserve">
+    <value>Das Objekt '{0}' ({1}) ist nicht an einen BusinessContext angehängt; daher können seine Regeln nicht validiert werden.</value>
+  </data>
+  <data name="IDS_RULE_CONTEXT_RULE_NOT_SET" xml:space="preserve">
+    <value>Für den Regelkontext wurde keine Regel festgelegt.</value>
+  </data>
+  <data name="IDS_RULE_CONTEXT_TARGET_NOT_SET" xml:space="preserve">
+    <value>Für den Regelkontext wurde kein Ziel festgelegt.</value>
+  </data>
+  <data name="IDS_ILIST_FULLNAME_MISSING" xml:space="preserve">
+    <value>IList&lt;&gt; fehlt FullName.</value>
+  </data>
+  <data name="IDS_ICOLLECTION_FULLNAME_MISSING" xml:space="preserve">
+    <value>ICollection&lt;&gt; fehlt FullName.</value>
+  </data>
+  <data name="IDS_IENUMERABLE_FULLNAME_MISSING" xml:space="preserve">
+    <value>IEnumerable&lt;&gt; fehlt FullName.</value>
+  </data>
+  <data name="IDS_VALUETASK_CONVERSION_FAILED" xml:space="preserve">
+    <value>ValueTask konnte nicht in Task konvertiert werden.</value>
+  </data>
+  <data name="IDS_TYPE_DOES_NOT_IMPLEMENT_METHOD" xml:space="preserve">
+    <value>Der Typ '{0}' implementiert '{1}' nicht. Fügen Sie die entsprechende [FactoryInsert]/[FactoryUpdate]/[FactoryDelete]/[FactoryExecute]-Methode hinzu oder überschreiben Sie die Basismethode; die Basisimplementierung ist ein No-Op.</value>
+  </data>
+  <data name="IDS_OBJECT_INSTANCE_CREATION_FAILED" xml:space="preserve">
+    <value>Die Objektinstanz {0} konnte nicht erstellt werden.</value>
+  </data>
+  <data name="IDS_OBJECT_MUST_IMPLEMENT_PROPERTY_INFO" xml:space="preserve">
+    <value>Das Objekt muss IPropertyInfo implementieren.</value>
+  </data>
+  <data name="IDS_HISTORY_BUFFER_NOT_INITIALIZED" xml:space="preserve">
+    <value>Der Verlaufs Puffer wurde nicht initialisiert.</value>
+  </data>
+  <data name="IDS_OBJECT_NOT_VALID" xml:space="preserve">
+    <value>Objekt ungültig.</value>
+  </data>
+  <data name="IDS_OBJECT_NOT_VALID_FOR_SAVE" xml:space="preserve">
+    <value>Objekt ist für das Speichern ungültig.</value>
+  </data>
+  <data name="IDS_OBJECT_GRAPH_NOT_VALID" xml:space="preserve">
+    <value>Der Objektgraph ist ungültig.</value>
+  </data>
+  <data name="IDS_OBJECT_GRAPH_NOT_VALID_FOR_SAVE" xml:space="preserve">
+    <value>Der Objektgraph ist für das Speichern ungültig.</value>
+  </data>
+  <data name="IDS_OBJECT_GRAPH_CONTAINS_INVALID_OBJECTS" xml:space="preserve">
+    <value>Der Objektgraph enthält ungültige Objekte.</value>
+  </data>
+  <data name="IDS_OBJECT_NOT_VALID_FOR_EXECUTE" xml:space="preserve">
+    <value>Objekt ist für die Ausführung ungültig.</value>
+  </data>
+  <data name="IDS_OBJECT_GRAPH_DEPTH_EXCEEDED" xml:space="preserve">
+    <value>Die Validierung des Objektgraphs wurde abgeschnitten, weil die konfigurierte maximale Tiefe von {0} überschritten wurde. Abgeschnittene Pfade: {1}.</value>
+  </data>
+  <data name="IDS_OSBA_STARTUP_VALIDATION_FAILED" xml:space="preserve">
+    <value>Euonia.Osba-Startvalidierung fehlgeschlagen:</value>
+  </data>
+  <data name="IDS_FACTORY_METHOD_MUST_NOT_BE_GENERIC" xml:space="preserve">
+    <value>Die Factorymethode '{0}' darf nicht generisch sein.</value>
+  </data>
+  <data name="IDS_FACTORY_METHOD_ASYNC_ENUMERABLE_NOT_SUPPORTED" xml:space="preserve">
+    <value>Die Factorymethode '{0}' gibt IAsyncEnumerable zurück, was nicht unterstützt wird.</value>
+  </data>
+  <data name="IDS_FACTORY_METHOD_BYREF_PARAMETER_NOT_SUPPORTED" xml:space="preserve">
+    <value>Die Factorymethode '{0}' hat einen By-Ref-Parameter '{1}'.</value>
+  </data>
+  <data name="IDS_FACTORY_METHOD_MULTIPLE_ATTRIBUTES" xml:space="preserve">
+    <value>Die Factorymethode '{0}' deklariert mehrere Factoryattribute; die Auflösung ist mehrdeutig.</value>
+  </data>
+  <data name="IDS_FACTORY_METHOD_ABSTRACT" xml:space="preserve">
+    <value>Die Factorymethode '{0}' ist abstrakt und kann nicht aufgerufen werden.</value>
+  </data>
+  <data name="IDS_INJECT_PROPERTY_NOT_RESOLVABLE" xml:space="preserve">
+    <value>[Inject]-Eigenschaft kann nicht aufgelöst werden: {0}</value>
+  </data>
+  <data name="IDS_PROPERTY_METADATA_BUILD_FAILED" xml:space="preserve">
+    <value>Eigenschaftsmetadaten können nicht erstellt werden: {0}</value>
+  </data>
+  <data name="IDS_EDITABLE_OBJECT_MISSING_PERSISTENCE_METHODS" xml:space="preserve">
+    <value>Das bearbeitbare Objekt implementiert Insert/Update/Delete nicht; das Speichern schlägt bei aktiviertem StrictFactoryMethods fehl.</value>
+  </data>
 </root>

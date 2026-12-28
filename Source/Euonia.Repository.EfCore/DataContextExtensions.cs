@@ -91,7 +91,7 @@ public static class DataContextExtensions
         // 使用命名过滤器：EF Core 不允许匿名与命名过滤器混用，租户过滤器也是命名的。
         entity.SetQueryFilter(
             TenantFilterNames.Tombstone,
-            filter as LambdaExpression ?? throw new InvalidOperationException("无法创建墓碑查询过滤器。"));
+            filter as LambdaExpression ?? throw new InvalidOperationException(Resources.IDS_TENANT_FILTER_CREATION_FAILED));
     }
 
     private static LambdaExpression GetTombstoneFilter<TEntity>()

@@ -38,7 +38,7 @@ public static class HttpGeneratedMapper
 		Type[] parameterTypes,
 		Delegate handler)
 	{
-		var provider = endpoints.ServiceProvider ?? throw new InvalidOperationException("Missing service provider.");
+		var provider = endpoints.ServiceProvider ?? throw new InvalidOperationException(Resources.IDS_SERVICE_PROVIDER_MISSING);
 		var options = provider.GetService<IOptions<HttpExposureOptions>>()?.Value ?? new HttpExposureOptions();
 		if (!options.EnableExposeApplicationServiceAsWebApi)
 		{
@@ -54,7 +54,7 @@ public static class HttpGeneratedMapper
 			             item.Name == methodName
 			             && item.GetParameters().Length == parameterTypes.Length
 			             && item.GetParameters().Select(parameter => parameter.ParameterType).SequenceEqual(parameterTypes))
-		             ?? throw new InvalidOperationException($"Method '{methodName}' with the expected signature was not found on '{serviceType.FullName}'.");
+		             ?? throw new InvalidOperationException(string.Format(Resources.IDS_METHOD_SIGNATURE_NOT_FOUND, methodName, serviceType.FullName));
 		var attribute = new ExposeWebApiAttribute { Prefix = prefix, Route = route, Method = methods };
 		var metadata = provider.GetService<HttpMetadataRegistry>()?.GetMetadata(serviceType, method, provider);
 		WebApiActionDescriptor descriptor;
@@ -72,16 +72,16 @@ public static class HttpGeneratedMapper
 		var isService = provider.GetService<IServiceProviderIsService>();
 		if (isService?.IsService(serviceType) == false)
 		{
-			var message = $"Service '{serviceType.FullName}' is marked with ExposeWebApiAttribute but is not registered.";
+			var message = string.Format(Resources.IDS_SERVICE_NOT_REGISTERED, serviceType.FullName);
 			if (options.ThrowOnUnregisteredService) throw new InvalidOperationException(message);
 			return null;
 		}
 
-		var registry = provider.GetService<HttpRegistry>() ?? throw new InvalidOperationException("HttpRegistry is not registered. Call AddDynamicHttpEndpoint first.");
+		var registry = provider.GetService<HttpRegistry>() ?? throw new InvalidOperationException(Resources.IDS_HTTP_REGISTRY_NOT_REGISTERED);
 		var reservation = registry.TryReserve(descriptor.RoutePattern, descriptor.HttpMethods, generated: true);
 		if (reservation != HttpReservation.Reserved)
 		{
-			var message = $"HTTP endpoint '{descriptor.RoutePattern}' for '{serviceType.FullName}.{methodName}' conflicts with an existing endpoint; it may already be mapped by a previous MapDynamicHttpEndpoint call.";
+			var message = string.Format(Resources.IDS_ROUTE_CONFLICT, descriptor.RoutePattern, serviceType.FullName, methodName);
 			if (options.ThrowOnRouteConflict) throw new InvalidOperationException(message);
 			return null;
 		}

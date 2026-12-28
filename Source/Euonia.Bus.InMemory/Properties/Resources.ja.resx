@@ -144,4 +144,28 @@
   <data name="IDS_RECIPIENT_ALREADY_SUBSCRIBED" xml:space="preserve">
     <value>対象の受信者は、対象メッセージに既に購読しています。</value>
   </data>
+  <data name="IDS_PENDING_QUEUE_FULL" xml:space="preserve">
+    <value>受信者 '{0}' のメモリ内保留キューがいっぱいです（容量 {1}）。メッセージは拒否されました。</value>
+  </data>
+  <data name="IDS_MESSAGE_TYPE_FULLNAME_MISSING" xml:space="preserve">
+    <value>メッセージの種類に FullName がありません。</value>
+  </data>
+  <data name="IDS_RESPONSE_GENERATOR_UNAVAILABLE" xml:space="preserve">
+    <value>応答ジェネレーターを利用できません。</value>
+  </data>
+  <data name="IDS_RESPONSE_NOT_RECEIVED" xml:space="preserve">
+    <value>まだ応答を受信していません。</value>
+  </data>
+  <data name="IDS_WEAK_TABLE_DISPOSED" xml:space="preserve">
+    <value>テーブルは既に破棄されています。</value>
+  </data>
+  <data name="IDS_WEAK_TABLE_ENUMERATOR_DISPOSED_OR_COLLECTED" xml:space="preserve">
+    <value>列挙子が破棄されたか、テーブルがガベージ コレクションされました。</value>
+  </data>
+  <data name="IDS_WEAK_TABLE_NO_CURRENT_ITEM" xml:space="preserve">
+    <value>現在の列挙子項目がありません。</value>
+  </data>
+  <data name="IDS_MESSAGE_PAYLOAD_CANNOT_BE_NULL" xml:space="preserve">
+    <value>メッセージ ペイロードを null にすることはできません。</value>
+  </data>
 </root>

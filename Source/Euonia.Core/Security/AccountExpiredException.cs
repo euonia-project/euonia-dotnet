@@ -12,7 +12,7 @@ public class AccountExpiredException : AccountException
 	/// <param name="identity">已过期账户的标识（例如用户名或账户 ID）。</param>
         /// <remarks>默认消息用 <paramref name="identity"/> 格式化（异常→状态码管道读取 <see cref="Exception.Message"/>，无参消息会停留在 BCL 默认值）。</remarks>
         public AccountExpiredException(string identity)
-                : base(identity, $"Account expired: '{identity}'.")
+                : base(identity, string.Format(Resources.IDS_ACCOUNT_EXPIRED, identity))
         {
         }
 

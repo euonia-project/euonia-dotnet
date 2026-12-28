@@ -9,7 +9,7 @@ public class MessageDeliverException : Exception
 	/// 初始化 <see cref="MessageDeliverException"/> 类的新实例。
 	/// </summary>
 	public MessageDeliverException()
-		: base("Error occurred during message deliver.")
+		: base(Resources.IDS_MESSAGE_DELIVER_ERROR)
 	{
 	}
 

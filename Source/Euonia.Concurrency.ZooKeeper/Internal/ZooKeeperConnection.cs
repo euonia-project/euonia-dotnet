@@ -137,7 +137,7 @@ internal class ZooKeeperConnection : IDisposable
             using var timeoutSource = new CancellationTokenSource(connectionInfo.ConnectTimeout.TimeSpan);
             using var timeoutRegistration = timeoutSource.Token.Register(
                 // ReSharper disable once AccessToDisposedClosure
-                () => watcher.TaskCompletionSource.TrySetException(new TimeoutException($"Timed out connecting to ZooKeeper after {connectionInfo.ConnectTimeout.InMilliseconds}ms"))
+                () => watcher.TaskCompletionSource.TrySetException(new TimeoutException(string.Format(Resources.IDS_CONNECTION_TIMEOUT, connectionInfo.ConnectTimeout.InMilliseconds)))
             );
 
             foreach (var authInfo in connectionInfo.AuthInfo)
@@ -276,7 +276,7 @@ internal class ZooKeeperConnection : IDisposable
             }
             else
             {
-                if (!TaskCompletionSource.TrySetException(new InvalidOperationException($"Failed to connect to ZooKeeper. State: {@event.getState()}")))
+                if (!TaskCompletionSource.TrySetException(new InvalidOperationException(string.Format(Resources.IDS_CONNECTION_FAILED_STATE, @event.getState()))))
                 {
                     // 如果看到过期事件（如果我们从未重连成功，该事件可能不会到来），就直接触发连接丢失
                     if (@event.getState() == Event.KeeperState.Expired)

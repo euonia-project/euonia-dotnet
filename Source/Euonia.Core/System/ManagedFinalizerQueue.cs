@@ -99,7 +99,7 @@ public sealed class ManagedFinalizerQueue
             // （并且可能在一段时间内都不会退出）。因此，我们将一个任务作为延续排队，
             // 以便一次只有一个终结器循环在运行。
             _finalizerTask = _finalizerTask.ContinueWith(
-                                          (_, state) => state is ManagedFinalizerQueue queue ? queue.FinalizerLoop() : throw new InvalidOperationException("终结器循环的延续状态无效。"),
+                                          (_, state) => state is ManagedFinalizerQueue queue ? queue.FinalizerLoop() : throw new InvalidOperationException(Nerosoft.Euonia.Core.Properties.Resources.IDS_FINALIZER_LOOP_CONTINUATION_INVALID),
                                           state: this,
                                           CancellationToken.None
                                       )

@@ -129,4 +129,16 @@
   <data name="IDS_UOW_COMPLETION_ALREADY_REQUESTED" xml:space="preserve">
     <value>该工作单元已经请求完成。</value>
   </data>
+  <data name="IDS_UOW_NOT_INITIALIZED" xml:space="preserve">
+    <value>工作单元尚未初始化。</value>
+  </data>
+  <data name="IDS_UOW_DISPOSE_FAILED" xml:space="preserve">
+    <value>一个或多个工作单元上下文释放失败。</value>
+  </data>
+  <data name="IDS_UOW_ASYNC_ENUMERABLE_RETURN_UNSUPPORTED" xml:space="preserve">
+    <value>不支持异步可枚举返回类型 '{0}'。</value>
+  </data>
+  <data name="IDS_UOW_ASYNC_RETURN_UNSUPPORTED" xml:space="preserve">
+    <value>不支持异步返回类型 '{0}'。</value>
+  </data>
 </root>

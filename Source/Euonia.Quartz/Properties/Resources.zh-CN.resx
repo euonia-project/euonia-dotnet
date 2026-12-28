@@ -126,4 +126,19 @@
   <data name="IDS_NO_TRIGGER_CONFIGURATION" xml:space="preserve">
     <value>未找到触发器配置。</value>
   </data>
+  <data name="IDS_ZERO_SIZE_THREAD_POOL_NOT_SUPPORTED" xml:space="preserve">
+    <value>Quartz.NET 4.x 不再支持零大小线程池。</value>
+  </data>
+  <data name="IDS_DEDICATED_THREAD_POOL_NOT_SUPPORTED" xml:space="preserve">
+    <value>Quartz.NET 4.x 不再支持专用线程池。</value>
+  </data>
+  <data name="IDS_HOUR_OUT_OF_RANGE" xml:space="preserve">
+    <value>一天中的小时必须介于 0 和 23 之间（含）。</value>
+  </data>
+  <data name="IDS_MINUTE_OUT_OF_RANGE" xml:space="preserve">
+    <value>小时中的分钟必须介于 0 和 59 之间（含）。</value>
+  </data>
+  <data name="IDS_DAY_OF_MONTH_OUT_OF_RANGE" xml:space="preserve">
+    <value>月份中的日期必须介于 1 和 31 之间（含）。</value>
+  </data>
 </root>

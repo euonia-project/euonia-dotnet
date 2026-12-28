@@ -86,7 +86,7 @@ public interface IDeadLetterStore
 	/// <returns>认领成功返回 <c>true</c>；记录不存在或已被其他重放持有时返回 <c>false</c>。</returns>
 	bool TryBeginReplay(string id, DateTime now, DateTime leaseExpiresAt, out long fence)
 	{
-		throw new NotSupportedException($"{GetType().FullName} does not implement atomic replay claims.");
+		throw new NotSupportedException(string.Format(Resources.IDS_DEAD_LETTER_STORE_ATOMIC_REPLAY_CLAIM_NOT_SUPPORTED, GetType().FullName));
 	}
 
 	/// <summary>
@@ -97,7 +97,7 @@ public interface IDeadLetterStore
 	/// <param name="leaseExpiresAt">新的租约到期时间（本地时间）。</param>
 	void RenewReplayLease(string id, long fence, DateTime leaseExpiresAt)
 	{
-		throw new NotSupportedException($"{GetType().FullName} does not implement atomic replay claims.");
+		throw new NotSupportedException(string.Format(Resources.IDS_DEAD_LETTER_STORE_ATOMIC_REPLAY_CLAIM_NOT_SUPPORTED, GetType().FullName));
 	}
 
 	/// <summary>
@@ -108,7 +108,7 @@ public interface IDeadLetterStore
 	/// <returns>移除成功返回 <c>true</c>；代数不匹配或记录不存在时返回 <c>false</c>。</returns>
 	bool TryCompleteReplay(string id, long fence)
 	{
-		throw new NotSupportedException($"{GetType().FullName} does not implement atomic replay claims.");
+		throw new NotSupportedException(string.Format(Resources.IDS_DEAD_LETTER_STORE_ATOMIC_REPLAY_CLAIM_NOT_SUPPORTED, GetType().FullName));
 	}
 
 	/// <summary>
@@ -120,6 +120,6 @@ public interface IDeadLetterStore
 	/// <returns>代数匹配并已释放返回 <c>true</c>；否则返回 <c>false</c>。</returns>
 	bool TryFailReplay(string id, long fence, string error)
 	{
-		throw new NotSupportedException($"{GetType().FullName} does not implement atomic replay claims.");
+		throw new NotSupportedException(string.Format(Resources.IDS_DEAD_LETTER_STORE_ATOMIC_REPLAY_CLAIM_NOT_SUPPORTED, GetType().FullName));
 	}
 }

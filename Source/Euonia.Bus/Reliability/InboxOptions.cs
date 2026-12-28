@@ -54,7 +54,7 @@ public class InboxOptions
 		{
 			if (value > TimeSpan.Zero && value < MinimumLeaseDuration)
 			{
-				throw new ArgumentOutOfRangeException(nameof(value), value, $"The inbox handler lease must be zero (disabled) or at least {MinimumLeaseDuration.TotalSeconds} seconds.");
+				throw new ArgumentOutOfRangeException(nameof(value), value, string.Format(Resources.IDS_INBOX_LEASE_OUT_OF_RANGE, MinimumLeaseDuration.TotalSeconds));
 			}
 
 			_pendingReclaimGracePeriod = value;

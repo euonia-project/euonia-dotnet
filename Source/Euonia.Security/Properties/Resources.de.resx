@@ -243,4 +243,28 @@
   <data name="IDS_SCOPE_SUBCOLLECTION_NOT_LOADED" xml:space="preserve">
     <value>Die Auswertung des Datenbereichs ist fehlgeschlagen: Die Dimension der untergeordneten Tabelle '{0}' des Ressourcentyps '{1}' (Wertquelle: {2}) ist während der Bewertung einer einzelnen Zeile nicht verfügbar — die entsprechende untergeordnete Auflistung wurde nicht geladen (null-Verweis). Die Bewertung einer einzelnen Zeile berechnet denselben Ausdrucksbaum im Arbeitsspeicher und benötigt einen vollständigen Objektgraphen; da ein nicht entscheidbares Ergebnis ein Fehlschlag ist, wird hier eine Ausnahme ausgelöst, statt stillschweigend zu verweigern. Behebung: ① Verwenden Sie auf der Leseseite IScopeGuard.Apply für das Pushdown (EXISTS auf der Datenbankseite, empfohlen); ② Laden Sie die untergeordnete Auflistung zusammen mit dem Objekt (zum Beispiel Include in EF Core); ③ Entfernen Sie den Initialisierer der Auflistungseigenschaft (zum Beispiel = []) — andernfalls wird aus "nicht geladen" eine "leere Auflistung" und stillschweigend verweigert.</value>
   </data>
+  <data name="IDS_PERMISSION_CODE_EMPTY" xml:space="preserve">
+    <value>Die [Permission]-Deklaration für '{0}' hat einen leeren Berechtigungscode. Geben Sie einen Code an (jede nicht leere Zeichenfolge funktioniert) oder entfernen Sie das Attribut; eine reine Rollenanforderung muss mindestens eine Rolle deklarieren.</value>
+  </data>
+  <data name="IDS_PERMISSION_CODE_DUPLICATE" xml:space="preserve">
+    <value>Der Berechtigungscode '{1}' wird für '{0}' mehr als einmal deklariert. Entfernen Sie die doppelte Deklaration – identische Codes für dasselbe Member können nur ein Kopierfehler sein.</value>
+  </data>
+  <data name="IDS_SCOPE_MODEL_BUILDER_CREATION_FAILED" xml:space="preserve">
+    <value>Der Bereichsmodell-Builder für '{0}' konnte nicht erstellt werden.</value>
+  </data>
+  <data name="IDS_SCOPE_EXPLANATION_NULL" xml:space="preserve">
+    <value>Die Bereichserklärung für '{0}' hat null zurückgegeben.</value>
+  </data>
+  <data name="IDS_SCOPE_MODEL_CREATION_FAILED" xml:space="preserve">
+    <value>Das Bereichsmodell '{0}' konnte nicht erstellt werden.</value>
+  </data>
+  <data name="IDS_SCOPE_POLICY_COMPILE_RETURNED_NULL" xml:space="preserve">
+    <value>Die Richtlinienkompilierung hat null zurückgegeben.</value>
+  </data>
+  <data name="IDS_ASSEMBLY_TYPES_LOAD_FAILED" xml:space="preserve">
+    <value>Assemblytypen konnten nicht geladen werden.</value>
+  </data>
+  <data name="IDS_SCOPE_DIMENSION_COLLECTION_NAVIGATION_MISSING" xml:space="preserve">
+    <value>Der Zuordnung für die Sammlungsdimension fehlt ein Sammlungsnavigationausdruck.</value>
+  </data>
 </root>

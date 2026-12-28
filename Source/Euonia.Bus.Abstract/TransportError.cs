@@ -42,6 +42,6 @@ public sealed class TransportError
 	/// <returns>包含原始错误消息的 <see cref="MessageDeliverException"/>。</returns>
 	public Exception ToException()
 	{
-		return new MessageDeliverException(Message ?? "Remote call failed without detailed error information.");
+		return new MessageDeliverException(Message ?? Resources.IDS_REMOTE_CALL_FAILED);
 	}
 }

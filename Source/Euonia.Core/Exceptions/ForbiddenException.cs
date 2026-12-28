@@ -8,13 +8,13 @@ namespace System;
 [Serializable, HttpStatusCode(HttpStatusCode.Forbidden)]
 public class ForbiddenException : Exception
 {
-	private const string DEFAULT_MESSAGE = "Forbidden";
+	private static string DefaultMessage => Nerosoft.Euonia.Core.Properties.Resources.IDS_HTTP_FORBIDDEN;
 
 	/// <summary>
 	/// 初始化 <see cref="ForbiddenException"/> 类的新实例。
 	/// </summary>
 	public ForbiddenException()
-		: base(DEFAULT_MESSAGE)
+		: base(DefaultMessage)
 	{
 	}
 

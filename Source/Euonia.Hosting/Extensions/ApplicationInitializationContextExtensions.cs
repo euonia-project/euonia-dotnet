@@ -37,7 +37,7 @@ public static class ApplicationInitializationContextExtensions
 		{
 			return Check.EnsureNotNull(
 				context.ServiceProvider.GetRequiredService<IObjectAccessor<IApplicationBuilder>>().Value,
-				() => new InvalidOperationException("IApplicationBuilder 尚未注册到容器。"));
+				() => new InvalidOperationException(Resources.IDS_APPLICATION_BUILDER_NOT_REGISTERED));
 		}
 
 		/// <summary>

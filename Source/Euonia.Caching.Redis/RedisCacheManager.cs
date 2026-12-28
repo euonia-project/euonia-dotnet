@@ -29,7 +29,7 @@ internal class RedisCacheManager
             // 并把它作为句柄/背板的构造参数（见各自的实现说明）。
             var connectionString = Check.EnsureNotNull(
                 options.ConnectionString,
-                () => new InvalidOperationException("Redis 连接字符串尚未配置。"));
+                () => new InvalidOperationException(Resources.IDS_REDIS_CONNECTION_STRING_NOT_CONFIGURED));
             var handle = settings.WithUpdateMode(options.UpdateMode)
                                  .WithMaxRetries(options.MaxRetries)
                                  .WithRetryTimeout(options.RetryTimeout)

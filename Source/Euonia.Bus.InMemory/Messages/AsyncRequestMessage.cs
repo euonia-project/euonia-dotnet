@@ -25,7 +25,7 @@ public class AsyncRequestMessage<T>
 				ThrowInvalidOperationExceptionForNoResponseReceived();
 			}
 
-			return Check.EnsureNotNull(_response, static () => new InvalidOperationException("尚未收到响应。"));
+			return Check.EnsureNotNull(_response, static () => new InvalidOperationException(Resources.IDS_RESPONSE_NOT_RECEIVED));
 		}
 	}
 

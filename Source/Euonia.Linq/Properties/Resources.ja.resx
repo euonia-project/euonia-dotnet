@@ -156,4 +156,13 @@
   <data name="IDS_PAGE_SIZE_MUST_BE_GREATER_THAN_OR_EQUAL_TO_ZERO" xml:space="preserve">
     <value>ページ サイズは 0 以上である必要があります。</value>
   </data>
+  <data name="IDS_LAMBDA_CREATION_FAILED" xml:space="preserve">
+    <value>Lambda 式を作成できませんでした。</value>
+  </data>
+  <data name="IDS_PROPERTY_NOT_FOUND_ON_TYPE" xml:space="preserve">
+    <value>プロパティ '{0}' が '{1}' で見つかりませんでした。</value>
+  </data>
+  <data name="IDS_VALUE_CONVERSION_FAILED" xml:space="preserve">
+    <value>値 '{0}' をプロパティ '{2}' の '{1}' に変換できません。</value>
+  </data>
 </root>

@@ -126,4 +126,13 @@
   <data name="IDS_RESPONSE_PAYLOAD_UNPARSABLE" xml:space="preserve">
     <value>远程调用失败：无法解析响应负载。</value>
   </data>
+  <data name="IDS_REMOTE_CALL_FAILED" xml:space="preserve">
+    <value>远程调用失败，且没有详细的错误信息。</value>
+  </data>
+  <data name="IDS_TRANSPORT_ONLY_SUPPORTS_REQUEST_RESPONSE" xml:space="preserve">
+    <value>HTTP 传输器仅支持请求/响应（CallAsync）调用。</value>
+  </data>
+  <data name="IDS_MESSAGE_PAYLOAD_CANNOT_BE_NULL" xml:space="preserve">
+    <value>消息负载不能为 null。</value>
+  </data>
 </root>

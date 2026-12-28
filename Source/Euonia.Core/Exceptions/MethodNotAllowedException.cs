@@ -8,13 +8,13 @@ namespace System;
 [Serializable, HttpStatusCode(HttpStatusCode.MethodNotAllowed)]
 public class MethodNotAllowedException : Exception
 {
-	private const string DEFAULT_MESSAGE = "Method Not Allowed";
+	private static string DefaultMessage => Nerosoft.Euonia.Core.Properties.Resources.IDS_HTTP_METHOD_NOT_ALLOWED;
 
 	/// <summary>
 	/// 初始化 <see cref="MethodNotAllowedException"/> 类的新实例。
 	/// </summary>
 	public MethodNotAllowedException()
-		: base(DEFAULT_MESSAGE)
+		: base(DefaultMessage)
 	{
 	}
 

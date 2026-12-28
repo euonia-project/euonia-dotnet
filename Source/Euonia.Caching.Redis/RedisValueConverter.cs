@@ -292,6 +292,6 @@ internal class RedisValueConverter : IRedisValueConverter,
 			throw new NullReferenceException(string.Format(Resources.IDS_TYPE_COULD_NOT_BE_LOADED, valueType));
 		}
 
-		return Check.EnsureNotNull(JsonSerializer.Deserialize(value, type), () => new InvalidOperationException($"无法将 Redis 值反序列化为 {type}。"));
+		return Check.EnsureNotNull(JsonSerializer.Deserialize(value, type), () => new InvalidOperationException(string.Format(Resources.IDS_REDIS_VALUE_DESERIALIZE_FAILED, type)));
 	}
 }

@@ -9,6 +9,7 @@ namespace Nerosoft.Euonia.Application.Tests;
 /// <see cref="TimingInterceptor"/> / <see cref="CircuitBreakerInterceptor"/> 消费 IValueTaskSource 型
 /// ValueTask 后必须回写返回值，避免调用方二次消费同一源。
 /// </summary>
+[Collection("CircuitBreaker")]
 public class ValueTaskInterceptorRegressionTests
 {
 	[Fact]

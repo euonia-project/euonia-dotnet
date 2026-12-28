@@ -231,7 +231,7 @@ public static partial class Cryptography
 
 			if (payload.Length < NonceSize + TagSize)
 			{
-				throw new CryptographicException("AES-GCM 密文载荷不合法：长度不足以包含 nonce 与认证标签。");
+				throw new CryptographicException(Resources.IDS_AES_GCM_PAYLOAD_INVALID);
 			}
 
 			var nonce = payload.AsSpan(0, NonceSize);
@@ -249,7 +249,7 @@ public static partial class Cryptography
 		{
 			if (key.Length is not (16 or 24 or 32))
 			{
-				throw new ArgumentException("AES 密钥长度必须为 16、24 或 32 字节。", nameof(key));
+				throw new ArgumentException(Resources.IDS_AES_KEY_LENGTH_INVALID, nameof(key));
 			}
 		}
 	}

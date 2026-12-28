@@ -104,4 +104,25 @@
   <data name="IDS_MESSAGE_TYPE_NOT_QUEUE_TOPIC_REQUEST" xml:space="preserve">
     <value>Le type de message {0} n'est pas un type file d'attente, sujet ou requête.</value>
   </data>
+  <data name="IDS_SERIALIZER_NOT_REGISTERED" xml:space="preserve">
+    <value>Le sérialiseur de messages '{0}' n'est pas enregistré.</value>
+  </data>
+  <data name="IDS_SESSION_NOT_INITIALIZED" xml:space="preserve">
+    <value>La session ActiveMQ n'a pas été initialisée.</value>
+  </data>
+  <data name="IDS_REPLY_TO_NOT_SET" xml:space="preserve">
+    <value>La destination de réponse n'a pas été définie.</value>
+  </data>
+  <data name="IDS_REMOTE_CALL_FAILED" xml:space="preserve">
+    <value>L'appel distant a échoué sans informations détaillées sur l'erreur.</value>
+  </data>
+  <data name="IDS_CONNECTION_NOT_INITIALIZED" xml:space="preserve">
+    <value>La connexion NMS n'a pas été initialisée.</value>
+  </data>
+  <data name="IDS_RECEIVED_MESSAGE_NOT_TEXT" xml:space="preserve">
+    <value>Le message reçu n'est pas un message texte.</value>
+  </data>
+  <data name="IDS_MESSAGE_PAYLOAD_CANNOT_BE_NULL" xml:space="preserve">
+    <value>La charge utile du message ne peut pas être null.</value>
+  </data>
 </root>

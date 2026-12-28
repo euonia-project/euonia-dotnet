@@ -104,4 +104,25 @@
   <data name="IDS_MESSAGE_TYPE_NOT_QUEUE_TOPIC_REQUEST" xml:space="preserve">
     <value>メッセージ型 {0} はキュー、トピック、リクエストのいずれの型でもありません。</value>
   </data>
+  <data name="IDS_SERIALIZER_NOT_REGISTERED" xml:space="preserve">
+    <value>メッセージ シリアライザー '{0}' が登録されていません。</value>
+  </data>
+  <data name="IDS_SESSION_NOT_INITIALIZED" xml:space="preserve">
+    <value>ActiveMQ セッションが初期化されていません。</value>
+  </data>
+  <data name="IDS_REPLY_TO_NOT_SET" xml:space="preserve">
+    <value>応答先が設定されていません。</value>
+  </data>
+  <data name="IDS_REMOTE_CALL_FAILED" xml:space="preserve">
+    <value>リモート呼び出しは詳細なエラー情報なしで失敗しました。</value>
+  </data>
+  <data name="IDS_CONNECTION_NOT_INITIALIZED" xml:space="preserve">
+    <value>NMS 接続が初期化されていません。</value>
+  </data>
+  <data name="IDS_RECEIVED_MESSAGE_NOT_TEXT" xml:space="preserve">
+    <value>受信したメッセージはテキスト メッセージではありません。</value>
+  </data>
+  <data name="IDS_MESSAGE_PAYLOAD_CANNOT_BE_NULL" xml:space="preserve">
+    <value>メッセージ ペイロードを null にすることはできません。</value>
+  </data>
 </root>

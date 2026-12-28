@@ -120,4 +120,55 @@
   <data name="IDS_API_NAME_REQUIRED_WHEN_SECRET_SET" xml:space="preserve">
     <value>ApiSecret を設定する場合は ApiName を設定する必要があります。</value>
   </data>
+  <data name="IDS_CONFIGURATION_NOT_REGISTERED" xml:space="preserve">
+    <value>IConfiguration がサービス コレクションに登録されていません。</value>
+  </data>
+  <data name="IDS_APPLICATION_BUILDER_NOT_REGISTERED" xml:space="preserve">
+    <value>IApplicationBuilder がコンテナーに登録されていません。</value>
+  </data>
+  <data name="IDS_MINUTE_WINDOW_MUST_BE_POSITIVE" xml:space="preserve">
+    <value>分ウィンドウは 0 より大きい必要があります。</value>
+  </data>
+  <data name="IDS_HOUR_WINDOW_MUST_BE_POSITIVE" xml:space="preserve">
+    <value>時間ウィンドウは 0 より大きい必要があります。</value>
+  </data>
+  <data name="IDS_PERMISSION_CODE_REQUIRED" xml:space="preserve">
+    <value>少なくとも 1 つの権限コードが必要です。</value>
+  </data>
+  <data name="IDS_PERMISSION_CODE_CONTAINS_SEPARATOR" xml:space="preserve">
+    <value>権限コード '{0}' にポリシー区切り文字 '{1}' が含まれています。単一の権限コードにこの文字を含めることはできません。</value>
+  </data>
+  <data name="IDS_AUTHORITY_REQUIRED_FOR_DISCOVERY_REFRESH" xml:space="preserve">
+    <value>検出ドキュメントの更新が有効な場合は、Authority を構成する必要があります。</value>
+  </data>
+  <data name="IDS_TENANT_HEADER_CONFLICT" xml:space="preserve">
+    <value>競合する複数のテナント ヘッダーが指定されました。</value>
+  </data>
+  <data name="IDS_TENANT_IDENTIFIER_INVALID" xml:space="preserve">
+    <value>テナント識別子が無効です。</value>
+  </data>
+  <data name="IDS_TENANT_ACCESS_DENIED" xml:space="preserve">
+    <value>テナントへのアクセスが拒否されました。</value>
+  </data>
+  <data name="IDS_TENANT_SCOPE_CONFLICT" xml:space="preserve">
+    <value>要求がアクティブなテナント スコープと競合しています。</value>
+  </data>
+  <data name="IDS_TENANT_REQUIRED" xml:space="preserve">
+    <value>テナントが必要ですが、解決できませんでした。</value>
+  </data>
+  <data name="IDS_TENANT_RESOLUTION_CONFLICT" xml:space="preserve">
+    <value>競合する複数のテナントが解決されました。</value>
+  </data>
+  <data name="IDS_TENANT_NOT_FOUND" xml:space="preserve">
+    <value>テナントが見つかりませんでした。</value>
+  </data>
+  <data name="IDS_TENANT_NOT_ACTIVE" xml:space="preserve">
+    <value>テナントはアクティブではありません。</value>
+  </data>
+  <data name="IDS_TENANT_STORE_UNAVAILABLE" xml:space="preserve">
+    <value>テナント ストアが利用できません。</value>
+  </data>
+  <data name="IDS_TENANT_UNRESOLVED" xml:space="preserve">
+    <value>テナントを解決できませんでした。</value>
+  </data>
 </root>

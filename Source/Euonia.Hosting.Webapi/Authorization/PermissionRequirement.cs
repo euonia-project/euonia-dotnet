@@ -25,7 +25,7 @@ public sealed class PermissionRequirement : IAuthorizationRequirement
 
 		if (codes.Any(string.IsNullOrWhiteSpace))
 		{
-			throw new ArgumentException("权限码不能为空白。", nameof(permissions));
+			throw new ArgumentException(Resources.IDS_PERMISSION_CODE_EMPTY, nameof(permissions));
 		}
 
 		Permissions = Array.AsReadOnly(codes);

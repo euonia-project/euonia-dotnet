@@ -23,7 +23,7 @@ public static class TenantEntryGuard
 		    && !string.IsNullOrEmpty(context.EntityTenantId)
 		    && !string.Equals(context.OriginalTenantId, context.EntityTenantId, StringComparison.Ordinal))
 		{
-			throw new CrossTenantOperationException("The tenant of an existing entity cannot be changed.");
+			throw new CrossTenantOperationException(Resources.IDS_ENTITY_TENANT_CANNOT_CHANGE);
 		}
 
 		if (context.ScopeTenantStatus != TenantStatus.Active && !context.AllowInactiveWrites)
@@ -35,7 +35,7 @@ public static class TenantEntryGuard
 		{
 			if (string.IsNullOrEmpty(context.ScopeTenantId))
 			{
-				throw new CrossTenantOperationException("The all-tenant cross-tenant scope is read-only; use a target tenant scope for writes.");
+				throw new CrossTenantOperationException(Resources.IDS_CROSS_TENANT_SCOPE_READ_ONLY);
 			}
 
 			return context.Operation == TenantEntryOperation.Added
@@ -67,7 +67,7 @@ public static class TenantEntryGuard
 
 		if (!string.Equals(context.EntityTenantId, scopeTenantId, StringComparison.Ordinal))
 		{
-			throw new CrossTenantOperationException($"Cannot add an entity of tenant '{context.EntityTenantId}' inside tenant scope '{scopeTenantId}'.");
+			throw new CrossTenantOperationException(string.Format(Resources.IDS_CROSS_TENANT_ADD_FORBIDDEN, context.EntityTenantId, scopeTenantId));
 		}
 
 		return null;
@@ -78,7 +78,7 @@ public static class TenantEntryGuard
 		if (!string.Equals(context.OriginalTenantId, scopeTenantId, StringComparison.Ordinal)
 		    || !string.Equals(context.EntityTenantId, scopeTenantId, StringComparison.Ordinal))
 		{
-			throw new CrossTenantOperationException($"Cannot modify or delete tenant data outside the current tenant scope '{scopeTenantId}'.");
+			throw new CrossTenantOperationException(string.Format(Resources.IDS_CROSS_TENANT_MODIFY_FORBIDDEN, scopeTenantId));
 		}
 
 		return null;

@@ -32,7 +32,7 @@ public class RuleContext : IRuleContext
 	/// </summary>
 	public IRuleBase Rule
 	{
-		get => Check.EnsureNotNull(field, () => new InvalidOperationException("规则上下文尚未设置规则。"));
+		get => Check.EnsureNotNull(field, () => new InvalidOperationException(Resources.IDS_RULE_CONTEXT_RULE_NOT_SET));
 		internal set;
 	}
 
@@ -41,7 +41,7 @@ public class RuleContext : IRuleContext
 	/// </summary>
 	public object Target
 	{
-		get => Check.EnsureNotNull(field, () => new InvalidOperationException("规则上下文尚未设置目标。"));
+		get => Check.EnsureNotNull(field, () => new InvalidOperationException(Resources.IDS_RULE_CONTEXT_TARGET_NOT_SET));
 		internal set;
 	}
 

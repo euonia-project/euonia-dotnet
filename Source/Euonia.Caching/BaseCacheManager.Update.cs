@@ -49,7 +49,7 @@ public partial class BaseCacheManager<TValue>
     {
         Check.EnsureNotNull(addItem, nameof(addItem));
         Check.EnsureNotNull(updateValue, nameof(updateValue));
-        Check.Ensure(maxRetries >= 0, "Maximum number of retries must be greater than or equal to zero.");
+        Check.Ensure(maxRetries >= 0, Resources.IDS_MAX_RETRIES_MUST_BE_NON_NEGATIVE);
 
         return AddOrUpdateInternal(addItem, updateValue, maxRetries);
     }
@@ -109,7 +109,7 @@ public partial class BaseCacheManager<TValue>
     {
         Check.EnsureNotNullOrWhiteSpace(key, nameof(key));
         Check.EnsureNotNull(updateValue, nameof(updateValue));
-        Check.Ensure(maxRetries >= 0, "Maximum number of retries must be greater than or equal to zero.");
+        Check.Ensure(maxRetries >= 0, Resources.IDS_MAX_RETRIES_MUST_BE_NON_NEGATIVE);
 
         return UpdateInternal(_cacheHandles, key, updateValue, maxRetries, false, out value);
     }
@@ -120,7 +120,7 @@ public partial class BaseCacheManager<TValue>
         Check.EnsureNotNullOrWhiteSpace(key, nameof(key));
         Check.EnsureNotNullOrWhiteSpace(region, nameof(region));
         Check.EnsureNotNull(updateValue, nameof(updateValue));
-        Check.Ensure(maxRetries >= 0, "Maximum number of retries must be greater than or equal to zero.");
+        Check.Ensure(maxRetries >= 0, Resources.IDS_MAX_RETRIES_MUST_BE_NON_NEGATIVE);
 
         return UpdateInternal(_cacheHandles, key, region, updateValue, maxRetries, false, out value);
     }
@@ -142,7 +142,7 @@ public partial class BaseCacheManager<TValue>
     {
         Check.EnsureNotNullOrWhiteSpace(key, nameof(key));
         Check.EnsureNotNull(updateValue, nameof(updateValue));
-        Check.Ensure(maxRetries >= 0, "Maximum number of retries must be greater than or equal to zero.");
+        Check.Ensure(maxRetries >= 0, Resources.IDS_MAX_RETRIES_MUST_BE_NON_NEGATIVE);
 
         UpdateInternal(_cacheHandles, key, updateValue, maxRetries, true, out var value);
 
@@ -155,7 +155,7 @@ public partial class BaseCacheManager<TValue>
         Check.EnsureNotNullOrWhiteSpace(key, nameof(key));
         Check.EnsureNotNullOrWhiteSpace(region, nameof(region));
         Check.EnsureNotNull(updateValue, nameof(updateValue));
-        Check.Ensure(maxRetries >= 0, "Maximum number of retries must be greater than or equal to zero.");
+        Check.Ensure(maxRetries >= 0, Resources.IDS_MAX_RETRIES_MUST_BE_NON_NEGATIVE);
 
         UpdateInternal(_cacheHandles, key, region, updateValue, maxRetries, true, out var value);
 

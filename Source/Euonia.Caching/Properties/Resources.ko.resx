@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <root>
   <!-- 
     Microsoft ResX Schema 
@@ -218,5 +218,44 @@
   </data>
   <data name="IDS_CONFIGURATION_PROPERTY_PARSE_FAILED" xml:space="preserve">
     <value>속성 '{1}'의 값 [{0}]을(를) 구문 분석할 수 없습니다.</value>
+  </data>
+  <data name="IDS_CACHE_ITEM_MISSING_KEY" xml:space="preserve">
+    <value>캐시 항목에 Key가 없습니다.</value>
+  </data>
+  <data name="IDS_CACHE_ITEM_MISSING_VALUE_TYPE" xml:space="preserve">
+    <value>캐시 항목에 ValueType이 없습니다.</value>
+  </data>
+  <data name="IDS_CACHE_ITEM_MISSING_EXPIRATION_MODE" xml:space="preserve">
+    <value>캐시 항목에 ExpirationMode가 없습니다.</value>
+  </data>
+  <data name="IDS_CACHE_ITEM_MISSING_EXPIRATION_TIMEOUT" xml:space="preserve">
+    <value>캐시 항목에 ExpirationTimeout이 없습니다.</value>
+  </data>
+  <data name="IDS_CACHE_FACTORY_METHOD_RETURNED_NULL" xml:space="preserve">
+    <value>캐시 팩터리 메서드가 null을 반환했습니다.</value>
+  </data>
+  <data name="IDS_CACHE_MANAGER_CREATION_FAILED" xml:space="preserve">
+    <value>캐시 관리자 {0}을(를) 만들지 못했습니다.</value>
+  </data>
+  <data name="IDS_BACKPLANE_MESSAGE_MISSING_REGION" xml:space="preserve">
+    <value>백플레인 메시지에 Region이 없습니다.</value>
+  </data>
+  <data name="IDS_BACKPLANE_MESSAGE_MISSING_KEY" xml:space="preserve">
+    <value>백플레인 메시지에 Key가 없습니다.</value>
+  </data>
+  <data name="IDS_CACHE_HANDLE_CONFIGURATION_MISSING_HANDLE_TYPE" xml:space="preserve">
+    <value>캐시 핸들 구성에 HandleType이 없습니다.</value>
+  </data>
+  <data name="IDS_CACHE_INSTANCE_CREATION_FAILED" xml:space="preserve">
+    <value>인스턴스 {0}을(를) 만들지 못했습니다.</value>
+  </data>
+  <data name="IDS_MAX_RETRIES_MUST_BE_NON_NEGATIVE" xml:space="preserve">
+    <value>최대 재시도 횟수는 0 이상이어야 합니다.</value>
+  </data>
+  <data name="IDS_MAX_RETRIES_MUST_BE_POSITIVE" xml:space="preserve">
+    <value>최대 재시도 횟수는 0보다 커야 합니다.</value>
+  </data>
+  <data name="IDS_RETRY_TIMEOUT_MUST_BE_NON_NEGATIVE" xml:space="preserve">
+    <value>재시도 시간 제한은 0 이상이어야 합니다.</value>
   </data>
 </root>

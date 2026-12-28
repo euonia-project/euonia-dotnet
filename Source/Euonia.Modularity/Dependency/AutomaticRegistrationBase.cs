@@ -209,7 +209,7 @@ public abstract class AutomaticRegistrationBase : IAutomaticRegistration
                     serviceType,
                     provider => Check.EnsureNotNull(
                         provider.GetService(redirectedType),
-                        () => new InvalidOperationException($"无法解析重定向服务 {redirectedType}。")),
+                        () => new InvalidOperationException(string.Format(Resources.IDS_REDIRECTED_SERVICE_UNRESOLVED, redirectedType))),
                     lifeTime);
             }
         }

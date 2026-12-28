@@ -123,4 +123,43 @@
   <data name="IDS_ENTITY_KEY_REQUIRED" xml:space="preserve">
     <value>エンティティ '{0}' の主キーを解決できません。モデルに HasKey を構成し、エンティティを保存または削除する前に空でないキーを設定してください。</value>
   </data>
+  <data name="IDS_BSON_CLASS_MAP_ALREADY_REGISTERED" xml:space="preserve">
+    <value>'{0}' の BSON クラス マップは、このモデル プロファイルが適用される前に既に登録されています。明示的なキー/ジェネレーター/プロパティ マッピングは警告なしで無視されます。初回使用前にエンティティを構成するか、重複するプロファイルを削除してください。</value>
+  </data>
+  <data name="IDS_MODEL_KEY_TYPE_UNRESOLVED" xml:space="preserve">
+    <value>モデル {0} の主キー型を解決できません。</value>
+  </data>
+  <data name="IDS_OBJECT_ID_TO_GUID_NOT_SUPPORTED" xml:space="preserve">
+    <value>ObjectId を Guid に可逆変換することはできません。Guid キーには GuidSerializer を使用してください。</value>
+  </data>
+  <data name="IDS_OBJECT_ID_CONVERSION_FAILED" xml:space="preserve">
+    <value>ObjectId を {0} に変換できません。</value>
+  </data>
+  <data name="IDS_MONGO_KEY_REQUIRED" xml:space="preserve">
+    <value>Mongo キーを null にすることはできません。</value>
+  </data>
+  <data name="IDS_ENTITY_CACHE_CALL_TASK_REQUIRED" xml:space="preserve">
+    <value>エンティティ キャッシュ呼び出しがタスクを返しませんでした。</value>
+  </data>
+  <data name="IDS_MONGO_ENTITY_NOT_MULTITENANT_ENTITY" xml:space="preserve">
+    <value>エンティティ '{0}' は IMultiTenant を実装していますが IMultiTenantEntity は実装していません。MongoDB のテナント分離には明示的な TenantId プロパティが必要です。</value>
+  </data>
+  <data name="IDS_CROSS_TENANT_SCOPE_READ_ONLY" xml:space="preserve">
+    <value>全テナント クロステナント スコープは読み取り専用です。書き込みにはターゲット テナント スコープを使用してください。</value>
+  </data>
+  <data name="IDS_MONGO_WRITE_IN_TENANT_SCOPE_FORBIDDEN" xml:space="preserve">
+    <value>テナント '{0}' のエンティティをテナント スコープ '{1}' 内に書き込むことはできません。</value>
+  </data>
+  <data name="IDS_UOW_DATA_CONTEXT_NOT_FOUND" xml:space="preserve">
+    <value>現在の作業単位のデータ コンテキストが見つかりませんでした。</value>
+  </data>
+  <data name="IDS_OBJECT_ID_HEX_STRING_REQUIRED" xml:space="preserve">
+    <value>ObjectId は 24 文字の 16 進文字列である必要があります。</value>
+  </data>
+  <data name="IDS_MONGO_DATABASE_NOT_REGISTERED" xml:space="preserve">
+    <value>Mongo データベースが登録されていません。</value>
+  </data>
+  <data name="IDS_MONGO_MULTIPLE_CONTEXTS_AMBIGUOUS" xml:space="preserve">
+    <value>複数の Mongo コンテキストが登録されているため、キーなしの IMongoDatabase はあいまいです。単一のコンテキストからデータベースを解決するか、ルート コンテナーからの解決を避けてください。</value>
+  </data>
 </root>

@@ -38,25 +38,25 @@ public sealed class TenantStartupValidator : IHostedService
 		if (_services.GetService<ITenantStore>() == null)
 		{
 			throw new ConfigurationException(
-				"Multi-tenancy is enabled but no ITenantStore is registered. Register a tenant store (for example AddConfigurationTenantStore or AddInMemoryTenantStore) before starting the host.");
+				Resources.IDS_TENANT_STORE_NOT_REGISTERED);
 		}
 
 		if (!string.IsNullOrWhiteSpace(options.DefaultTenantId)
 		    && !TenantIdValidator.IsValidIdentifier(options.DefaultTenantId))
 		{
-			throw new ConfigurationException("Euonia:MultiTenancy:DefaultTenantId is not a valid tenant identifier.");
+			throw new ConfigurationException(Resources.IDS_DEFAULT_TENANT_ID_NOT_VALID);
 		}
 
 		if (options.CrossTenantRoles.Any(string.IsNullOrWhiteSpace))
 		{
-			throw new ConfigurationException("Euonia:MultiTenancy:CrossTenantRoles contains an empty role name.");
+			throw new ConfigurationException(Resources.IDS_CROSS_TENANT_ROLE_EMPTY);
 		}
 
 		if (options.DefaultIsolation == TenantIsolation.DatabasePerTenant
 		    && string.IsNullOrWhiteSpace(options.ConnectionStringTemplate))
 		{
 			throw new ConfigurationException(
-				"DatabasePerTenant isolation requires MultiTenancyOptions.ConnectionStringTemplate or an explicit TenantInfo.ConnectionString for every tenant.");
+				Resources.IDS_DATABASE_PER_TENANT_CONNECTION_REQUIRED);
 		}
 
 		return Task.CompletedTask;

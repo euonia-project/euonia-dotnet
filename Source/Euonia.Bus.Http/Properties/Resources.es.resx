@@ -126,4 +126,13 @@
   <data name="IDS_RESPONSE_PAYLOAD_UNPARSABLE" xml:space="preserve">
     <value>Error en la llamada remota. No se pudo analizar la carga útil de la respuesta.</value>
   </data>
+  <data name="IDS_REMOTE_CALL_FAILED" xml:space="preserve">
+    <value>La llamada remota falló sin información detallada del error.</value>
+  </data>
+  <data name="IDS_TRANSPORT_ONLY_SUPPORTS_REQUEST_RESPONSE" xml:space="preserve">
+    <value>El transporte HTTP solo admite invocaciones de solicitud/respuesta (CallAsync).</value>
+  </data>
+  <data name="IDS_MESSAGE_PAYLOAD_CANNOT_BE_NULL" xml:space="preserve">
+    <value>La carga útil del mensaje no puede ser null.</value>
+  </data>
 </root>

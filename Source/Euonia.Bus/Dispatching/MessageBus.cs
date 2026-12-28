@@ -621,7 +621,7 @@ internal sealed class MessageBus : IBus
 			pipeline.Use(typeof(OutgoingOutboxBehavior<TMessage, TResult>), transportName);
 		}
 
-		pipeline.UseOf(Check.EnsureNotNull<object>(pack.Payload, () => new InvalidOperationException("消息负载不能为 null。")).GetType(), true);
+		pipeline.UseOf(Check.EnsureNotNull<object>(pack.Payload, () => new InvalidOperationException(Resources.IDS_MESSAGE_PAYLOAD_CANNOT_BE_NULL)).GetType(), true);
 
 		behavior?.Invoke(pipeline);
 

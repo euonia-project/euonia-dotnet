@@ -132,4 +132,7 @@
   <data name="IDS_UNEXPECTED_BLOB_CLIENT_TYPE" xml:space="preserve">
     <value>Unexpected blob client type {0}.</value>
   </data>
+  <data name="IDS_RENEWAL_CADENCE_MUST_BE_POSITIVE" xml:space="preserve">
+    <value>Renewal cadence must be greater than zero. Use Timeout.InfiniteTimeSpan to disable renewal.</value>
+  </data>
 </root>

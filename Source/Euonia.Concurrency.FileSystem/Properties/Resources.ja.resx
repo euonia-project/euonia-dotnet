@@ -132,4 +132,10 @@
   <data name="IDS_LOCK_FILE_DIRECTORY_CREATE_FAILED" xml:space="preserve">
     <value>ロック ファイルのディレクトリ {0} が存在することを確認できませんでした</value>
   </data>
+  <data name="IDS_SYNCHRONIZATION_DIRECTORY_NOT_CONFIGURED" xml:space="preserve">
+    <value>FileSynchronizationOptions.Directory が構成されていません。構成値 '{0}:Directory' または環境変数 '{0}__Directory' を設定してください。</value>
+  </data>
+  <data name="IDS_LOCK_FILE_DIRECTORY_UNRESOLVABLE" xml:space="preserve">
+    <value>ロック ファイル {0} のディレクトリを解決できません。</value>
+  </data>
 </root>

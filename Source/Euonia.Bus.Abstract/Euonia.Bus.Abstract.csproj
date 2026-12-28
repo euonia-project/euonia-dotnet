@@ -9,7 +9,7 @@
     </PropertyGroup>
 
     <PropertyGroup>
-        <RootNamespace>Nerosoft.Euonia.Bus</RootNamespace>
+        <RootNamespace>Nerosoft.Euonia.Bus.Abstract</RootNamespace>
         <!-- 与 Euonia.Bus 共用根命名空间，此处单独隔离资源类以避免 CS0436 同名冲突。 -->
         <ResourcesNamespace>Nerosoft.Euonia.Bus.Abstract.Properties</ResourcesNamespace>
     </PropertyGroup>

@@ -92,7 +92,7 @@ public class AuditingInterceptor : IInterceptor, IOrderedInterceptor
 			return;
 		}
 
-		var declaredType = invocation.MethodInvocationTarget?.DeclaringType ?? invocation.TargetType ?? Check.EnsureNotNull(invocation.Method.DeclaringType, () => new InvalidOperationException("拦截方法缺少声明类型。"));
+		var declaredType = invocation.MethodInvocationTarget?.DeclaringType ?? invocation.TargetType ?? Check.EnsureNotNull(invocation.Method.DeclaringType, () => new InvalidOperationException(Resources.IDS_INTERCEPTOR_DECLARING_TYPE_MISSING));
 		var actionName = attribute?.ActionName ?? $"{declaredType.Name}.{invocation.Method.Name}";
 		var previousScope = _recorder.CurrentScope;
 		IAuditingScope? scope = null;
@@ -183,7 +183,7 @@ public class AuditingInterceptor : IInterceptor, IOrderedInterceptor
 						{
 							if (state is not ValueTuple<IAuditingAction, Task> tuple)
 							{
-								throw new InvalidOperationException("审计延续状态无效。");
+								throw new InvalidOperationException(Resources.IDS_AUDITING_CONTINUATION_STATE_INVALID);
 							}
 
 							var (auditAction, proxy) = tuple;

@@ -129,4 +129,52 @@
   <data name="IDS_CONNECTION_STRING_NOT_RESOLVED" xml:space="preserve">
     <value>No se pudo resolver ninguna cadena de conexión válida. Compruebe la configuración o el IConnectionStringResolver registrado.</value>
   </data>
+  <data name="IDS_TENANT_FILTER_CREATION_FAILED" xml:space="preserve">
+    <value>No se pudo crear el filtro de consulta de eliminación lógica.</value>
+  </data>
+  <data name="IDS_COMMAND_EVENT_CONTEXT_MISSING" xml:space="preserve">
+    <value>Al evento de comando le falta su contexto de datos.</value>
+  </data>
+  <data name="IDS_DBCONTEXT_POOL_NOT_SUPPORTED_WITH_TENANCY" xml:space="preserve">
+    <value>'{0}' está registrado con AddDbContextPool, que no es compatible con el enrutamiento de conexiones con reconocimiento de inquilinos. Use AddDbContext o un AddDbContextFactory con ámbito en su lugar.</value>
+  </data>
+  <data name="IDS_TENANT_CONNECTION_STRING_NOT_RESOLVED" xml:space="preserve">
+    <value>No se pudo resolver ninguna cadena de conexión para el inquilino '{0}'. Configure TenantInfo.ConnectionString o MultiTenancyOptions.ConnectionStringTemplate.</value>
+  </data>
+  <data name="IDS_ENTITY_TYPE_MODEL_NOT_FOUND" xml:space="preserve">
+    <value>No se encontró ningún modelo para el tipo de entidad {0}.</value>
+  </data>
+  <data name="IDS_SHARED_SCHEMA_CACHE_KEY_FACTORY_INVALID" xml:space="preserve">
+    <value>'{0}' usa SharedSchema pero la IModelCacheKeyFactory registrada es '{1}'. Use 'AddTenantDbContext' o establezca 'Euonia:MultiTenancy:ValidateModelCacheKeyFactory=false'.</value>
+  </data>
+  <data name="IDS_TENANCY_DISABLED" xml:space="preserve">
+    <value>'{0}' deriva de MultiTenantDataContextBase pero la multiinquilino está deshabilitada. Habilite 'Euonia:MultiTenancy:Enabled' o quite la clase base de inquilino.</value>
+  </data>
+  <data name="IDS_UOW_DATA_CONTEXT_NOT_FOUND" xml:space="preserve">
+    <value>No se encontró el contexto de datos de la unidad de trabajo actual.</value>
+  </data>
+  <data name="IDS_UNSUPPORTED_CACHE_VALUE_TYPE" xml:space="preserve">
+    <value>Tipo de valor de caché no admitido '{0}'.</value>
+  </data>
+  <data name="IDS_NO_CURRENT_ROW" xml:space="preserve">
+    <value>No hay fila actual.</value>
+  </data>
+  <data name="IDS_COLUMN_CONTAINS_NULL" xml:space="preserve">
+    <value>La columna {0} contiene NULL.</value>
+  </data>
+  <data name="IDS_COLUMN_NOT_BINARY" xml:space="preserve">
+    <value>La columna {0} no son datos binarios.</value>
+  </data>
+  <data name="IDS_COLUMN_CONVERSION_FAILED" xml:space="preserve">
+    <value>No se pudo convertir el valor de la columna {0} a '{1}'.</value>
+  </data>
+  <data name="IDS_COLUMN_CONVERSION_FROM_TYPE_FAILED" xml:space="preserve">
+    <value>No se pudo convertir el valor de la columna {0} de tipo '{1}' a '{2}'.</value>
+  </data>
+  <data name="IDS_NO_RESULT_SET" xml:space="preserve">
+    <value>No hay conjunto de resultados.</value>
+  </data>
+  <data name="IDS_DATA_READER_CLOSED" xml:space="preserve">
+    <value>El lector de datos está cerrado.</value>
+  </data>
 </root>

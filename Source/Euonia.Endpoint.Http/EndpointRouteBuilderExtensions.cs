@@ -21,7 +21,7 @@ public static class EndpointRouteBuilderExtensions
 	{
 		ArgumentNullException.ThrowIfNull(endpoints);
 
-		var provider = endpoints.ServiceProvider ?? throw new InvalidOperationException("Missing service provider.");
+		var provider = endpoints.ServiceProvider ?? throw new InvalidOperationException(Resources.IDS_SERVICE_PROVIDER_MISSING);
 		var logger = provider.GetService<ILoggerFactory>()?.CreateLogger("Nerosoft.Euonia.Endpoint.Http");
 		var options = provider.GetService<IOptions<HttpExposureOptions>>()?.Value ?? new HttpExposureOptions();
 		if (!options.EnableExposeApplicationServiceAsWebApi)
@@ -75,7 +75,7 @@ public static class EndpointRouteBuilderExtensions
 		}
 
 		var descriptorBuilder = new WebApiActionDescriptorBuilder(options);
-		var registry = provider.GetService<HttpRegistry>() ?? throw new InvalidOperationException("HttpRegistry is not registered. Call AddDynamicHttpEndpoint first.");
+		var registry = provider.GetService<HttpRegistry>() ?? throw new InvalidOperationException(Resources.IDS_HTTP_REGISTRY_NOT_REGISTERED);
 		var isService = provider.GetService<IServiceProviderIsService>();
 		var counter = 0;
 
@@ -95,7 +95,7 @@ public static class EndpointRouteBuilderExtensions
 
 			if (isService?.IsService(exposed.ServiceType) == false)
 			{
-				var message = $"Service '{exposed.ServiceType.FullName}' is marked with ExposeWebApiAttribute but is not registered.";
+				var message = string.Format(Resources.IDS_SERVICE_NOT_REGISTERED, exposed.ServiceType.FullName);
 				if (options.ThrowOnUnregisteredService) throw new InvalidOperationException(message);
 				logger?.LogWarning("{Message}", message);
 				continue;
@@ -110,7 +110,7 @@ public static class EndpointRouteBuilderExtensions
 
 			if (reservation == HttpReservation.Conflict)
 			{
-				var message = $"Duplicate HTTP endpoint '{descriptor.RoutePattern}' for '{exposed.ServiceType.FullName}.{exposed.Method.Name}'.";
+				var message = string.Format(Resources.IDS_DUPLICATE_ROUTE, descriptor.RoutePattern, exposed.ServiceType.FullName, exposed.Method.Name);
 				if (options.ThrowOnRouteConflict) throw new InvalidOperationException(message);
 				logger?.LogWarning("{Message}", message);
 				continue;

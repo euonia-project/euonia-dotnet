@@ -102,7 +102,7 @@ internal sealed class DefaultHandlerContext : IHandlerContext, IDisposable
 			{
 				if (message is not TMessage typedMessage)
 				{
-					throw new InvalidCastException($"无法将消息类型 '{message?.GetType().FullName ?? "null"}' 转换为 '{typeof(TMessage).FullName}'。");
+					throw new InvalidCastException(string.Format(Resources.IDS_HANDLER_MESSAGE_TYPE_MISMATCH, message?.GetType().FullName ?? "null", typeof(TMessage).FullName));
 				}
 
 				var response = await handler.HandleAsync(typedMessage, context, token);

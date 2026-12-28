@@ -93,7 +93,7 @@ internal static class ZooKeeperNodeCreator
                 {
                     toCreate.Push(Check.EnsureNotNull(
                         directoryToCreate.GetDirectory(),
-                        () => new InvalidOperationException("节点路径没有父目录。")));
+                        () => new InvalidOperationException(Resources.IDS_NODE_PATH_HAS_NO_PARENT)));
                 }
                 catch
                 {

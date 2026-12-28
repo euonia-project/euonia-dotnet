@@ -71,7 +71,7 @@ public sealed class AzureSynchronizationOptionsBuilder
 		if (value.IsZero)
 		{
 			// 零节奏会在监控循环里变成 Task.Delay(0) 的忙循环；要禁用续约请使用 Timeout.InfiniteTimeSpan。
-			throw new ArgumentOutOfRangeException(nameof(renewalCadence), renewalCadence, "Renewal cadence must be greater than zero. Use Timeout.InfiniteTimeSpan to disable renewal.");
+			throw new ArgumentOutOfRangeException(nameof(renewalCadence), renewalCadence, Resources.IDS_RENEWAL_CADENCE_MUST_BE_POSITIVE);
 		}
 
 		_renewalCadence = value;

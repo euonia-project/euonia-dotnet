@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Net;
 using System.Text.Json;
 using Microsoft.AspNetCore.Http;
@@ -70,24 +71,33 @@ public class EuoniaWebApiTests
 	[Fact]
 	public async Task ExceptionHandler_ServerError_ReturnsGenericMessage()
 	{
-		var handler = new ExceptionHandler(NullLogger<ExceptionHandler>.Instance);
-		var context = new DefaultHttpContext
+		var originalCulture = CultureInfo.CurrentUICulture;
+		CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo("zh-CN");
+		try
 		{
-			Response = { Body = new MemoryStream() }
-		};
+			var handler = new ExceptionHandler(NullLogger<ExceptionHandler>.Instance);
+			var context = new DefaultHttpContext
+			{
+				Response = { Body = new MemoryStream() }
+			};
 
-		var handled = await handler.TryHandleAsync(context, new InvalidOperationException("数据库连接字符串泄露"), TestContext.Current.CancellationToken);
+			var handled = await handler.TryHandleAsync(context, new InvalidOperationException("数据库连接字符串泄露"), TestContext.Current.CancellationToken);
 
-		Assert.True(handled);
-		Assert.Equal(StatusCodes.Status500InternalServerError, context.Response.StatusCode);
+			Assert.True(handled);
+			Assert.Equal(StatusCodes.Status500InternalServerError, context.Response.StatusCode);
 
-		context.Response.Body.Position = 0;
-		using var document = await JsonDocument.ParseAsync(context.Response.Body, cancellationToken: TestContext.Current.CancellationToken);
-		Assert.Equal(500, document.RootElement.GetProperty("status").GetInt32());
-		var message = document.RootElement.GetProperty("message").GetString();
-		Assert.NotNull(message);
-		Assert.Equal("服务器内部错误，请稍后重试", message);
-		Assert.DoesNotContain("数据库连接字符串泄露", message);
+			context.Response.Body.Position = 0;
+			using var document = await JsonDocument.ParseAsync(context.Response.Body, cancellationToken: TestContext.Current.CancellationToken);
+			Assert.Equal(500, document.RootElement.GetProperty("status").GetInt32());
+			var message = document.RootElement.GetProperty("message").GetString();
+			Assert.NotNull(message);
+			Assert.Equal("服务器内部错误，请稍后重试。", message);
+			Assert.DoesNotContain("数据库连接字符串泄露", message);
+		}
+		finally
+		{
+			CultureInfo.CurrentUICulture = originalCulture;
+		}
 	}
 
 	/// <summary>

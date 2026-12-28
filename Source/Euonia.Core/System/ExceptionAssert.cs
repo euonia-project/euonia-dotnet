@@ -16,7 +16,7 @@ public static class ExceptionAssert
 	public static void ThrowIf<TException>([DoesNotReturnIf(true)] bool condition, string message)
 		where TException : Exception
 	{
-		ThrowIf(condition, () => Activator.CreateInstance(typeof(TException), message) is TException exception ? exception : throw new MissingMethodException($"无法创建 {typeof(TException)}：缺少接受消息的构造函数。"));
+		ThrowIf(condition, () => Activator.CreateInstance(typeof(TException), message) is TException exception ? exception : throw new MissingMethodException(string.Format(Nerosoft.Euonia.Core.Properties.Resources.IDS_EXCEPTION_MESSAGE_CONSTRUCTOR_MISSING, typeof(TException))));
 	}
 
 	/// <summary>

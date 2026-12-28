@@ -1,5 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
     <Import Project="..\common.props" />
+    <Import Project="..\resource.props" />
     <PropertyGroup>
         <Description>Euonia Endpoint gRPC runtime.</Description>
         <PackageTags>euonia, endpoint, grpc, protobuf-net, streaming</PackageTags>

@@ -88,7 +88,7 @@ public static class SensitiveDataMasker
 				foreach (DictionaryEntry entry in dictionaryType)
 				{
 					// 字典条目的键契约上非空（Hashtable/Dictionary 均拒绝 null 键）。
-					var key = Check.EnsureNotNull(entry.Key, () => new InvalidOperationException("字典条目的键不能为 null。"));
+					var key = Check.EnsureNotNull(entry.Key, () => new InvalidOperationException(Resources.IDS_SENSITIVE_DATA_KEY_NULL));
 					dictionary[key] = MaskCore(entry.Value, mask, visited, depth + 1, maxDepth);
 				}
 

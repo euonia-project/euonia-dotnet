@@ -8,13 +8,13 @@ namespace System;
 [Serializable, HttpStatusCode(HttpStatusCode.BadGateway)]
 public class BadGatewayException : Exception
 {
-	private const string DEFAULT_MESSAGE = "Bad Gateway";
+	private static string DefaultMessage => Nerosoft.Euonia.Core.Properties.Resources.IDS_HTTP_BAD_GATEWAY;
 
 	/// <summary>
 	/// 初始化 <see cref="BadGatewayException"/> 类的新实例。
 	/// </summary>
 	public BadGatewayException()
-		: base(DEFAULT_MESSAGE)
+		: base(DefaultMessage)
 	{
 	}
 

@@ -64,13 +64,13 @@ public static class PasswordGenerator
 
 		if (sets.Count == 0)
 		{
-			throw new ArgumentException("复杂度未指定任何字符类型。", nameof(complexity));
+			throw new ArgumentException(Resources.IDS_PASSWORD_COMPLEXITY_EMPTY, nameof(complexity));
 		}
 
 		// 校验必须先于随机取长度：否则 minLength 小于字符类型数量时会随采样结果时而成功、时而抛异常。
 		if (minLength < sets.Count)
 		{
-			throw new ArgumentException($"密码最小长度不能小于要求的字符类型数量（{sets.Count}）。", nameof(minLength));
+			throw new ArgumentException(string.Format(Resources.IDS_PASSWORD_MIN_LENGTH_TOO_SMALL, sets.Count), nameof(minLength));
 		}
 
 		var length = NextLength(minLength, maxLength);

@@ -138,7 +138,7 @@ internal sealed class CachedDbDataReader : DbDataReader
 
 	public override object GetValue(int ordinal)
 	{
-		var row = Check.EnsureNotNull(CurrentRow, () => new InvalidOperationException("No current row."));
+		var row = Check.EnsureNotNull(CurrentRow, () => new InvalidOperationException(Resources.IDS_NO_CURRENT_ROW));
 		return ordinal < row.Length && row[ordinal] is { } value ? value : DBNull.Value;
 	}
 
@@ -172,7 +172,7 @@ internal sealed class CachedDbDataReader : DbDataReader
 
 		if (value is DBNull)
 		{
-			throw new InvalidCastException($"Column {ordinal} contains NULL.");
+			throw new InvalidCastException(string.Format(Resources.IDS_COLUMN_CONTAINS_NULL, ordinal));
 		}
 
 		return ConvertValue<T>(value, ordinal);
@@ -206,7 +206,7 @@ internal sealed class CachedDbDataReader : DbDataReader
 		{
 			byte[] data => data,
 			string text => Encoding.UTF8.GetBytes(text),
-			_ => throw new InvalidCastException($"Column {ordinal} is not binary data.")
+			_ => throw new InvalidCastException(string.Format(Resources.IDS_COLUMN_NOT_BINARY, ordinal))
 		};
 
 		if (buffer == null)
@@ -282,7 +282,7 @@ internal sealed class CachedDbDataReader : DbDataReader
 	{
 		if (value is null or DBNull)
 		{
-			throw new InvalidCastException($"Column {ordinal} contains NULL.");
+			throw new InvalidCastException(string.Format(Resources.IDS_COLUMN_CONTAINS_NULL, ordinal));
 		}
 
 		var target = Nullable.GetUnderlyingType(typeof(T)) ?? typeof(T);
@@ -333,7 +333,7 @@ internal sealed class CachedDbDataReader : DbDataReader
 						return default!;
 					}
 
-					throw new InvalidCastException($"Unable to convert column {ordinal} value to '{typeof(T)}'.");
+					throw new InvalidCastException(string.Format(Resources.IDS_COLUMN_CONVERSION_FAILED, ordinal, typeof(T)));
 				}
 
 				return (T)converted;
@@ -343,7 +343,7 @@ internal sealed class CachedDbDataReader : DbDataReader
 		}
 		catch (Exception exception) when (exception is not InvalidCastException)
 		{
-			throw new InvalidCastException($"Unable to convert column {ordinal} value of type '{value.GetType()}' to '{typeof(T)}'.", exception);
+			throw new InvalidCastException(string.Format(Resources.IDS_COLUMN_CONVERSION_FROM_TYPE_FAILED, ordinal, value.GetType(), typeof(T)), exception);
 		}
 	}
 
@@ -406,7 +406,7 @@ internal sealed class CachedDbDataReader : DbDataReader
 		{
 			byte[] bytes => new MemoryStream(bytes, writable: false),
 			string text => new MemoryStream(Encoding.UTF8.GetBytes(text), writable: false),
-			_ => throw new NotSupportedException($"Column {ordinal} is not binary data.")
+			_ => throw new NotSupportedException(string.Format(Resources.IDS_COLUMN_NOT_BINARY, ordinal))
 		};
 	}
 
@@ -432,14 +432,14 @@ internal sealed class CachedDbDataReader : DbDataReader
 	private CachedResultSet GetCurrentSet()
 	{
 		ThrowIfClosed();
-		return Check.EnsureNotNull(CurrentSet, () => new InvalidOperationException("No result set."));
+		return Check.EnsureNotNull(CurrentSet, () => new InvalidOperationException(Resources.IDS_NO_RESULT_SET));
 	}
 
 	private void ThrowIfClosed()
 	{
 		if (_closed)
 		{
-			throw new InvalidOperationException("The data reader is closed.");
+			throw new InvalidOperationException(Resources.IDS_DATA_READER_CLOSED);
 		}
 	}
 

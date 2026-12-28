@@ -29,7 +29,7 @@ internal static class WebApiHttpMethods
 	{
 		if (methods == null)
 		{
-			throw new InvalidOperationException($"HTTP method array is required for '{description}'.");
+			throw new InvalidOperationException(string.Format(Resources.IDS_HTTP_METHOD_ARRAY_REQUIRED, description));
 		}
 
 		var result = new List<string>();
@@ -37,13 +37,13 @@ internal static class WebApiHttpMethods
 		{
 			if (string.IsNullOrWhiteSpace(method))
 			{
-				throw new InvalidOperationException($"HTTP method cannot be empty for '{description}'.");
+				throw new InvalidOperationException(string.Format(Resources.IDS_HTTP_METHOD_CANNOT_BE_EMPTY, description));
 			}
 
 			var value = method.Trim().ToUpperInvariant();
 			if (!_knownMethods.Contains(value))
 			{
-				throw new InvalidOperationException($"Unsupported HTTP method '{method}' for '{description}'.");
+				throw new InvalidOperationException(string.Format(Resources.IDS_HTTP_METHOD_UNSUPPORTED, method, description));
 			}
 
 			if (!result.Contains(value, StringComparer.Ordinal))
@@ -54,7 +54,7 @@ internal static class WebApiHttpMethods
 
 		if (result.Count == 0)
 		{
-			throw new InvalidOperationException($"At least one HTTP method is required for '{description}'.");
+			throw new InvalidOperationException(string.Format(Resources.IDS_HTTP_METHOD_REQUIRED, description));
 		}
 
 		return result;

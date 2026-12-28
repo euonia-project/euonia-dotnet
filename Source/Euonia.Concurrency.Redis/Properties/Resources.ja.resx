@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <root>
   <!-- 
     Microsoft ResX Schema 
@@ -125,5 +125,20 @@
   </data>
   <data name="IDS_VALUE_MUST_BE_GREATER_OR_EQUALS_AND_LESS_THAN" xml:space="preserve">
     <value>{0} 以上かつ {1} 未満である必要があります。</value>
+  </data>
+  <data name="IDS_EXTENSION_CADENCE_MUST_BE_POSITIVE" xml:space="preserve">
+    <value>拡張間隔は 0 より大きい必要があります。自動拡張は無効にできません。</value>
+  </data>
+  <data name="IDS_CONNECTION_STRING_NOT_CONFIGURED" xml:space="preserve">
+    <value>RedisSynchronization:ConnectionString が構成されていません。</value>
+  </data>
+  <data name="IDS_TRY_ACQUIRE_TASKS_DISPOSED" xml:space="preserve">
+    <value>ロック取得タスクは破棄されました。</value>
+  </data>
+  <data name="IDS_RENEWAL_REQUIRES_BACKGROUND_THREAD" xml:space="preserve">
+    <value>非同期のバックグラウンド更新スレッドからのみ呼び出す必要があります</value>
+  </data>
+  <data name="IDS_TIMEOUT_TASK_REQUIRED" xml:space="preserve">
+    <value>タイムアウトだけが残る状態であってはなりません</value>
   </data>
 </root>

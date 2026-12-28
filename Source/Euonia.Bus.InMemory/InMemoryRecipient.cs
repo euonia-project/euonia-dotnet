@@ -134,7 +134,7 @@ public abstract class InMemoryRecipient<TRecipient> : DisposableObject, IRecipie
 				Name,
 				_pendingCapacity,
 				pack.Message.MessageId);
-			pack.Context?.Failure(new InvalidOperationException($"The in-memory pending queue for recipient '{Name}' is full (capacity {_pendingCapacity}); the message was rejected."));
+			pack.Context?.Failure(new InvalidOperationException(string.Format(Resources.IDS_PENDING_QUEUE_FULL, Name, _pendingCapacity)));
 			return;
 		}
 

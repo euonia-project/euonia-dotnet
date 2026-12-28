@@ -98,4 +98,13 @@
 	<resheader name="writer">
 		<value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=2.0.3500.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
 	</resheader>
+  <data name="IDS_FACTORY_RETURNED_INVALID_VALUE" xml:space="preserve">
+    <value>The cache factory did not return a valid value.</value>
+  </data>
+  <data name="IDS_NON_TOKEN_KEY_MUST_RESOLVE" xml:space="preserve">
+    <value>A non-token key must resolve to a key.</value>
+  </data>
+  <data name="IDS_DEFAULT_INSTANCE_CONFIGURATION_UNSUPPORTED" xml:space="preserve">
+    <value>The MemoryCache Default instance can only be configured through app/web.config.</value>
+  </data>
 </root>

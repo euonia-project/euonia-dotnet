@@ -123,4 +123,43 @@
   <data name="IDS_ENTITY_KEY_REQUIRED" xml:space="preserve">
     <value>Für die Entität „{0}“ kann kein Primärschlüssel ermittelt werden. Konfigurieren Sie das Modell mit HasKey und weisen Sie vor dem Speichern oder Löschen der Entität einen nicht leeren Schlüssel zu.</value>
   </data>
+  <data name="IDS_BSON_CLASS_MAP_ALREADY_REGISTERED" xml:space="preserve">
+    <value>Eine BSON-Klassenzuordnung für '{0}' wurde bereits registriert, bevor dieses Modellprofil angewendet wurde. Explizite Schlüssel-/Generator-/Eigenschaftszuordnungen würden stillschweigend ignoriert; konfigurieren Sie die Entität vor ihrer ersten Verwendung oder entfernen Sie das doppelte Profil.</value>
+  </data>
+  <data name="IDS_MODEL_KEY_TYPE_UNRESOLVED" xml:space="preserve">
+    <value>Der Primärschlüsseltyp des Modells {0} konnte nicht aufgelöst werden.</value>
+  </data>
+  <data name="IDS_OBJECT_ID_TO_GUID_NOT_SUPPORTED" xml:space="preserve">
+    <value>ObjectId kann nicht verlustfrei in Guid konvertiert werden; verwenden Sie GuidSerializer für Guid-Schlüssel.</value>
+  </data>
+  <data name="IDS_OBJECT_ID_CONVERSION_FAILED" xml:space="preserve">
+    <value>ObjectId konnte nicht in {0} konvertiert werden.</value>
+  </data>
+  <data name="IDS_MONGO_KEY_REQUIRED" xml:space="preserve">
+    <value>Der Mongo-Schlüssel darf nicht null sein.</value>
+  </data>
+  <data name="IDS_ENTITY_CACHE_CALL_TASK_REQUIRED" xml:space="preserve">
+    <value>Der Entitätsspeicheraufruf hat keine Aufgabe zurückgegeben.</value>
+  </data>
+  <data name="IDS_MONGO_ENTITY_NOT_MULTITENANT_ENTITY" xml:space="preserve">
+    <value>Die Entität '{0}' implementiert IMultiTenant, aber nicht IMultiTenantEntity; die MongoDB-Mandantenisolierung erfordert eine explizite TenantId-Eigenschaft.</value>
+  </data>
+  <data name="IDS_CROSS_TENANT_SCOPE_READ_ONLY" xml:space="preserve">
+    <value>Der mandantenübergreifende Bereich für alle Mandanten ist schreibgeschützt; verwenden Sie für Schreibvorgänge einen Zielmandantenbereich.</value>
+  </data>
+  <data name="IDS_MONGO_WRITE_IN_TENANT_SCOPE_FORBIDDEN" xml:space="preserve">
+    <value>Eine Entität des Mandanten '{0}' kann nicht innerhalb des Mandantenbereichs '{1}' geschrieben werden.</value>
+  </data>
+  <data name="IDS_UOW_DATA_CONTEXT_NOT_FOUND" xml:space="preserve">
+    <value>Der Datenkontext für die aktuelle Arbeitseinheit wurde nicht gefunden.</value>
+  </data>
+  <data name="IDS_OBJECT_ID_HEX_STRING_REQUIRED" xml:space="preserve">
+    <value>ObjectId muss eine 24-stellige Hexadezimalzeichenfolge sein.</value>
+  </data>
+  <data name="IDS_MONGO_DATABASE_NOT_REGISTERED" xml:space="preserve">
+    <value>Es ist keine Mongo-Datenbank registriert.</value>
+  </data>
+  <data name="IDS_MONGO_MULTIPLE_CONTEXTS_AMBIGUOUS" xml:space="preserve">
+    <value>Es sind mehrere Mongo-Kontexte registriert; die schlüssellose IMongoDatabase ist mehrdeutig. Lösen Sie die Datenbank über einen einzelnen Kontext auf oder vermeiden Sie die Auflösung aus dem Stammcontainer.</value>
+  </data>
 </root>

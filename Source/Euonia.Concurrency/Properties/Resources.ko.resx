@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <root>
   <!-- 
     Microsoft ResX Schema 
@@ -131,5 +131,8 @@
   </data>
   <data name="IDS_SHOULD_NEVER_GET_HERE" xml:space="preserve">
     <value>여기에 도달해서는 안 됩니다</value>
+  </data>
+  <data name="IDS_LOCK_ACQUIRE_TIMEOUT_EXCEEDED" xml:space="preserve">
+    <value>{0}을(를) 획득하려고 시도하는 중 시간이 초과되었습니다</value>
   </data>
 </root>

@@ -119,7 +119,7 @@ public sealed class TimeQueue<T> : IDisposable, IAsyncDisposable
 	{
 		if (delay < TimeSpan.Zero)
 		{
-			throw new ArgumentOutOfRangeException(nameof(delay), delay, "延迟不能为负数。");
+			throw new ArgumentOutOfRangeException(nameof(delay), delay, Resources.IDS_DELAY_CANNOT_BE_NEGATIVE);
 		}
 
 		lock (_sync)
@@ -133,7 +133,7 @@ public sealed class TimeQueue<T> : IDisposable, IAsyncDisposable
 			}
 			catch (ArgumentOutOfRangeException)
 			{
-				throw new ArgumentOutOfRangeException(nameof(delay), delay, "延迟超出支持的时间范围。");
+				throw new ArgumentOutOfRangeException(nameof(delay), delay, Resources.IDS_DELAY_OUT_OF_RANGE);
 			}
 
 			var elapsedTicks = GetElapsedTicksLocked();
@@ -498,7 +498,7 @@ public sealed class TimeQueue<T> : IDisposable, IAsyncDisposable
 		ObjectDisposedException.ThrowIf(_disposed, this);
 		if (_completed)
 		{
-			throw new InvalidOperationException("队列已完成入队，不能再添加条目。");
+			throw new InvalidOperationException(Resources.IDS_TIME_QUEUE_ENQUEUE_COMPLETED);
 		}
 	}
 

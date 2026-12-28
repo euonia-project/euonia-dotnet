@@ -230,6 +230,6 @@ internal class DefaultPersistentConnection : DisposableObject, IPersistentConnec
 			await TryConnectAsync();
 		}
 
-		return await Check.EnsureNotNull(_connection, () => new InvalidOperationException("NMS 连接尚未初始化。")).CreateSessionAsync(AcknowledgementMode.ClientAcknowledge);
+		return await Check.EnsureNotNull(_connection, () => new InvalidOperationException(Resources.IDS_CONNECTION_NOT_INITIALIZED)).CreateSessionAsync(AcknowledgementMode.ClientAcknowledge);
 	}
 }

@@ -126,7 +126,7 @@ internal static class MessageHandlerFinder
 			}
 
 			// 上面的查询已按 SubscribeAttribute 过滤，因此此处必定存在。
-			var attribute = Check.EnsureNotNull(method.GetCustomAttribute<SubscribeAttribute>(false), () => new InvalidOperationException($"方法 {method.Name} 缺少 SubscribeAttribute。"));
+			var attribute = Check.EnsureNotNull(method.GetCustomAttribute<SubscribeAttribute>(false), () => new InvalidOperationException(string.Format(Resources.IDS_HANDLER_SUBSCRIBE_ATTRIBUTE_MISSING, method.Name)));
 			var messageType = parameters[0].ParameterType;
 			string? channel;
 			// 通道名可省略：消息类型不是基础类型时，按消息类型推导通道

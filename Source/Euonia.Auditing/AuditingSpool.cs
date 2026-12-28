@@ -155,7 +155,7 @@ public sealed class FileAuditingSpool : IAuditingSpool
 		if (key is "." or ".."
 		    || key.IndexOfAny([Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar, Path.VolumeSeparatorChar]) >= 0)
 		{
-			throw new ArgumentException("Auditing spool key must be a single file name.", nameof(key));
+			throw new ArgumentException(Resources.IDS_SPOOL_KEY_SINGLE_FILE_NAME, nameof(key));
 		}
 
 		var path = Path.GetFullPath(Path.Combine(_directory, key + ".json"));
@@ -164,7 +164,7 @@ public sealed class FileAuditingSpool : IAuditingSpool
 
 		if (!path.StartsWith(prefix, StringComparison.Ordinal))
 		{
-			throw new ArgumentException("Auditing spool key escapes the spool directory.", nameof(key));
+			throw new ArgumentException(Resources.IDS_SPOOL_KEY_ESCAPES_DIRECTORY, nameof(key));
 		}
 
 		return path;

@@ -61,7 +61,7 @@ public static class ObjectGraphValidator
 	{
 		var effectiveOptions = options ?? ResolveDefaultOptions(root);
 		var report = await ValidateCoreAsync(root, effectiveOptions, cancellationToken).ConfigureAwait(false);
-		ThrowIfInvalidOrIncomplete(report, "Object graph is not valid.", effectiveOptions.MaxDepth);
+		ThrowIfInvalidOrIncomplete(report, Resources.IDS_OBJECT_GRAPH_NOT_VALID, effectiveOptions.MaxDepth);
 	}
 
 	/// <summary>
@@ -82,7 +82,7 @@ public static class ObjectGraphValidator
 		{
 			ObjectGraphValidationMode.ChangedGraph => ObjectGraphValidationScope.ChangedOnly,
 			ObjectGraphValidationMode.ReachableGraph => ObjectGraphValidationScope.Reachable,
-			_ => throw new ArgumentOutOfRangeException(nameof(mode), mode, "Only graph validation modes are accepted.")
+			_ => throw new ArgumentOutOfRangeException(nameof(mode), mode, Resources.IDS_ONLY_GRAPH_VALIDATION_MODES_ACCEPTED)
 		};
 
 		var options = new ObjectGraphValidationOptions
@@ -117,13 +117,13 @@ public static class ObjectGraphValidator
 		if (root is not ObjectBase && root is not IObjectGraphNode)
 		{
 			throw new ArgumentException(
-				"Graph root must be an ObjectBase or implement IObjectGraphNode.",
+				Resources.IDS_GRAPH_ROOT_INVALID,
 				nameof(root));
 		}
 
 		if (options.MaxDepth < 0)
 		{
-			throw new ArgumentOutOfRangeException(nameof(options), options.MaxDepth, "MaxDepth cannot be negative.");
+			throw new ArgumentOutOfRangeException(nameof(options), options.MaxDepth, Resources.IDS_MAX_DEPTH_NEGATIVE);
 		}
 
 		var failures = new List<ObjectGraphValidationFailure>();
@@ -209,7 +209,7 @@ public static class ObjectGraphValidator
 				if (string.IsNullOrWhiteSpace(child.PathSegment))
 				{
 					throw new InvalidOperationException(
-						$"Object graph node '{pending.Value.GetType().FullName}' returned a child without a path segment.");
+						string.Format(Resources.IDS_GRAPH_CHILD_PATH_SEGMENT_MISSING, pending.Value.GetType().FullName));
 				}
 
 				if (child.Property != null &&
@@ -245,12 +245,12 @@ public static class ObjectGraphValidator
 		if (node.BusinessContext == null)
 		{
 			throw new InvalidOperationException(
-				$"Object '{objectPath}' ({node.GetType().FullName}) is not attached to a BusinessContext, so its rules cannot be validated.");
+				string.Format(Resources.IDS_OBJECT_NOT_ATTACHED_TO_CONTEXT, objectPath, node.GetType().FullName));
 		}
 
 		try
 		{
-			await node.EnsureGraphNodeRulesAsync("Object graph contains invalid objects.", rootScopes, cancellationToken)
+			await node.EnsureGraphNodeRulesAsync(Resources.IDS_OBJECT_GRAPH_CONTAINS_INVALID_OBJECTS, rootScopes, cancellationToken)
 			          .ConfigureAwait(false);
 		}
 		catch (ValidationException)

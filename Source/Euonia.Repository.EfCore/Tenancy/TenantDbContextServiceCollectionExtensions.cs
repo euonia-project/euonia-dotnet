@@ -39,7 +39,7 @@ public static class TenantDbContextServiceCollectionExtensions
 			var connectionString = Check.EnsureNotNull(
 				resolver.Resolve(tenant),
 				() => new ConfigurationException(
-					$"No connection string could be resolved for tenant '{tenant?.Id ?? "<none>"}'. Configure TenantInfo.ConnectionString or MultiTenancyOptions.ConnectionStringTemplate."));
+					string.Format(Resources.IDS_TENANT_CONNECTION_STRING_NOT_RESOLVED, tenant?.Id ?? "<none>")));
 
 			// 模型缓存键优先从上下文读取；这里只清理历史 AsyncLocal 值，避免跨请求残留。
 			TenantModelCacheKeyContext.Clear();

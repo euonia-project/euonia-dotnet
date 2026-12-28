@@ -243,4 +243,28 @@
   <data name="IDS_SCOPE_SUBCOLLECTION_NOT_LOADED" xml:space="preserve">
     <value>資料範圍授權判定失敗：資源類型 '{1}' 的子表格維度 '{0}'（取值來源：{2}）在單列判定時無法使用——對應的子集合尚未載入（為 null 參考）。單列判定會在記憶體中計算同一棵運算式，需要完整的物件圖；無法判定即視為失敗，因此這裡會拋出例外，而不是靜默拒絕。修正方式：① 讀取端改用 IScopeGuard.Apply 下推（資料庫端使用 EXISTS，建議採用）；② 載入物件時一併載入該子集合（例如 EF Core 的 Include）；③ 移除集合屬性的初始化程式（例如 = []）——否則「未載入」會變成「空集合」而遭到靜默拒絕。</value>
   </data>
+  <data name="IDS_PERMISSION_CODE_EMPTY" xml:space="preserve">
+    <value>'{0}' 上的 [Permission] 權限碼為空。請提供權限碼（任何非空字串皆可），或移除該屬性；僅限角色時必須至少宣告一個角色。</value>
+  </data>
+  <data name="IDS_PERMISSION_CODE_DUPLICATE" xml:space="preserve">
+    <value>'{0}' 上的權限碼 '{1}' 被重複宣告。請移除重複宣告——同一成員上的相同權限碼只可能是複製貼上錯誤。</value>
+  </data>
+  <data name="IDS_SCOPE_MODEL_BUILDER_CREATION_FAILED" xml:space="preserve">
+    <value>無法為 '{0}' 建立範圍模型建置器。</value>
+  </data>
+  <data name="IDS_SCOPE_EXPLANATION_NULL" xml:space="preserve">
+    <value>'{0}' 的範圍說明傳回了 null。</value>
+  </data>
+  <data name="IDS_SCOPE_MODEL_CREATION_FAILED" xml:space="preserve">
+    <value>無法建立範圍模型 '{0}'。</value>
+  </data>
+  <data name="IDS_SCOPE_POLICY_COMPILE_RETURNED_NULL" xml:space="preserve">
+    <value>原則編譯傳回了 null。</value>
+  </data>
+  <data name="IDS_ASSEMBLY_TYPES_LOAD_FAILED" xml:space="preserve">
+    <value>無法載入組件類型。</value>
+  </data>
+  <data name="IDS_SCOPE_DIMENSION_COLLECTION_NAVIGATION_MISSING" xml:space="preserve">
+    <value>集合維度的對應缺少集合導覽運算式。</value>
+  </data>
 </root>

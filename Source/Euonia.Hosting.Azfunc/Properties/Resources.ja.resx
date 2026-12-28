@@ -1,0 +1,170 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<root>
+	<!-- 
+		Microsoft ResX Schema
+
+		Version 1.3
+
+		The primary goals of this format is to allow a simple XML format 
+		that is mostly human readable. The generation and parsing of the 
+		various data types are done through the TypeConverter classes 
+		associated with the data types.
+
+		Example:
+
+		... ado.net/XML headers & schema ...
+		<resheader name="resmimetype">text/microsoft-resx</resheader>
+		<resheader name="version">1.3</resheader>
+		<resheader name="reader">System.Resources.ResXResourceReader, System.Windows.Forms, ...</resheader>
+		<resheader name="writer">System.Resources.ResXResourceWriter, System.Windows.Forms, ...</resheader>
+		<data name="Name1">this is my long string</data>
+		<data name="Color1" type="System.Drawing.Color, System.Drawing">Blue</data>
+		<data name="Bitmap1" mimetype="application/x-microsoft.net.object.binary.base64">
+			[base64 mime encoded serialized .NET Framework object]
+		</data>
+		<data name="Icon1" type="System.Drawing.Icon, System.Drawing" mimetype="application/x-microsoft.net.object.bytearray.base64">
+			[base64 mime encoded string representing a byte array form of the .NET Framework object]
+		</data>
+
+		There are any number of "resheader" rows that contain simple 
+		name/value pairs.
+
+		Each data row contains a name, and value. The row also contains a 
+		type or mimetype. Type corresponds to a .NET class that support 
+		text/value conversion through the TypeConverter architecture. 
+		Classes that don't support this are serialized and stored with the 
+		mimetype set.
+
+		The mimetype is used for serialized objects, and tells the 
+		ResXResourceReader how to depersist the object. This is currently not 
+		extensible. For a given mimetype the value must be set accordingly:
+
+		Note - application/x-microsoft.net.object.binary.base64 is the format 
+		that the ResXResourceWriter will generate, however the reader can 
+		read any of the formats listed below.
+
+		mimetype: application/x-microsoft.net.object.binary.base64
+		value   : The object must be serialized with 
+			: System.Serialization.Formatters.Binary.BinaryFormatter
+			: and then encoded with base64 encoding.
+
+		mimetype: application/x-microsoft.net.object.soap.base64
+		value   : The object must be serialized with 
+			: System.Runtime.Serialization.Formatters.Soap.SoapFormatter
+			: and then encoded with base64 encoding.
+
+		mimetype: application/x-microsoft.net.object.bytearray.base64
+		value   : The object must be serialized into a byte array 
+			: using a System.ComponentModel.TypeConverter
+			: and then encoded with base64 encoding.
+	-->
+	
+	<xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+		<xsd:element name="root" msdata:IsDataSet="true">
+			<xsd:complexType>
+				<xsd:choice maxOccurs="unbounded">
+					<xsd:element name="data">
+						<xsd:complexType>
+							<xsd:sequence>
+								<xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+								<xsd:element name="comment" type="xsd:string" minOccurs="0" msdata:Ordinal="2" />
+							</xsd:sequence>
+							<xsd:attribute name="name" type="xsd:string" msdata:Ordinal="1" />
+							<xsd:attribute name="type" type="xsd:string" msdata:Ordinal="3" />
+							<xsd:attribute name="mimetype" type="xsd:string" msdata:Ordinal="4" />
+						</xsd:complexType>
+					</xsd:element>
+					<xsd:element name="resheader">
+						<xsd:complexType>
+							<xsd:sequence>
+								<xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+							</xsd:sequence>
+							<xsd:attribute name="name" type="xsd:string" use="required" />
+						</xsd:complexType>
+					</xsd:element>
+				</xsd:choice>
+			</xsd:complexType>
+		</xsd:element>
+	</xsd:schema>
+	<resheader name="resmimetype">
+		<value>text/microsoft-resx</value>
+	</resheader>
+	<resheader name="version">
+		<value>1.3</value>
+	</resheader>
+	<resheader name="reader">
+		<value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=2.0.3500.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+	</resheader>
+	<resheader name="writer">
+		<value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=2.0.3500.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+	</resheader>
+  <data name="IDS_AUTHORITY_MUST_BE_ABSOLUTE_HTTP_URI" xml:space="preserve">
+    <value>Authority は http または https の絶対 URI である必要があります。</value>
+  </data>
+  <data name="IDS_ISSUER_REQUIRED" xml:space="preserve">
+    <value>JWT 発行元の検証が有効な場合は、Issuer を構成する必要があります。</value>
+  </data>
+  <data name="IDS_AUDIENCE_REQUIRED" xml:space="preserve">
+    <value>JWT 対象ユーザーの検証が有効な場合は、Audience を構成する必要があります。</value>
+  </data>
+  <data name="IDS_SIGNING_KEY_REQUIRED_WITHOUT_AUTHORITY" xml:space="preserve">
+    <value>Authority が構成されていない場合は、SigningKey を指定する必要があります。</value>
+  </data>
+  <data name="IDS_INVALID_ACCESS_TOKEN" xml:space="preserve">
+    <value>無効なアクセス トークンです。</value>
+  </data>
+  <data name="IDS_AUTHORITY_NOT_CONFIGURED" xml:space="preserve">
+    <value>Authority が構成されていません。</value>
+  </data>
+  <data name="IDS_FUNCTION_ENTRY_METHOD_UNRESOLVABLE" xml:space="preserve">
+    <value>関数のエントリ メソッドを解決できません。</value>
+  </data>
+  <data name="IDS_REQUEST_NOT_AUTHENTICATED" xml:space="preserve">
+    <value>要求は認証されていません。</value>
+  </data>
+  <data name="IDS_POLICY_AUTHORIZATION_NOT_SUPPORTED" xml:space="preserve">
+    <value>Azure Functions ではポリシー ベースの承認属性はサポートされていません。ロール、RequiresPermissionAttribute、または IPermissionChecker を使用してください。</value>
+  </data>
+  <data name="IDS_USER_NOT_IN_REQUIRED_ROLE" xml:space="preserve">
+    <value>現在のユーザーには必要なロールがありません。</value>
+  </data>
+  <data name="IDS_PERMISSION_CHECKER_NOT_REGISTERED" xml:space="preserve">
+    <value>関数は RequiresPermissionAttribute を宣言していますが、IPermissionChecker が登録されていません。AddFunctionsSecurity を呼び出して権限システムを構成してください。</value>
+  </data>
+  <data name="IDS_USER_MISSING_REQUIRED_PERMISSIONS" xml:space="preserve">
+    <value>現在のユーザーに必要な権限がありません: {0}。</value>
+  </data>
+  <data name="IDS_AUTHORIZATION_HEADER_NOT_BEARER" xml:space="preserve">
+    <value>Authorization ヘッダーが有効な Bearer トークンではありません。</value>
+  </data>
+  <data name="IDS_PARTITION_RATE_LIMITER_CREATION_FAILED" xml:space="preserve">
+    <value>パーティション レート リミッターを作成できませんでした。</value>
+  </data>
+  <data name="IDS_SERVER_INTERNAL_ERROR" xml:space="preserve">
+    <value>内部サーバー エラーです。後でもう一度お試しください。</value>
+  </data>
+  <data name="IDS_TOO_MANY_REQUESTS" xml:space="preserve">
+    <value>要求が多すぎます。後でもう一度お試しください。</value>
+  </data>
+  <data name="IDS_REQUIRED_QUERY_PARAMETER_MISSING" xml:space="preserve">
+    <value>必須のクエリ パラメーター '{0}' がありません。</value>
+  </data>
+  <data name="IDS_PARAMETER_VALUE_INVALID" xml:space="preserve">
+    <value>パラメーター '{0}' の値 '{1}' が無効です。</value>
+  </data>
+  <data name="IDS_REQUIRED_ROUTE_PARAMETER_MISSING" xml:space="preserve">
+    <value>ルート パラメーター '{0}' がありません。</value>
+  </data>
+  <data name="IDS_UNSUPPORTED_CONTENT_TYPE_JSON_REQUIRED" xml:space="preserve">
+    <value>サポートされていないコンテンツ タイプ '{0}' です。JSON が必要です。</value>
+  </data>
+  <data name="IDS_REQUEST_BODY_INVALID" xml:space="preserve">
+    <value>要求本文の形式が無効です: {0}</value>
+  </data>
+  <data name="IDS_REQUEST_BODY_REQUIRED" xml:space="preserve">
+    <value>要求本文を空にすることはできません。</value>
+  </data>
+  <data name="IDS_FUNCTION_ENTRY_MULTIPLE_MATCHES" xml:space="preserve">
+    <value>関数エントリ ポイント {0} が同じ名前の {1} 個のメソッドに一致しました。承認メタデータを特定できないため、実行は拒否されました。</value>
+  </data>
+</root>

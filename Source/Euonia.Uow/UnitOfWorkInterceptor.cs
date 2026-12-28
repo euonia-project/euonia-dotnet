@@ -192,7 +192,7 @@ public class UnitOfWorkInterceptor : IInterceptor, Nerosoft.Euonia.Modularity.IO
 
 		if (invocation.ReturnValue is not IAsyncEnumerable<T> enumerable)
 		{
-			throw new InvalidOperationException($"Unsupported asynchronous enumerable return type '{invocation.ReturnValue?.GetType().FullName}'.");
+			throw new InvalidOperationException(string.Format(Resources.IDS_UOW_ASYNC_ENUMERABLE_RETURN_UNSUPPORTED, invocation.ReturnValue?.GetType().FullName));
 		}
 
 		await foreach (var item in enumerable.WithCancellation(cancellationToken).ConfigureAwait(false))
@@ -248,7 +248,7 @@ public class UnitOfWorkInterceptor : IInterceptor, Nerosoft.Euonia.Modularity.IO
 				await valueTask.ConfigureAwait(false);
 				break;
 			default:
-				throw new InvalidOperationException($"Unsupported asynchronous return type '{returnValue?.GetType().FullName}'.");
+				throw new InvalidOperationException(string.Format(Resources.IDS_UOW_ASYNC_RETURN_UNSUPPORTED, returnValue?.GetType().FullName));
 		}
 	}
 
@@ -261,7 +261,7 @@ public class UnitOfWorkInterceptor : IInterceptor, Nerosoft.Euonia.Modularity.IO
 		{
 			Task<T> task => await task.ConfigureAwait(false),
 			ValueTask<T> valueTask => await valueTask.ConfigureAwait(false),
-			_ => throw new InvalidOperationException($"Unsupported asynchronous return type '{returnValue?.GetType().FullName}'.")
+			_ => throw new InvalidOperationException(string.Format(Resources.IDS_UOW_ASYNC_RETURN_UNSUPPORTED, returnValue?.GetType().FullName))
 		};
 	}
 

@@ -129,4 +129,16 @@
   <data name="IDS_UOW_COMPLETION_ALREADY_REQUESTED" xml:space="preserve">
     <value>Für diese Arbeitseinheit wurde bereits ein Abschluss angefordert.</value>
   </data>
+  <data name="IDS_UOW_NOT_INITIALIZED" xml:space="preserve">
+    <value>Die Arbeitseinheit wurde nicht initialisiert.</value>
+  </data>
+  <data name="IDS_UOW_DISPOSE_FAILED" xml:space="preserve">
+    <value>Mindestens ein Arbeitsbereich der Arbeitseinheit konnte nicht verworfen werden.</value>
+  </data>
+  <data name="IDS_UOW_ASYNC_ENUMERABLE_RETURN_UNSUPPORTED" xml:space="preserve">
+    <value>Nicht unterstützter asynchroner aufzählbarer Rückgabetyp '{0}'.</value>
+  </data>
+  <data name="IDS_UOW_ASYNC_RETURN_UNSUPPORTED" xml:space="preserve">
+    <value>Nicht unterstützter asynchroner Rückgabetyp '{0}'.</value>
+  </data>
 </root>

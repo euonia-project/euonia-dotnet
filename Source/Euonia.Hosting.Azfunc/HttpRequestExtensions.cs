@@ -91,7 +91,7 @@ public static class HttpRequestExtensions
 
 		if (!request.Query.TryGetValue(name, out var raw) || IsEmpty(raw))
 		{
-			throw new HttpStatusException(HttpStatusCode.BadRequest, $"缺少必需的查询参数 '{name}'。");
+			throw new HttpStatusException(HttpStatusCode.BadRequest, string.Format(Resources.IDS_REQUIRED_QUERY_PARAMETER_MISSING, name));
 		}
 
 		return ParseRequired<T>(raw.ToString(), name);
@@ -164,7 +164,7 @@ public static class HttpRequestExtensions
 			}
 			catch (Exception)
 			{
-				throw new HttpStatusException(HttpStatusCode.BadRequest, $"参数 '{name}' 的值 '{raw}' 无效。");
+				throw new HttpStatusException(HttpStatusCode.BadRequest, string.Format(Resources.IDS_PARAMETER_VALUE_INVALID, name, raw));
 			}
 		}
 
@@ -186,7 +186,7 @@ public static class HttpRequestExtensions
 
 		if (!request.RouteValues.TryGetValue(name, out var raw) || raw is null)
 		{
-			throw new HttpStatusException(HttpStatusCode.BadRequest, $"缺少路由参数 '{name}'。");
+			throw new HttpStatusException(HttpStatusCode.BadRequest, string.Format(Resources.IDS_REQUIRED_ROUTE_PARAMETER_MISSING, name));
 		}
 
 		return ParseRequired<T>(raw.ToString(), name);
@@ -233,7 +233,7 @@ public static class HttpRequestExtensions
 		var contentType = request.ContentType;
 		if (!string.IsNullOrEmpty(contentType) && !contentType.Contains("json", StringComparison.OrdinalIgnoreCase))
 		{
-			throw new HttpStatusException(HttpStatusCode.UnsupportedMediaType, $"不支持的请求内容类型 '{contentType}'，需要 JSON。");
+			throw new HttpStatusException(HttpStatusCode.UnsupportedMediaType, string.Format(Resources.IDS_UNSUPPORTED_CONTENT_TYPE_JSON_REQUIRED, contentType));
 		}
 
 		try
@@ -261,7 +261,7 @@ public static class HttpRequestExtensions
 		}
 		catch (JsonException exception)
 		{
-			throw new HttpStatusException(HttpStatusCode.BadRequest, $"请求体格式无效：{exception.Message}");
+			throw new HttpStatusException(HttpStatusCode.BadRequest, string.Format(Resources.IDS_REQUEST_BODY_INVALID, exception.Message));
 		}
 	}
 
@@ -286,7 +286,7 @@ public static class HttpRequestExtensions
 			return default;
 		}
 
-		throw new HttpStatusException(HttpStatusCode.BadRequest, "请求体不能为空。");
+		throw new HttpStatusException(HttpStatusCode.BadRequest, Resources.IDS_REQUEST_BODY_REQUIRED);
 	}
 
 	private static bool IsEmpty(StringValues values)
@@ -333,7 +333,7 @@ public static class HttpRequestExtensions
 
 	private static HttpStatusException InvalidValue(string name, string? raw)
 	{
-		return new HttpStatusException(HttpStatusCode.BadRequest, $"参数 '{name}' 的值 '{raw}' 无效。");
+		return new HttpStatusException(HttpStatusCode.BadRequest, string.Format(Resources.IDS_PARAMETER_VALUE_INVALID, name, raw));
 	}
 
 	/// <summary>

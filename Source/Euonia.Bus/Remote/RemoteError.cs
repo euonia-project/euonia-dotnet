@@ -51,7 +51,7 @@ public class RemoteError
 		var type = TryResolveType(Type);
 		if (type == null || !IsSafeExceptionType(type) || type.GetConstructor([typeof(string)]) == null)
 		{
-			return new MessageDeliverException(Message ?? "Remote call failed without detailed error information.");
+			return new MessageDeliverException(Message ?? Resources.IDS_REMOTE_CALL_FAILED);
 		}
 
 		try
@@ -68,7 +68,7 @@ public class RemoteError
 			// 还原失败时回退到通用异常。
 		}
 
-		return new MessageDeliverException(Message ?? "Remote call failed without detailed error information.");
+		return new MessageDeliverException(Message ?? Resources.IDS_REMOTE_CALL_FAILED);
 	}
 
 	private static bool IsSafeExceptionType(Type type)

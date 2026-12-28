@@ -120,4 +120,55 @@
   <data name="IDS_API_NAME_REQUIRED_WHEN_SECRET_SET" xml:space="preserve">
     <value>设置了 ApiSecret 时必须同时配置 ApiName。</value>
   </data>
+  <data name="IDS_CONFIGURATION_NOT_REGISTERED" xml:space="preserve">
+    <value>IConfiguration 未在服务集合中注册。</value>
+  </data>
+  <data name="IDS_APPLICATION_BUILDER_NOT_REGISTERED" xml:space="preserve">
+    <value>IApplicationBuilder 尚未注册到容器。</value>
+  </data>
+  <data name="IDS_MINUTE_WINDOW_MUST_BE_POSITIVE" xml:space="preserve">
+    <value>分钟窗口必须大于零。</value>
+  </data>
+  <data name="IDS_HOUR_WINDOW_MUST_BE_POSITIVE" xml:space="preserve">
+    <value>小时窗口必须大于零。</value>
+  </data>
+  <data name="IDS_PERMISSION_CODE_REQUIRED" xml:space="preserve">
+    <value>至少需要提供一个权限码。</value>
+  </data>
+  <data name="IDS_PERMISSION_CODE_CONTAINS_SEPARATOR" xml:space="preserve">
+    <value>权限码 '{0}' 含策略分隔符 '{1}'，单个权限码不得包含该字符。</value>
+  </data>
+  <data name="IDS_AUTHORITY_REQUIRED_FOR_DISCOVERY_REFRESH" xml:space="preserve">
+    <value>启用发现文档刷新时必须配置 Authority。</value>
+  </data>
+  <data name="IDS_TENANT_HEADER_CONFLICT" xml:space="preserve">
+    <value>提供了多个冲突的租户头。</value>
+  </data>
+  <data name="IDS_TENANT_IDENTIFIER_INVALID" xml:space="preserve">
+    <value>租户标识符无效。</value>
+  </data>
+  <data name="IDS_TENANT_ACCESS_DENIED" xml:space="preserve">
+    <value>访问租户被拒绝。</value>
+  </data>
+  <data name="IDS_TENANT_SCOPE_CONFLICT" xml:space="preserve">
+    <value>请求与活动的租户作用域冲突。</value>
+  </data>
+  <data name="IDS_TENANT_REQUIRED" xml:space="preserve">
+    <value>需要租户，但未能解析。</value>
+  </data>
+  <data name="IDS_TENANT_RESOLUTION_CONFLICT" xml:space="preserve">
+    <value>解析出多个冲突的租户。</value>
+  </data>
+  <data name="IDS_TENANT_NOT_FOUND" xml:space="preserve">
+    <value>未找到租户。</value>
+  </data>
+  <data name="IDS_TENANT_NOT_ACTIVE" xml:space="preserve">
+    <value>租户未处于活动状态。</value>
+  </data>
+  <data name="IDS_TENANT_STORE_UNAVAILABLE" xml:space="preserve">
+    <value>租户存储不可用。</value>
+  </data>
+  <data name="IDS_TENANT_UNRESOLVED" xml:space="preserve">
+    <value>无法解析租户。</value>
+  </data>
 </root>

@@ -129,4 +129,52 @@
   <data name="IDS_CONNECTION_STRING_NOT_RESOLVED" xml:space="preserve">
     <value>無法解析到任何有效的連接字串，請檢查設定或已註冊的 IConnectionStringResolver。</value>
   </data>
+  <data name="IDS_TENANT_FILTER_CREATION_FAILED" xml:space="preserve">
+    <value>無法建立墓碑查詢篩選器。</value>
+  </data>
+  <data name="IDS_COMMAND_EVENT_CONTEXT_MISSING" xml:space="preserve">
+    <value>命令事件缺少資料內容。</value>
+  </data>
+  <data name="IDS_DBCONTEXT_POOL_NOT_SUPPORTED_WITH_TENANCY" xml:space="preserve">
+    <value>'{0}' 已透過 AddDbContextPool 註冊，這與租用戶感知連線路由不相容。請改用 AddDbContext 或限定範圍的 AddDbContextFactory。</value>
+  </data>
+  <data name="IDS_TENANT_CONNECTION_STRING_NOT_RESOLVED" xml:space="preserve">
+    <value>無法為租用戶 '{0}' 解析連接字串。請設定 TenantInfo.ConnectionString 或 MultiTenancyOptions.ConnectionStringTemplate。</value>
+  </data>
+  <data name="IDS_ENTITY_TYPE_MODEL_NOT_FOUND" xml:space="preserve">
+    <value>找不到實體類型 {0} 的模型。</value>
+  </data>
+  <data name="IDS_SHARED_SCHEMA_CACHE_KEY_FACTORY_INVALID" xml:space="preserve">
+    <value>'{0}' 使用 SharedSchema，但已註冊的 IModelCacheKeyFactory 為 '{1}'。請使用 'AddTenantDbContext' 或設定 'Euonia:MultiTenancy:ValidateModelCacheKeyFactory=false'。</value>
+  </data>
+  <data name="IDS_TENANCY_DISABLED" xml:space="preserve">
+    <value>'{0}' 衍生自 MultiTenantDataContextBase，但多租用戶已停用。請啟用 'Euonia:MultiTenancy:Enabled' 或移除租用戶基底類別。</value>
+  </data>
+  <data name="IDS_UOW_DATA_CONTEXT_NOT_FOUND" xml:space="preserve">
+    <value>找不到目前工作單位的資料內容。</value>
+  </data>
+  <data name="IDS_UNSUPPORTED_CACHE_VALUE_TYPE" xml:space="preserve">
+    <value>不支援的快取值類型 '{0}'。</value>
+  </data>
+  <data name="IDS_NO_CURRENT_ROW" xml:space="preserve">
+    <value>沒有目前的資料列。</value>
+  </data>
+  <data name="IDS_COLUMN_CONTAINS_NULL" xml:space="preserve">
+    <value>資料行 {0} 包含 NULL。</value>
+  </data>
+  <data name="IDS_COLUMN_NOT_BINARY" xml:space="preserve">
+    <value>資料行 {0} 不是二進位資料。</value>
+  </data>
+  <data name="IDS_COLUMN_CONVERSION_FAILED" xml:space="preserve">
+    <value>無法將資料行 {0} 的值轉換為 '{1}'。</value>
+  </data>
+  <data name="IDS_COLUMN_CONVERSION_FROM_TYPE_FAILED" xml:space="preserve">
+    <value>無法將資料行 {0} 的類型 '{1}' 值轉換為 '{2}'。</value>
+  </data>
+  <data name="IDS_NO_RESULT_SET" xml:space="preserve">
+    <value>沒有結果集。</value>
+  </data>
+  <data name="IDS_DATA_READER_CLOSED" xml:space="preserve">
+    <value>資料讀取器已關閉。</value>
+  </data>
 </root>

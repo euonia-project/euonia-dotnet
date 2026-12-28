@@ -41,8 +41,7 @@ public class ModelBuilder
             if (hasExplicitConfiguration)
             {
                 throw new InvalidOperationException(
-                    $"A BSON class map for '{typeof(T).FullName}' is already registered before this model profile was applied. " +
-                    "Explicit key/generator/property mappings would be silently ignored; configure the entity before its first use or remove the duplicate profile.");
+                    string.Format(Resources.IDS_BSON_CLASS_MAP_ALREADY_REGISTERED, typeof(T).FullName));
             }
 
             return this;
@@ -62,7 +61,7 @@ public class ModelBuilder
             map.SetIgnoreExtraElements(true);
             if (!string.IsNullOrEmpty(profile.KeyName))
             {
-                var type = profile.KeyType ?? Check.EnsureNotNull(typeof(T).GetProperty(profile.KeyName)?.PropertyType, () => new InvalidOperationException($"无法解析模型 {typeof(T)} 的主键类型。"));
+                var type = profile.KeyType ?? Check.EnsureNotNull(typeof(T).GetProperty(profile.KeyName)?.PropertyType, () => new InvalidOperationException(string.Format(Resources.IDS_MODEL_KEY_TYPE_UNRESOLVED, typeof(T))));
                 var memberMap = map.MapIdProperty(profile.KeyName);
                 if (type == typeof(Guid))
                 {

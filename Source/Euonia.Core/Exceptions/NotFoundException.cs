@@ -8,13 +8,13 @@ namespace System;
 [Serializable, HttpStatusCode(HttpStatusCode.NotFound)]
 public class NotFoundException : Exception
 {
-	private const string DEFAULT_MESSAGE = "Not Found";
+	private static string DefaultMessage => Nerosoft.Euonia.Core.Properties.Resources.IDS_HTTP_NOT_FOUND;
 
 	/// <summary>
 	/// 初始化 <see cref="NotFoundException"/> 类的新实例。
 	/// </summary>
 	public NotFoundException()
-		: base(DEFAULT_MESSAGE)
+		: base(DefaultMessage)
 	{
 	}
 

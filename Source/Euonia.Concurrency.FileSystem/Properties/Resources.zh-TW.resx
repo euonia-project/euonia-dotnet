@@ -132,4 +132,10 @@
   <data name="IDS_LOCK_FILE_DIRECTORY_CREATE_FAILED" xml:space="preserve">
     <value>無法確保鎖定檔案目錄 {0} 存在。</value>
   </data>
+  <data name="IDS_SYNCHRONIZATION_DIRECTORY_NOT_CONFIGURED" xml:space="preserve">
+    <value>FileSynchronizationOptions.Directory 未設定。請設定組態值 '{0}:Directory' 或環境變數 '{0}__Directory'。</value>
+  </data>
+  <data name="IDS_LOCK_FILE_DIRECTORY_UNRESOLVABLE" xml:space="preserve">
+    <value>無法解析鎖定檔案 {0} 的所在目錄。</value>
+  </data>
 </root>

@@ -80,7 +80,7 @@ internal static class FunctionMethodResolver
 		if (matches.Length > 1)
 		{
 			// fail-closed：同名重载无法确定授权特性归属，宁可拒绝执行也不猜测。
-			return new ResolutionResult(null, $"函数入口点 {entryPoint} 匹配到 {matches.Length} 个同名方法，无法确定授权特性，已拒绝执行。");
+			return new ResolutionResult(null, string.Format(Resources.IDS_FUNCTION_ENTRY_MULTIPLE_MATCHES, entryPoint, matches.Length));
 		}
 
 		return new ResolutionResult(matches[0], null);

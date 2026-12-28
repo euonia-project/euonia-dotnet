@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <root>
   <!-- 
     Microsoft ResX Schema 
@@ -137,5 +137,26 @@
   </data>
   <data name="IDS_NO_CONSUMER_FOUND_FOR_CHANNEL" xml:space="preserve">
     <value>該通道沒有任何消費者。</value>
+  </data>
+  <data name="IDS_REMOTE_CALL_FAILED" xml:space="preserve">
+    <value>遠端呼叫失敗，且沒有詳細的錯誤資訊。</value>
+  </data>
+  <data name="IDS_SERIALIZER_NOT_REGISTERED" xml:space="preserve">
+    <value>訊息序列化器 '{0}' 未註冊。</value>
+  </data>
+  <data name="IDS_REPLY_QUEUE_NOT_SET" xml:space="preserve">
+    <value>回覆佇列未設定。</value>
+  </data>
+  <data name="IDS_CONNECTION_STRING_NOT_CONFIGURED" xml:space="preserve">
+    <value>RabbitMQ 連接字串未設定。</value>
+  </data>
+  <data name="IDS_CONNECTION_RECOVERY_TIMEOUT" xml:space="preserve">
+    <value>RabbitMQ 連線未在 {0} 內復原。</value>
+  </data>
+  <data name="IDS_MESSAGE_UNROUTABLE" xml:space="preserve">
+    <value>訊息 '{0}' 被 RabbitMQ 退回為無法路由。</value>
+  </data>
+  <data name="IDS_MESSAGE_PAYLOAD_CANNOT_BE_NULL" xml:space="preserve">
+    <value>訊息承載不能為 null。</value>
   </data>
 </root>

@@ -410,10 +410,10 @@ internal sealed class DefaultEntityCacheManager : IEntityCacheManager
 			var serializer = serializeMethod.MakeGenericMethod(entityType);
 			payload = serializer.Invoke(_serializer, new[] { entity }) is byte[] serialized
 				? serialized
-				: throw new InvalidOperationException("实体序列化结果不能为 null。");
+				: throw new InvalidOperationException(Resources.IDS_ENTITY_SERIALIZATION_RESULT_REQUIRED);
 			if (Options.ValueTransformer != null)
 			{
-				payload = Check.EnsureNotNull(Options.ValueTransformer.Encode(payload), () => new InvalidOperationException("缓存值转换结果不能为 null。"));
+				payload = Check.EnsureNotNull(Options.ValueTransformer.Encode(payload), () => new InvalidOperationException(Resources.IDS_CACHE_VALUE_TRANSFORM_RESULT_REQUIRED));
 			}
 		}
 		catch (Exception exception)
@@ -424,7 +424,7 @@ internal sealed class DefaultEntityCacheManager : IEntityCacheManager
 
 		try
 		{
-			var cacheProvider = Check.EnsureNotNull(_provider, () => new InvalidOperationException("缓存提供程序未配置。"));
+			var cacheProvider = Check.EnsureNotNull(_provider, () => new InvalidOperationException(Resources.IDS_CACHE_PROVIDER_NOT_CONFIGURED));
 			await cacheProvider.SetAsync(cacheKey, payload, CreateEntryOptions(policy), cancellationToken).ConfigureAwait(false);
 		}
 		catch (Exception exception)
@@ -467,7 +467,7 @@ internal sealed class DefaultEntityCacheManager : IEntityCacheManager
 			payload = _serializer.Serialize(entity);
 			if (Options.ValueTransformer != null)
 			{
-				payload = Check.EnsureNotNull(Options.ValueTransformer.Encode(payload), () => new InvalidOperationException("缓存值转换结果不能为 null。"));
+				payload = Check.EnsureNotNull(Options.ValueTransformer.Encode(payload), () => new InvalidOperationException(Resources.IDS_CACHE_VALUE_TRANSFORM_RESULT_REQUIRED));
 			}
 		}
 		catch (Exception exception)
@@ -478,7 +478,7 @@ internal sealed class DefaultEntityCacheManager : IEntityCacheManager
 
 		try
 		{
-			var cacheProvider = Check.EnsureNotNull(_provider, () => new InvalidOperationException("缓存提供程序未配置。"));
+			var cacheProvider = Check.EnsureNotNull(_provider, () => new InvalidOperationException(Resources.IDS_CACHE_PROVIDER_NOT_CONFIGURED));
 			await cacheProvider.SetAsync(cacheKey, payload, CreateEntryOptions(policy), cancellationToken).ConfigureAwait(false);
 		}
 		catch (Exception exception)
@@ -730,7 +730,7 @@ internal sealed class DefaultEntityCacheManager : IEntityCacheManager
 		byte[]? data;
 		try
 		{
-			var cacheProvider = Check.EnsureNotNull(_provider, () => new InvalidOperationException("缓存提供程序未配置。"));
+			var cacheProvider = Check.EnsureNotNull(_provider, () => new InvalidOperationException(Resources.IDS_CACHE_PROVIDER_NOT_CONFIGURED));
 			data = await cacheProvider.GetAsync(key, cancellationToken).ConfigureAwait(false);
 		}
 		catch
@@ -773,7 +773,7 @@ internal sealed class DefaultEntityCacheManager : IEntityCacheManager
 		byte[]? data;
 		try
 		{
-			data = Check.EnsureNotNull(_provider, () => new InvalidOperationException("缓存提供程序未配置。")).Get(key);
+			data = Check.EnsureNotNull(_provider, () => new InvalidOperationException(Resources.IDS_CACHE_PROVIDER_NOT_CONFIGURED)).Get(key);
 		}
 		catch (Exception exception)
 		{
@@ -834,7 +834,7 @@ internal sealed class DefaultEntityCacheManager : IEntityCacheManager
 		{
 			if (Options.ValueTransformer != null)
 			{
-				payload = Check.EnsureNotNull(Options.ValueTransformer.Encode(payload), () => new InvalidOperationException("缓存值转换结果不能为 null。"));
+				payload = Check.EnsureNotNull(Options.ValueTransformer.Encode(payload), () => new InvalidOperationException(Resources.IDS_CACHE_VALUE_TRANSFORM_RESULT_REQUIRED));
 			}
 		}
 		catch (Exception exception)
@@ -845,7 +845,7 @@ internal sealed class DefaultEntityCacheManager : IEntityCacheManager
 
 		try
 		{
-			Check.EnsureNotNull(_provider, () => new InvalidOperationException("缓存提供程序未配置。")).Set(key, payload, new EntityCacheEntryOptions
+			Check.EnsureNotNull(_provider, () => new InvalidOperationException(Resources.IDS_CACHE_PROVIDER_NOT_CONFIGURED)).Set(key, payload, new EntityCacheEntryOptions
 			{
 				AbsoluteExpirationRelativeToNow = expiration ?? Options.QueryCacheExpiration ?? Options.AbsoluteExpirationRelativeToNow,
 				SlidingExpiration = Options.SlidingExpiration,
@@ -870,7 +870,7 @@ internal sealed class DefaultEntityCacheManager : IEntityCacheManager
 		{
 			if (Options.ValueTransformer != null)
 			{
-				payload = Check.EnsureNotNull(Options.ValueTransformer.Encode(payload), () => new InvalidOperationException("缓存值转换结果不能为 null。"));
+				payload = Check.EnsureNotNull(Options.ValueTransformer.Encode(payload), () => new InvalidOperationException(Resources.IDS_CACHE_VALUE_TRANSFORM_RESULT_REQUIRED));
 			}
 		}
 		catch
@@ -880,7 +880,7 @@ internal sealed class DefaultEntityCacheManager : IEntityCacheManager
 
 		try
 		{
-			var cacheProvider = Check.EnsureNotNull(_provider, () => new InvalidOperationException("缓存提供程序未配置。"));
+			var cacheProvider = Check.EnsureNotNull(_provider, () => new InvalidOperationException(Resources.IDS_CACHE_PROVIDER_NOT_CONFIGURED));
 			await cacheProvider.SetAsync(key, payload, new EntityCacheEntryOptions
 			{
 				AbsoluteExpirationRelativeToNow = expiration ?? Options.QueryCacheExpiration ?? Options.AbsoluteExpirationRelativeToNow,
@@ -992,7 +992,7 @@ internal sealed class DefaultEntityCacheManager : IEntityCacheManager
 		byte[]? data;
 		try
 		{
-			data = Check.EnsureNotNull(_provider, () => new InvalidOperationException("缓存提供程序未配置。")).Get(key);
+			data = Check.EnsureNotNull(_provider, () => new InvalidOperationException(Resources.IDS_CACHE_PROVIDER_NOT_CONFIGURED)).Get(key);
 		}
 		catch (Exception exception)
 		{
@@ -1049,7 +1049,7 @@ internal sealed class DefaultEntityCacheManager : IEntityCacheManager
 		byte[]? data;
 		try
 		{
-			var cacheProvider = Check.EnsureNotNull(_provider, () => new InvalidOperationException("缓存提供程序未配置。"));
+			var cacheProvider = Check.EnsureNotNull(_provider, () => new InvalidOperationException(Resources.IDS_CACHE_PROVIDER_NOT_CONFIGURED));
 			data = await cacheProvider.GetAsync(key, cancellationToken).ConfigureAwait(false);
 		}
 		catch (Exception exception)

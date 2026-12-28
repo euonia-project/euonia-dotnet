@@ -231,18 +231,18 @@ public sealed class TelemetrySource : IDisposable
 			var conflicts = new List<string>(2);
 			if (!string.Equals(_unit, unit, StringComparison.Ordinal))
 			{
-				conflicts.Add($"unit '{_unit ?? "<null>"}' != '{unit ?? "<null>"}'");
+				conflicts.Add(string.Format(Resources.IDS_METRIC_CONFLICT_UNIT, _unit ?? "<null>", unit ?? "<null>"));
 			}
 
 			if (!string.Equals(_description, description, StringComparison.Ordinal))
 			{
-				conflicts.Add($"description '{_description ?? "<null>"}' != '{description ?? "<null>"}'");
+				conflicts.Add(string.Format(Resources.IDS_METRIC_CONFLICT_DESCRIPTION, _description ?? "<null>", description ?? "<null>"));
 			}
 
 			if (conflicts.Count > 0)
 			{
 				// 同名指标的元数据冲突会让埋点失真，必须显式暴露而不是静默复用。
-				throw new InvalidOperationException($"Metric '{name}' was already defined with different metadata: {string.Join(", ", conflicts)}.");
+				throw new InvalidOperationException(string.Format(Resources.IDS_METRIC_ALREADY_DEFINED, name, string.Join(", ", conflicts)));
 			}
 
 			return _instrument.Value;

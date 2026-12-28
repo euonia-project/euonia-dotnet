@@ -120,4 +120,7 @@
   <data name="IDS_MIN_CANNOT_GREATER_THAN_MAX" xml:space="preserve">
     <value>최솟값을 최댓값보다 크게 할 수 없습니다.</value>
   </data>
+  <data name="IDS_VALIDATOR_GENERIC_ARGUMENT_UNRESOLVED" xml:space="preserve">
+    <value>{0}의 유효성 검사기 제네릭 인수를 확인할 수 없습니다.</value>
+  </data>
 </root>

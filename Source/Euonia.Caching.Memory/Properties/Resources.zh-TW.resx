@@ -120,4 +120,7 @@
   <data name="IDS_PARENT_KEY_NOT_VALID" xml:space="preserve">
     <value>父鍵不是有效的鍵集合。</value>
   </data>
+  <data name="IDS_FACTORY_RETURNED_INVALID_VALUE" xml:space="preserve">
+    <value>快取工廠未能傳回有效值。</value>
+  </data>
 </root>

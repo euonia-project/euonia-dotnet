@@ -336,7 +336,7 @@ internal static class Helpers
 	/// <returns>包含超时信息的 <see cref="TimeoutException"/>。</returns>
 	private static Exception LockTimeout(string? @object = null)
 	{
-		return new TimeoutException($"Timeout exceeded when trying to acquire the {@object ?? "lock"}");
+		return new TimeoutException(string.Format(Resources.IDS_LOCK_ACQUIRE_TIMEOUT_EXCEEDED, @object ?? "lock"));
 	}
 
 	/// <summary>

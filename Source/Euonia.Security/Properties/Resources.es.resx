@@ -243,4 +243,28 @@
   <data name="IDS_SCOPE_SUBCOLLECTION_NOT_LOADED" xml:space="preserve">
     <value>Error al evaluar el ámbito de datos. La dimensión de tabla secundaria '{0}' del tipo de recurso '{1}' (origen del valor: {2}) no está disponible al evaluar una sola fila. No se ha cargado la colección secundaria correspondiente (referencia nula). La evaluación de una sola fila calcula el mismo árbol de expresiones en memoria, por lo que necesita el grafo de objetos completo. Como un resultado que no se puede determinar se trata como un error, aquí se lanza una excepción en lugar de denegar en silencio. Soluciones: ① aplique la condición con IScopeGuard.Apply en el lado de lectura (EXISTS en la base de datos, es lo recomendado); ② cargue la colección secundaria junto con el objeto (Include de EF Core, etc.); ③ quite el inicializador de la propiedad de colección (por ejemplo, = []), porque de lo contrario «no cargado» se convierte en «colección vacía» y se deniega en silencio.</value>
   </data>
+  <data name="IDS_PERMISSION_CODE_EMPTY" xml:space="preserve">
+    <value>La declaración [Permission] en '{0}' tiene un código de permiso vacío. Asigne un código (cualquier cadena no vacía sirve) o quite el atributo; un requisito solo de roles debe declarar al menos un rol.</value>
+  </data>
+  <data name="IDS_PERMISSION_CODE_DUPLICATE" xml:space="preserve">
+    <value>El código de permiso '{1}' se declara más de una vez en '{0}'. Quite la declaración duplicada: códigos idénticos en el mismo miembro solo pueden ser un error de copia y pega.</value>
+  </data>
+  <data name="IDS_SCOPE_MODEL_BUILDER_CREATION_FAILED" xml:space="preserve">
+    <value>No se pudo crear el generador de modelos de ámbito para '{0}'.</value>
+  </data>
+  <data name="IDS_SCOPE_EXPLANATION_NULL" xml:space="preserve">
+    <value>La explicación del ámbito para '{0}' devolvió null.</value>
+  </data>
+  <data name="IDS_SCOPE_MODEL_CREATION_FAILED" xml:space="preserve">
+    <value>No se pudo crear el modelo de ámbito '{0}'.</value>
+  </data>
+  <data name="IDS_SCOPE_POLICY_COMPILE_RETURNED_NULL" xml:space="preserve">
+    <value>La compilación de directivas devolvió null.</value>
+  </data>
+  <data name="IDS_ASSEMBLY_TYPES_LOAD_FAILED" xml:space="preserve">
+    <value>No se pudieron cargar los tipos de ensamblado.</value>
+  </data>
+  <data name="IDS_SCOPE_DIMENSION_COLLECTION_NAVIGATION_MISSING" xml:space="preserve">
+    <value>A la asignación de la dimensión de colección le falta una expresión de navegación de colección.</value>
+  </data>
 </root>

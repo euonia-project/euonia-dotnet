@@ -87,7 +87,7 @@ public sealed class RateLimitingMiddleware : IFunctionsWorkerMiddleware, IDispos
 			await httpContext.Response.WriteAsJsonAsync(new
 			{
 				code = StatusCodes.Status429TooManyRequests,
-				message = "请求过于频繁，请稍后重试",
+				message = Resources.IDS_TOO_MANY_REQUESTS,
 				retryAfterSeconds
 			}, context.CancellationToken);
 
@@ -121,7 +121,7 @@ public sealed class RateLimitingMiddleware : IFunctionsWorkerMiddleware, IDispos
 			}
 		}
 
-		return Check.EnsureNotNull(lazy?.Value, () => new InvalidOperationException("分区限流器未能创建。"));
+		return Check.EnsureNotNull(lazy?.Value, () => new InvalidOperationException(Resources.IDS_PARTITION_RATE_LIMITER_CREATION_FAILED));
 	}
 
 	/// <inheritdoc />

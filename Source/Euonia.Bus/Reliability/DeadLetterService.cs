@@ -148,9 +148,9 @@ internal sealed class DeadLetterService : IDeadLetterService
 	/// </summary>
 	private async Task ReplayInboxAsync(DeadLetterEntry entry, CancellationToken cancellationToken)
 	{
-		var handlerContext = Check.EnsureNotNull(_provider.GetService<IHandlerContext>(), () => new InvalidOperationException($"Cannot replay dead letter '{entry.MessageId}': no {nameof(IHandlerContext)} is registered."));
+		var handlerContext = Check.EnsureNotNull(_provider.GetService<IHandlerContext>(), () => new InvalidOperationException(string.Format(Resources.IDS_DEAD_LETTER_REPLAY_CONTEXT_MISSING, entry.MessageId, nameof(IHandlerContext))));
 
-		var content = Check.EnsureNotNull(entry.Content, () => new InvalidOperationException("死信记录缺少消息内容。"));
+		var content = Check.EnsureNotNull(entry.Content, () => new InvalidOperationException(Resources.IDS_DEAD_LETTER_CONTENT_MISSING));
 		using var context = new MessageContext(content)
 		{
 			ExecutionDescriptor = MessageExecutionDescriptor.Replay,
@@ -177,10 +177,10 @@ internal sealed class DeadLetterService : IDeadLetterService
 	/// </remarks>
 	private Task ReplayOutboxAsync(DeadLetterEntry entry, CancellationToken cancellationToken)
 	{
-		var content = Check.EnsureNotNull(entry.Content, () => new InvalidOperationException("死信记录缺少消息内容。"));
+		var content = Check.EnsureNotNull(entry.Content, () => new InvalidOperationException(Resources.IDS_DEAD_LETTER_CONTENT_MISSING));
 		var payloadType = EnvelopeTypeResolver.GetMessageType(content);
 		var method = _redeliverMethod.MakeGenericMethod(payloadType);
-		return method.Invoke(this, [entry, cancellationToken]) is Task task ? task : throw new InvalidOperationException("重放方法未能返回任务。");
+		return method.Invoke(this, [entry, cancellationToken]) is Task task ? task : throw new InvalidOperationException(Resources.IDS_DEAD_LETTER_REPLAY_TASK_REQUIRED);
 	}
 
 	private Task RedeliverAsync<TMessage>(DeadLetterEntry entry, CancellationToken cancellationToken)
@@ -194,7 +194,7 @@ internal sealed class DeadLetterService : IDeadLetterService
 
 				if (entry.Content is not IMessageEnvelope<TMessage> content)
 				{
-					throw new InvalidOperationException($"死信记录的消息内容类型不匹配：期望 '{typeof(IMessageEnvelope<TMessage>).FullName}'，实际 '{entry.Content?.GetType().FullName ?? "null"}'。");
+					throw new InvalidOperationException(string.Format(Resources.IDS_DEAD_LETTER_CONTENT_TYPE_MISMATCH, typeof(IMessageEnvelope<TMessage>).FullName, entry.Content?.GetType().FullName ?? "null"));
 				}
 
 				await transporter.PublishAsync(content, cancellationToken).ConfigureAwait(false);

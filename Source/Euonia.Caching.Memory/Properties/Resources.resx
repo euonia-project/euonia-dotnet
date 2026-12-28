@@ -108,4 +108,7 @@
     <data name="IDS_PARENT_KEY_NOT_VALID" xml:space="preserve">
     <value>The parent key is not a valid key set.</value>
   </data>
+  <data name="IDS_FACTORY_RETURNED_INVALID_VALUE" xml:space="preserve">
+    <value>The cache factory did not return a valid value.</value>
+  </data>
 </root>

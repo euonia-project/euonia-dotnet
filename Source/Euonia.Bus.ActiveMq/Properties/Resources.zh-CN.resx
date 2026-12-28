@@ -104,4 +104,25 @@
   <data name="IDS_MESSAGE_TYPE_NOT_QUEUE_TOPIC_REQUEST" xml:space="preserve">
     <value>消息类型 {0} 不是队列/主题/请求类型。</value>
   </data>
+  <data name="IDS_SERIALIZER_NOT_REGISTERED" xml:space="preserve">
+    <value>消息序列化器 '{0}' 未注册。</value>
+  </data>
+  <data name="IDS_SESSION_NOT_INITIALIZED" xml:space="preserve">
+    <value>ActiveMQ 会话尚未初始化。</value>
+  </data>
+  <data name="IDS_REPLY_TO_NOT_SET" xml:space="preserve">
+    <value>回复目标未设置。</value>
+  </data>
+  <data name="IDS_REMOTE_CALL_FAILED" xml:space="preserve">
+    <value>远程调用失败，且没有详细的错误信息。</value>
+  </data>
+  <data name="IDS_CONNECTION_NOT_INITIALIZED" xml:space="preserve">
+    <value>NMS 连接尚未初始化。</value>
+  </data>
+  <data name="IDS_RECEIVED_MESSAGE_NOT_TEXT" xml:space="preserve">
+    <value>收到的消息不是文本消息。</value>
+  </data>
+  <data name="IDS_MESSAGE_PAYLOAD_CANNOT_BE_NULL" xml:space="preserve">
+    <value>消息负载不能为 null。</value>
+  </data>
 </root>

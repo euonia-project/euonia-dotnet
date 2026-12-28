@@ -11,7 +11,7 @@ public sealed class TenantScopeConflictException : InvalidOperationException
 	/// <param name="currentTenantId">当前租户。</param>
 	/// <param name="targetTenantId">目标租户。</param>
 	public TenantScopeConflictException(string? currentTenantId, string targetTenantId)
-		: base($"Cannot switch tenant from '{currentTenantId}' to '{targetTenantId}' inside an active tenant scope. Use BeginIsolated or BeginCrossTenant instead.")
+		: base(string.Format(Resources.IDS_TENANT_SCOPE_CONFLICT, currentTenantId, targetTenantId))
 	{
 		CurrentTenantId = currentTenantId;
 		TargetTenantId = targetTenantId;

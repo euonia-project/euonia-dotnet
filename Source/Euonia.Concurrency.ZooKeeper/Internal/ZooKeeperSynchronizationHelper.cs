@@ -127,7 +127,7 @@ internal class ZooKeeperSynchronizationHelper
                 using var cancellationRegistration = cancellationToken.Register(() => waitCompletionSource.TrySetCanceled());
                 // 这是必需的，因为如果连接断开且始终未恢复，我们将永远收不到会话过期通知
                 using var connectionLostRegistration = connection.ConnectionLostToken.Register(
-                    () => waitCompletionSource.TrySetException(new InvalidOperationException("Lost connection to ZooKeeper"))
+                    () => waitCompletionSource.TrySetException(new InvalidOperationException(Resources.IDS_CONNECTION_LOST))
                 );
                 if (!waitCompletionSource.Task.IsCompleted
                     && await waitAsync(connection.ZooKeeper, state, new WaitCompletionSourceWatcher(waitCompletionSource)).ConfigureAwait(false))

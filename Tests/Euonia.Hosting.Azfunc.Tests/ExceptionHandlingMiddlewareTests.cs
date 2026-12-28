@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.Json;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
@@ -17,17 +18,26 @@ public class ExceptionHandlingMiddlewareTests
 	[Fact]
 	public async Task ServerError_ReturnsGenericMessage()
 	{
-		var httpContext = await InvokeAsync(new InvalidOperationException("数据库连接字符串泄露"));
+		var originalCulture = CultureInfo.CurrentUICulture;
+		CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo("zh-CN");
+		try
+		{
+			var httpContext = await InvokeAsync(new InvalidOperationException("数据库连接字符串泄露"));
 
-		Assert.Equal(StatusCodes.Status500InternalServerError, httpContext.Response.StatusCode);
+			Assert.Equal(StatusCodes.Status500InternalServerError, httpContext.Response.StatusCode);
 
-		httpContext.Response.Body.Position = 0;
-		using var document = await JsonDocument.ParseAsync(httpContext.Response.Body, cancellationToken: TestContext.Current.CancellationToken);
-		Assert.Equal(500, document.RootElement.GetProperty("status").GetInt32());
-		var message = document.RootElement.GetProperty("message").GetString();
-		Assert.NotNull(message);
-		Assert.Equal("服务器内部错误，请稍后重试", message);
-		Assert.DoesNotContain("数据库连接字符串泄露", message);
+			httpContext.Response.Body.Position = 0;
+			using var document = await JsonDocument.ParseAsync(httpContext.Response.Body, cancellationToken: TestContext.Current.CancellationToken);
+			Assert.Equal(500, document.RootElement.GetProperty("status").GetInt32());
+			var message = document.RootElement.GetProperty("message").GetString();
+			Assert.NotNull(message);
+			Assert.Equal("服务器内部错误，请稍后重试。", message);
+			Assert.DoesNotContain("数据库连接字符串泄露", message);
+		}
+		finally
+		{
+			CultureInfo.CurrentUICulture = originalCulture;
+		}
 	}
 
 	/// <summary>

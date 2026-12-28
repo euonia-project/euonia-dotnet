@@ -126,4 +126,13 @@
   <data name="IDS_RESPONSE_PAYLOAD_UNPARSABLE" xml:space="preserve">
     <value>リモート呼び出しに失敗しました。応答のペイロードを解析できませんでした。</value>
   </data>
+  <data name="IDS_REMOTE_CALL_FAILED" xml:space="preserve">
+    <value>リモート呼び出しは詳細なエラー情報なしで失敗しました。</value>
+  </data>
+  <data name="IDS_TRANSPORT_ONLY_SUPPORTS_REQUEST_RESPONSE" xml:space="preserve">
+    <value>HTTP トランスポーターは要求/応答（CallAsync）呼び出しのみをサポートしています。</value>
+  </data>
+  <data name="IDS_MESSAGE_PAYLOAD_CANNOT_BE_NULL" xml:space="preserve">
+    <value>メッセージ ペイロードを null にすることはできません。</value>
+  </data>
 </root>

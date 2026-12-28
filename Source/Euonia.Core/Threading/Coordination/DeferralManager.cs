@@ -67,7 +67,7 @@ public sealed class DeferralManager
     {
         lock (_mutex)
         {
-            var countdownEvent = Check.EnsureNotNull(_countdownEvent, () => new InvalidOperationException("延迟计数尚未初始化。"));
+            var countdownEvent = Check.EnsureNotNull(_countdownEvent, () => new InvalidOperationException(Resources.IDS_DEFERRAL_COUNT_NOT_INITIALIZED));
             countdownEvent.Signal();
         }
     }

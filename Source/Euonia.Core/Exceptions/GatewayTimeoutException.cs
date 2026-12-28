@@ -8,13 +8,13 @@ namespace System;
 [Serializable, HttpStatusCode(HttpStatusCode.GatewayTimeout)]
 public class GatewayTimeoutException : Exception
 {
-	private const string DEFAULT_MESSAGE = "Gateway Timeout";
+	private static string DefaultMessage => Nerosoft.Euonia.Core.Properties.Resources.IDS_HTTP_GATEWAY_TIMEOUT;
 
 	/// <summary>
 	/// 初始化 <see cref="GatewayTimeoutException"/> 类的新实例。
 	/// </summary>
 	public GatewayTimeoutException()
-		: base(DEFAULT_MESSAGE)
+		: base(DefaultMessage)
 	{
 	}
 

@@ -800,11 +800,11 @@ public abstract class MongoDbContext : IEntityQueryCache
 			}
 			else if (keyType == typeof(string))
 			{
-				typedKey = key.IsString ? key.AsString : Check.EnsureNotNull(key.ToString(), () => new InvalidOperationException("Mongo 键不能为 null。"));
+				typedKey = key.IsString ? key.AsString : Check.EnsureNotNull(key.ToString(), () => new InvalidOperationException(Resources.IDS_MONGO_KEY_REQUIRED));
 			}
 			else if (keyType == typeof(Guid))
 			{
-				typedKey = Guid.Parse(Check.EnsureNotNull(key.ToString(), () => new InvalidOperationException("Mongo 键不能为 null。")));
+				typedKey = Guid.Parse(Check.EnsureNotNull(key.ToString(), () => new InvalidOperationException(Resources.IDS_MONGO_KEY_REQUIRED)));
 			}
 			else
 			{
@@ -934,7 +934,7 @@ public abstract class MongoDbContext : IEntityQueryCache
 			var generic = method.MakeGenericMethod(typeof(T), keyType);
 			var task = generic.Invoke(_cacheManager, new object[] { typedKey, cancellationToken }) is Task invokedTask
 					? invokedTask
-					: throw new InvalidOperationException("实体缓存调用未能返回任务。");
+					: throw new InvalidOperationException(Resources.IDS_ENTITY_CACHE_CALL_TASK_REQUIRED);
 			await task.ConfigureAwait(false);
 			var resultProperty = task.GetType().GetProperty("Result");
 			return resultProperty?.GetValue(task) as T;

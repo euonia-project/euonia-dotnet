@@ -120,4 +120,37 @@
   <data name="IDS_MESSAGE_TYPE_NOT_QUEUE_TOPIC_REQUEST" xml:space="preserve">
     <value>Der Nachrichtentyp {0} ist kein Warteschlangen-, Topic- oder Anforderungstyp.</value>
   </data>
+  <data name="IDS_PUBLISHER_REQUEST_CONTEXT_NOT_COPYABLE" xml:space="preserve">
+    <value>Der Anforderungskontext des Herausgebers kann nicht kopiert werden.</value>
+  </data>
+  <data name="IDS_INBOX_STORE_ATOMIC_LEASE_NOT_SUPPORTED" xml:space="preserve">
+    <value>{0} implementiert keinen atomaren Lease-Erwerb; implementieren Sie {1}, um an Inbox-Wiederholungen teilzunehmen.</value>
+  </data>
+  <data name="IDS_INBOX_STORE_CONDITIONAL_DEAD_LETTER_NOT_SUPPORTED" xml:space="preserve">
+    <value>{0} implementiert kein bedingtes Dead-Lettering; implementieren Sie {1}, um an Inbox-Wiederholungen teilzunehmen.</value>
+  </data>
+  <data name="IDS_INBOX_STORE_ATOMIC_DEAD_LETTER_HANDOFF_NOT_SUPPORTED" xml:space="preserve">
+    <value>{0} implementiert keine atomare Dead-Letter-Übergabe.</value>
+  </data>
+  <data name="IDS_INBOX_STORE_DEAD_LETTER_HANDOFF_RECOVERY_NOT_SUPPORTED" xml:space="preserve">
+    <value>{0} implementiert keine Wiederherstellung der Dead-Letter-Übergabe.</value>
+  </data>
+  <data name="IDS_INBOX_STORE_TRYRECLAIM_REQUIRES_ATOMIC" xml:space="preserve">
+    <value>{0} erfordert eine {1}-Implementierung.</value>
+  </data>
+  <data name="IDS_DEAD_LETTER_STORE_ATOMIC_REPLAY_CLAIM_NOT_SUPPORTED" xml:space="preserve">
+    <value>{0} implementiert keine atomaren Wiedergabeansprüche.</value>
+  </data>
+  <data name="IDS_MESSAGE_TYPE_INVALID" xml:space="preserve">
+    <value>Der Nachrichtentyp ist ungültig.</value>
+  </data>
+  <data name="IDS_CHANNEL_NOT_REGISTERED" xml:space="preserve">
+    <value>Kanal '{0}' ist nicht registriert</value>
+  </data>
+  <data name="IDS_MESSAGE_DELIVER_ERROR" xml:space="preserve">
+    <value>Beim Zustellen der Nachricht ist ein Fehler aufgetreten.</value>
+  </data>
+  <data name="IDS_REMOTE_CALL_FAILED" xml:space="preserve">
+    <value>Der Remote-Aufruf ist ohne detaillierte Fehlerinformationen fehlgeschlagen.</value>
+  </data>
 </root>

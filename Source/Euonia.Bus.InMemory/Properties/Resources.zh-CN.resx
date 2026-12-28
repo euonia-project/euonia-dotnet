@@ -144,4 +144,28 @@
   <data name="IDS_RECIPIENT_ALREADY_SUBSCRIBED" xml:space="preserve">
     <value>目标接收方已订阅该目标消息。</value>
   </data>
+  <data name="IDS_PENDING_QUEUE_FULL" xml:space="preserve">
+    <value>收件人的内存待处理队列 '{0}' 已满（容量 {1}）；消息已被拒绝。</value>
+  </data>
+  <data name="IDS_MESSAGE_TYPE_FULLNAME_MISSING" xml:space="preserve">
+    <value>消息类型缺少 FullName。</value>
+  </data>
+  <data name="IDS_RESPONSE_GENERATOR_UNAVAILABLE" xml:space="preserve">
+    <value>响应生成器不可用。</value>
+  </data>
+  <data name="IDS_RESPONSE_NOT_RECEIVED" xml:space="preserve">
+    <value>尚未收到响应。</value>
+  </data>
+  <data name="IDS_WEAK_TABLE_DISPOSED" xml:space="preserve">
+    <value>表已释放。</value>
+  </data>
+  <data name="IDS_WEAK_TABLE_ENUMERATOR_DISPOSED_OR_COLLECTED" xml:space="preserve">
+    <value>枚举器已释放或表已被回收。</value>
+  </data>
+  <data name="IDS_WEAK_TABLE_NO_CURRENT_ITEM" xml:space="preserve">
+    <value>当前没有可用的枚举项。</value>
+  </data>
+  <data name="IDS_MESSAGE_PAYLOAD_CANNOT_BE_NULL" xml:space="preserve">
+    <value>消息负载不能为 null。</value>
+  </data>
 </root>

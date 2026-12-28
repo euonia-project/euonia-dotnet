@@ -120,4 +120,7 @@
   <data name="IDS_MIN_CANNOT_GREATER_THAN_MAX" xml:space="preserve">
     <value>La valeur minimale ne peut pas être supérieure ou égale à la valeur maximale.</value>
   </data>
+  <data name="IDS_VALIDATOR_GENERIC_ARGUMENT_UNRESOLVED" xml:space="preserve">
+    <value>Impossible de résoudre l'argument générique du validateur pour {0}.</value>
+  </data>
 </root>

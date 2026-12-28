@@ -159,4 +159,46 @@
   <data name="IDS_CLEAR_REQUIRES_ALLOW_ADMIN" xml:space="preserve">
     <value>Clear is not available because clearing this cache issues FLUSHDB, which requires 'allowAdmin=true' on the Redis connection (database {0}). Note that FLUSHDB clears the entire logical database, not just this cache; use a dedicated database for caching. Underlying error: {1}</value>
   </data>
+  <data name="IDS_REDIS_GET_RESULT_EMPTY" xml:space="preserve">
+    <value>Redis returned an empty GET result.</value>
+  </data>
+  <data name="IDS_REDIS_GET_RESULT_INCOMPLETE" xml:space="preserve">
+    <value>Redis returned an incomplete GET result.</value>
+  </data>
+  <data name="IDS_REDIS_CACHE_VALUE_REQUIRED" xml:space="preserve">
+    <value>The Redis cache value cannot be null.</value>
+  </data>
+  <data name="IDS_REDIS_KEY_INCOMPLETE" xml:space="preserve">
+    <value>The Redis key is incomplete.</value>
+  </data>
+  <data name="IDS_REDIS_RETRY_RETURNED_NO_VALUE" xml:space="preserve">
+    <value>The Redis retry operation did not return a value.</value>
+  </data>
+  <data name="IDS_FACTORY_RETURNED_INVALID_VALUE" xml:space="preserve">
+    <value>The cache factory did not return a valid value.</value>
+  </data>
+  <data name="IDS_REDIS_CONNECTION_STRING_NOT_CONFIGURED" xml:space="preserve">
+    <value>The Redis connection string has not been configured.</value>
+  </data>
+  <data name="IDS_REDIS_BACKPLANE_CONFIG_KEY_MISSING" xml:space="preserve">
+    <value>The backplane Redis configuration key has not been configured.</value>
+  </data>
+  <data name="IDS_BACKPLANE_MESSAGE_CONTENT_REQUIRED" xml:space="preserve">
+    <value>The backplane message content cannot be null.</value>
+  </data>
+  <data name="IDS_BACKPLANE_MESSAGE_MISSING_REGION" xml:space="preserve">
+    <value>The backplane message is missing Region.</value>
+  </data>
+  <data name="IDS_BACKPLANE_MESSAGE_MISSING_KEY" xml:space="preserve">
+    <value>The backplane message is missing Key.</value>
+  </data>
+  <data name="IDS_REDIS_VALUE_DESERIALIZE_FAILED" xml:space="preserve">
+    <value>Unable to deserialize the Redis value to {0}.</value>
+  </data>
+  <data name="IDS_REDIS_CONFIGURATION_NOT_INITIALIZED" xml:space="preserve">
+    <value>The Redis configuration has not been initialized.</value>
+  </data>
+  <data name="IDS_REDIS_CONNECTION_STRING_NOT_INITIALIZED" xml:space="preserve">
+    <value>The Redis connection string has not been initialized.</value>
+  </data>
 </root>

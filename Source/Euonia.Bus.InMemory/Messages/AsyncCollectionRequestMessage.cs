@@ -127,7 +127,7 @@ public class AsyncCollectionRequestMessage<T> : IAsyncEnumerable<T>
 			}
 			else
 			{
-				yield return await Check.EnsureNotNull(func, static () => new InvalidOperationException("响应生成器不可用。"))(cancellationToken).ConfigureAwait(false);
+				yield return await Check.EnsureNotNull(func, static () => new InvalidOperationException(Resources.IDS_RESPONSE_GENERATOR_UNAVAILABLE))(cancellationToken).ConfigureAwait(false);
 			}
 		}
 	}

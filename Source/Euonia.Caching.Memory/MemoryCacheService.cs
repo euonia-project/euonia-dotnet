@@ -161,7 +161,7 @@ public class MemoryCacheService : BaseCacheService, ICacheService
 				var stored = manager.GetOrAdd(key, _ => GetCacheItem(key, produced, timeout));
 				return (object?)stored.Value;
 			}).ConfigureAwait(false);
-		return value is TValue typedValue ? typedValue : throw new InvalidOperationException("缓存工厂未能返回有效值。");
+		return value is TValue typedValue ? typedValue : throw new InvalidOperationException(Resources.IDS_FACTORY_RETURNED_INVALID_VALUE);
 	}
 
 	/// <inheritdoc />

@@ -104,4 +104,25 @@
   <data name="IDS_MESSAGE_TYPE_NOT_QUEUE_TOPIC_REQUEST" xml:space="preserve">
     <value>Der Nachrichtentyp {0} ist kein Warteschlangen-, Topic- oder Anforderungstyp.</value>
   </data>
+  <data name="IDS_SERIALIZER_NOT_REGISTERED" xml:space="preserve">
+    <value>Nachrichtenserialisierer '{0}' ist nicht registriert.</value>
+  </data>
+  <data name="IDS_SESSION_NOT_INITIALIZED" xml:space="preserve">
+    <value>Die ActiveMQ-Sitzung wurde nicht initialisiert.</value>
+  </data>
+  <data name="IDS_REPLY_TO_NOT_SET" xml:space="preserve">
+    <value>Das Antwortziel wurde nicht festgelegt.</value>
+  </data>
+  <data name="IDS_REMOTE_CALL_FAILED" xml:space="preserve">
+    <value>Der Remote-Aufruf ist ohne detaillierte Fehlerinformationen fehlgeschlagen.</value>
+  </data>
+  <data name="IDS_CONNECTION_NOT_INITIALIZED" xml:space="preserve">
+    <value>Die NMS-Verbindung wurde nicht initialisiert.</value>
+  </data>
+  <data name="IDS_RECEIVED_MESSAGE_NOT_TEXT" xml:space="preserve">
+    <value>Die empfangene Nachricht ist keine Textnachricht.</value>
+  </data>
+  <data name="IDS_MESSAGE_PAYLOAD_CANNOT_BE_NULL" xml:space="preserve">
+    <value>Die Nachrichtennutzlast darf nicht null sein.</value>
+  </data>
 </root>

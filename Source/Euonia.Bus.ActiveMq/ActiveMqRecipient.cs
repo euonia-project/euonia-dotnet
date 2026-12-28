@@ -45,7 +45,7 @@ internal abstract class ActiveMqRecipient : DisposableObject
 		Connection = provider.GetRequiredService<IPersistentConnection>();
 		ChannelName = channelName;
 		MessageType = messageType;
-		_serializer = Check.EnsureNotNull(provider.GetKeyedService<IMessageSerializer>(Options.SerializerProvider), () => new InvalidOperationException($"Message serializer '{Options.SerializerProvider}' is not registered."));
+		_serializer = Check.EnsureNotNull(provider.GetKeyedService<IMessageSerializer>(Options.SerializerProvider), () => new InvalidOperationException(string.Format(Resources.IDS_SERIALIZER_NOT_REGISTERED, Options.SerializerProvider)));
 		_logger = provider.GetService<ILoggerFactory>()?.CreateLogger(GetType());
 
 		Connection.Reconnected += OnReconnected;
@@ -165,8 +165,8 @@ internal abstract class ActiveMqRecipient : DisposableObject
 			{
 				var response = _serializer.Serialize(reply);
 
-				var session = Check.EnsureNotNull(Session, () => new InvalidOperationException("ActiveMQ 会话尚未初始化。"));
-				using var responder = await session.CreateProducerAsync(Check.EnsureNotNull(message.NMSReplyTo, () => new InvalidOperationException("回复目标未设置。")));
+				var session = Check.EnsureNotNull(Session, () => new InvalidOperationException(Resources.IDS_SESSION_NOT_INITIALIZED));
+				using var responder = await session.CreateProducerAsync(Check.EnsureNotNull(message.NMSReplyTo, () => new InvalidOperationException(Resources.IDS_REPLY_TO_NOT_SET)));
 				var responseMessage = await session.CreateTextMessageAsync(response);
 
 				// 建立关联 ID，使请求方能够将回复与原始请求消息进行对应。

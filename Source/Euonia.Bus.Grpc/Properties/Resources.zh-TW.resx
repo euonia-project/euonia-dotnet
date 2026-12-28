@@ -135,4 +135,19 @@
   <data name="IDS_RESPONSE_PAYLOAD_UNPARSABLE" xml:space="preserve">
     <value>遠端呼叫失敗：無法剖析回應載荷。</value>
   </data>
+  <data name="IDS_REMOTE_CALL_FAILED" xml:space="preserve">
+    <value>遠端呼叫失敗，且沒有詳細的錯誤資訊。</value>
+  </data>
+  <data name="IDS_TRANSPORT_ONLY_SUPPORTS_REQUEST_RESPONSE" xml:space="preserve">
+    <value>gRPC 傳輸器僅支援要求/回應（CallAsync）呼叫。</value>
+  </data>
+  <data name="IDS_MESSAGE_PAYLOAD_CANNOT_BE_NULL" xml:space="preserve">
+    <value>訊息承載不能為 null。</value>
+  </data>
+  <data name="IDS_RPC_REQUEST_FAILED" xml:space="preserve">
+    <value>RPC 要求失敗。</value>
+  </data>
+  <data name="IDS_GRPC_CLIENT_REQUIRED" xml:space="preserve">
+    <value>必須透過 gRPC 用戶端呼叫 gRPC 端點。</value>
+  </data>
 </root>

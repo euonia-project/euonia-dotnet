@@ -123,4 +123,43 @@
   <data name="IDS_ENTITY_KEY_REQUIRED" xml:space="preserve">
     <value>엔터티 '{0}'의 기본 키를 확인할 수 없습니다. 모델에 HasKey를 구성하고 엔터티를 저장하거나 삭제하기 전에 비어 있지 않은 키를 지정하세요.</value>
   </data>
+  <data name="IDS_BSON_CLASS_MAP_ALREADY_REGISTERED" xml:space="preserve">
+    <value>'{0}'의 BSON 클래스 맵이 이 모델 프로필이 적용되기 전에 이미 등록되었습니다. 명시적 키/생성기/속성 매핑은 경고 없이 무시됩니다. 처음 사용하기 전에 엔터티를 구성하거나 중복 프로필을 제거하세요.</value>
+  </data>
+  <data name="IDS_MODEL_KEY_TYPE_UNRESOLVED" xml:space="preserve">
+    <value>모델 {0}의 기본 키 형식을 확인할 수 없습니다.</value>
+  </data>
+  <data name="IDS_OBJECT_ID_TO_GUID_NOT_SUPPORTED" xml:space="preserve">
+    <value>ObjectId는 손실 없이 Guid로 변환할 수 없습니다. Guid 키에는 GuidSerializer를 사용하세요.</value>
+  </data>
+  <data name="IDS_OBJECT_ID_CONVERSION_FAILED" xml:space="preserve">
+    <value>ObjectId를 {0}(으)로 변환할 수 없습니다.</value>
+  </data>
+  <data name="IDS_MONGO_KEY_REQUIRED" xml:space="preserve">
+    <value>Mongo 키는 null일 수 없습니다.</value>
+  </data>
+  <data name="IDS_ENTITY_CACHE_CALL_TASK_REQUIRED" xml:space="preserve">
+    <value>엔터티 캐시 호출이 작업을 반환하지 않았습니다.</value>
+  </data>
+  <data name="IDS_MONGO_ENTITY_NOT_MULTITENANT_ENTITY" xml:space="preserve">
+    <value>엔터티 '{0}'이(가) IMultiTenant를 구현하지만 IMultiTenantEntity는 구현하지 않습니다. MongoDB 테넌트 격리에는 명시적 TenantId 속성이 필요합니다.</value>
+  </data>
+  <data name="IDS_CROSS_TENANT_SCOPE_READ_ONLY" xml:space="preserve">
+    <value>모든 테넌트 교차 테넌트 범위는 읽기 전용입니다. 쓰기에는 대상 테넌트 범위를 사용하세요.</value>
+  </data>
+  <data name="IDS_MONGO_WRITE_IN_TENANT_SCOPE_FORBIDDEN" xml:space="preserve">
+    <value>테넌트 '{0}'의 엔터티를 테넌트 범위 '{1}' 안에 쓸 수 없습니다.</value>
+  </data>
+  <data name="IDS_UOW_DATA_CONTEXT_NOT_FOUND" xml:space="preserve">
+    <value>현재 작업 단위의 데이터 컨텍스트를 찾을 수 없습니다.</value>
+  </data>
+  <data name="IDS_OBJECT_ID_HEX_STRING_REQUIRED" xml:space="preserve">
+    <value>ObjectId는 24자리 16진수 문자열이어야 합니다.</value>
+  </data>
+  <data name="IDS_MONGO_DATABASE_NOT_REGISTERED" xml:space="preserve">
+    <value>등록된 Mongo 데이터베이스가 없습니다.</value>
+  </data>
+  <data name="IDS_MONGO_MULTIPLE_CONTEXTS_AMBIGUOUS" xml:space="preserve">
+    <value>여러 Mongo 컨텍스트가 등록되어 키 없는 IMongoDatabase가 모호합니다. 단일 컨텍스트를 통해 데이터베이스를 확인하거나 루트 컨테이너에서 확인하지 마세요.</value>
+  </data>
 </root>

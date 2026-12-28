@@ -31,7 +31,7 @@ public static class MethodInvokerBuilder
             ? null
             : Expression.Convert(
                 targetExp,
-                Check.EnsureNotNull(method.DeclaringType, () => new InvalidOperationException($"方法 {method.Name} 没有声明类型。")));
+                Check.EnsureNotNull(method.DeclaringType, () => new InvalidOperationException(string.Format(Nerosoft.Euonia.Core.Properties.Resources.IDS_METHOD_DECLARING_TYPE_MISSING, method.Name))));
 
         var callExp = Expression.Call(instanceExp, method, argExps);
 
@@ -87,7 +87,7 @@ public static class MethodInvokerBuilder
         }
         else
         {
-            var declaringType = Check.EnsureNotNull(method.DeclaringType, () => new InvalidOperationException($"方法 {method.Name} 没有声明类型。"));
+            var declaringType = Check.EnsureNotNull(method.DeclaringType, () => new InvalidOperationException(string.Format(Nerosoft.Euonia.Core.Properties.Resources.IDS_METHOD_DECLARING_TYPE_MISSING, method.Name)));
             callExp = Expression.Call(Expression.Convert(target, declaringType), method, arguments);
         }
 

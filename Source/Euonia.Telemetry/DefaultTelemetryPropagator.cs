@@ -27,7 +27,7 @@ public sealed class DefaultTelemetryPropagator : ITelemetryPropagator
 				{
 					if (currentCarrier is not IDictionary<string, object> headers)
 					{
-						throw new InvalidOperationException("遥测载体必须实现 IDictionary<string, object>。");
+						throw new InvalidOperationException(Resources.IDS_TELEMETRY_CARRIER_MUST_BE_DICTIONARY);
 					}
 					headers[key] = value;
 				}

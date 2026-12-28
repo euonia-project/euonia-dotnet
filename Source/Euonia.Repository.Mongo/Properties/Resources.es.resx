@@ -123,4 +123,43 @@
   <data name="IDS_ENTITY_KEY_REQUIRED" xml:space="preserve">
     <value>No se puede resolver una clave principal para la entidad «{0}». Configure el modelo con HasKey y asigne una clave no vacía antes de guardar o eliminar la entidad.</value>
   </data>
+  <data name="IDS_BSON_CLASS_MAP_ALREADY_REGISTERED" xml:space="preserve">
+    <value>Ya se registró un mapa de clases BSON para '{0}' antes de aplicar este perfil de modelo. Las asignaciones explícitas de clave/generador/propiedad se ignorarían silenciosamente; configure la entidad antes de su primer uso o elimine el perfil duplicado.</value>
+  </data>
+  <data name="IDS_MODEL_KEY_TYPE_UNRESOLVED" xml:space="preserve">
+    <value>No se pudo resolver el tipo de clave principal del modelo {0}.</value>
+  </data>
+  <data name="IDS_OBJECT_ID_TO_GUID_NOT_SUPPORTED" xml:space="preserve">
+    <value>ObjectId no se puede convertir a Guid sin pérdida; use GuidSerializer para claves Guid.</value>
+  </data>
+  <data name="IDS_OBJECT_ID_CONVERSION_FAILED" xml:space="preserve">
+    <value>No se pudo convertir ObjectId a {0}.</value>
+  </data>
+  <data name="IDS_MONGO_KEY_REQUIRED" xml:space="preserve">
+    <value>La clave de Mongo no puede ser null.</value>
+  </data>
+  <data name="IDS_ENTITY_CACHE_CALL_TASK_REQUIRED" xml:space="preserve">
+    <value>La llamada a la caché de entidades no devolvió una tarea.</value>
+  </data>
+  <data name="IDS_MONGO_ENTITY_NOT_MULTITENANT_ENTITY" xml:space="preserve">
+    <value>La entidad '{0}' implementa IMultiTenant pero no IMultiTenantEntity; el aislamiento de inquilinos de MongoDB requiere una propiedad TenantId explícita.</value>
+  </data>
+  <data name="IDS_CROSS_TENANT_SCOPE_READ_ONLY" xml:space="preserve">
+    <value>El ámbito entre inquilinos de todos los inquilinos es de solo lectura; use un ámbito de inquilino de destino para las escrituras.</value>
+  </data>
+  <data name="IDS_MONGO_WRITE_IN_TENANT_SCOPE_FORBIDDEN" xml:space="preserve">
+    <value>No se puede escribir una entidad del inquilino '{0}' dentro del ámbito de inquilino '{1}'.</value>
+  </data>
+  <data name="IDS_UOW_DATA_CONTEXT_NOT_FOUND" xml:space="preserve">
+    <value>No se encontró el contexto de datos de la unidad de trabajo actual.</value>
+  </data>
+  <data name="IDS_OBJECT_ID_HEX_STRING_REQUIRED" xml:space="preserve">
+    <value>ObjectId debe ser una cadena hexadecimal de 24 caracteres.</value>
+  </data>
+  <data name="IDS_MONGO_DATABASE_NOT_REGISTERED" xml:space="preserve">
+    <value>No hay ninguna base de datos de Mongo registrada.</value>
+  </data>
+  <data name="IDS_MONGO_MULTIPLE_CONTEXTS_AMBIGUOUS" xml:space="preserve">
+    <value>Hay varios contextos de Mongo registrados; la IMongoDatabase sin clave es ambigua. Resuelva la base de datos a través de un único contexto o evite resolverla desde el contenedor raíz.</value>
+  </data>
 </root>

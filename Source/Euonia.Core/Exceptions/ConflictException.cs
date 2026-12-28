@@ -8,13 +8,13 @@ namespace System;
 [Serializable, HttpStatusCode(HttpStatusCode.Conflict)]
 public class ConflictException : Exception
 {
-	private const string DEFAULT_MESSAGE = "Conflict";
+	private static string DefaultMessage => Nerosoft.Euonia.Core.Properties.Resources.IDS_HTTP_CONFLICT;
 
 	/// <summary>
 	/// 初始化 <see cref="ConflictException"/> 类的新实例。
 	/// </summary>
 	public ConflictException()
-		: base(DEFAULT_MESSAGE)
+		: base(DefaultMessage)
 	{
 	}
 

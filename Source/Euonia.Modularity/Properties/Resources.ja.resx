@@ -162,4 +162,55 @@
   <data name="IDS_KEYED_SERVICE_NOT_SUPPORTED" xml:space="preserve">
     <value>このサービスプロバイダーはキーで指定されたサービスをサポートしていません。</value>
   </data>
+  <data name="IDS_AT_LEAST_ONE_ASSEMBLY_FILE_REQUIRED" xml:space="preserve">
+    <value>少なくとも 1 つのアセンブリ ファイルが必要です。</value>
+  </data>
+  <data name="IDS_FOLDER_PATH_REQUIRED" xml:space="preserve">
+    <value>フォルダー パスを null または空白にすることはできません。</value>
+  </data>
+  <data name="IDS_MODULE_FOLDER_NOT_FOUND" xml:space="preserve">
+    <value>モジュール フォルダー '{0}' が見つかりませんでした。</value>
+  </data>
+  <data name="IDS_MODULE_CONFIGURATION_NOT_INITIALIZED" xml:space="preserve">
+    <value>モジュール構成が初期化されていません。</value>
+  </data>
+  <data name="IDS_REQUIRED_KEYED_SERVICE_UNRESOLVED" xml:space="preserve">
+    <value>必要なキー付きサービス {0} を解決できません。</value>
+  </data>
+  <data name="IDS_REDIRECTED_SERVICE_UNRESOLVED" xml:space="preserve">
+    <value>リダイレクトされたサービス {0} を解決できません。</value>
+  </data>
+  <data name="IDS_REQUIRED_SERVICE_UNRESOLVED" xml:space="preserve">
+    <value>必要なサービス {0} を解決できません。</value>
+  </data>
+  <data name="IDS_SERVICE_NAME_REQUIRED" xml:space="preserve">
+    <value>サービス名を null または空白にすることはできません。</value>
+  </data>
+  <data name="IDS_APPLICATION_ALREADY_DISPOSED" xml:space="preserve">
+    <value>アプリケーションは既に破棄されています。</value>
+  </data>
+  <data name="IDS_APPLICATION_ALREADY_SHUTDOWN" xml:space="preserve">
+    <value>アプリケーションは既にシャットダウンされており、再初期化できません。</value>
+  </data>
+  <data name="IDS_CONFIGURATION_NOT_AVAILABLE" xml:space="preserve">
+    <value>利用可能なアプリケーション構成がありません。IConfiguration インスタンスを提供するか、アプリケーション作成オプションを構成してください。</value>
+  </data>
+  <data name="IDS_MODULE_CIRCULAR_DEPENDENCY" xml:space="preserve">
+    <value>モジュール {0} の解決中に循環依存が検出されました。</value>
+  </data>
+  <data name="IDS_MODULE_NOT_FOUND" xml:space="preserve">
+    <value>モジュール {0} が見つかりませんでした。</value>
+  </data>
+  <data name="IDS_MODULE_SELF_DEPENDENCY" xml:space="preserve">
+    <value>モジュール {0} は自身に依存できません。</value>
+  </data>
+  <data name="IDS_PROXY_SERVICE_TYPE_MUST_BE_INTERFACE" xml:space="preserve">
+    <value>プロキシされたサービスの種類 '{0}' はインターフェイスである必要があります。</value>
+  </data>
+  <data name="IDS_SERVICE_PROVIDER_ALREADY_SET" xml:space="preserve">
+    <value>アプリケーションは既に別のサービス プロバイダーで初期化されています。</value>
+  </data>
+  <data name="IDS_SERVICE_PROVIDER_UNAVAILABLE" xml:space="preserve">
+    <value>アプリケーションのサービス プロバイダーを利用できません。最初にサービス プロバイダーでアプリケーションを初期化してください。</value>
+  </data>
 </root>

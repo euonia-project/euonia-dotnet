@@ -322,7 +322,7 @@ public abstract class ObjectBase : IOsbaObject, IHasRuleCheck, IObjectLifecycle,
 	/// <exception cref="Nerosoft.Euonia.Validation.ValidationException">存在 Error 级违规时抛出。</exception>
 	public async Task EnsureValidAsync(CancellationToken cancellationToken = default)
 	{
-		await EnsureRulesAsync("Object not valid.", cancellationToken).ConfigureAwait(false);
+		await EnsureRulesAsync(Resources.IDS_OBJECT_NOT_VALID, cancellationToken).ConfigureAwait(false);
 	}
 
 	/// <summary>
@@ -1318,7 +1318,7 @@ public abstract class ObjectBase : IOsbaObject, IHasRuleCheck, IObjectLifecycle,
 
 			// AsyncLocal 的值属于当前异步流，每个 using 实例独立还原即可，
 			// 不需要也不应在并发流之间共享引用计数。
-			var target = Check.EnsureNotNull(_target, () => new InvalidOperationException("规则绕过作用域目标已释放。"));
+			var target = Check.EnsureNotNull(_target, () => new InvalidOperationException(Resources.IDS_RULE_BYPASS_SCOPE_DISPOSED));
 			target.IsBypassingRuleChecks = _captured;
 			_target = null;
 		}
@@ -1394,7 +1394,7 @@ public abstract class ObjectBase : IOsbaObject, IHasRuleCheck, IObjectLifecycle,
 				}
 				else
 				{
-					throw new InvalidOperationException("字段值类型不匹配。");
+					throw new InvalidOperationException(Resources.IDS_FIELD_VALUE_TYPE_MISMATCH);
 				}
 			}
 		}

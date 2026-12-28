@@ -69,7 +69,7 @@ internal static class ZooKeeperSequentialPathHelper
                          .Select((t, index) => (
                              creationTime: Check.EnsureNotNull<long>(
                                  creationTimeTasksByChildPath[t.Path].Result,
-                                 () => new InvalidOperationException("子节点缺少创建时间。")),
+                                 () => new InvalidOperationException(Resources.IDS_CHILD_MISSING_CREATION_TIME)),
                              index))
                          .OrderBy(t => t.creationTime)
                          .ThenBy(t => t.index)
@@ -104,7 +104,7 @@ internal static class ZooKeeperSequentialPathHelper
                 {
                     var sequenceNumber = Check.EnsureNotNull<int>(
                         childSequenceNumber,
-                        () => new InvalidOperationException("子节点缺少序号。"));
+                        () => new InvalidOperationException(Resources.IDS_CHILD_MISSING_SEQUENCE_NUMBER));
                     result.Add((
                         $"{parentNode.TrimEnd(ZooKeeperPath.Separator)}/{childName}",
                         unchecked((uint)sequenceNumber),

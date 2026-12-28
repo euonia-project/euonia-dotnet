@@ -279,7 +279,7 @@ public static class QueryableExtensions
     {
         // 1. 获取成员访问表达式
         var memberExpression = PropertyAccessorCache<TEntity>.Get(propertyName)
-                                ?? throw new ArgumentException($"The property '{propertyName}' was not found on '{typeof(TEntity)}'.", nameof(propertyName));
+                                ?? throw new ArgumentException(string.Format(Resources.IDS_PROPERTY_NOT_FOUND_ON_TYPE, propertyName, typeof(TEntity)), nameof(propertyName));
 
         // 2. 尝试将值转换为正确的类型
         object? value;
@@ -290,7 +290,7 @@ public static class QueryableExtensions
         catch (Exception exception) when (exception is InvalidCastException or FormatException or OverflowException or ArgumentNullException or SystemException)
         {
             // 不能静默返回未过滤的 source：调用方会以为过滤已生效，实际拿到全量数据。
-            throw new ArgumentException($"The value '{propertyValue}' cannot be converted to '{memberExpression.ReturnType}' for property '{propertyName}'.", nameof(propertyValue), exception);
+            throw new ArgumentException(string.Format(Resources.IDS_VALUE_CONVERSION_FAILED, propertyValue, memberExpression.ReturnType, propertyName), nameof(propertyValue), exception);
         }
 
         // 3. 构造表达式树

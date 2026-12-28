@@ -120,4 +120,16 @@
   <data name="IDS_CONTEXT_FACTORY_NOT_REGISTERED" xml:space="preserve">
     <value>컨텍스트 팩토리가 등록되지 않았습니다</value>
   </data>
+  <data name="IDS_CONTEXT_TRANSACTIONS_NOT_SUPPORTED" xml:space="preserve">
+    <value>이 리포지토리 컨텍스트는 트랜잭션을 지원하지 않습니다. 컨텍스트 구현에서 BeginTransactionAsync를 재정의하세요.</value>
+  </data>
+  <data name="IDS_ENTITY_SERIALIZATION_RESULT_REQUIRED" xml:space="preserve">
+    <value>엔터티 serialization 결과는 null일 수 없습니다.</value>
+  </data>
+  <data name="IDS_CACHE_VALUE_TRANSFORM_RESULT_REQUIRED" xml:space="preserve">
+    <value>캐시 값 변환 결과는 null일 수 없습니다.</value>
+  </data>
+  <data name="IDS_CACHE_PROVIDER_NOT_CONFIGURED" xml:space="preserve">
+    <value>캐시 공급자가 구성되지 않았습니다.</value>
+  </data>
 </root>

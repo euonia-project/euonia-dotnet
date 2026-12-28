@@ -993,7 +993,7 @@ public static partial class Extensions
 			var converted = System.Convert.ChangeType(value, typeof(TRef));
 			if (converted is null && default(TRef) is not null)
 			{
-				throw new InvalidOperationException($"无法将值转换为 {typeof(TRef)}。");
+				throw new InvalidOperationException(string.Format(Resources.IDS_VALUE_TO_TYPE_FAILED, typeof(TRef)));
 			}
 
 			func((TRef)converted!);

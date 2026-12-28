@@ -120,4 +120,55 @@
   <data name="IDS_API_NAME_REQUIRED_WHEN_SECRET_SET" xml:space="preserve">
     <value>ApiName muss konfiguriert werden, wenn ApiSecret festgelegt ist.</value>
   </data>
+  <data name="IDS_CONFIGURATION_NOT_REGISTERED" xml:space="preserve">
+    <value>IConfiguration ist in der Dienstsammlung nicht registriert.</value>
+  </data>
+  <data name="IDS_APPLICATION_BUILDER_NOT_REGISTERED" xml:space="preserve">
+    <value>IApplicationBuilder wurde nicht im Container registriert.</value>
+  </data>
+  <data name="IDS_MINUTE_WINDOW_MUST_BE_POSITIVE" xml:space="preserve">
+    <value>Das Minutenfenster muss größer als null sein.</value>
+  </data>
+  <data name="IDS_HOUR_WINDOW_MUST_BE_POSITIVE" xml:space="preserve">
+    <value>Das Stundenfenster muss größer als null sein.</value>
+  </data>
+  <data name="IDS_PERMISSION_CODE_REQUIRED" xml:space="preserve">
+    <value>Mindestens ein Berechtigungscode ist erforderlich.</value>
+  </data>
+  <data name="IDS_PERMISSION_CODE_CONTAINS_SEPARATOR" xml:space="preserve">
+    <value>Der Berechtigungscode '{0}' enthält das Richtlinientrennzeichen '{1}'; ein einzelner Berechtigungscode darf dieses Zeichen nicht enthalten.</value>
+  </data>
+  <data name="IDS_AUTHORITY_REQUIRED_FOR_DISCOVERY_REFRESH" xml:space="preserve">
+    <value>Authority muss konfiguriert sein, wenn die Aktualisierung des Discovery-Dokuments aktiviert ist.</value>
+  </data>
+  <data name="IDS_TENANT_HEADER_CONFLICT" xml:space="preserve">
+    <value>Es wurden mehrere widersprüchliche Mandantenheader bereitgestellt.</value>
+  </data>
+  <data name="IDS_TENANT_IDENTIFIER_INVALID" xml:space="preserve">
+    <value>Der Mandantenbezeichner ist ungültig.</value>
+  </data>
+  <data name="IDS_TENANT_ACCESS_DENIED" xml:space="preserve">
+    <value>Der Zugriff auf den Mandanten wurde verweigert.</value>
+  </data>
+  <data name="IDS_TENANT_SCOPE_CONFLICT" xml:space="preserve">
+    <value>Die Anforderung steht im Konflikt mit einem aktiven Mandantenbereich.</value>
+  </data>
+  <data name="IDS_TENANT_REQUIRED" xml:space="preserve">
+    <value>Ein Mandant ist erforderlich, konnte aber nicht aufgelöst werden.</value>
+  </data>
+  <data name="IDS_TENANT_RESOLUTION_CONFLICT" xml:space="preserve">
+    <value>Es wurden mehrere widersprüchliche Mandanten aufgelöst.</value>
+  </data>
+  <data name="IDS_TENANT_NOT_FOUND" xml:space="preserve">
+    <value>Der Mandant wurde nicht gefunden.</value>
+  </data>
+  <data name="IDS_TENANT_NOT_ACTIVE" xml:space="preserve">
+    <value>Der Mandant ist nicht aktiv.</value>
+  </data>
+  <data name="IDS_TENANT_STORE_UNAVAILABLE" xml:space="preserve">
+    <value>Der Mandantenspeicher ist nicht verfügbar.</value>
+  </data>
+  <data name="IDS_TENANT_UNRESOLVED" xml:space="preserve">
+    <value>Der Mandant konnte nicht aufgelöst werden.</value>
+  </data>
 </root>

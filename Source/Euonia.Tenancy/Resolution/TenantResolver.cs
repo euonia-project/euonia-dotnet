@@ -62,7 +62,7 @@ public sealed class TenantResolver : ITenantResolver
 		{
 			if (!TenantIdValidator.IsValidIdentifier(options.DefaultTenantId))
 			{
-				throw new ConfigurationException("Euonia:MultiTenancy:DefaultTenantId is not a valid tenant identifier.");
+				throw new ConfigurationException(Resources.IDS_DEFAULT_TENANT_ID_NOT_VALID);
 			}
 
 			candidates.Add((int.MaxValue, options.DefaultTenantId, nameof(MultiTenancyOptions.DefaultTenantId), false));

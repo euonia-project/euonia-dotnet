@@ -129,4 +129,52 @@
   <data name="IDS_CONNECTION_STRING_NOT_RESOLVED" xml:space="preserve">
     <value>Es konnte keine gültige Verbindungszeichenfolge ermittelt werden. Überprüfen Sie die Konfiguration oder den registrierten IConnectionStringResolver.</value>
   </data>
+  <data name="IDS_TENANT_FILTER_CREATION_FAILED" xml:space="preserve">
+    <value>Der Abfragefilter für das logische Löschen konnte nicht erstellt werden.</value>
+  </data>
+  <data name="IDS_COMMAND_EVENT_CONTEXT_MISSING" xml:space="preserve">
+    <value>Dem Befehlsereignis fehlt der Datenkontext.</value>
+  </data>
+  <data name="IDS_DBCONTEXT_POOL_NOT_SUPPORTED_WITH_TENANCY" xml:space="preserve">
+    <value>'{0}' ist mit AddDbContextPool registriert, was nicht mit mandantenfähigem Verbindungsrouting kompatibel ist. Verwenden Sie stattdessen AddDbContext oder eine bereichsbezogene AddDbContextFactory.</value>
+  </data>
+  <data name="IDS_TENANT_CONNECTION_STRING_NOT_RESOLVED" xml:space="preserve">
+    <value>Für den Mandanten '{0}' konnte keine Verbindungszeichenfolge aufgelöst werden. Konfigurieren Sie TenantInfo.ConnectionString oder MultiTenancyOptions.ConnectionStringTemplate.</value>
+  </data>
+  <data name="IDS_ENTITY_TYPE_MODEL_NOT_FOUND" xml:space="preserve">
+    <value>Für den Entitätstyp {0} wurde kein Modell gefunden.</value>
+  </data>
+  <data name="IDS_SHARED_SCHEMA_CACHE_KEY_FACTORY_INVALID" xml:space="preserve">
+    <value>'{0}' verwendet SharedSchema, aber die registrierte IModelCacheKeyFactory ist '{1}'. Verwenden Sie 'AddTenantDbContext' oder legen Sie 'Euonia:MultiTenancy:ValidateModelCacheKeyFactory=false' fest.</value>
+  </data>
+  <data name="IDS_TENANCY_DISABLED" xml:space="preserve">
+    <value>'{0}' leitet von MultiTenantDataContextBase ab, aber Mandantenfähigkeit ist deaktiviert. Aktivieren Sie 'Euonia:MultiTenancy:Enabled' oder entfernen Sie die Mandantenbasisklasse.</value>
+  </data>
+  <data name="IDS_UOW_DATA_CONTEXT_NOT_FOUND" xml:space="preserve">
+    <value>Der Datenkontext für die aktuelle Arbeitseinheit wurde nicht gefunden.</value>
+  </data>
+  <data name="IDS_UNSUPPORTED_CACHE_VALUE_TYPE" xml:space="preserve">
+    <value>Nicht unterstützter Cachewerttyp '{0}'.</value>
+  </data>
+  <data name="IDS_NO_CURRENT_ROW" xml:space="preserve">
+    <value>Keine aktuelle Zeile.</value>
+  </data>
+  <data name="IDS_COLUMN_CONTAINS_NULL" xml:space="preserve">
+    <value>Spalte {0} enthält NULL.</value>
+  </data>
+  <data name="IDS_COLUMN_NOT_BINARY" xml:space="preserve">
+    <value>Spalte {0} enthält keine Binärdaten.</value>
+  </data>
+  <data name="IDS_COLUMN_CONVERSION_FAILED" xml:space="preserve">
+    <value>Der Wert der Spalte {0} konnte nicht in '{1}' konvertiert werden.</value>
+  </data>
+  <data name="IDS_COLUMN_CONVERSION_FROM_TYPE_FAILED" xml:space="preserve">
+    <value>Der Wert der Spalte {0} vom Typ '{1}' konnte nicht in '{2}' konvertiert werden.</value>
+  </data>
+  <data name="IDS_NO_RESULT_SET" xml:space="preserve">
+    <value>Kein Resultset.</value>
+  </data>
+  <data name="IDS_DATA_READER_CLOSED" xml:space="preserve">
+    <value>Der Datenleser ist geschlossen.</value>
+  </data>
 </root>

@@ -135,4 +135,19 @@
   <data name="IDS_RESPONSE_PAYLOAD_UNPARSABLE" xml:space="preserve">
     <value>원격 호출이 실패했습니다. 응답 페이로드를 구문 분석할 수 없습니다.</value>
   </data>
+  <data name="IDS_REMOTE_CALL_FAILED" xml:space="preserve">
+    <value>원격 호출이 자세한 오류 정보 없이 실패했습니다.</value>
+  </data>
+  <data name="IDS_TRANSPORT_ONLY_SUPPORTS_REQUEST_RESPONSE" xml:space="preserve">
+    <value>gRPC 전송기는 요청/응답(CallAsync) 호출만 지원합니다.</value>
+  </data>
+  <data name="IDS_MESSAGE_PAYLOAD_CANNOT_BE_NULL" xml:space="preserve">
+    <value>메시지 페이로드는 null일 수 없습니다.</value>
+  </data>
+  <data name="IDS_RPC_REQUEST_FAILED" xml:space="preserve">
+    <value>RPC 요청이 실패했습니다.</value>
+  </data>
+  <data name="IDS_GRPC_CLIENT_REQUIRED" xml:space="preserve">
+    <value>gRPC 엔드포인트와의 통신은 gRPC 클라이언트를 통해 호출해야 합니다.</value>
+  </data>
 </root>

@@ -25,7 +25,7 @@ public static class EnumHelper
         return (
             from field in type.GetRuntimeFields()
             where field.IsLiteral
-            select field.GetValue(type) is TEnum value ? value : throw new InvalidOperationException($"无法读取枚举字段 {field.Name} 的值。")).ToArray();
+            select field.GetValue(type) is TEnum value ? value : throw new InvalidOperationException(string.Format(Resources.IDS_ENUM_FIELD_VALUE_READ_FAILED, field.Name))).ToArray();
     }
 
     /// <summary>

@@ -47,7 +47,7 @@ public sealed class ExceptionHandlingMiddleware(ILogger<ExceptionHandlingMiddlew
 			// 5xx 可能暴露内部实现细节：对外统一通用消息，完整异常仅写日志；Development 环境保留详情便于调试。
 			if (statusCode >= StatusCodes.Status500InternalServerError && !IsDevelopment(context))
 			{
-				message = "服务器内部错误，请稍后重试";
+				message = Resources.IDS_SERVER_INTERNAL_ERROR;
 				details = null;
 			}
 

@@ -178,8 +178,8 @@ public static class ServiceCollectionExtensions
 			return registrations.Length == 1
 				       ? registrations[0].Database.Value
 				       : throw new InvalidOperationException(registrations.Length == 0
-					       ? "No Mongo database is registered."
-					       : "Multiple Mongo contexts are registered; the keyless IMongoDatabase is ambiguous. Resolve the database through a single context or avoid resolving it from the root container.");
+					       ? Resources.IDS_MONGO_DATABASE_NOT_REGISTERED
+					       : Resources.IDS_MONGO_MULTIPLE_CONTEXTS_AMBIGUOUS);
 		});
 
 		// Mongo 实体缓存需要能还原 ObjectId；默认 STJ 会把 ObjectId 序列化为 {} 并读回全零。

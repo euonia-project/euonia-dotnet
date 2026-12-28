@@ -34,7 +34,7 @@ public static partial class Cryptography
 		{
 			if (string.IsNullOrWhiteSpace(privateKey) && string.IsNullOrWhiteSpace(publicKey))
 			{
-				throw new ArgumentException("必须至少提供私钥或公钥。", nameof(privateKey));
+				throw new ArgumentException(Resources.IDS_RSA_KEY_REQUIRED, nameof(privateKey));
 			}
 
 			if (!string.IsNullOrWhiteSpace(privateKey))
@@ -89,7 +89,7 @@ public static partial class Cryptography
 
 			if (_publicKey is null)
 			{
-				throw new InvalidOperationException("未配置公钥，无法加密。");
+				throw new InvalidOperationException(Resources.IDS_RSA_PUBLIC_KEY_NOT_CONFIGURED);
 			}
 
 			var bytes = _publicKey.Encrypt(Encoding.UTF8.GetBytes(source), padding);
@@ -131,7 +131,7 @@ public static partial class Cryptography
 
 			if (_privateKey is null)
 			{
-				throw new InvalidOperationException("未配置私钥，无法解密。");
+				throw new InvalidOperationException(Resources.IDS_RSA_PRIVATE_KEY_NOT_CONFIGURED);
 			}
 
 			var bytes = _privateKey.Decrypt(Convert.FromBase64String(source), padding);
@@ -179,7 +179,7 @@ public static partial class Cryptography
 			{
 				rsa.Dispose();
 
-				throw new CryptographicException("无法解析 RSA 私钥：支持 PEM、Base64 编码的 PKCS#1 或 PKCS#8 DER。", exception);
+				throw new CryptographicException(Resources.IDS_RSA_PRIVATE_KEY_PARSE_FAILED, exception);
 			}
 		}
 
@@ -212,7 +212,7 @@ public static partial class Cryptography
 			{
 				rsa.Dispose();
 
-				throw new CryptographicException("无法解析 RSA 公钥：支持 PEM、Base64 编码的 SPKI 或 PKCS#1 DER。", exception);
+				throw new CryptographicException(Resources.IDS_RSA_PUBLIC_KEY_PARSE_FAILED, exception);
 			}
 		}
 

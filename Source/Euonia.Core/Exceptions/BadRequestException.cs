@@ -8,13 +8,13 @@ namespace System;
 [Serializable, HttpStatusCode(HttpStatusCode.BadRequest)]
 public class BadRequestException : Exception
 {
-    private const string DEFAULT_MESSAGE = "Bad Request";
+    private static string DefaultMessage => Nerosoft.Euonia.Core.Properties.Resources.IDS_HTTP_BAD_REQUEST;
 
     /// <summary>
     /// 初始化 <see cref="BadRequestException"/> 类的新实例。
     /// </summary>
     public BadRequestException()
-        : base(DEFAULT_MESSAGE)
+        : base(DefaultMessage)
     {
     }
 

@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <root>
   <!-- 
     Microsoft ResX Schema 
@@ -212,5 +212,56 @@
   </data>
   <data name="IDS_REMOTE_TYPE_NOT_ALLOWED" xml:space="preserve">
     <value>消息类型“{0}”未在端点注册，无法反序列化。</value>
+  </data>
+  <data name="IDS_MESSAGE_DEAD_LETTERED_BY_PARTICIPANT" xml:space="preserve">
+    <value>消息已被执行作用域参与者转入死信。</value>
+  </data>
+  <data name="IDS_MESSAGE_DEAD_LETTERED" xml:space="preserve">
+    <value>消息 '{0}' 已转入死信：{1}</value>
+  </data>
+  <data name="IDS_HANDLER_MESSAGE_TYPE_MISMATCH" xml:space="preserve">
+    <value>无法将消息类型 '{0}' 转换为 '{1}'。</value>
+  </data>
+  <data name="IDS_HANDLER_SUBSCRIBE_ATTRIBUTE_MISSING" xml:space="preserve">
+    <value>方法 {0} 缺少 SubscribeAttribute。</value>
+  </data>
+  <data name="IDS_DEAD_LETTER_REPLAY_CONTEXT_MISSING" xml:space="preserve">
+    <value>无法重放死信 '{0}'：未注册 {1}。</value>
+  </data>
+  <data name="IDS_DEAD_LETTER_CONTENT_MISSING" xml:space="preserve">
+    <value>死信记录缺少消息内容。</value>
+  </data>
+  <data name="IDS_DEAD_LETTER_REPLAY_TASK_REQUIRED" xml:space="preserve">
+    <value>重放方法未能返回任务。</value>
+  </data>
+  <data name="IDS_DEAD_LETTER_CONTENT_TYPE_MISMATCH" xml:space="preserve">
+    <value>死信记录的消息内容类型不匹配：期望 '{0}'，实际 '{1}'。</value>
+  </data>
+  <data name="IDS_OUTBOX_ENTRY_CONTENT_MISSING" xml:space="preserve">
+    <value>发件箱条目缺少消息内容。</value>
+  </data>
+  <data name="IDS_OUTBOX_REDELIVER_TASK_REQUIRED" xml:space="preserve">
+    <value>重投递方法未能返回任务。</value>
+  </data>
+  <data name="IDS_INBOX_ENTRY_CONTENT_MISSING" xml:space="preserve">
+    <value>收件箱条目缺少消息内容。</value>
+  </data>
+  <data name="IDS_INBOX_LEASE_OUT_OF_RANGE" xml:space="preserve">
+    <value>收件箱处理程序租约必须为零（禁用）或至少 {0} 秒。</value>
+  </data>
+  <data name="IDS_SEND_COMPLETED_WITHOUT_RESULT" xml:space="preserve">
+    <value>发送操作已完成，但未产生结果。</value>
+  </data>
+  <data name="IDS_MESSAGE_PAYLOAD_CANNOT_BE_NULL" xml:space="preserve">
+    <value>消息负载不能为 null。</value>
+  </data>
+  <data name="IDS_REMOTE_CALL_FAILED" xml:space="preserve">
+    <value>远程调用失败，且没有详细的错误信息。</value>
+  </data>
+  <data name="IDS_INBOX_NO_HANDLER_REGISTERED" xml:space="preserve">
+    <value>消息通道上未注册处理程序。</value>
+  </data>
+  <data name="IDS_INBOX_HANDLER_NOT_REGISTERED" xml:space="preserve">
+    <value>目标处理程序不再处于注册状态。</value>
   </data>
 </root>

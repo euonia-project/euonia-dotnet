@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <root>
   <!-- 
     Microsoft ResX Schema 
@@ -125,5 +125,20 @@
   </data>
   <data name="IDS_VALUE_MUST_BE_GREATER_OR_EQUALS_AND_LESS_THAN" xml:space="preserve">
     <value>必须 &gt;= {0}且 &lt; {1}。</value>
+  </data>
+  <data name="IDS_EXTENSION_CADENCE_MUST_BE_POSITIVE" xml:space="preserve">
+    <value>续期节奏必须大于零；无法禁用自动续期。</value>
+  </data>
+  <data name="IDS_CONNECTION_STRING_NOT_CONFIGURED" xml:space="preserve">
+    <value>RedisSynchronization:ConnectionString 未配置。</value>
+  </data>
+  <data name="IDS_TRY_ACQUIRE_TASKS_DISPOSED" xml:space="preserve">
+    <value>锁获取任务已释放。</value>
+  </data>
+  <data name="IDS_RENEWAL_REQUIRES_BACKGROUND_THREAD" xml:space="preserve">
+    <value>只应从异步后台续期线程调用</value>
+  </data>
+  <data name="IDS_TIMEOUT_TASK_REQUIRED" xml:space="preserve">
+    <value>不应只剩下超时任务</value>
   </data>
 </root>

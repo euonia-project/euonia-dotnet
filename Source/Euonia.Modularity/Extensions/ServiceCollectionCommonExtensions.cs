@@ -790,7 +790,7 @@ public static class ServiceCollectionCommonExtensions
     {
         if (string.IsNullOrWhiteSpace(name))
         {
-            throw new ArgumentException("The service name cannot be null or whitespace.", nameof(name));
+            throw new ArgumentException(Resources.IDS_SERVICE_NAME_REQUIRED, nameof(name));
         }
 
         var container = GetOrCreateNamedServiceContainer<TService>(services);

@@ -8,13 +8,13 @@ namespace System;
 [Serializable, HttpStatusCode(HttpStatusCode.RequestTimeout)]
 public class RequestTimeoutException : Exception
 {
-	private const string DEFAULT_MESSAGE = "Request Timeout";
+	private static string DefaultMessage => Nerosoft.Euonia.Core.Properties.Resources.IDS_HTTP_REQUEST_TIMEOUT;
 
 	/// <summary>
 	/// 初始化 <see cref="RequestTimeoutException"/> 类的新实例。
 	/// </summary>
 	public RequestTimeoutException()
-		: base(DEFAULT_MESSAGE)
+		: base(DefaultMessage)
 	{
 	}
 

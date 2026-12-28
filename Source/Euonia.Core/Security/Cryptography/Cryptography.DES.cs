@@ -118,7 +118,7 @@ public static partial class Cryptography
 		{
 			if (key.Length is not (16 or 24 or 32))
 			{
-				throw new ArgumentException("AES 密钥长度必须为 16、24 或 32 字节。", nameof(key));
+				throw new ArgumentException(Resources.IDS_AES_KEY_LENGTH_INVALID, nameof(key));
 			}
 		}
 	}

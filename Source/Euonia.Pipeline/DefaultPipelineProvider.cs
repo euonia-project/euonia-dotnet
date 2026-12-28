@@ -102,7 +102,7 @@ public class DefaultPipelineProvider<TRequest, TResponse> : PipelineBase<TReques
 		// 直到第一次请求才在委托创建/表达式拼接处抛出难以理解的异常。
 		if (methodInfo.ReturnType != typeof(Task<TResponse>))
 		{
-			throw new InvalidOperationException($"The handle method '{behaviorType.FullName}.{methodInfo.Name}' must return '{typeof(Task<TResponse>)}'.");
+			throw new InvalidOperationException(string.Format(Resources.IDS_HANDLE_METHOD_RETURN_TYPE_INVALID, behaviorType.FullName, methodInfo.Name, typeof(Task<TResponse>)));
 		}
 
 		var parameters = methodInfo.GetParameters();
@@ -114,7 +114,7 @@ public class DefaultPipelineProvider<TRequest, TResponse> : PipelineBase<TReques
 		// 第一个参数是请求上下文：必须能接受 TRequest，否则表达式转换在首次请求时才失败。
 		if (!parameters[0].ParameterType.IsAssignableFrom(typeof(TRequest)))
 		{
-			throw new InvalidOperationException($"The first parameter of '{behaviorType.FullName}.{methodInfo.Name}' must accept '{typeof(TRequest)}'.");
+			throw new InvalidOperationException(string.Format(Resources.IDS_HANDLE_METHOD_FIRST_PARAMETER_INVALID, behaviorType.FullName, methodInfo.Name, typeof(TRequest)));
 		}
 
 		var ctorArgs = new object[constructorArguments.Length + 1];

@@ -135,4 +135,19 @@
   <data name="IDS_RESPONSE_PAYLOAD_UNPARSABLE" xml:space="preserve">
     <value>Échec de l'appel distant : la charge utile de la réponse n'a pas pu être analysée.</value>
   </data>
+  <data name="IDS_REMOTE_CALL_FAILED" xml:space="preserve">
+    <value>L'appel distant a échoué sans informations détaillées sur l'erreur.</value>
+  </data>
+  <data name="IDS_TRANSPORT_ONLY_SUPPORTS_REQUEST_RESPONSE" xml:space="preserve">
+    <value>Le transporteur gRPC ne prend en charge que les appels requête/réponse (CallAsync).</value>
+  </data>
+  <data name="IDS_MESSAGE_PAYLOAD_CANNOT_BE_NULL" xml:space="preserve">
+    <value>La charge utile du message ne peut pas être null.</value>
+  </data>
+  <data name="IDS_RPC_REQUEST_FAILED" xml:space="preserve">
+    <value>La requête RPC a échoué.</value>
+  </data>
+  <data name="IDS_GRPC_CLIENT_REQUIRED" xml:space="preserve">
+    <value>La communication avec les points de terminaison gRPC doit passer par un client gRPC.</value>
+  </data>
 </root>

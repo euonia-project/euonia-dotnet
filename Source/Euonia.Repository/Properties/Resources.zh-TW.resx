@@ -120,4 +120,16 @@
   <data name="IDS_CONTEXT_FACTORY_NOT_REGISTERED" xml:space="preserve">
     <value>尚未註冊情境工廠</value>
   </data>
+  <data name="IDS_CONTEXT_TRANSACTIONS_NOT_SUPPORTED" xml:space="preserve">
+    <value>此儲存庫內容不支援交易。請在內容實作中覆寫 BeginTransactionAsync。</value>
+  </data>
+  <data name="IDS_ENTITY_SERIALIZATION_RESULT_REQUIRED" xml:space="preserve">
+    <value>實體序列化結果不能為 null。</value>
+  </data>
+  <data name="IDS_CACHE_VALUE_TRANSFORM_RESULT_REQUIRED" xml:space="preserve">
+    <value>快取值轉換結果不能為 null。</value>
+  </data>
+  <data name="IDS_CACHE_PROVIDER_NOT_CONFIGURED" xml:space="preserve">
+    <value>快取提供者未設定。</value>
+  </data>
 </root>

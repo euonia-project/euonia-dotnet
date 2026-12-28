@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <root>
   <!-- 
     Microsoft ResX Schema 
@@ -212,5 +212,56 @@
   </data>
   <data name="IDS_REMOTE_TYPE_NOT_ALLOWED" xml:space="preserve">
     <value>El tipo de mensaje '{0}' no está registrado en este punto de conexión y no se puede deserializar.</value>
+  </data>
+  <data name="IDS_MESSAGE_DEAD_LETTERED_BY_PARTICIPANT" xml:space="preserve">
+    <value>Un participante del ámbito de ejecución envió el mensaje a la cola de mensajes no entregados.</value>
+  </data>
+  <data name="IDS_MESSAGE_DEAD_LETTERED" xml:space="preserve">
+    <value>El mensaje '{0}' se envió a la cola de mensajes no entregados: {1}</value>
+  </data>
+  <data name="IDS_HANDLER_MESSAGE_TYPE_MISMATCH" xml:space="preserve">
+    <value>No se pudo convertir el tipo de mensaje '{0}' a '{1}'.</value>
+  </data>
+  <data name="IDS_HANDLER_SUBSCRIBE_ATTRIBUTE_MISSING" xml:space="preserve">
+    <value>Al método {0} le falta SubscribeAttribute.</value>
+  </data>
+  <data name="IDS_DEAD_LETTER_REPLAY_CONTEXT_MISSING" xml:space="preserve">
+    <value>No se puede reproducir el mensaje no entregado '{0}': no hay ningún {1} registrado.</value>
+  </data>
+  <data name="IDS_DEAD_LETTER_CONTENT_MISSING" xml:space="preserve">
+    <value>Falta el contenido del mensaje en el registro de mensajes no entregados.</value>
+  </data>
+  <data name="IDS_DEAD_LETTER_REPLAY_TASK_REQUIRED" xml:space="preserve">
+    <value>El método de reproducción no devolvió una tarea.</value>
+  </data>
+  <data name="IDS_DEAD_LETTER_CONTENT_TYPE_MISMATCH" xml:space="preserve">
+    <value>El tipo de contenido del mensaje no entregado no coincide: se esperaba '{0}', actual '{1}'.</value>
+  </data>
+  <data name="IDS_OUTBOX_ENTRY_CONTENT_MISSING" xml:space="preserve">
+    <value>Falta el contenido del mensaje en la entrada de la bandeja de salida.</value>
+  </data>
+  <data name="IDS_OUTBOX_REDELIVER_TASK_REQUIRED" xml:space="preserve">
+    <value>El método de reenvío no devolvió una tarea.</value>
+  </data>
+  <data name="IDS_INBOX_ENTRY_CONTENT_MISSING" xml:space="preserve">
+    <value>Falta el contenido del mensaje en la entrada de la bandeja de entrada.</value>
+  </data>
+  <data name="IDS_INBOX_LEASE_OUT_OF_RANGE" xml:space="preserve">
+    <value>La concesión del controlador de bandeja de entrada debe ser cero (deshabilitada) o al menos {0} segundos.</value>
+  </data>
+  <data name="IDS_SEND_COMPLETED_WITHOUT_RESULT" xml:space="preserve">
+    <value>La operación de envío se completó sin producir un resultado.</value>
+  </data>
+  <data name="IDS_MESSAGE_PAYLOAD_CANNOT_BE_NULL" xml:space="preserve">
+    <value>La carga útil del mensaje no puede ser null.</value>
+  </data>
+  <data name="IDS_REMOTE_CALL_FAILED" xml:space="preserve">
+    <value>La llamada remota falló sin información detallada del error.</value>
+  </data>
+  <data name="IDS_INBOX_NO_HANDLER_REGISTERED" xml:space="preserve">
+    <value>No hay ningún controlador registrado en el canal de mensajes.</value>
+  </data>
+  <data name="IDS_INBOX_HANDLER_NOT_REGISTERED" xml:space="preserve">
+    <value>El controlador de destino ya no está registrado.</value>
   </data>
 </root>
