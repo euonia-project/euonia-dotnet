@@ -77,9 +77,9 @@ public abstract class ObjectBase : IOsbaObject, IHasRuleCheck, IObjectLifecycle,
 	/// <summary>
 	/// 获取或设置业务上下文。
 	/// </summary>
-	public BusinessContext BusinessContext
+	public BusinessContext? BusinessContext
 	{
-		get => field!;
+		get => field;
 		set
 		{
 			field = value;
@@ -95,7 +95,7 @@ public abstract class ObjectBase : IOsbaObject, IHasRuleCheck, IObjectLifecycle,
 	private static OsbaOptions ResolveOsbaOptions(BusinessContext? context)
 	{
 		var provider = context?.CurrentServiceProvider;
-		return provider?.GetService<OsbaOptions>() ?? provider?.GetService<IOptions<OsbaOptions>>()?.Value ?? OsbaOptions.Default;
+		return provider?.GetService<IOptions<OsbaOptions>>()?.Value ?? OsbaOptions.Default;
 	}
 
 	/// <summary>
@@ -226,6 +226,15 @@ public abstract class ObjectBase : IOsbaObject, IHasRuleCheck, IObjectLifecycle,
 	internal Rules RuleSet => Rules;
 
 	/// <summary>
+	/// 清除指定属性的历史违规；不创建规则或违规集合。
+	/// </summary>
+	/// <param name="property">属性信息。</param>
+	internal void ClearPropertyBrokenRules(IPropertyInfo property)
+	{
+		_rules?.ClearPropertyRules(property);
+	}
+
+	/// <summary>
 	/// 获取当前对象是否有正在运行的规则；不会创建规则实例。
 	/// </summary>
 	protected bool HasRunningRules => _rules?.HasRunningRules ?? false;
@@ -264,6 +273,7 @@ public abstract class ObjectBase : IOsbaObject, IHasRuleCheck, IObjectLifecycle,
 	/// </remarks>
 	public virtual async Task<bool> ValidateAsync(bool cascade = true, CancellationToken cancellationToken = default)
 	{
+		var canceled = false;
 		try
 		{
 			// 默认关闭即时检查时，显式校验也必须补跑已变更属性的规则，否则会误报“有效”。
@@ -271,13 +281,30 @@ public abstract class ObjectBase : IOsbaObject, IHasRuleCheck, IObjectLifecycle,
 			{
 				await Rules.CheckRulesAsync(RulesPropertiesToCheck, cancellationToken).ConfigureAwait(false);
 			}
+			else
+			{
+				Rules.ClearExcludedPropertyRules();
+			}
 
 			await Rules.CheckObjectRulesAsync(cascade, cancellationToken).ConfigureAwait(false);
 			return IsValid;
 		}
+		catch (OperationCanceledException)
+		{
+			canceled = true;
+			throw;
+		}
 		finally
 		{
-			RefreshValidationState(completed: !Rules.IsRuleCheckingSuspended);
+			if (canceled)
+			{
+				// 取消表示本轮检查未完成，不能据此给出“有效/无效”结论。
+				SetValidationState(ValidationState.NotValidated);
+			}
+			else
+			{
+				RefreshValidationState(completed: !Rules.IsRuleCheckingSuspended);
+			}
 		}
 	}
 
@@ -377,18 +404,35 @@ public abstract class ObjectBase : IOsbaObject, IHasRuleCheck, IObjectLifecycle,
 	/// <exception cref="Nerosoft.Euonia.Validation.ValidationException">存在 Error 级违规时抛出。</exception>
 	internal async Task EnsureRulesAsync(string message, CancellationToken cancellationToken = default)
 	{
+		var canceled = false;
 		try
 		{
 			if (!CheckRuleOnPropertyChanged)
 			{
 				await Rules.CheckRulesAsync(RulesPropertiesToCheck, cancellationToken).ConfigureAwait(false);
 			}
+			else
+			{
+				Rules.ClearExcludedPropertyRules();
+			}
 
 			await Rules.EnsureObjectRulesAsync(cascade: true, message, cancellationToken).ConfigureAwait(false);
 		}
+		catch (OperationCanceledException)
+		{
+			canceled = true;
+			throw;
+		}
 		finally
 		{
-			RefreshValidationState(completed: !Rules.IsRuleCheckingSuspended);
+			if (canceled)
+			{
+				SetValidationState(ValidationState.NotValidated);
+			}
+			else
+			{
+				RefreshValidationState(completed: !Rules.IsRuleCheckingSuspended);
+			}
 		}
 	}
 
@@ -415,6 +459,7 @@ public abstract class ObjectBase : IOsbaObject, IHasRuleCheck, IObjectLifecycle,
 			return;
 		}
 
+		var canceled = false;
 		try
 		{
 			// 图校验是完整重算：先清掉节点先前由 setter / LoadProperty / 历史保存留下的结果，
@@ -436,9 +481,21 @@ public abstract class ObjectBase : IOsbaObject, IHasRuleCheck, IObjectLifecycle,
 			await Rules.EnsureObjectRulesWithScopesAsync(cascade: false, message, inheritedScopes, cancellationToken)
 			           .ConfigureAwait(false);
 		}
+		catch (OperationCanceledException)
+		{
+			canceled = true;
+			throw;
+		}
 		finally
 		{
-			RefreshValidationState(completed: !Rules.IsRuleCheckingSuspendedFor(inheritedScopes));
+			if (canceled)
+			{
+				SetValidationState(ValidationState.NotValidated);
+			}
+			else
+			{
+				RefreshValidationState(completed: !Rules.IsRuleCheckingSuspendedFor(inheritedScopes));
+			}
 		}
 	}
 
@@ -1321,9 +1378,25 @@ public abstract class ObjectBase : IOsbaObject, IHasRuleCheck, IObjectLifecycle,
 		if (data != null)
 		{
 			if (data is IFieldData<TValue> fd)
+			{
 				result = fd.Value;
+			}
 			else
-				result = (TValue)data.Value!;
+			{
+				var raw = data.Value;
+				if (raw is TValue typedValue)
+				{
+					result = typedValue;
+				}
+				else if (raw is null && default(TValue) is null)
+				{
+					result = default!;
+				}
+				else
+				{
+					throw new InvalidOperationException("字段值类型不匹配。");
+				}
+			}
 		}
 		else
 		{

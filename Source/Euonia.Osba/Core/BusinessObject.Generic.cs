@@ -117,12 +117,21 @@ public abstract class BusinessObject<T> : ObjectBase<T>, IBusinessObject, IObjec
 	/// <param name="property">属性。</param>
 	private void RemoveChangedProperty(IPropertyInfo property)
 	{
+		var removed = false;
 		lock (_changedPropertiesLock)
 		{
 			if (_changedProperties.Remove(property))
 			{
 				_changedPropertiesSnapshot = null;
+				removed = true;
 			}
+		}
+
+		if (removed)
+		{
+			// 属性回到基线后不再属于待补校验的变更集：延迟模式下不会重跑该属性规则，
+			// 因此必须同步清除它的历史违规，避免陈旧错误永久阻断对象。
+			ClearPropertyBrokenRules(property);
 		}
 	}
 
@@ -272,7 +281,7 @@ public abstract class BusinessObject<T> : ObjectBase<T>, IBusinessObject, IObjec
 	/// </summary>
 	/// <param name="property">属性信息。</param>
 	/// <returns>原始值。</returns>
-	public virtual object GetOriginalValue(IPropertyInfo property)
+	public virtual object? GetOriginalValue(IPropertyInfo property)
 	{
 		return FieldManager.GetOriginalValue(property);
 	}
@@ -314,7 +323,7 @@ public abstract class BusinessObject<T> : ObjectBase<T>, IBusinessObject, IObjec
 		var values = new Dictionary<IPropertyInfo, object>(changed.Count);
 		foreach (var property in changed)
 		{
-			values[property] = GetOriginalValue(property);
+			values[property] = GetOriginalValue(property)!;
 		}
 
 		return values;

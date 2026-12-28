@@ -147,10 +147,10 @@ public class FieldDataManager
 	/// </summary>
 	/// <param name="property">属性信息。</param>
 	/// <returns>原始值。</returns>
-	public object GetOriginalValue(IPropertyInfo property)
+	public object? GetOriginalValue(IPropertyInfo property)
 	{
 		var field = GetFieldData(property);
-		return field != null ? field.OriginalValue! : property.DefaultValue!;
+		return field != null ? field.OriginalValue : property.DefaultValue;
 	}
 
 	/// <summary>
@@ -167,12 +167,30 @@ public class FieldDataManager
 	public TValue GetOriginalValue<TValue>(PropertyInfo<TValue> property)
 	{
 		var field = GetFieldData(property);
+		if (field == null)
+		{
+			return property.DefaultValue;
+		}
+
 		if (field is IFieldData<TValue> typed)
 		{
 			return typed.OriginalValue;
 		}
 
-		return field != null ? (TValue)field.OriginalValue! : property.DefaultValue;
+		var original = field.OriginalValue;
+		if (original is TValue value)
+		{
+			return value;
+		}
+
+		// 引用类型/可空值类型的合法 null 原值保持为 null，不被属性默认值覆盖；
+		// 只有不兼容的非空值或无法表示 null 的值类型才回退到注册默认值。
+		if (original is null && default(TValue) is null)
+		{
+			return default!;
+		}
+
+		return property.DefaultValue;
 	}
 
 	/// <summary>
@@ -321,7 +339,18 @@ public class FieldDataManager
 			case IFieldData<TValue> fd:
 				return fd.Value;
 			default:
-				return (TValue)fieldData.Value!;
+				var raw = fieldData.Value;
+				if (raw is TValue typedValue)
+				{
+					return typedValue;
+				}
+
+				if (raw is null && default(TValue) is null)
+				{
+					return default!;
+				}
+
+				throw new InvalidOperationException("字段值类型不匹配。");
 		}
 	}
 

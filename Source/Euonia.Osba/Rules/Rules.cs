@@ -78,6 +78,43 @@ public class Rules : IRules
 	internal BrokenRuleCollection BrokenRules => LazyInitializer.EnsureInitialized(ref _brokenRules, static () => new BrokenRuleCollection());
 
 	/// <summary>
+	/// 清除指定属性的历史违规；尚未创建违规集合时不做任何事（不触发分配）。
+	/// </summary>
+	/// <param name="property">属性信息。</param>
+	internal void ClearPropertyRules(IPropertyInfo property)
+	{
+		_brokenRules?.ClearRules(property);
+	}
+
+	/// <summary>
+	/// 清除当前操作范围已完全排除的属性历史违规。
+	/// </summary>
+	/// <remarks>
+	/// 即时校验模式下保存/执行流程不会再重跑属性规则，若某属性的全部规则都被本次操作范围排除，
+	/// 其先前落进违规集合的错误不应继续阻断本次操作。
+	/// </remarks>
+	internal void ClearExcludedPropertyRules()
+	{
+		if (GetEffectiveScopesSnapshot(inheritedScopes: null).Length == 0)
+		{
+			return;
+		}
+
+		if (Target is not IOsbaObject businessObject)
+		{
+			return;
+		}
+
+		foreach (var property in businessObject.FieldManager.GetRegisteredProperties())
+		{
+			if (ResolvePropertyRules(property).Count == 0)
+			{
+				ClearPropertyRules(property);
+			}
+		}
+	}
+
+	/// <summary>
 	/// 获取或设置一个值，指示是否抑制规则检查。
 	/// </summary>
 	public bool SuppressRuleChecking { get; set; }
@@ -776,14 +813,16 @@ public class Rules : IRules
 
 		var rules = ResolvePropertyRules(property);
 
-		// 该属性没有可运行的规则（无规则，或规则全被本次操作排除）：不起任务、不做清理。
-		// 属性 setter 是热路径，绝大多数属性没有规则，这里必须能直接返回。
+		// 该属性没有可运行的规则（无规则，或规则全被本次操作排除）：不起任务。
+		// 但仍要清除该属性的历史违规（例如规则刚被操作范围排除）：否则陈旧错误会永久留在集合里。
+		// 直接访问 _brokenRules 避免为从未违规的属性分配集合，保持 setter 热路径零分配。
 		//
 		// 返回本属性名而不是空集合，是为了与下面的「挂起」分支口径一致：两种情况都表示
 		// 「本次没有规则检查来驱动变更通知」，调用方（ObjectBase.CheckPropertyRules）
 		// 据此补发一次普通通知——否则被排除的属性会在 setter 上悄悄丢掉 PropertyChanged。
 		if (rules.Count == 0)
 		{
+			ClearPropertyRules(property);
 			return [property.Name];
 		}
 
@@ -823,6 +862,8 @@ public class Rules : IRules
 
 		if (rules.Count == 0)
 		{
+			// 该属性本轮没有可运行规则（无规则或被操作范围排除）：清除陈旧违规。
+			ClearPropertyRules(property);
 			return;
 		}
 
@@ -1048,7 +1089,7 @@ public class Rules : IRules
 			return Task.CompletedTask;
 		}
 
-		if (task.IsCompletedSuccessfully)
+		if (task == null || task.IsCompletedSuccessfully)
 		{
 			var succeeded = context.Results.All(result => result.Severity != RuleSeverity.Error);
 			OsbaDiagnostics.RecordRule(started, rule.Name, succeeded);

@@ -446,12 +446,7 @@ public class ObservableList<TItem> : ObservableCollection<TItem>, INotifyBusy, I
 
 	private void RaiseChildChanged(object? childObject, PropertyChangedEventArgs propertyChangedArgs, NotifyCollectionChangedEventArgs? collectionChangedArgs)
 	{
-		if (childObject is null)
-		{
-			return;
-		}
-
-		var args = new ObjectChangedEventArgs(childObject, propertyChangedArgs, collectionChangedArgs);
+		var args = new ObjectChangedEventArgs(childObject!, propertyChangedArgs, collectionChangedArgs);
 		OnChildChanged(args);
 	}
 

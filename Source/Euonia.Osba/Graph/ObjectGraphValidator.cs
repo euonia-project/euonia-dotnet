@@ -168,7 +168,8 @@ public static class ObjectGraphValidator
 			IReadOnlyList<ObjectGraphChild>? children = null;
 			if (pending.Value is IObjectGraphNode graphNode)
 			{
-				children = graphNode.GetGraphChildren();
+				// 自定义节点契约声明非空，但历史实现可能返回 null；按叶子节点处理而不是抛出 NRE。
+				children = graphNode.GetGraphChildren() ?? Array.Empty<ObjectGraphChild>();
 			}
 
 			if (pending.Value is ObjectBase node)

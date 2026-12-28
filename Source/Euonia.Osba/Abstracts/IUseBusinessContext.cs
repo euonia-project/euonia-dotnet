@@ -8,5 +8,5 @@ public interface IUseBusinessContext
 	/// <summary>
 	/// 获取或设置业务上下文。
 	/// </summary>
-	BusinessContext BusinessContext { get; set; }
+	BusinessContext? BusinessContext { get; set; }
 }

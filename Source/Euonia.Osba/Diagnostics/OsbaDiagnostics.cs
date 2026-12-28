@@ -26,7 +26,8 @@ internal static class OsbaDiagnostics
 	public const string SourceName = "Euonia.Osba";
 
 	/// <summary>
-	/// 是否启用指标/追踪；由 <see cref="OsbaOptions.EnableDiagnostics"/> 控制。
+	/// 是否启用指标/追踪；进程级静态开关，默认启用。
+	/// 不由容器级 <see cref="OsbaOptions.EnableDiagnostics"/> 自动改写，避免多容器相互覆盖。
 	/// </summary>
 	private static int _enabled = 1;
 

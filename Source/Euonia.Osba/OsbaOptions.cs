@@ -12,6 +12,7 @@ public sealed class OsbaOptions
 {
 	private ObjectGraphValidationMode _graphValidationMode = ObjectGraphValidationMode.SelfOnly;
 	private int _objectGraphMaxDepth = ObjectGraphValidationOptions.DefaultMaxDepth;
+	private int _mutationMask;
 
 	/// <summary>
 	/// 默认选项。
@@ -19,13 +20,38 @@ public sealed class OsbaOptions
 	public static OsbaOptions Default { get; } = new();
 
 	/// <summary>
+	/// 记录本次 configure 回调实际赋值过的属性位掩码；供 <c>AddBusinessObject</c> 证明
+	/// “显式写回默认值”也是一次有效赋值，而不是相对前值没有变化。
+	/// </summary>
+	internal int MutationMask => _mutationMask;
+
+	/// <summary>
+	/// 清除属性赋值追踪标记。
+	/// </summary>
+	internal void ResetMutationTracking() => _mutationMask = 0;
+
+	/// <summary>
+	/// 标记指定属性被 setter 赋值。
+	/// </summary>
+	private void MarkMutation(int bit) => _mutationMask |= bit;
+
+	/// <summary>
 	/// 获取或设置是否在 <c>AddBusinessObject</c> 时执行启动期校验。
 	/// </summary>
 	/// <remarks>
 	/// 默认关闭：测试程序集里常有意为之的“半成品”业务对象，自动校验会让
 	/// <c>AddBusinessObject(typeof(Startup).Assembly)</c> 直接失败。生产宿主应显式开启。
+	/// 该选项在 <c>AddBusinessObject</c> 注册时读取并执行一次校验；相同程序集后续重复注册不会重复校验。
 	/// </remarks>
-	public bool ValidateOnStartup { get; set; }
+	public bool ValidateOnStartup
+	{
+		get;
+		set
+		{
+			field = value;
+			MarkMutation(1 << 0);
+		}
+	}
 
 	/// <summary>
 	/// 获取或设置属性变更时是否立即执行该属性的属性级规则。
@@ -40,7 +66,15 @@ public sealed class OsbaOptions
 	/// 类型覆写优先于本全局设置。对象图校验不受该开关影响，始终完整检查可读且存在规则的属性。
 	/// </para>
 	/// </remarks>
-	public bool CheckRuleOnPropertyChanged { get; set; }
+	public bool CheckRuleOnPropertyChanged
+	{
+		get;
+		set
+		{
+			field = value;
+			MarkMutation(1 << 1);
+		}
+	}
 
 	/// <summary>
 	/// 获取或设置保存可编辑对象时的默认对象图校验策略。
@@ -61,6 +95,7 @@ public sealed class OsbaOptions
 			}
 
 			_graphValidationMode = value;
+			MarkMutation(1 << 2);
 		}
 	}
 
@@ -83,6 +118,7 @@ public sealed class OsbaOptions
 			}
 
 			_objectGraphMaxDepth = value;
+			MarkMutation(1 << 3);
 		}
 	}
 
@@ -92,18 +128,46 @@ public sealed class OsbaOptions
 	/// <remarks>
 	/// 默认开启。关闭后允许缺少持久化方法时调用基类空实现，只应在确有需要时临时使用。
 	/// </remarks>
-	public bool StrictFactoryMethods { get; set; } = true;
+	public bool StrictFactoryMethods
+	{
+		get;
+		set
+		{
+			field = value;
+			MarkMutation(1 << 4);
+		}
+	} = true;
 
 	/// <summary>
 	/// 获取或设置是否启用 <see cref="System.Diagnostics.ActivitySource"/> 与
 	/// <see cref="System.Diagnostics.Metrics.Meter"/> 指标。
 	/// </summary>
-	public bool EnableDiagnostics { get; set; } = true;
+	/// <remarks>
+	/// 诊断开关是进程级静态状态；本配置项不会在解析选项时改写该全局开关，
+	/// 以免同一进程内多个容器互相影响。
+	/// </remarks>
+	public bool EnableDiagnostics
+	{
+		get;
+		set
+		{
+			field = value;
+			MarkMutation(1 << 5);
+		}
+	} = true;
 
 	/// <summary>
 	/// 获取或设置诊断日志的最低级别。
 	/// </summary>
-	public OsbaDiagnosticLevel DiagnosticLevel { get; set; } = OsbaDiagnosticLevel.Warning;
+	public OsbaDiagnosticLevel DiagnosticLevel
+	{
+		get;
+		set
+		{
+			field = value;
+			MarkMutation(1 << 6);
+		}
+	} = OsbaDiagnosticLevel.Warning;
 }
 
 /// <summary>

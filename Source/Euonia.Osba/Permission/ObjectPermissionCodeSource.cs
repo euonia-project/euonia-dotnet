@@ -64,7 +64,7 @@ public sealed class ObjectPermissionCodeSource : IPermissionCodeSource
 		var attributeTypes = AttributeTypesOf(operation);
 
 		// 本来源只认识规则表里的操作：其余操作不参与判定（与「只有声明过规则的操作才属于本来源」一致）
-		if (attributeTypes.Length == 0)
+		if (type == null || attributeTypes.Length == 0)
 		{
 			return [];
 		}
