@@ -691,8 +691,8 @@ internal sealed class ConditionalWeakTable2<TKey, TValue>
 			var entries = _entries;
 
 			_invalid = true;
-			_entries = [];
-			_buckets = [];
+			// 不再把字段置为空数组：终结器内分配数组会在内存压力下增加终结线程 OOM 风险；
+			// 本地 entries 保留引用直到清理完成，容器随后随 GC 一起回收。
 
 			if (entries != null)
 			{
