@@ -13,12 +13,13 @@
 
 - **新增**：`Check.EnsureNotNull` 新增自定义异常工厂重载，覆盖引用类型与可空值类型，统一使用 `Func<Exception>` 报告空值。
 - **新增**：`InvalidOperationException.ThrowIfNull` 静态扩展成员（仅校验并抛出异常，配合 `[NotNull]` 参与流分析），以及适用于所有异常类型的 `ThrowIf(condition, message)` / `ThrowIf(condition, factory)` 静态扩展成员（`[DoesNotReturnIf(true)]`）；`ExceptionAssert.ThrowIf` 同步补充非返回流标注。
-- **调整**：完善 `Check`、`Optional`、`RequestContext`、`MethodInvokerBuilder` 等核心类型的可空标注与空值处理，移除 null-forgiving `!` 抑制。
+- **调整**：完善 `Check`、`Optional`、`RequestContext`、`MethodInvokerBuilder` 等核心类型的可空标注与空值处理，统一以显式校验替代隐式空值假设。
 
 ### 应用层（Euonia.Application）
 
 - **新增**：`InvocationReturnValue` 统一解析 `Task` / `Task<T>` / `ValueTask` / `ValueTask<T>`，拦截器对非任务返回值抛出明确的 `InvalidOperationException`。
 - **修复**：审计、缓存、缓存淘汰、熔断、幂等、锁、重试、计时等拦截器统一使用任务返回值校验，避免错误类型或空值导致的隐式转换异常。
+- **修复**：`TimingInterceptor` / `CircuitBreakerInterceptor` 消费 `ValueTask` / `ValueTask<T>` 后回写由 `Task` 支持的实例，避免调用方再次消费同一 `IValueTaskSource` 而抛出异常。
 
 ### 管道（Euonia.Pipeline）
 
@@ -31,25 +32,33 @@
 
 ### 工作单元（Euonia.Uow）
 
-- **修复**：`UnitOfWork.Options` 未初始化时抛出 `InvalidOperationException`；事件回调与异步工作单元包装链路补充空值保护，异步流包装方法查找失败时抛出明确异常。
+- **修复**：`UnitOfWork.Options` 未初始化时抛出 `InvalidOperationException`；事件回调与异步工作单元包装链路补充空值保护，异步流包装方法查找失败时抛出明确异常；超时 `CancellationTokenSource` 在同步与异步完成路径中及时释放。
 
 ### 缓存（Euonia.Caching.Redis）
 
-- **修复**：`RedisConfiguration` 对外连接字符串保持脱敏，仅在 `RedisConnectionManager` 建立连接时从 `ConfigurationOptions` 补齐真实密码，同时修复带密码配置的鉴权失败与明文泄露。
+- **修复**：`RedisConfiguration` 对外连接字符串显式脱敏（`ToString(includePassword: false)`）；`RedisConnectionManager`、缓存句柄与背板内部从 `ConfigurationOptions` 补齐真实密码。说明：StackExchange.Redis 3.5 的 `ConfigurationOptions.ToString()` 默认已包含密码，因此此项修复的是明文泄露而不是鉴权失败。
+- **修复**：Redis 非 Lua 路径的缓存未命中允许返回 `null`（拆分允许空结果与要求非空结果的重试辅助方法）；`GetOrAddAsync` 恢复结果类型守卫，避免错误值被静默强转或抛出隐式异常；缓存读写不再把合法的空字符串/空字节数组误判为未命中。
 
 ### 总线（Euonia.Bus / 传输适配器）
 
-- **调整**：消息上下文标识保持可空契约；各传输器触发 `Delivered` 前校验消息负载非空，并拆分为分步逻辑构造事件参数，避免深层嵌套。
-- **修复**：总线及各传输器的序列化、响应读取、消息负载与通道/会话获取补充明确空值异常。
+- **调整**：消息上下文标识保持可空契约；各传输器在投递前校验 `Delivered` 所需的非空负载，并恢复对 `null` 负载信封的兼容；避免投递/远端调用成功后才抛异常及重复投递。
+- **修复**：序列化器、响应读取与处理器不再拒绝合法的 `null` 响应/负载（如 `"null"` 反序列化与未找到结果），仅对协议或配置缺失保留明确异常；通道/会话解析保持可空回退语义；发件箱单条缺失内容不再中断整轮重试，死信重放错误信息与序列化器缺失提示保持准确。
+- **行为变更**：`MessageMetadata` 的显式 `IDictionary<string, object>` 索引器在键不存在时抛出 `KeyNotFoundException`（符合 `IDictionary` 契约）；公开索引器仍返回 `null` 以兼容既有调用方，需要区分缺失与 `null` 时请使用 `TryGetValue`。
 
 ### 对象模型（Euonia.Osba）
 
 - **新增**：`OsbaOptions.GraphValidationMode`（默认 `SelfOnly`，控制保存期默认图校验策略，可被 `EditableObject<T>.GraphValidationMode` 覆写）与 `OsbaOptions.ObjectGraphMaxDepth`（默认 64，控制对象图校验最大业务层级深度，显式 `ObjectGraphValidationOptions.MaxDepth` 优先）。
-- **行为变更**：属性级规则即时检查默认关闭。新增 `OsbaOptions.CheckRuleOnPropertyChanged`（默认 `false`），作为全局默认值；`OsbaOptions` 改用 .NET DI 的 `services.Configure<OsbaOptions>(...)` 注册并用 `IOptions<OsbaOptions>` 注入读取（新增 `Microsoft.Extensions.Options` 依赖，同时保留直接注册具体类型以兼容注入）；`ObjectBase.CheckRuleOnPropertyChanged` 默认读取该选项，业务类型仍可覆写为 `true` / `false` 覆盖全局设置（类型优先）。默认模式下属性赋值只做变更追踪与通知，属性级规则在保存、命令执行、`ValidateAsync` / `EnsureValidAsync`（先补跑已变更属性规则再对象级）或完整图校验时执行。需要纯本地即时反馈时可在 `AddBusinessObject(options => options.CheckRuleOnPropertyChanged = true)` 或类型覆写中显式开启。
+- **行为变更**：属性级规则即时检查默认关闭。新增 `OsbaOptions.CheckRuleOnPropertyChanged`（默认 `false`），作为全局默认值；`OsbaOptions` 改用 .NET DI 的 `Configure<OsbaOptions>` 与 `IOptions<OsbaOptions>`（新增 `Microsoft.Extensions.Options` 依赖，同时保留直接注册具体类型的兼容入口）；`ObjectBase` / `BusinessObjectFactory` 只以 `IOptions<OsbaOptions>.Value` 为准，宿主旧式直接注册的 `OsbaOptions` 不再遮蔽后续配置。`AddBusinessObject` 的配置回调在注册时只执行一次，启动期校验按程序集去重且只执行一次，不再由 `PostConfigure` 改写进程级诊断开关。`ObjectBase.CheckRuleOnPropertyChanged` 默认读取该选项，业务类型仍可覆写为 `true` / `false` 覆盖全局设置（类型优先）。默认模式下属性赋值只做变更追踪与通知，属性级规则在保存、命令执行、`ValidateAsync` / `EnsureValidAsync`（先补跑已变更属性规则再对象级）或完整图校验时执行。需要纯本地即时反馈时可在 `AddBusinessObject(options => options.CheckRuleOnPropertyChanged = true)` 或类型覆写中显式开启。
+- **修复**：延迟属性规则下，属性回到基线或被操作范围排除时同步清除陈旧 `BrokenRules`，即时模式也会清理被操作范围排除的属性违规，避免历史错误永久阻断合法对象；`ValidateAsync` / `EnsureValidAsync` / 图节点校验在取消时保持 `NotValidated` 而不再标记为 `Valid`；`AddBusinessObject` 回调显式写回默认值也按配置管线顺序生效。
+- **修复**：`Rules.RunRule` 恢复对自定义规则返回 `null` 任务的守卫；`ObjectGraphValidator` 将自定义节点返回的 `null` 子节点视为叶子；`FieldDataManager.GetOriginalValue` / `ReadProperty` 对自定义 `IFieldData` 恢复类型回退与明确 `InvalidOperationException`，同时保留引用类型/可空类型的合法 `null` 原值。
+- **调整**：`IUseBusinessContext.BusinessContext` / `ObjectBase.BusinessContext` 标注为可空，如实反映未接入容器时的状态。
 
 ### 其他项目
 
-- **调整**：`Domain`、`Security`、`Modularity`、`Osba`、`Repository` / `EfCore` / `Mongo`、`Hosting` / `Azfunc`、`Endpoint` / `SourceGenerator`、`Concurrency`、`Tenancy`、`Telemetry`、`Linq`、`Mapping`、`Caching` 等全面补齐可空标注，移除 null-forgiving `!` 抑制，反射、反序列化、集合构造与依赖解析失败改为明确异常。
+- **调整**：`Domain`、`Security`、`Modularity`、`Osba`、`Repository` / `EfCore` / `Mongo`、`Hosting` / `Azfunc`、`Endpoint` / `SourceGenerator`、`Concurrency`、`Tenancy`、`Telemetry`、`Linq`、`Mapping`、`Caching` 等全面补齐可空标注与显式校验；反射、反序列化、集合构造与依赖解析失败改为明确异常（如重定向服务或模块配置缺失抛出 `InvalidOperationException`），并保留 `IModuleSource` 返回 `null` 模块时的过滤兼容。
+- **破坏性变更**：`EventAggregate.Id` 与 `TenantInfo.Id` 改为 `required`，不再支持 `new EventAggregate()` / `new TenantInfo()` 后延迟赋值，需在对象初始化器中提供标识或改用带初始化参数的构造方式。
+- **行为变更**：Mapster 的 `JsonValueConverter` 对空字符串或非法 JSON 静默返回 `default`（与 AutoMapper 转换器对齐），不再向外抛出 `JsonException`。
+- **修复**：`ApplicationInitializationContextExtensions` 文档与实际明确异常对齐；`HostingModule` 保留非 Web 宿主未设置 `IApplicationBuilder` 时跳过请求上下文安装的兼容行为；`DefaultPipelineProvider` 允许 `null` 构造参数，`PipelineBase.RunAsync` 对 `null` 上下文抛出 `ArgumentNullException`；`EntityCacheSaveChangesInterceptor` 在实体为空时仍先登记实体类型失效信息；自定义弱引用表终结器不再分配空数组；`LazyServiceProvider` 文档注明 `null` 结果不缓存；数据权限模型扫描收到 `null` 程序集改为显式失败；`ObjectIdSerializer<T>` 保留可空键序列化语义；`JsonValueConverter` 之外的类型转换恢复明确异常而非静默 `default`。
 - **修复**：修正 `HostExtensions` XML 注释中的 `Shutdown` 引用（`CS1574`）。
 - **测试**：新增异常检查扩展方法测试（`ExtensionsExceptionTests`），并同步调整测试代码以适配可空契约。
 
