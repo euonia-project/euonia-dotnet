@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <root>
   <!-- 
     Microsoft ResX Schema 
@@ -137,5 +137,26 @@
   </data>
   <data name="IDS_NO_CONSUMER_FOUND_FOR_CHANNEL" xml:space="preserve">
     <value>チャネルに対応するコンシューマーが見つかりません。</value>
+  </data>
+  <data name="IDS_REMOTE_CALL_FAILED" xml:space="preserve">
+    <value>リモート呼び出しは詳細なエラー情報なしで失敗しました。</value>
+  </data>
+  <data name="IDS_SERIALIZER_NOT_REGISTERED" xml:space="preserve">
+    <value>メッセージ シリアライザー '{0}' が登録されていません。</value>
+  </data>
+  <data name="IDS_REPLY_QUEUE_NOT_SET" xml:space="preserve">
+    <value>応答キューが設定されていません。</value>
+  </data>
+  <data name="IDS_CONNECTION_STRING_NOT_CONFIGURED" xml:space="preserve">
+    <value>RabbitMQ 接続文字列が構成されていません。</value>
+  </data>
+  <data name="IDS_CONNECTION_RECOVERY_TIMEOUT" xml:space="preserve">
+    <value>RabbitMQ 接続が {0} 以内に復旧しませんでした。</value>
+  </data>
+  <data name="IDS_MESSAGE_UNROUTABLE" xml:space="preserve">
+    <value>メッセージ '{0}' はルーティング不能として RabbitMQ から返されました。</value>
+  </data>
+  <data name="IDS_MESSAGE_PAYLOAD_CANNOT_BE_NULL" xml:space="preserve">
+    <value>メッセージ ペイロードを null にすることはできません。</value>
   </data>
 </root>
