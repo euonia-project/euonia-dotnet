@@ -11,7 +11,7 @@
 
 ### 核心（Euonia.Core）
 
-- **新增**：`Check.EnsureNotNull` 新增自定义异常工厂重载，覆盖引用类型、可空值类型与延迟值工厂（`EnsureNotNullFromFactory`，避免与委托值重载冲突），统一使用 `Func<Exception>` 报告空值。
+- **新增**：`Check.EnsureNotNull` 新增自定义异常工厂重载，覆盖引用类型与可空值类型，统一使用 `Func<Exception>` 报告空值。
 - **新增**：`InvalidOperationException.ThrowIfNull` 静态扩展成员（仅校验并抛出异常，配合 `[NotNull]` 参与流分析），以及适用于所有异常类型的 `ThrowIf(condition, message)` / `ThrowIf(condition, factory)` 静态扩展成员（`[DoesNotReturnIf(true)]`）；`ExceptionAssert.ThrowIf` 同步补充非返回流标注。
 - **调整**：完善 `Check`、`Optional`、`RequestContext`、`MethodInvokerBuilder` 等核心类型的可空标注与空值处理，移除 null-forgiving `!` 抑制。
 

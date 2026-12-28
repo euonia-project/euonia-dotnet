@@ -64,7 +64,7 @@ internal class CacheItem<TKey, TResult> where TKey : notnull
             PropagateTokens(entry);
             return entry;
         });
-        return RequireResult(entry.Result);
+        return entry.Result!;
     }
 
     /// <summary>
@@ -86,7 +86,7 @@ internal class CacheItem<TKey, TResult> where TKey : notnull
             // "更新" lambda
             (k, currentEntry) => UpdateEntry(currentEntry, k, acquire));
 
-        return RequireResult(entry.Result);
+        return entry.Result!;
     }
 
     /// <summary>
@@ -99,7 +99,7 @@ internal class CacheItem<TKey, TResult> where TKey : notnull
     {
         if (_entries.TryGetValue(key, out var entry) && entry.Tokens.All(static t => t.IsCurrent))
         {
-            return RequireResult(entry.Result);
+            return entry.Result!;
         }
 
         // 使用信号量对同一键的并发 miss 去重，避免惊群效应
@@ -123,7 +123,7 @@ internal class CacheItem<TKey, TResult> where TKey : notnull
                         : _entries.TryGetValue(key, out var existing) ? existing : created;
             }
 
-            return RequireResult(entry.Result);
+            return entry.Result!;
         }
         finally
         {
@@ -141,19 +141,15 @@ internal class CacheItem<TKey, TResult> where TKey : notnull
     {
         if (_entries.TryGetValue(key, out var entry))
         {
-            if (entry.Tokens.All(static t => t.IsCurrent) && entry.Result is { } result)
+            if (entry.Tokens.All(static t => t.IsCurrent))
             {
-                value = result;
+                value = entry.Result!;
                 return true;
             }
         }
 
         value = default;
         return false;
-
-        // var result = _entries.TryGetValue(key, out var entry);
-        // value = result ? entry.Result : default;
-        // return result;
     }
 
     /// <summary>
@@ -182,7 +178,7 @@ internal class CacheItem<TKey, TResult> where TKey : notnull
             semaphoreSlim.Release();
         }
 
-        return RequireResult(result.Result);
+        return result.Result!;
     }
 
     private CacheEntry UpdateEntry(CacheEntry currentEntry, TKey key, Func<AcquireContext<TKey>, TResult> acquire)
@@ -191,8 +187,6 @@ internal class CacheItem<TKey, TResult> where TKey : notnull
         PropagateTokens(entry);
         return entry;
     }
-
-    private static TResult RequireResult(TResult? value) => Check.EnsureNotNull(value, static () => new InvalidOperationException("缓存结果不能为 null。"));
 
     private CacheEntry CreateEntry(TKey key, Func<AcquireContext<TKey>, TResult> acquire)
     {

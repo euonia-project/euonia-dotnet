@@ -196,28 +196,6 @@ public static class Check
 	}
 
 	/// <summary>
-	/// 确保通过工厂函数生成的值不为 null，失败时执行指定的异常生成函数。
-	/// </summary>
-	/// <typeparam name="T">值的类型。</typeparam>
-	/// <param name="valueFactory">生成值的工厂函数。</param>
-	/// <param name="failsAction">当生成的值为 null 时生成异常的函数。</param>
-	/// <returns>非 null 的值。</returns>
-	/// <remarks>
-	/// 单独命名以避免与 <see cref="EnsureNotNull{T}(T?, Func{Exception})"/> 重载冲突：
-	/// 后者在新版 C# 中可能把委托值解析到工厂重载并意外执行委托。
-	/// </remarks>
-	public static T EnsureNotNull<T>([NotNull] Func<T?> valueFactory, Func<Exception> failsAction)
-	{
-		T? value = valueFactory();
-		if (value == null)
-		{
-			throw failsAction();
-		}
-
-		return value;
-	}
-
-	/// <summary>
 	/// 确保给定值不为 null、空或仅由空白字符组成。
 	/// </summary>
 	/// <param name="value">要检查的字符串值。</param>

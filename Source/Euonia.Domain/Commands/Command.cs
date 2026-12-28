@@ -30,7 +30,7 @@ public abstract class Command : ICommand
 	public virtual string? this[string name]
 	{
 		get => Properties.TryGetValue(name, out var value) ? value : null;
-		set => Properties[name] = Check.EnsureNotNull(value, nameof(value));
+		set => Properties[name] = value!;
 	}
 
 	/// <summary>

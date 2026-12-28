@@ -503,7 +503,12 @@ public static class ExpressionExtensions
             throw new NullReferenceException(string.Format(Resources.IDS_METHOD_NOT_FOUND, methodName));
         }
 
-        return Expression.Call(instance, method, values!);
+        if (values == null || values.Length == 0)
+        {
+            return Expression.Call(instance, method);
+        }
+
+        return Expression.Call(instance, method, values);
     }
 
     /// <summary>

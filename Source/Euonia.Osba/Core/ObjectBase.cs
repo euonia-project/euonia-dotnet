@@ -94,7 +94,8 @@ public abstract class ObjectBase : IOsbaObject, IHasRuleCheck, IObjectLifecycle,
 
 	private static OsbaOptions ResolveOsbaOptions(BusinessContext? context)
 	{
-		return context?.CurrentServiceProvider.GetService<IOptions<OsbaOptions>>()?.Value ?? OsbaOptions.Default;
+		var provider = context?.CurrentServiceProvider;
+		return provider?.GetService<OsbaOptions>() ?? provider?.GetService<IOptions<OsbaOptions>>()?.Value ?? OsbaOptions.Default;
 	}
 
 	/// <summary>

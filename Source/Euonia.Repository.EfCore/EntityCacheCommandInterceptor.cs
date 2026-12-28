@@ -275,7 +275,7 @@ public sealed class EntityCacheCommandInterceptor : DbCommandInterceptor
 	{
 		info = default;
 
-		if (!_cacheManager.IsEnabled)
+		if (!_cacheManager.IsEnabled || command == null)
 		{
 			return false;
 		}

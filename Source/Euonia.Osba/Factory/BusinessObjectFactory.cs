@@ -42,7 +42,7 @@ public class BusinessObjectFactory : IObjectFactory
 
 	private static OsbaOptions ResolveOptions(IServiceProvider provider)
 	{
-		return provider.GetService<IOptions<OsbaOptions>>()?.Value ?? OsbaOptions.Default;
+		return provider.GetService<OsbaOptions>() ?? provider.GetService<IOptions<OsbaOptions>>()?.Value ?? OsbaOptions.Default;
 	}
 
 	/// <inheritdoc/>
