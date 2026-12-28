@@ -116,7 +116,7 @@ public static class RedisConfigurationBuilderExtensions
         // 必须显式转换为 object 以命中 params object[] 重载：
         // 直接传 string 会被解析到 WithBackplane(Type, string configurationKey, string channelName, ...)，
         // 把连接字符串当成背板频道名，构造参数依然缺失。
-        return part.WithBackplane(typeof(RedisCacheBackplane), redisConfigurationKey, (object)configuration.ConnectionString);
+        return part.WithBackplane(typeof(RedisCacheBackplane), redisConfigurationKey, (object)configuration.GetConnectionString(includePassword: true));
     }
 
     /// <summary>
@@ -144,7 +144,7 @@ public static class RedisConfigurationBuilderExtensions
 
         // 连接字符串必须作为构造参数传入：RedisCacheBackplane 的构造函数为
         // (CacheManagerConfiguration, string connectionString)，不会自行查配置注册表。
-        return part.WithBackplane(typeof(RedisCacheBackplane), redisConfigurationKey, channelName, (object)configuration.ConnectionString);
+        return part.WithBackplane(typeof(RedisCacheBackplane), redisConfigurationKey, channelName, (object)configuration.GetConnectionString(includePassword: true));
     }
         
     /// <summary>
@@ -177,8 +177,9 @@ public static class RedisConfigurationBuilderExtensions
             RedisConfigurations.GetConfiguration(redisConfigurationKey),
             () => new InvalidOperationException(string.Format(Resources.IDS_NO_REDIS_CONFIG_FOR_CACHE_HANDLE, redisConfigurationKey)));
 
+        var connectionString = configuration.GetConnectionString(includePassword: true);
         return keyPrefix == null
-                   ? part.WithHandle(typeof(RedisCacheHandle<>), redisConfigurationKey, isBackplaneSource, configuration.ConnectionString)
-                   : part.WithHandle(typeof(RedisCacheHandle<>), redisConfigurationKey, isBackplaneSource, configuration.ConnectionString, new RedisCacheKeyPrefix(keyPrefix));
+                   ? part.WithHandle(typeof(RedisCacheHandle<>), redisConfigurationKey, isBackplaneSource, connectionString)
+                   : part.WithHandle(typeof(RedisCacheHandle<>), redisConfigurationKey, isBackplaneSource, connectionString, new RedisCacheKeyPrefix(keyPrefix));
     }
 }

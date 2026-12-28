@@ -612,7 +612,7 @@ return result";
 	/// <returns>找到的缓存项；未找到或已过期时为 <see langword="null"/>。</returns>
 	protected virtual CacheItem<TValue>? GetCacheItemInternalNoScript(string key, string? region)
 	{
-		return Retry(() =>
+		return RetryOrNull(() =>
 		{
 			var fullKey = GetKey(key, region);
 
@@ -913,9 +913,16 @@ return result";
 
 	private T Retry<T>(Func<T> action)
 	{
-		return Check.EnsureNotNull(
-			RetryHelper.Retry(action, _managerConfiguration.RetryTimeout, _managerConfiguration.MaxRetries),
-			() => new InvalidOperationException("Redis 重试操作未能返回值。"));
+		var result = RetryOrNull(action);
+		return Check.EnsureNotNull(result, () => new InvalidOperationException("Redis 重试操作未能返回值。"));
+	}
+
+	/// <summary>
+	/// 执行带返回值的重试操作，允许合法返回 null（例如缓存未命中）。
+	/// </summary>
+	private T? RetryOrNull<T>(Func<T?> action)
+	{
+		return RetryHelper.Retry(action, _managerConfiguration.RetryTimeout, _managerConfiguration.MaxRetries);
 	}
 
 	private void Retry(Action action)
