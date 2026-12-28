@@ -135,4 +135,19 @@
   <data name="IDS_RESPONSE_PAYLOAD_UNPARSABLE" xml:space="preserve">
     <value>Remotaufruf fehlgeschlagen: Die Antwortdaten konnten nicht analysiert werden.</value>
   </data>
+  <data name="IDS_REMOTE_CALL_FAILED" xml:space="preserve">
+    <value>Der Remote-Aufruf ist ohne detaillierte Fehlerinformationen fehlgeschlagen.</value>
+  </data>
+  <data name="IDS_TRANSPORT_ONLY_SUPPORTS_REQUEST_RESPONSE" xml:space="preserve">
+    <value>Der gRPC-Transporter unterstützt nur Anforderungs-/Antwortaufrufe (CallAsync).</value>
+  </data>
+  <data name="IDS_MESSAGE_PAYLOAD_CANNOT_BE_NULL" xml:space="preserve">
+    <value>Die Nachrichtennutzlast darf nicht null sein.</value>
+  </data>
+  <data name="IDS_RPC_REQUEST_FAILED" xml:space="preserve">
+    <value>RPC-Anforderung fehlgeschlagen.</value>
+  </data>
+  <data name="IDS_GRPC_CLIENT_REQUIRED" xml:space="preserve">
+    <value>Die Kommunikation mit gRPC-Endpunkten muss über einen gRPC-Client erfolgen.</value>
+  </data>
 </root>

@@ -135,4 +135,19 @@
   <data name="IDS_RESPONSE_PAYLOAD_UNPARSABLE" xml:space="preserve">
     <value>Remote call failed: the response payload could not be parsed.</value>
   </data>
+  <data name="IDS_REMOTE_CALL_FAILED" xml:space="preserve">
+    <value>Remote call failed without detailed error information.</value>
+  </data>
+  <data name="IDS_TRANSPORT_ONLY_SUPPORTS_REQUEST_RESPONSE" xml:space="preserve">
+    <value>The gRPC transporter only supports request/response (CallAsync) invocations.</value>
+  </data>
+  <data name="IDS_MESSAGE_PAYLOAD_CANNOT_BE_NULL" xml:space="preserve">
+    <value>The message payload cannot be null.</value>
+  </data>
+  <data name="IDS_RPC_REQUEST_FAILED" xml:space="preserve">
+    <value>RPC request failed.</value>
+  </data>
+  <data name="IDS_GRPC_CLIENT_REQUIRED" xml:space="preserve">
+    <value>Communication with gRPC endpoints must be called through a gRPC client.</value>
+  </data>
 </root>
