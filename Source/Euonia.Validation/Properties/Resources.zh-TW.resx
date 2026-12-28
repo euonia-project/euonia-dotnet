@@ -120,4 +120,7 @@
   <data name="IDS_MIN_CANNOT_GREATER_THAN_MAX" xml:space="preserve">
     <value>最小值不能大於或等於最大值。</value>
   </data>
+  <data name="IDS_VALIDATOR_GENERIC_ARGUMENT_UNRESOLVED" xml:space="preserve">
+    <value>無法解析 {0} 的驗證器泛型參數。</value>
+  </data>
 </root>
