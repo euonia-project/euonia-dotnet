@@ -40,7 +40,7 @@ public class RedisCacheServiceTests
 
 			var value = cache.Get<SampleValue>(key);
 			Assert.NotNull(value);
-		Assert.Equal("cached", value.Name);
+			Assert.Equal("cached", value.Name);
 		}
 		finally
 		{
