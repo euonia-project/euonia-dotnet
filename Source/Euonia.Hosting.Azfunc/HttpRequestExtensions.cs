@@ -219,7 +219,7 @@ public static class HttpRequestExtensions
 	/// 空请求体包括显式长度为 0 与分块传输（chunked）的空 body。反序列化使用 MVC 配置的
 	/// <see cref="JsonOptions"/>，未注册 MVC 时回退到 Web 默认选项。
 	/// </remarks>
-	public static async Task<T?> ReadBodyAsync<T>(this HttpRequest request)
+	public static async Task<T> ReadBodyAsync<T>(this HttpRequest request)
 	{
 		ArgumentNullException.ThrowIfNull(request);
 
@@ -227,7 +227,7 @@ public static class HttpRequestExtensions
 
 		if (request.ContentLength == 0)
 		{
-			return EmptyBody<T>(nullable);
+			return EmptyBody<T>(nullable)!;
 		}
 
 		var contentType = request.ContentType;
@@ -246,7 +246,7 @@ public static class HttpRequestExtensions
 				await request.Body.CopyToAsync(buffer, request.HttpContext.RequestAborted).ConfigureAwait(false);
 				if (buffer.Length == 0)
 				{
-					return EmptyBody<T>(nullable);
+					return EmptyBody<T>(nullable)!;
 				}
 
 				buffer.Position = 0;
@@ -257,7 +257,7 @@ public static class HttpRequestExtensions
 				body = await JsonSerializer.DeserializeAsync<T>(request.Body, GetJsonOptions(request), request.HttpContext.RequestAborted).ConfigureAwait(false);
 			}
 
-			return body is null ? EmptyBody<T>(nullable) : body;
+			return body is null ? EmptyBody<T>(nullable)! : body;
 		}
 		catch (JsonException exception)
 		{

@@ -64,7 +64,7 @@ internal static class JwtTokenValidator
 		}
 		else
 		{
-			var signingKey = Check.EnsureNotNull(options.SigningKey, () => new AuthenticationException("未配置 Authority 时必须提供 SigningKey。"));
+			var signingKey = Check.EnsureNotNull(options.SigningKey, static () => new InvalidOperationException("未配置 Authority 时必须提供 SigningKey。"));
 			parameters.IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(signingKey));
 		}
 
@@ -89,7 +89,7 @@ internal static class JwtTokenValidator
 	/// <returns>OIDC 配置。</returns>
 	private static Task<OpenIdConnectConfiguration> GetConfigurationAsync(JwtAuthenticationOptions options, CancellationToken cancellationToken)
 	{
-		var authority = Check.EnsureNotNull(options.Authority, () => new AuthenticationException("未配置 Authority。")).TrimEnd('/');
+		var authority = Check.EnsureNotNull(options.Authority, () => new InvalidOperationException("未配置 Authority。")).TrimEnd('/');
 		var manager = MetadataCache.GetOrAdd(authority, _ => new ConfigurationManager<OpenIdConnectConfiguration>(
 			$"{authority}/.well-known/openid-configuration",
 			new OpenIdConnectConfigurationRetriever(),

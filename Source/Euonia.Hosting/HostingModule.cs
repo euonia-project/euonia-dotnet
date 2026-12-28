@@ -41,7 +41,13 @@ public class HostingModule : ModuleContextBase
 	public override void OnApplicationInitialization(ApplicationInitializationContext context)
 	{
 		base.OnApplicationInitialization(context);
-		var app = context.GetApplicationBuilder();
+		// 非 Web 宿主（例如 Azfunc 的 InitializeApplication）不会设置 IApplicationBuilder，
+		// 此时跳过请求上下文安装而不是让应用启动失败。
+		var app = context.ServiceProvider.GetService<IObjectAccessor<IApplicationBuilder>>()?.Value;
+		if (app == null)
+		{
+			return;
+		}
 
 		// 请求上下文安装到请求作用域的访问器实例；服务访问器已是作用域服务，无需额外绑定。
 		app.UseDefaultRequestContextAccessor();
