@@ -17,12 +17,18 @@ public class JsonValueConverter<TDest> : IRegister
 
 	private static TDest Deserialize(string source)
 	{
-		var result = JsonConvert.DeserializeObject<TDest>(source);
-		if (result is null)
+		if (string.IsNullOrEmpty(source))
 		{
-			throw new InvalidOperationException($"无法将 JSON 字符串反序列化为 {typeof(TDest).FullName}。");
+			return default!;
 		}
 
-		return result;
+		try
+		{
+			return JsonConvert.DeserializeObject<TDest>(source)!;
+		}
+		catch (Exception)
+		{
+			return default!;
+		}
 	}
 }

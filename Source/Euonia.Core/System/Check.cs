@@ -202,6 +202,10 @@ public static class Check
 	/// <param name="valueFactory">生成值的工厂函数。</param>
 	/// <param name="failsAction">当生成的值为 null 时生成异常的函数。</param>
 	/// <returns>非 null 的值。</returns>
+	/// <remarks>
+	/// 单独命名以避免与 <see cref="EnsureNotNull{T}(T?, Func{Exception})"/> 重载冲突：
+	/// 后者在新版 C# 中可能把委托值解析到工厂重载并意外执行委托。
+	/// </remarks>
 	public static T EnsureNotNull<T>([NotNull] Func<T?> valueFactory, Func<Exception> failsAction)
 	{
 		T? value = valueFactory();

@@ -16,7 +16,6 @@ public static class MethodInvokerBuilder
     /// <returns>返回一个可用于动态调用方法的委托。</returns>
     public static Func<object, object?[], Task<object?>> Build(MethodInfo method)
     {
-        var declaringType = Check.EnsureNotNull(method.DeclaringType, () => new InvalidOperationException($"方法 {method.Name} 没有声明类型。"));
         var targetExp = Expression.Parameter(typeof(object), "target");
         var argsExp = Expression.Parameter(typeof(object[]), "args");
 
@@ -28,7 +27,11 @@ public static class MethodInvokerBuilder
             argExps[i] = Expression.Convert(Expression.ArrayIndex(argsExp, Expression.Constant(i)), parameters[i].ParameterType);
         }
 
-        Expression? instanceExp = method.IsStatic ? null : Expression.Convert(targetExp, declaringType);
+        Expression? instanceExp = method.IsStatic
+            ? null
+            : Expression.Convert(
+                targetExp,
+                Check.EnsureNotNull(method.DeclaringType, () => new InvalidOperationException($"方法 {method.Name} 没有声明类型。")));
 
         var callExp = Expression.Call(instanceExp, method, argExps);
 

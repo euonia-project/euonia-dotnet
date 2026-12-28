@@ -990,8 +990,8 @@ public static partial class Extensions
 				return;
 			}
 
-			var converted = Check.EnsureNotNull(System.Convert.ChangeType(value, typeof(TRef)), () => new InvalidOperationException($"无法将值转换为 {typeof(TRef)}。"));
-			func((TRef)converted);
+			var refValue = (TRef)System.Convert.ChangeType(value, typeof(TRef))!;
+			func(refValue);
 		}
 
 		/// <summary>
@@ -1044,7 +1044,9 @@ public static partial class Extensions
 				return value;
 			}
 
-			return SetDefaultValue<TKey, TValue>(source, key, default);
+			value = default!;
+			source.Add(key, value);
+			return source[key];
 		}
 
 		/// <summary>
@@ -1057,21 +1059,6 @@ public static partial class Extensions
 		{
 			return source.TryGetValue(key, out var value) ? value : default;
 		}
-	}
-
-	[return: MaybeNull]
-	private static TValue SetDefaultValue<TKey, TValue>(IDictionary<TKey, TValue> dictionary, TKey key, [AllowNull] TValue value)
-	{
-		if (value is null)
-		{
-			if (dictionary is not System.Collections.IDictionary nonGeneric)
-				throw new NotSupportedException("字典必须实现非泛型 IDictionary 才能写入 null 默认值。");
-			nonGeneric.Add(key is null ? throw new ArgumentNullException(nameof(key)) : key, null);
-			return value;
-		}
-
-		dictionary.Add(key, value);
-		return value;
 	}
 
 	/// <summary>

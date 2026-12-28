@@ -90,18 +90,11 @@ public sealed class GenericCommand<T> : ICommand
     /// <summary>
     /// 定义用于确定命令在其当前状态下是否可以执行的方法。
     /// </summary>
-    /// <param name="parameter">命令使用的数据；回调参数 <typeparamref name="T"/> 非空时不允许为 null。</param>
+    /// <param name="parameter">命令使用的数据。如果命令不需要传递数据，则可以将此对象设置为 null。</param>
     /// <returns>如果此命令可以执行，则为 true；否则为 false。</returns>
     public bool CanExecute(object? parameter)
     {
-        var callback = CanExecuteCallback;
-        if (callback is null)
-        {
-            return true;
-        }
-
-        ArgumentNullException.ThrowIfNull(parameter);
-        return callback((T)parameter);
+        return CanExecuteCallback?.Invoke((T)parameter!) ?? true;
     }
 
     /// <summary>
@@ -122,17 +115,10 @@ public sealed class GenericCommand<T> : ICommand
     /// <summary>
     /// 定义在调用命令时要调用的方法。
     /// </summary>
-    /// <param name="parameter">命令使用的数据；回调参数 <typeparamref name="T"/> 非空时不允许为 null。</param>
+    /// <param name="parameter">命令使用的数据。如果命令不需要传递数据，则可以将此对象设置为 null。</param>
     public void Execute(object? parameter)
     {
-        var callback = ExecuteCallback;
-        if (callback is null)
-        {
-            return;
-        }
-
-        ArgumentNullException.ThrowIfNull(parameter);
-        callback((T)parameter);
+        ExecuteCallback?.Invoke((T)parameter!);
     }
 
     #endregion

@@ -37,7 +37,7 @@ public class DelegateCommand<T> : ICommand
     /// <summary>
     /// 定义用于确定命令在其当前状态下是否可以执行的方法。
     /// </summary>
-    /// <param name="parameter">命令使用的数据；委托参数 <typeparamref name="T"/> 非空时不允许为 null。</param>
+    /// <param name="parameter">命令使用的数据。如果命令不需要传递数据，则可以将此对象设置为 null。</param>
     /// <returns>如果此命令可以执行，则为 true；否则为 false。</returns>
     public bool CanExecute(object? parameter)
     {
@@ -45,8 +45,7 @@ public class DelegateCommand<T> : ICommand
         var canExecuteHandler = _canExecute;
         if (canExecuteHandler != null)
         {
-            ArgumentNullException.ThrowIfNull(parameter);
-            result = canExecuteHandler((T)parameter);
+            result = canExecuteHandler((T)parameter!);
         }
 
         return result;
@@ -69,11 +68,10 @@ public class DelegateCommand<T> : ICommand
     /// <summary>
     /// 定义在调用命令时要调用的方法。
     /// </summary>
-    /// <param name="parameter">命令使用的数据；委托参数 <typeparamref name="T"/> 非空时不允许为 null。</param>
+    /// <param name="parameter">命令使用的数据。如果命令不需要传递数据，则可以将此对象设置为 null。</param>
     public void Execute(object? parameter)
     {
-        ArgumentNullException.ThrowIfNull(parameter);
-        _executeAction((T)parameter);
+        _executeAction((T)parameter!);
     }
 }
 
@@ -111,7 +109,7 @@ public class DelegateCommand : ICommand
     /// <summary>
     /// 定义用于确定命令在其当前状态下是否可以执行的方法。
     /// </summary>
-    /// <param name="parameter">命令使用的数据；由于执行委托的参数为非空 <see cref="object"/>，不允许为 null。</param>
+    /// <param name="parameter">命令使用的数据。如果命令不需要传递数据，则可以将此对象设置为 null。</param>
     /// <returns>如果此命令可以执行，则为 true；否则为 false。</returns>
     public bool CanExecute(object? parameter)
     {
@@ -119,8 +117,7 @@ public class DelegateCommand : ICommand
         var canExecuteHandler = _canExecute;
         if (canExecuteHandler != null)
         {
-            ArgumentNullException.ThrowIfNull(parameter);
-            result = canExecuteHandler(parameter);
+            result = canExecuteHandler(parameter!);
         }
 
         return result;
@@ -144,10 +141,9 @@ public class DelegateCommand : ICommand
     /// <summary>
     /// 定义在调用命令时要调用的方法。
     /// </summary>
-    /// <param name="parameter">命令使用的数据；由于执行委托的参数为非空 <see cref="object"/>，不允许为 null。</param>
+    /// <param name="parameter">命令使用的数据。如果命令不需要传递数据，则可以将此对象设置为 null。</param>
     public void Execute(object? parameter)
     {
-        ArgumentNullException.ThrowIfNull(parameter);
-        _executeAction(parameter);
+        _executeAction(parameter!);
     }
 }

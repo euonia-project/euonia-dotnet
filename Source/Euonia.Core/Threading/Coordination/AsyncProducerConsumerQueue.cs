@@ -247,7 +247,7 @@ public sealed class AsyncProducerConsumerQueue<T>
 			var result = TryDoDequeueAsync(cancellationToken, sync: true).WaitAndUnwrapException();
 			if (!result.Item1)
 				yield break;
-			yield return Check.EnsureNotNull(result.Item2, () => new InvalidOperationException(Resources.IDS_QUEUE_DEQUEUE_COMPLETED_AND_EMPTY));
+			yield return result.Item2!;
 		}
 	}
 
@@ -295,7 +295,7 @@ public sealed class AsyncProducerConsumerQueue<T>
 	{
 		var result = await TryDoDequeueAsync(cancellationToken, sync).ConfigureAwait(false);
 		if (result.Item1)
-			return Check.EnsureNotNull(result.Item2, () => new InvalidOperationException(Resources.IDS_QUEUE_DEQUEUE_COMPLETED_AND_EMPTY));
+			return result.Item2!;
 		throw new InvalidOperationException(Resources.IDS_QUEUE_DEQUEUE_COMPLETED_AND_EMPTY);
 	}
 
