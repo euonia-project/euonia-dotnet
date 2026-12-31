@@ -54,6 +54,14 @@ public class SubjectPermissionChecker : IPermissionChecker
 	}
 
 	/// <inheritdoc />
+	public bool IsGranted(params string[] permissions)
+	{
+		ArgumentNullException.ThrowIfNull(permissions);
+
+		return permissions.Length > 0 && permissions.Any(IsGranted);
+	}
+
+	/// <inheritdoc />
 	public bool IsInRole(string role)
 	{
 		return _user is { IsAuthenticated: true } && _user.IsInRole(role);
@@ -62,7 +70,7 @@ public class SubjectPermissionChecker : IPermissionChecker
 	/// <inheritdoc />
 	/// <remarks>
 	/// 覆写默认实现：授权数据按请求解析是异步的，走这里可以避免同步路径上的 sync-over-async
-	/// （默认实现会直接调用 <see cref="IsGranted"/>，那会在首次判定时阻塞线程）。
+	/// （默认实现会直接调用 <see cref="IsGranted(string)"/>，那会在首次判定时阻塞线程）。
 	/// </remarks>
 	public async ValueTask<bool> IsGrantedAsync(string permission, CancellationToken cancellationToken = default)
 	{
@@ -78,6 +86,28 @@ public class SubjectPermissionChecker : IPermissionChecker
 		{
 			SecurityTelemetry.Complete(activity, granted);
 		}
+	}
+
+	/// <inheritdoc />
+	public ValueTask<bool> IsGrantedAsync(params string[] permissions)
+	{
+		return IsGrantedAsync(permissions, CancellationToken.None);
+	}
+
+	/// <inheritdoc />
+	public async ValueTask<bool> IsGrantedAsync(string[] permissions, CancellationToken cancellationToken)
+	{
+		ArgumentNullException.ThrowIfNull(permissions);
+
+		foreach (var permission in permissions)
+		{
+			if (await IsGrantedAsync(permission, cancellationToken).ConfigureAwait(false))
+			{
+				return true;
+			}
+		}
+
+		return false;
 	}
 
 	private async ValueTask<bool> IsGrantedCoreAsync(string permission, CancellationToken cancellationToken)
