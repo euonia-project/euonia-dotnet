@@ -1,4 +1,4 @@
-﻿# 更新日志
+# 更新日志
 
 本文件记录 Euonia 各版本的更新内容，格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，
 版本号遵循 `年份.主版本.修订号`（如 `2026.4.3`）。
@@ -6,6 +6,18 @@
 ## [未发布]
 
 <!-- 在此累积下一个版本的变更，发布时改写为正式版本号与日期 -->
+
+### 核心（Euonia.Core）
+
+- **新增**：新增 `JsonAttribute` 验证特性，校验字符串是否为格式良好的 JSON（null 放行），补齐 9 种文化资源文案与单元测试。
+- **新增**：新增 `PasswordAttribute` 与 `DateTimeRangeAttribute`：前者按长度与 `PasswordComplexity` 校验密码，后者支持 `DateTime` / `DateTimeOffset` / `DateOnly` / `TimeOnly` 与 `RangeBoundary` 边界校验；同步补齐 9 种文化资源文案与单元测试。
+- **新增**：新增 `LambdaAttribute`，支持在代码中传入 `Func<object?, bool>` / `Func<object?, ValidationContext, bool>` / `Func<object?, ValidationContext, ValidationResult?>` 委托，也支持在特性语法中通过 `[Lambda(nameof(Method))]`、`[Lambda(typeof(T), nameof(T.Method))]` 引用验证方法，或直接传入 lambda 表达式文本（如 `[Lambda("x => x.Length >= 3")]`）；同步补齐 9 种文化资源文案与单元测试。
+- **新增**：新增 `GreaterThanAttribute` 与 `LessThanAttribute`，支持校验当前成员严格大于或小于同一对象上的属性或字段值，支持数值类型转换、常用可比较类型、自定义错误消息，并补齐 9 种文化资源文案与单元测试。
+- **新增**：`IPermissionChecker` 新增 `params string[] permissions` 多权限码重载（同步 `IsGranted` 与异步 `IsGrantedAsync`，异步另提供数组 + 取消令牌重载），语义为任一满足（OR），空集合返回 `false`；`PermissionCheckerExtensions.EnsureGrantedAsync` 同步支持多权限码断言，全部未授予时抛出消息包含全部权限码的 `ForbiddenException`。
+
+### 安全（Euonia.Security）
+
+- **新增**：`SubjectPermissionChecker` 实现多权限码重载，支持直接调用 `IsGranted("a", "b")` / `IsGrantedAsync("a", "b")` 的任一满足判定。
 
 ## [2027.1.0] - 2026-12-29
 
