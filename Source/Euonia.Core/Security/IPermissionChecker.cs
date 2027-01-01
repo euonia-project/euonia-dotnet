@@ -86,10 +86,19 @@ public interface IPermissionChecker
 	/// 默认实现逐个调用 <see cref="IsGrantedAsync(string, CancellationToken)"/> 并在首次命中时短路；
 	/// 需要一次性解析授权数据等批量优化的实现可以覆写它。
 	/// </remarks>
-	ValueTask<bool> IsGrantedAsync(string[] permissions, CancellationToken cancellationToken)
+	async ValueTask<bool> IsGrantedAsync(string[] permissions, CancellationToken cancellationToken)
 	{
 		ArgumentNullException.ThrowIfNull(permissions);
-		return new ValueTask<bool>(IsGranted(permissions));
+
+		foreach (var permission in permissions)
+		{
+			if (await IsGrantedAsync(permission, cancellationToken).ConfigureAwait(false))
+			{
+				return true;
+			}
+		}
+
+		return false;
 	}
 
 	/// <summary>
