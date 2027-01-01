@@ -968,6 +968,104 @@ public class PagedModel
 }
 ```
 
+### `JsonAttribute`
+
+校验字符串是否为格式良好的 JSON；null 放行，需要非空时配合 `[Required]`：
+
+```csharp
+public class PayloadModel
+{
+    [Required, Json]
+    public string Payload { get; set; }
+}
+```
+
+### `PasswordAttribute`
+
+校验密码长度与字符类型复杂度（默认 8 至 128 位，且同时包含小写、大写、数字与符号；null 放行）：
+
+```csharp
+public class RegisterModel
+{
+    [Required, Password]
+    public string Password { get; set; }
+
+    [Password(10, 64, PasswordComplexity.ContainsLowercase | PasswordComplexity.ContainsDigit)]
+    public string NewPassword { get; set; }
+}
+```
+
+### `DateTimeRangeAttribute`
+
+校验 `DateTime`、`DateTimeOffset`、`DateOnly`、`TimeOnly` 是否位于范围内，边界收录方式使用 `RangeBoundary`（默认 `Both`）：
+
+```csharp
+public class BookingModel
+{
+    [DateTimeRange("2026-01-01", "2026-12-31")]
+    public DateOnly Date { get; set; }
+
+    [DateTimeRange("09:00", "18:00", RangeBoundary.Left)]
+    public TimeOnly StartTime { get; set; }
+}
+```
+
+### `GreaterThanAttribute` / `LessThanAttribute`
+
+校验当前成员严格大于或严格小于同一对象上的属性或字段值；任一方为 null 时放行，数值类型支持相互比较：
+
+```csharp
+public class PeriodModel
+{
+    public DateOnly StartDate { get; set; }
+
+    [GreaterThan(nameof(StartDate))]
+    public DateOnly? EndDate { get; set; }
+
+    public int MinAmount { get; set; }
+
+    [GreaterThan(nameof(MinAmount))]
+    [LessThan(nameof(MaxAmount))]
+    public int? Amount { get; set; }
+
+    public int MaxAmount { get; set; }
+}
+```
+
+### `LambdaAttribute`
+
+使用自定义委托、命名方法或 lambda 表达式文本验证（null 放行且不调用委托或表达式；验证方法可接收值或值 + `ValidationContext`，返回 `bool` 或 `ValidationResult`）：
+
+```csharp
+public class OrderModel
+{
+    // 特性语法：引用模型自身或指定类型上的方法
+    [Lambda(nameof(ValidateNumber))]
+    public string Number { get; set; }
+
+    [Lambda(typeof(OrderRules), nameof(OrderRules.ValidateStatus))]
+    public string Status { get; set; }
+
+    // 特性语法：直接传入 lambda 表达式文本
+    [Lambda(@"x => x.StartsWith(""SO-"")")]
+    public string NumberText { get; set; }
+
+    private static bool ValidateNumber(string value) => value.StartsWith("SO-");
+}
+
+// 代码中直接传入 lambda 委托
+var attribute = new LambdaAttribute(value => value is int count && count > 0)
+{
+    ErrorMessage = "{0} 必须大于 0"
+};
+var valid = Validator.TryValidateValue(1, new ValidationContext(new object()), results, new[] { attribute });
+
+// 也可以直接传入表达式文本；支持单参数或 (value, context) 双参数
+var expression = new LambdaAttribute("(value, ctx) => value.Length >= 3 && ctx.DisplayName == \"Code\"");
+```
+
+表达式文本支持：成员访问（`x.Length`）、方法调用（`x.StartsWith("SO-")`）、索引器（`x[0]`）、字面量（布尔、null、数字、字符串、字符）、`!`、`&&`、`||`、`==`、`!=`、`<`、`<=`、`>`、`>=`、`+`、`-`、`*`、`/`、`%`、`??`、三元表达式与括号，表达式结果需为 `bool` 或 `ValidationResult`。
+
 ---
 
 ## 扩展方法（全局 `Extensions`）

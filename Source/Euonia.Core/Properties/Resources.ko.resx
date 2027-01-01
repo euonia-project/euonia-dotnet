@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <root>
   <!-- 
 		Microsoft ResX Schema
@@ -444,5 +444,71 @@
   </data>
   <data name="IDS_HTTP_BAD_GATEWAY" xml:space="preserve">
     <value>잘못된 게이트웨이</value>
+  </data>
+  <data name="IDS_INVALID_JSON" xml:space="preserve">
+    <value>{0}은(는) 유효한 JSON 문자열이어야 합니다.</value>
+  </data>
+  <data name="IDS_PASSWORD_MUST_BE_STRING" xml:space="preserve">
+    <value>{0}은(는) 문자열이어야 합니다.</value>
+  </data>
+  <data name="IDS_PASSWORD_TOO_SHORT" xml:space="preserve">
+    <value>{0}은(는) {1}자 이상이어야 합니다.</value>
+  </data>
+  <data name="IDS_PASSWORD_TOO_LONG" xml:space="preserve">
+    <value>{0}은(는) {1}자 이하여야 합니다.</value>
+  </data>
+  <data name="IDS_PASSWORD_COMPLEXITY_NOT_MET" xml:space="preserve">
+    <value>{0}은(는) 필요한 비밀번호 복잡성을 충족하지 않습니다.</value>
+  </data>
+  <data name="IDS_PASSWORD_MIN_LENGTH_INVALID" xml:space="preserve">
+    <value>비밀번호 최소 길이는 0보다 커야 합니다.</value>
+  </data>
+  <data name="IDS_PASSWORD_MAX_LENGTH_BELOW_MIN" xml:space="preserve">
+    <value>비밀번호 최대 길이는 최소 길이보다 크거나 같아야 합니다.</value>
+  </data>
+  <data name="IDS_PASSWORD_COMPLEXITY_INVALID" xml:space="preserve">
+    <value>비밀번호 복잡성에 지원되지 않는 플래그가 포함되어 있습니다.</value>
+  </data>
+  <data name="IDS_DATETIME_OUT_OF_RANGE" xml:space="preserve">
+    <value>{0}은(는) 허용된 날짜/시간 범위({1} ~ {2})를 벗어났습니다.</value>
+  </data>
+  <data name="IDS_INVALID_DATETIME_VALUE" xml:space="preserve">
+    <value>{0}은(는) 유효한 날짜/시간 값이어야 합니다.</value>
+  </data>
+  <data name="IDS_DATETIME_RANGE_BOUND_INVALID" xml:space="preserve">
+    <value>DateTimeRangeAttribute의 {0} 경계 '{1}'은(는) 유효한 {2} 값이 아닙니다.</value>
+  </data>
+  <data name="IDS_LAMBDA_VALIDATION_FAILED" xml:space="preserve">
+    <value>{0}은(는) 유효하지 않습니다.</value>
+  </data>
+  <data name="IDS_LAMBDA_METHOD_NOT_FOUND" xml:space="preserve">
+    <value>형식 '{1}'에서 유효성 검사 메서드 '{0}'을(를) 찾을 수 없습니다.</value>
+  </data>
+  <data name="IDS_LAMBDA_METHOD_INVALID" xml:space="preserve">
+    <value>형식 '{1}'의 유효성 검사 메서드 '{0}'은(는) 값(선택적으로 ValidationContext)을 받고 bool 또는 ValidationResult를 반환해야 합니다.</value>
+  </data>
+  <data name="IDS_LAMBDA_TARGET_REQUIRED" xml:space="preserve">
+    <value>LambdaAttribute는 '{0}' 메서드를 확인하기 위해 유효성 검사기 형식 또는 개체 인스턴스가 필요합니다.</value>
+  </data>
+  <data name="IDS_LAMBDA_EXPRESSION_INVALID" xml:space="preserve">
+    <value>Lambda 식 '{0}'이(가) 잘못되었습니다: {1}.</value>
+  </data>
+  <data name="IDS_LAMBDA_EXPRESSION_EVALUATION_FAILED" xml:space="preserve">
+    <value>Lambda 식 '{0}'을(를) 평가하지 못했습니다: {1}.</value>
+  </data>
+  <data name="IDS_LAMBDA_EXPRESSION_RESULT_INVALID" xml:space="preserve">
+    <value>Lambda 식 '{0}'은(는) bool 또는 ValidationResult로 평가되어야 하지만 '{1}'이(가) 반환되었습니다.</value>
+  </data>
+  <data name="IDS_GREATER_THAN" xml:space="preserve">
+    <value>{0}은(는) {1}보다 커야 합니다.</value>
+  </data>
+  <data name="IDS_LESS_THAN" xml:space="preserve">
+    <value>{0}은(는) {1}보다 작아야 합니다.</value>
+  </data>
+  <data name="IDS_COMPARISON_MEMBER_NOT_FOUND" xml:space="preserve">
+    <value>형식 '{1}'에서 멤버 '{0}'을(를) 찾을 수 없습니다.</value>
+  </data>
+  <data name="IDS_COMPARISON_INCOMPATIBLE" xml:space="preserve">
+    <value>형식 '{0}'과(와) '{1}'의 값은 비교할 수 없습니다.</value>
   </data>
 </root>

@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <root>
   <!-- 
 		Microsoft ResX Schema
@@ -444,5 +444,71 @@
   </data>
   <data name="IDS_HTTP_BAD_GATEWAY" xml:space="preserve">
     <value>不正確的閘道</value>
+  </data>
+  <data name="IDS_INVALID_JSON" xml:space="preserve">
+    <value>{0} 必須是有效的 JSON 字串。</value>
+  </data>
+  <data name="IDS_PASSWORD_MUST_BE_STRING" xml:space="preserve">
+    <value>{0} 必須是字串。</value>
+  </data>
+  <data name="IDS_PASSWORD_TOO_SHORT" xml:space="preserve">
+    <value>{0} 至少需要 {1} 個字元。</value>
+  </data>
+  <data name="IDS_PASSWORD_TOO_LONG" xml:space="preserve">
+    <value>{0} 最多允許 {1} 個字元。</value>
+  </data>
+  <data name="IDS_PASSWORD_COMPLEXITY_NOT_MET" xml:space="preserve">
+    <value>{0} 不符合所需的密碼複雜度。</value>
+  </data>
+  <data name="IDS_PASSWORD_MIN_LENGTH_INVALID" xml:space="preserve">
+    <value>密碼最小長度必須大於零。</value>
+  </data>
+  <data name="IDS_PASSWORD_MAX_LENGTH_BELOW_MIN" xml:space="preserve">
+    <value>密碼最大長度必須大於或等於最小長度。</value>
+  </data>
+  <data name="IDS_PASSWORD_COMPLEXITY_INVALID" xml:space="preserve">
+    <value>密碼複雜度包含不支援的旗標。</value>
+  </data>
+  <data name="IDS_DATETIME_OUT_OF_RANGE" xml:space="preserve">
+    <value>{0} 超出允許的日期時間範圍（{1} 至 {2}）。</value>
+  </data>
+  <data name="IDS_INVALID_DATETIME_VALUE" xml:space="preserve">
+    <value>{0} 必須是有效的日期時間值。</value>
+  </data>
+  <data name="IDS_DATETIME_RANGE_BOUND_INVALID" xml:space="preserve">
+    <value>DateTimeRangeAttribute 的 {0} 邊界 '{1}' 不是有效的 {2} 值。</value>
+  </data>
+  <data name="IDS_LAMBDA_VALIDATION_FAILED" xml:space="preserve">
+    <value>{0} 無效。</value>
+  </data>
+  <data name="IDS_LAMBDA_METHOD_NOT_FOUND" xml:space="preserve">
+    <value>在類型 {1} 上找不到驗證方法 '{0}'。</value>
+  </data>
+  <data name="IDS_LAMBDA_METHOD_INVALID" xml:space="preserve">
+    <value>類型 {1} 上的驗證方法 '{0}' 必須接收值（可選附帶 ValidationContext），並傳回 bool 或 ValidationResult。</value>
+  </data>
+  <data name="IDS_LAMBDA_TARGET_REQUIRED" xml:space="preserve">
+    <value>LambdaAttribute 需要驗證器類型或物件執行個體才能解析方法 '{0}'。</value>
+  </data>
+  <data name="IDS_LAMBDA_EXPRESSION_INVALID" xml:space="preserve">
+    <value>Lambda 運算式 '{0}' 無效：{1}。</value>
+  </data>
+  <data name="IDS_LAMBDA_EXPRESSION_EVALUATION_FAILED" xml:space="preserve">
+    <value>評估 Lambda 運算式 '{0}' 失敗：{1}。</value>
+  </data>
+  <data name="IDS_LAMBDA_EXPRESSION_RESULT_INVALID" xml:space="preserve">
+    <value>Lambda 運算式 '{0}' 必須傳回 bool 或 ValidationResult，實際得到 '{1}'。</value>
+  </data>
+  <data name="IDS_GREATER_THAN" xml:space="preserve">
+    <value>{0} 必須大於 {1}。</value>
+  </data>
+  <data name="IDS_LESS_THAN" xml:space="preserve">
+    <value>{0} 必須小於 {1}。</value>
+  </data>
+  <data name="IDS_COMPARISON_MEMBER_NOT_FOUND" xml:space="preserve">
+    <value>在類型 {1} 上找不到成員 '{0}'。</value>
+  </data>
+  <data name="IDS_COMPARISON_INCOMPATIBLE" xml:space="preserve">
+    <value>類型 '{0}' 與 '{1}' 的值無法比較。</value>
   </data>
 </root>

@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <root>
   <!-- 
 		Microsoft ResX Schema
@@ -444,5 +444,71 @@
   </data>
   <data name="IDS_HTTP_BAD_GATEWAY" xml:space="preserve">
     <value>不正なゲートウェイ</value>
+  </data>
+  <data name="IDS_INVALID_JSON" xml:space="preserve">
+    <value>{0} は有効な JSON 文字列である必要があります。</value>
+  </data>
+  <data name="IDS_PASSWORD_MUST_BE_STRING" xml:space="preserve">
+    <value>{0} は文字列である必要があります。</value>
+  </data>
+  <data name="IDS_PASSWORD_TOO_SHORT" xml:space="preserve">
+    <value>{0} は {1} 文字以上である必要があります。</value>
+  </data>
+  <data name="IDS_PASSWORD_TOO_LONG" xml:space="preserve">
+    <value>{0} は {1} 文字以下である必要があります。</value>
+  </data>
+  <data name="IDS_PASSWORD_COMPLEXITY_NOT_MET" xml:space="preserve">
+    <value>{0} は必要なパスワードの複雑さを満たしていません。</value>
+  </data>
+  <data name="IDS_PASSWORD_MIN_LENGTH_INVALID" xml:space="preserve">
+    <value>パスワードの最小長は 0 より大きい必要があります。</value>
+  </data>
+  <data name="IDS_PASSWORD_MAX_LENGTH_BELOW_MIN" xml:space="preserve">
+    <value>パスワードの最大長は最小長以上である必要があります。</value>
+  </data>
+  <data name="IDS_PASSWORD_COMPLEXITY_INVALID" xml:space="preserve">
+    <value>パスワードの複雑さにサポートされていないフラグが含まれています。</value>
+  </data>
+  <data name="IDS_DATETIME_OUT_OF_RANGE" xml:space="preserve">
+    <value>{0} は許可された日時範囲（{1} から {2}）外です。</value>
+  </data>
+  <data name="IDS_INVALID_DATETIME_VALUE" xml:space="preserve">
+    <value>{0} は有効な日時の値である必要があります。</value>
+  </data>
+  <data name="IDS_DATETIME_RANGE_BOUND_INVALID" xml:space="preserve">
+    <value>DateTimeRangeAttribute の {0} 境界 '{1}' は有効な {2} の値ではありません。</value>
+  </data>
+  <data name="IDS_LAMBDA_VALIDATION_FAILED" xml:space="preserve">
+    <value>{0} は無効です。</value>
+  </data>
+  <data name="IDS_LAMBDA_METHOD_NOT_FOUND" xml:space="preserve">
+    <value>検証メソッド '{0}' は型 '{1}' に見つかりません。</value>
+  </data>
+  <data name="IDS_LAMBDA_METHOD_INVALID" xml:space="preserve">
+    <value>型 '{1}' の検証メソッド '{0}' は値（必要に応じて ValidationContext）を受け取り、bool または ValidationResult を返す必要があります。</value>
+  </data>
+  <data name="IDS_LAMBDA_TARGET_REQUIRED" xml:space="preserve">
+    <value>LambdaAttribute はメソッド '{0}' を解決するために検証子の型またはオブジェクトインスタンスが必要です。</value>
+  </data>
+  <data name="IDS_LAMBDA_EXPRESSION_INVALID" xml:space="preserve">
+    <value>Lambda 式 '{0}' は無効です: {1}。</value>
+  </data>
+  <data name="IDS_LAMBDA_EXPRESSION_EVALUATION_FAILED" xml:space="preserve">
+    <value>Lambda 式 '{0}' の評価に失敗しました: {1}。</value>
+  </data>
+  <data name="IDS_LAMBDA_EXPRESSION_RESULT_INVALID" xml:space="preserve">
+    <value>Lambda 式 '{0}' は bool または ValidationResult に評価される必要がありますが、'{1}' が返されました。</value>
+  </data>
+  <data name="IDS_GREATER_THAN" xml:space="preserve">
+    <value>{0} は {1} より大きい必要があります。</value>
+  </data>
+  <data name="IDS_LESS_THAN" xml:space="preserve">
+    <value>{0} は {1} より小さい必要があります。</value>
+  </data>
+  <data name="IDS_COMPARISON_MEMBER_NOT_FOUND" xml:space="preserve">
+    <value>型 '{1}' にメンバー '{0}' が見つかりません。</value>
+  </data>
+  <data name="IDS_COMPARISON_INCOMPATIBLE" xml:space="preserve">
+    <value>型 '{0}' と '{1}' の値は比較できません。</value>
   </data>
 </root>
