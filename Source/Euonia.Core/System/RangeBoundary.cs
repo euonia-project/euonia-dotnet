@@ -1,4 +1,4 @@
-﻿namespace Nerosoft.Euonia.Linq;
+﻿namespace System;
 
 /// <summary>
 /// 规约参数的边界指示。

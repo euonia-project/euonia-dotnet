@@ -25,6 +25,23 @@ public interface IPermissionChecker
 	bool IsGranted(string permission);
 
 	/// <summary>
+	/// 当前用户是否持有指定权限码中的任意一个（任一满足）。
+	/// </summary>
+	/// <param name="permissions">待判定的权限码集合；空集合表示没有任何可满足的权限码。</param>
+	/// <returns>至少持有一个权限码时返回 <see langword="true"/>；否则返回 <see langword="false"/>。</returns>
+	/// <exception cref="ArgumentNullException"><paramref name="permissions"/> 为 <see langword="null"/> 时抛出。</exception>
+	/// <remarks>
+	/// 默认实现逐个调用 <see cref="IsGranted(string)"/> 并在首次命中时短路；
+	/// 需要一次性解析授权数据等批量优化的实现可以覆写它。
+	/// </remarks>
+	bool IsGranted(params string[] permissions)
+	{
+		ArgumentNullException.ThrowIfNull(permissions);
+
+		return permissions.Length > 0 && permissions.Any(IsGranted);
+	}
+
+	/// <summary>
 	/// 当前用户是否属于指定角色；空角色视为不作要求。
 	/// </summary>
 	/// <param name="role">角色名。</param>
@@ -38,12 +55,41 @@ public interface IPermissionChecker
 	/// <param name="cancellationToken">用于取消操作的令牌。</param>
 	/// <returns>持有则返回 <see langword="true"/>。</returns>
 	/// <remarks>
-	/// 默认实现直接调用 <see cref="IsGranted"/>。授权数据需要异步解析（例如查库）的实现应当覆写它，
+	/// 默认实现直接调用 <see cref="IsGranted(string)"/>。授权数据需要异步解析（例如查库）的实现应当覆写它，
 	/// 以免调用方在同步路径上阻塞线程。
 	/// </remarks>
 	ValueTask<bool> IsGrantedAsync(string permission, CancellationToken cancellationToken = default)
 	{
 		return new ValueTask<bool>(IsGranted(permission));
+	}
+
+	/// <summary>
+	/// 当前用户是否持有指定权限码中的任意一个（异步、任一满足）。
+	/// </summary>
+	/// <param name="permissions">待判定的权限码集合；空集合表示没有任何可满足的权限码。</param>
+	/// <returns>至少持有一个权限码时返回 <see langword="true"/>；否则返回 <see langword="false"/>。</returns>
+	/// <exception cref="ArgumentNullException"><paramref name="permissions"/> 为 <see langword="null"/> 时抛出。</exception>
+	/// <remarks>默认转为调用带取消令牌的重载，并逐个调用 <see cref="IsGrantedAsync(string, CancellationToken)"/>。</remarks>
+	ValueTask<bool> IsGrantedAsync(params string[] permissions)
+	{
+		return IsGrantedAsync(permissions, CancellationToken.None);
+	}
+
+	/// <summary>
+	/// 当前用户是否持有指定权限码中的任意一个（异步、任一满足）。
+	/// </summary>
+	/// <param name="permissions">待判定的权限码集合；空集合表示没有任何可满足的权限码。</param>
+	/// <param name="cancellationToken">用于取消操作的令牌。</param>
+	/// <returns>至少持有一个权限码时返回 <see langword="true"/>；否则返回 <see langword="false"/>。</returns>
+	/// <exception cref="ArgumentNullException"><paramref name="permissions"/> 为 <see langword="null"/> 时抛出。</exception>
+	/// <remarks>
+	/// 默认实现逐个调用 <see cref="IsGrantedAsync(string, CancellationToken)"/> 并在首次命中时短路；
+	/// 需要一次性解析授权数据等批量优化的实现可以覆写它。
+	/// </remarks>
+	ValueTask<bool> IsGrantedAsync(string[] permissions, CancellationToken cancellationToken)
+	{
+		ArgumentNullException.ThrowIfNull(permissions);
+		return new ValueTask<bool>(IsGranted(permissions));
 	}
 
 	/// <summary>
@@ -53,7 +99,7 @@ public interface IPermissionChecker
 	/// <remarks>
 	/// <para>
 	/// 本方法<b>只做预热，不做判定</b>：供宿主框架的<b>异步</b>授权路径（<c>BusinessObjectFactory</c> 的
-	/// <c>*Async</c> 入口）在调用同步判定（<see cref="IsGranted"/>）之前把授权数据解析出来——
+	/// <c>*Async</c> 入口）在调用同步判定（<see cref="IsGranted(string)"/>）之前把授权数据解析出来——
 	/// 否则首次判定会退化成 sync-over-async，在负载下表现为线程池饥饿。
 	/// </para>
 	/// <para>

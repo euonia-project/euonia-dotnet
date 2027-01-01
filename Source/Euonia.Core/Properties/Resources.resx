@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <root>
   <!-- 
     Microsoft ResX Schema 
@@ -464,5 +464,71 @@
   </data>
   <data name="IDS_HTTP_BAD_GATEWAY" xml:space="preserve">
     <value>Bad Gateway</value>
+  </data>
+  <data name="IDS_INVALID_JSON" xml:space="preserve">
+    <value>The {0} must be a valid JSON string.</value>
+  </data>
+  <data name="IDS_PASSWORD_MUST_BE_STRING" xml:space="preserve">
+    <value>The {0} must be a string.</value>
+  </data>
+  <data name="IDS_PASSWORD_TOO_SHORT" xml:space="preserve">
+    <value>The {0} must be at least {1} characters long.</value>
+  </data>
+  <data name="IDS_PASSWORD_TOO_LONG" xml:space="preserve">
+    <value>The {0} must be at most {1} characters long.</value>
+  </data>
+  <data name="IDS_PASSWORD_COMPLEXITY_NOT_MET" xml:space="preserve">
+    <value>The {0} does not meet the required password complexity.</value>
+  </data>
+  <data name="IDS_PASSWORD_MIN_LENGTH_INVALID" xml:space="preserve">
+    <value>The minimum password length must be greater than zero.</value>
+  </data>
+  <data name="IDS_PASSWORD_MAX_LENGTH_BELOW_MIN" xml:space="preserve">
+    <value>The maximum password length must be greater than or equal to the minimum password length.</value>
+  </data>
+  <data name="IDS_PASSWORD_COMPLEXITY_INVALID" xml:space="preserve">
+    <value>The password complexity contains unsupported flags.</value>
+  </data>
+  <data name="IDS_DATETIME_OUT_OF_RANGE" xml:space="preserve">
+    <value>The {0} is outside the allowed date/time range ({1} to {2}).</value>
+  </data>
+  <data name="IDS_INVALID_DATETIME_VALUE" xml:space="preserve">
+    <value>The {0} must be a valid date/time value.</value>
+  </data>
+  <data name="IDS_DATETIME_RANGE_BOUND_INVALID" xml:space="preserve">
+    <value>The {0} bound '{1}' of DateTimeRangeAttribute is not a valid {2} value.</value>
+  </data>
+  <data name="IDS_LAMBDA_VALIDATION_FAILED" xml:space="preserve">
+    <value>The {0} is invalid.</value>
+  </data>
+  <data name="IDS_LAMBDA_METHOD_NOT_FOUND" xml:space="preserve">
+    <value>The validation method '{0}' was not found on type '{1}'.</value>
+  </data>
+  <data name="IDS_LAMBDA_METHOD_INVALID" xml:space="preserve">
+    <value>The validation method '{0}' on type '{1}' must accept the value (optionally with ValidationContext) and return bool or ValidationResult.</value>
+  </data>
+  <data name="IDS_LAMBDA_TARGET_REQUIRED" xml:space="preserve">
+    <value>LambdaAttribute requires a validator type or an object instance to resolve method '{0}'.</value>
+  </data>
+  <data name="IDS_LAMBDA_EXPRESSION_INVALID" xml:space="preserve">
+    <value>The lambda expression '{0}' is invalid: {1}.</value>
+  </data>
+  <data name="IDS_LAMBDA_EXPRESSION_EVALUATION_FAILED" xml:space="preserve">
+    <value>Failed to evaluate the lambda expression '{0}': {1}.</value>
+  </data>
+  <data name="IDS_LAMBDA_EXPRESSION_RESULT_INVALID" xml:space="preserve">
+    <value>The lambda expression '{0}' must evaluate to bool or ValidationResult, but got '{1}'.</value>
+  </data>
+  <data name="IDS_GREATER_THAN" xml:space="preserve">
+    <value>The {0} must be greater than {1}.</value>
+  </data>
+  <data name="IDS_LESS_THAN" xml:space="preserve">
+    <value>The {0} must be less than {1}.</value>
+  </data>
+  <data name="IDS_COMPARISON_MEMBER_NOT_FOUND" xml:space="preserve">
+    <value>Member '{0}' was not found on type '{1}'.</value>
+  </data>
+  <data name="IDS_COMPARISON_INCOMPATIBLE" xml:space="preserve">
+    <value>Values of type '{0}' and '{1}' cannot be compared.</value>
   </data>
 </root>
