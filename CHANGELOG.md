@@ -7,6 +7,8 @@
 
 <!-- 在此累积下一个版本的变更，发布时改写为正式版本号与日期 -->
 
+## [2027.1.1] - 2027-01-01
+
 ### 核心（Euonia.Core）
 
 - **新增**：新增 `JsonAttribute` 验证特性，校验字符串是否为格式良好的 JSON（null 放行），补齐 9 种文化资源文案与单元测试。
@@ -1259,7 +1261,8 @@ Actuator 支持任意业务对象类型，小幅重构。
 - 新增 `ScopePolicy` 单元测试、缓存分组失效测试、缓存类型无关性测试、Redis 缓存服务测试、
   重试组合测试、熔断半开探测测试、UoW 作用域回归测试等。
 
-[未发布]: https://github.com/Nerosoft/Euonia/compare/v2027.1.0...HEAD
+[未发布]: https://github.com/Nerosoft/Euonia/compare/v2027.1.1...HEAD
+[2027.1.1]: https://github.com/Nerosoft/Euonia/compare/v2027.1.0...v2027.1.1
 [2027.1.0]: https://github.com/Nerosoft/Euonia/compare/v2026.6.4...v2027.1.0
 [2026.6.4]: https://github.com/Nerosoft/Euonia/compare/v2026.6.3...v2026.6.4
 [2026.6.3]: https://github.com/Nerosoft/Euonia/compare/v2026.6.2...v2026.6.3
